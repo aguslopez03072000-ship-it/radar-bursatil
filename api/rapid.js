@@ -36,6 +36,30 @@ const TICKERS = [
   "DELL", "ANF", "PANW", "TSM", "AMD", "LLY", "HUT", "NU", "BRK-B", "YPF", "MELI"
 ];
 const NAMES = { ANT: "Anthropic" };
+
+// Fuera de la rueda, además de la lista fija, se revisa TODO el universo de acciones con perpetuo en BingX
+// (contratos "NCSK<TICKER>2USD"), para no perder casos como Summit Therapeutics (+70% antes de la apertura
+// del 30/11/2026 por un dato clínico, con una acción que no estaba en la lista fija). Como candidatas se toman
+// las que se movieron SCAN_MIN_24H% o más en las últimas 24 horas en BingX; después se comparan, como las demás,
+// contra su último cierre normal (Yahoo), y solo se avisa desde 10%.
+const SCAN_MIN_24H = 6, SCAN_MAX = 25;
+const STOCK_PERP_RE = /^NCSK([A-Z]{1,6})\d?USD$/;
+function bingxStockCandidates(map, skip) {
+  if (!map) return [];
+  const seen = {};
+  (skip || []).forEach(function (t) { seen[String(t).toUpperCase().replace(/[.\-]/g, "")] = true; });
+  const out = [];
+  Object.keys(map).forEach(function (k) {
+    const m = STOCK_PERP_RE.exec(k);
+    if (!m || seen[m[1]]) return;
+    const c = map[k];
+    const ch = c.open ? (c.price / c.open - 1) * 100 : c.change24h;
+    if (!isFinite(ch) || Math.abs(ch) < SCAN_MIN_24H || c.price < 1) return;
+    seen[m[1]] = true;
+    out.push({ ticker: m[1], ch: Math.abs(ch) });
+  });
+  return out.sort(function (a, b) { return b.ch - a.ch; }).slice(0, SCAN_MAX).map(function (x) { return x.ticker; });
+}
 const CANDLE_MIN = 1;
 const REF_TTL = 10 * 60 * 1000;
 const refCache = {};
@@ -379,13 +403,18 @@ module.exports = async function handler(req, res) {
   }
 
   const extra = String(process.env.RAPID_EXTRA || "").split(",").map(function (s) { return s.trim().toUpperCase(); }).filter(function (s) { return SYMBOL_OK.test(s); });
-  const tickers = Array.from(new Set(TICKERS.concat(extra)));
+  const fixed = Array.from(new Set(TICKERS.concat(extra)));
   const nowMs = Date.now();
   const session = nySession(nowMs);
   const outside = session !== "rueda";
   const nCandles = outside ? STRONG_LOOKBACK : w + 3;
 
-  const [maps, refs, wl] = await Promise.all([futures.futuresMaps(), pool(tickers, 10, cachedRef), loadWatchlist(site, nowMs).catch(function () { return null; })]);
+  const [maps, refs0, wl] = await Promise.all([futures.futuresMaps(), pool(fixed, 10, cachedRef), loadWatchlist(site, nowMs).catch(function () { return null; })]);
+  // Fuera de la rueda se suman las acciones de BingX que se están moviendo, aunque no estén en la lista fija.
+  const scanned = outside ? bingxStockCandidates(maps.bingx, fixed) : [];
+  const refsScan = scanned.length ? await pool(scanned, 10, cachedRef) : [];
+  const tickers = fixed.concat(scanned);
+  const refs = refs0.concat(refsScan);
   const earnWin = outside ? earningsWindows(wl, nowMs) : {};
 
   const plan = [];
@@ -479,9 +508,9 @@ module.exports = async function handler(req, res) {
     min: min, windowMin: windowMin, dry: dry, topicSet: !!topic, telegramSet: !!(ch.tgToken && ch.tgChat),
     bingxOk: !!maps.bingx, bitgetOk: !!maps.bitget, bingxError: maps.bingxError, bitgetError: maps.bitgetError,
     alerts: alerts, strong: strong, sent: sent, sendError: sendError,
-    regularCandidates: regular, bitcoin: btc, reminders: reminders, earningsWindows: earnWin, earnings: earn,
+    regularCandidates: regular, bitcoin: btc, reminders: reminders, earningsWindows: earnWin, earnings: earn, scanned: scanned,
     items: results
   });
 };
 
-module.exports._test = { earningsWindows: earningsWindows, nyToUtc: nyToUtc, reportReminders: reportReminders, moveAt: moveAt, evaluate: evaluate, level: level, strongLevel: strongLevel, freshLevel: freshLevel, evaluateStrongPerp: evaluateStrongPerp, nySession: nySession };
+module.exports._test = { bingxStockCandidates: bingxStockCandidates, earningsWindows: earningsWindows, nyToUtc: nyToUtc, reportReminders: reportReminders, moveAt: moveAt, evaluate: evaluate, level: level, strongLevel: strongLevel, freshLevel: freshLevel, evaluateStrongPerp: evaluateStrongPerp, nySession: nySession };

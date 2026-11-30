@@ -34,7 +34,8 @@ async function loadBingx() {
     if (!t || !t.symbol) return;
     const base = String(t.symbol).toUpperCase().replace(/-USDT$|-USDC$|-USD$/, "");
     const px = parseFloat(t.lastPrice);
-    if (isFinite(px) && px > 0) map[base] = { symbol: t.symbol, price: px, change24h: parseFloat(t.priceChangePercent), time: t.closeTime ? new Date(Number(t.closeTime)).toISOString() : null };
+    const open = parseFloat(t.openPrice);
+    if (isFinite(px) && px > 0) map[base] = { symbol: t.symbol, price: px, open: isFinite(open) && open > 0 ? open : null, change24h: parseFloat(t.priceChangePercent), time: t.closeTime ? new Date(Number(t.closeTime)).toISOString() : null };
   });
   return map;
 }
