@@ -1,8 +1,23 @@
 {
-  "updated": "2026-11-30T12:30:00-03:00",
+  "updated": "2026-11-30T15:20:00-03:00",
   "threshold": 15,
-  "note": "Lunes 30/11: Summit Therapeutics subió más de 70% antes de la apertura (US$18,12) porque su droga contra el cáncer de pulmón superó a Keytruda en un estudio de fase 3; tiene perpetuo en BingX. Fuera de eso, ninguna otra acción con perpetuo en BingX se movió 10% o más antes de la apertura; lo más fuerte fue SanDisk (+6%), y no se pudieron consultar los precios de BingX 24/7.",
+  "note": "Lunes 30/11: Summit Therapeutics (perpetuo en BingX) sube cerca de 91% en la rueda (US$20,26 al mediodía de Nueva York), después de haber subido más de 70% antes de la apertura, por el éxito de su droga contra el cáncer de pulmón frente a Keytruda. También se movieron fuerte Sol-Gel (+200%), Lindblad (+25%, la compran) y Candel (-53%), pero no tienen perpetuo en BingX; no se encontraron suspensiones relevantes.",
   "items": [
+    {
+      "date": "2026-11-30",
+      "label": "Lun 30/11",
+      "ticker": "SMMT",
+      "name": "Summit Therapeutics",
+      "change": 90.59,
+      "price": "US$20,26",
+      "session": "intradiario",
+      "reason": "En la rueda amplió la suba de la pre-apertura (cifra de las 12:25 de Nueva York): su droga contra el cáncer de pulmón ivonescimab, con quimioterapia, superó a Keytruda de Merck más quimioterapia en el estudio de fase 3 HARMONi-3.",
+      "futures": "BingX",
+      "source": {
+        "name": "Business Upturn",
+        "url": "https://businessupturn.com/usa/money/us-markets/midday-movers-summit-therapeutics-surges-90-as-markets-swing-on-monday/"
+      }
+    },
     {
       "date": "2026-11-30",
       "label": "Lun 30/11",
