@@ -1,8 +1,23 @@
 {
-  "updated": "2026-11-30T09:20:00-03:00",
+  "updated": "2026-11-30T12:30:00-03:00",
   "threshold": 15,
-  "note": "Pre-apertura del lunes 30/11: ninguna acción con futuro perpetuo en BingX se mueve 10% o más antes de la apertura. Lo más fuerte entre las que tienen perpetuo es SanDisk, que sube alrededor de 6% (US$90,77), seguida de Micron (+4,2%), Marvell (+3,9%) y TSMC (+3,7%); las subas de 10% o más son de acciones chicas sin perpetuo en BingX (SEALSQ, Sol-Gel) o de fondos apalancados, y no se pudieron consultar los precios de BingX 24/7.",
+  "note": "Lunes 30/11: Summit Therapeutics subió más de 70% antes de la apertura (US$18,12) porque su droga contra el cáncer de pulmón superó a Keytruda en un estudio de fase 3; tiene perpetuo en BingX. Fuera de eso, ninguna otra acción con perpetuo en BingX se movió 10% o más antes de la apertura; lo más fuerte fue SanDisk (+6%), y no se pudieron consultar los precios de BingX 24/7.",
   "items": [
+    {
+      "date": "2026-11-30",
+      "label": "Lun 30/11",
+      "ticker": "SMMT",
+      "name": "Summit Therapeutics",
+      "change": 70.4,
+      "price": "US$18,12",
+      "session": "pre-apertura",
+      "reason": "Su droga contra el cáncer de pulmón ivonescimab, combinada con quimioterapia, cumplió el objetivo principal del estudio de fase 3 HARMONi-3 contra Keytruda de Merck más quimioterapia: redujo 30% el riesgo de que la enfermedad avance o de muerte y alargó cuatro meses la mediana sin progresión. La acción fue suspendida a las 6:55 de Nueva York (8:55 de Argentina) hasta que se publicaron los resultados.",
+      "futures": "BingX",
+      "source": {
+        "name": "StockStory",
+        "url": "https://stockstory.org/us/stocks/nasdaq/smmt/news/why-up-down/why-is-summit-therapeutics-stock-rocketing-higher-today"
+      }
+    },
     {
       "date": "2026-11-27",
       "label": "Vie 27/11",
