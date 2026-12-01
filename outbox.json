@@ -76,6 +76,13 @@
       "kind": "motivo",
       "title": "HUT",
       "text": "HUT +16% en la rueda (perpetuo en BingX; precio no disponible) por un contrato de alquiler de 18 años y US$7.200 millones para un centro de datos de IA con un desarrollador de modelos de frontera no nombrado (podría llegar a unos US$21.300 millones con las renovaciones)."
+    },
+    {
+      "id": "movimientos-2026-12-01-1520",
+      "at": "2026-12-01T15:20:00-03:00",
+      "kind": "motivo",
+      "title": "CBRS",
+      "text": "CBRS (Cerebras) +26,7% en la rueda, a US$126,11: amplió la suba de la pre-apertura por su acuerdo de varios años con Nvidia para inferencia de inteligencia artificial (sistemas GB300 NVL72 de Nvidia junto a sus equipos CS-3)."
     }
   ]
 }
