@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-01T11:20:00-03:00",
+  "updated": "2026-12-01T15:10:00-03:00",
   "threshold": 15,
-  "note": "Martes 1/12, pre-apertura (11:20): Cerebras (perpetuo en BingX) sube cerca de 19% por un acuerdo de inferencia de IA con Nvidia. Vicor (+15%), Infleqtion (+13%) y Rubrik (-17%) también superan el 10%, pero no se pudo confirmar que tengan perpetuo en BingX; de tu lista, lo más fuerte es Strategy (+7,9%).",
+  "note": "Martes 1/12, pre-apertura (11:20): Cerebras (perpetuo en BingX) sube cerca de 19% por un acuerdo de inferencia de IA con Nvidia. Vicor (+15%), Infleqtion (+13%) y Rubrik (-17%) también superan el 10%, pero no se pudo confirmar que tengan perpetuo en BingX; de tu lista, lo más fuerte es Strategy (+7,9%). En la rueda (15:10), Hut 8 (perpetuo en BingX) sube cerca de 16% por un contrato de US$7.200 millones para un centro de datos de IA.",
   "items": [
     {
       "date": "2026-12-01",
@@ -362,6 +362,21 @@
         "url": "https://www.chartmill.com/news/IP/Chartmill-59068-SP-500-Top-Movers-for-Nov-23-2026-Gainers-and-Losers"
       },
       "futures": "Bitget y BingX"
+    },
+    {
+      "date": "2026-12-01",
+      "label": "Mar 1/12",
+      "ticker": "HUT",
+      "name": "Hut 8",
+      "change": 16.0,
+      "price": null,
+      "session": "intradiario",
+      "reason": "Firmó un contrato de alquiler por 18 años y US$7.200 millones para un centro de datos de inteligencia artificial con un desarrollador de modelos de IA de frontera que no fue nombrado; con las dos renovaciones opcionales de 10 años podría valer unos US$21.300 millones.",
+      "futures": "BingX",
+      "source": {
+        "name": "StockTitan (en vivo, 11:03 de Nueva York)",
+        "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-1-2026"
+      }
     }
   ],
   "thresholdExtended": 10
