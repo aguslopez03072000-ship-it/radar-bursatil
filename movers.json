@@ -1,8 +1,38 @@
 {
-  "updated": "2026-12-01T18:07:00-03:00",
+  "updated": "2026-12-01T18:20:00-03:00",
   "threshold": 15,
-  "note": "Martes 1/12, rueda (15:20): Cerebras (perpetuo en BingX) sube cerca de 27% por su acuerdo de inferencia de IA con Nvidia y Hut 8 (perpetuo en BingX) cerca de 16% por un contrato de US$7.200 millones para un centro de datos de IA. American Bitcoin (+45%), SEALSQ (+25%), Bloom Energy (+16%), Infleqtion (+15%), Vaxcyte (-23%) y Progress Software (-17%) también superan el 15%, pero no se pudo confirmar que tengan perpetuo en BingX. Al cierre (18:07), Hut 8 terminó +15,2% a US$64,93; Marvell caía 3,7% después del cierre tras su balance.",
+  "note": "Martes 1/12, cierre: Cerebras (perpetuo en BingX) terminó +17,3% por su acuerdo de inferencia de IA con Nvidia, Summit Therapeutics (perpetuo en BingX) +15% en la segunda jornada de suba por su estudio contra Keytruda, y Hut 8 (perpetuo en BingX) +15,2% por un contrato de US$7.200 millones para un centro de datos de IA. Bloom Energy (+18,1%), Fervo (+17,7%), Vaxcyte (-23,1%) y, después del cierre, GitLab (+22% por su balance) superaron el umbral pero no se pudo confirmar que tengan perpetuo en BingX; Marvell cae 3,7% después del cierre tras su balance.",
   "items": [
+    {
+      "date": "2026-12-01",
+      "label": "Mar 1/12",
+      "ticker": "SMMT",
+      "name": "Summit Therapeutics",
+      "change": 15.04,
+      "price": "US$23,48",
+      "session": "cierre",
+      "reason": "Cerró con suba de 15%, sumando a la de 92% del lunes, tras los resultados del estudio de fase 3 HARMONi-3 de ivonescimab contra Keytruda en cáncer de pulmón escamoso; Barclays subió su precio objetivo a US$22 y Leerink a US$13.",
+      "futures": "BingX",
+      "source": {
+        "name": "Stocktwits (14:06 de Nueva York) y Business Upturn (cierre)",
+        "url": "https://stocktwits.com/news-articles/markets/equity/summit-s-cancer-trial-success-boosts-cbio-stock-with-guggenheim-calling-it-a-key-de-risking-event/cNP6mrQR9Yd"
+      }
+    },
+    {
+      "date": "2026-12-01",
+      "label": "Mar 1/12",
+      "ticker": "CBRS",
+      "name": "Cerebras Systems",
+      "change": 17.29,
+      "price": "US$116,77",
+      "session": "cierre",
+      "reason": "Cerró con suba de 17,3% (llegó a ganar cerca de 27% en la rueda) por su acuerdo de varios años con Nvidia para inferencia de inteligencia artificial, que combina los sistemas GB300 NVL72 de Nvidia con sus equipos CS-3.",
+      "futures": "BingX",
+      "source": {
+        "name": "Business Upturn (cierre, 16:25 de Nueva York)",
+        "url": "https://businessupturn.com/usa/money/us-markets/us-stock-movers-bloom-energy-and-cerebras-surge-as-vaxcyte-tumbles-1-december-2026"
+      }
+    },
     {
       "date": "2026-12-01",
       "label": "Mar 1/12",
@@ -16,21 +46,6 @@
       "source": {
         "name": "The Motley Fool (cotización de HUT)",
         "url": "https://www.fool.com/quote/NASDAQ/HUT"
-      }
-    },
-    {
-      "date": "2026-12-01",
-      "label": "Mar 1/12",
-      "ticker": "CBRS",
-      "name": "Cerebras Systems",
-      "change": 26.67,
-      "price": "US$126,11",
-      "session": "intradiario",
-      "reason": "Amplió en la rueda la suba de la pre-apertura por su acuerdo de varios años con Nvidia para inferencia de inteligencia artificial, que combina los sistemas GB300 NVL72 de Nvidia con sus equipos CS-3.",
-      "futures": "BingX",
-      "source": {
-        "name": "TradingView / GuruFocus (10:40 de Nueva York)",
-        "url": "https://www.tradingview.com/news/gurufocus:d814710e7094b:0-cerebras-stocks-soar-26-67-on-multiyear-nvidia-inference-partnership/"
       }
     },
     {
@@ -392,21 +407,6 @@
         "url": "https://www.chartmill.com/news/IP/Chartmill-59068-SP-500-Top-Movers-for-Nov-23-2026-Gainers-and-Losers"
       },
       "futures": "Bitget y BingX"
-    },
-    {
-      "date": "2026-12-01",
-      "label": "Mar 1/12",
-      "ticker": "HUT",
-      "name": "Hut 8",
-      "change": 16.02,
-      "price": null,
-      "session": "intradiario",
-      "reason": "Firmó un contrato de alquiler por 18 años y US$7.200 millones para un centro de datos de inteligencia artificial con un desarrollador de modelos de IA de frontera que no fue nombrado; con las dos renovaciones opcionales de 10 años podría valer unos US$21.300 millones.",
-      "futures": "BingX",
-      "source": {
-        "name": "StockTitan (en vivo, 11:03 de Nueva York)",
-        "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-1-2026"
-      }
     }
   ],
   "thresholdExtended": 10

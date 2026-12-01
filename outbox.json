@@ -90,6 +90,20 @@
       "kind": "motivo",
       "title": "HUT",
       "text": "HUT (Hut 8) +15,2% a US$64,93 al cierre de la rueda (perpetuo en BingX) por su contrato de alquiler de US$7.200 millones a 18 años para un centro de datos de IA con un desarrollador de modelos de frontera. Después del cierre casi no se mueve (+0,1%)."
+    },
+    {
+      "id": "movimientos-2026-12-01-1820",
+      "at": "2026-12-01T18:20:00-03:00",
+      "kind": "motivo",
+      "title": "Por qué se movieron",
+      "text": "SMMT (Summit Therapeutics) +15% al cierre de la rueda, a US$23,48: segunda jornada de suba (el lunes ganó 92%) por los resultados de fase 3 de ivonescimab contra Keytruda en cáncer de pulmón escamoso; Barclays subió su precio objetivo a US$22 y Leerink a US$13.\nCBRS (Cerebras) +17,3% al cierre de la rueda, a US$116,77: devolvió parte de la suba de 27% que llegó a tener, por su acuerdo de inferencia de IA con Nvidia."
+    },
+    {
+      "id": "reportes-2026-12-01-1820",
+      "at": "2026-12-01T18:20:00-03:00",
+      "kind": "reporte",
+      "title": "MRVL reportó (en tu lista)",
+      "text": "Marvell ganó US$1,11 por acción ajustada contra US$1,10 esperados, con ingresos récord de US$3.155 millones (+52%), en línea con lo esperado. Guió para el cuarto trimestre US$3.900 millones (consenso US$3.730 millones) y US$1,47 por acción, arriba de las estimaciones. Pese a eso, después del cierre cae 3,7% a US$147,96, tras haber cerrado la rueda con +6% a US$153,67."
     }
   ]
 }

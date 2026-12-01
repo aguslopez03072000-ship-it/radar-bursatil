@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T09:20:00-03:00",
+  "updated": "2026-12-01T18:20:00-03:00",
   "items": [
     {
       "ticker": "DELL",
@@ -71,39 +71,30 @@
       "ticker": "MRVL",
       "name": "Marvell Technology",
       "next": {
-        "date": "2026-12-01",
-        "time": "después del cierre",
-        "confirmed": true,
-        "quarter": "3T fiscal 2027",
-        "hour": "16:30"
+        "date": null,
+        "window": "principios de marzo de 2027 (estimada)",
+        "confirmed": false,
+        "quarter": "4T fiscal 2027"
       },
-      "expect": "Reporta hoy martes 1/12 después del cierre. La empresa guió ingresos de unos US$3.150 millones (más de 50% de crecimiento) y una ganancia de US$1,05 a US$1,15 por acción; el consenso espera US$1,10 por acción según ApexVol. Las opciones descuentan un movimiento de alrededor de ±13,8% según EarningsWatcher (28/11); ApexVol calcula ±8,4% solo por el reporte. Es el primer reporte después de anunciar la compra de Lumentum pagada íntegramente con acciones. Antes de la apertura subía 4,3%, a US$151,21 (TradingKey). La empresa no publicó la hora del comunicado: la hora cargada es la de la conferencia telefónica (16:30 de Nueva York, 18:30 de Argentina), que se hace después de publicar los resultados.",
+      "expect": "",
       "sources": [
         {
-          "name": "Marvell (relación con inversores)",
-          "url": "https://investor.marvell.com/news-events/press-releases/detail/1041/marvell-technology-inc-announces-conference-call-to-review-third-quarter-of-fiscal-year-2027-financial-results"
+          "name": "AskTraders (1/12, 21:21 UTC)",
+          "url": "https://www.asktraders.com/analysis/marvell-stock-slips-despite-guiding-revenue-above-forecasts/"
         },
         {
-          "name": "Investor Signals",
-          "url": "https://www.investorsignals.com/research-articles?hideheader=true"
+          "name": "Finexus (1/12, 16:16 de Nueva York)",
+          "url": "https://api.finexus.net/api/news/earnings/131122/html"
         },
         {
-          "name": "EarningsWatcher",
-          "url": "https://earnings-watcher.com/wiki/mrvl-earnings-december-2026"
-        },
-        {
-          "name": "ApexVol (consenso y opciones)",
-          "url": "https://apexvol.com/earnings/mrvl"
-        },
-        {
-          "name": "Trading-Treff (compra de Lumentum)",
-          "url": "https://trading-treff.de/trading/marvell-aktie-lumentum-kauf-ausschliesslich-mit-aktien"
-        },
-        {
-          "name": "TradingKey (pre-apertura 1/12)",
-          "url": "https://www.tradingkey.com/analysis/stocks/us-stocks/262329466-us-pre-market-trump-jensen-huang-nvidia-ai-chips-xau-wti-oil-gold-ant-mrvl-spcx-gtc-tradingkey"
+          "name": "Investing.com vía Finwire (movimientos después del cierre)",
+          "url": "https://finwire.io/news/stock-markets-news/after-hours-movers-gtlb-mdb-okta-ntap-mrvl-crdo"
         }
-      ]
+      ],
+      "last": {
+        "date": "2026-12-01",
+        "text": "Tercer trimestre fiscal 2027 (presentado el 1/12 después del cierre): ganó US$1,11 por acción ajustada contra US$1,10 esperados e ingresos récord de US$3.155 millones (+52% anual), en línea con los cerca de US$3.150 millones esperados. Para el cuarto trimestre guió ingresos de US$3.900 millones (±5%), por encima de los US$3.730 millones del consenso, y US$1,47 por acción (±US$0,09), arriba de la estimación más alta (US$1,42). La acción cerró la rueda con +6% a US$153,67 y después del cierre cayó 3,7%, a US$147,96, por toma de ganancias tras la suba previa."
+      }
     },
     {
       "ticker": "MU",
