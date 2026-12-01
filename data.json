@@ -1,112 +1,112 @@
 {
-  "updated": "2026-11-30T08:41:00-03:00",
-  "session": "Lunes 30 de noviembre de 2026 · antes de la apertura, último día hábil del mes. Merval, riesgo país, dólares y acciones son cierres del viernes 27 (Wall Street operó media jornada); futuros, petróleo y bitcoin, de esta mañana",
-  "mood": "positivo",
-  "headline": "El riesgo país cayó 10% y volvió debajo de 1.000 puntos, Wall Street cerró su mejor semana desde abril de 2025 y los futuros siguen en alza, con Nvidia como excepción",
-  "summary": "El viernes los bonos argentinos tuvieron su mejor rueda en mucho tiempo: subieron hasta 4% y el riesgo país cayó 107 puntos, un 10%, hasta 960 puntos, ayudado por el salto de los mercados de Brasil tras la designación del banquero Luiz Carlos Trabuco como ministro de Hacienda. Las acciones fueron por otro carril: el MSCI Merval bajó 0,28% en pesos hasta 84.126 puntos según EFE, aunque en Wall Street los ADR rebotaron fuerte, con Galicia +5,3%, Central Puerto +5,1% y Mercado Libre +4,5%. En Nueva York, en una media jornada, el S&P 500 subió 1,6% y el Nasdaq 2,3%, y cerraron la semana con avances de 5,6% y 6,7%; aun así, el S&P 500 necesita un lunes muy fuerte para evitar su peor noviembre desde 2008. Esta mañana los futuros del Nasdaq suben cerca de 1% y los del S&P 500 alrededor de 0,5%, pero Nvidia baja casi 1% antes de la apertura por las audiencias de Jensen Huang en el Congreso de esta semana. El petróleo rebota cerca de 1% (WTI ≈ US$83,7) después de que la OPEP+ mantuviera su producción y postergara las decisiones de 2027, y el bitcoin ronda los US$60.400 con el índice de miedo en 'miedo extremo'. La semana trae datos de empleo en EE.UU. el viernes y una Reserva Federal que el mercado ve subiendo la tasa el 9 de diciembre. Para buscar oportunidades, la baja del riesgo país mejora el panorama local, pero conviene seguir comprando en partes, con órdenes con precio límite y priorizando empresas con caja.",
+  "updated": "2026-12-01T08:41:00-03:00",
+  "session": "Martes 1 de diciembre de 2026 · antes de la apertura. Merval, riesgo país, dólares y acciones son cierres del lunes 30/11; futuros, petróleo y bitcoin, de esta mañana",
+  "mood": "neutral",
+  "headline": "Las acciones argentinas subieron fuerte y YPF firmó el proyecto Argentina LNG, pero el riesgo país volvió a 985; Wall Street abre diciembre con futuros en alza y Nvidia saltando",
+  "summary": "El lunes las acciones y los bonos argentinos fueron por caminos distintos: el MSCI Merval subió 2,56% hasta 86.054 puntos según EFE, con Edenor (+9,5%), Macro (+5,2%), Supervielle (+4,8%), Galicia (+4%) e YPF (+4%) liderando en Wall Street, mientras el riesgo país revirtió una baja inicial que lo había llevado a 904 puntos y cerró en 985, 25 puntos arriba del viernes, por la caída de los bonos más largos. El dato del día fue la firma de la decisión final de inversión de Argentina LNG entre YPF, Eni y XRG, un proyecto de unos US$50.750 millones con primer gas previsto para 2030. Noviembre igual dejó números duros: el MSCI Merval perdió 13% en el mes y el riesgo país subió más de 20%, según Ámbito. En Nueva York, el S&P 500 subió 0,65% y el Nasdaq 1,45% de la mano de Alphabet (+7,4%), que Morgan Stanley sumó a su lista de compras diciendo que la corrección terminó, pero ambos índices cerraron su peor noviembre desde 2008. Esta mañana los futuros suben entre 0,2% y 0,7% y Nvidia gana más de 4% antes de la apertura por un informe de Semafor según el cual Trump evalúa que el Estado compre una participación en la empresa, el mismo día en que Jensen Huang se reúne a puertas cerradas con legisladores. El petróleo está casi plano (WTI ≈ US$82,6) y el bitcoin ronda los US$60.000 en 'miedo extremo', tras su peor mes desde 2022. Con una suba de tasas de la Reserva Federal casi descontada para el 9 de diciembre y el dato de empleo el viernes, la lectura es de rebote todavía frágil: conviene seguir comprando en partes, con órdenes con precio límite y priorizando empresas con caja y deuda baja.",
   "indicators": [
     {
       "id": "merval",
       "label": "MSCI Merval",
-      "value": "84.126",
-      "unit": "pts",
-      "change": -0.28,
+      "value": "86.054",
+      "unit": "puntos",
+      "change": 2.56,
       "invert": false,
-      "note": "cierre del viernes 27 en pesos según EFE (84.125,81); El Cronista informa 83.719 (−0,76%). En dólares subió por la baja del contado con liquidación, y en la semana ganó 3,4% en pesos",
+      "note": "cierre del lunes 30/11 en pesos según EFE (86.053,55); otra fuente informa 85.221 (+1,5%). En noviembre el índice perdió 13% según Ámbito",
       "source": {
-        "name": "Infobae / EFE (Bolsa de Buenos Aires, 27/11)",
-        "url": "https://www.infobae.com/america/agencias/2026/11/27/la-bolsa-de-buenos-aires-cierra-con-un-baja-del-028/"
+        "name": "EFE vía Infobae",
+        "url": "https://www.infobae.com/america/agencias/2026/11/30/la-bolsa-de-buenos-aires-cierra-con-una-subida-del-256/"
       }
     },
     {
       "id": "riesgo",
       "label": "Riesgo país",
-      "value": "960",
-      "unit": "pb",
-      "change": -10.03,
+      "value": "985",
+      "unit": "puntos básicos",
+      "change": 2.6,
       "invert": true,
-      "note": "cierre del viernes 27: cayó 107 puntos y volvió debajo de 1.000 con bonos que subieron hasta 4%; en la semana bajó cerca de 10%, aunque noviembre lo dejó bastante arriba de los 830 de mediados de mes",
+      "note": "cierre del lunes 30/11: subió 25 puntos tras tocar un mínimo de 904 en la rueda, arrastrado por los bonos largos; en noviembre acumuló una suba de más de 20%",
       "source": {
-        "name": "El Cronista (bonos, riesgo país y ADR, 27/11)",
-        "url": "https://www.cronista.com/finanzas-mercados/el-riesgo-pais-baja-pero-noviembre-los-devolvio-a-la-zona-de-1000-puntos-y-encendio-las-dudas-sobre-2027/"
+        "name": "El Destape",
+        "url": "http://www.eldestapeweb.com/economia/riesgo-pais-subio-985-cerro-alza-noviembre-fuerte-tension-2026113018543"
       }
     },
     {
       "id": "ccl",
       "label": "Dólar CCL",
-      "value": "$1.763",
-      "unit": "ARS",
-      "change": -0.3,
+      "value": "$1.733",
+      "unit": "pesos",
+      "change": -1.71,
       "invert": true,
-      "note": "cierre del viernes 27 ($1.762,78 según iProUP; Ámbito informa $1.767,37) · MEP $1.662 · oficial Banco Nación $1.625 · el BCRA compró US$61 millones",
+      "note": "cierre del lunes 30/11 ($1.732,71 según Canal26; DolarHoy informa $1.783,22, las fuentes no coinciden) · MEP ≈ $1.657 · oficial Banco Nación $1.630",
       "source": {
-        "name": "iProUP (dólar, cierre 27/11)",
-        "url": "https://www.iproup.com/finanzas/73523-precio-dolar-hoy-a-cuanto-cerro-el-billete-este-viernes-27-de-noviembre"
+        "name": "Canal26",
+        "url": "https://canal26.com/economia/2026/11/30/el-dolar-oficial-cerro-noviembre-en-1630-y-el-riesgo-pais-volvio-a-subir-tras-una-rueda-volatil"
       }
     },
     {
       "id": "spx",
       "label": "S&P 500",
-      "value": "7.297,49",
-      "unit": "pts",
-      "change": 1.6,
+      "value": "7.344,73",
+      "unit": "puntos",
+      "change": 0.65,
       "invert": false,
-      "note": "cierre del viernes 27 (media jornada); +5,6% en la semana, la mejor desde abril de 2025, pero −3,7% en noviembre. Esta mañana los futuros suben alrededor de 0,5%",
+      "note": "cierre del lunes 30/11; −3,1% en noviembre, tercera baja mensual seguida y peor noviembre desde 2008. Esta mañana los futuros suben entre 0,2% y 0,7%",
       "source": {
-        "name": "Yahoo Finance (índices EE.UU., 27/11)",
-        "url": "https://finance.yahoo.com/markets/world-indices/articles/major-us-stock-indexes-fared-184551517.html"
+        "name": "The Motley Fool",
+        "url": "https://www.fool.com/coverage/stock-market-today/2026/11/30/stock-market-today-nov-30-ai-stocks-rebound-but-s-and-p-500-and-nasdaq-post-worst-november-since-2008/"
       }
     },
     {
       "id": "nasdaq",
       "label": "Nasdaq Composite",
-      "value": "24.129,50",
-      "unit": "pts",
-      "change": 2.31,
+      "value": "24.479,21",
+      "unit": "puntos",
+      "change": 1.45,
       "invert": false,
-      "note": "cierre del viernes 27; +6,7% en la semana. Esta mañana los futuros del Nasdaq 100 suben cerca de 1%, aunque Nvidia baja antes de la apertura",
+      "note": "cierre del lunes 30/11, con Alphabet +7,4% y el índice de semiconductores +2,7%; cerca de −3,8% en noviembre. Los futuros del Nasdaq 100 suben esta mañana",
       "source": {
-        "name": "Forbes (futuros, 30/11)",
-        "url": "https://www.forbes.com/sites/siladityaray/2026/11/30/stock-futures-rise-as-ai-shares-extend-recovery-but-nvidia-dips-ahead-of-ceo-congressional-testimony/"
+        "name": "STL News",
+        "url": "https://www.stl.news/stock-market-today-november-30-2026/"
       }
     },
     {
       "id": "vix",
-      "label": "VIX (volatilidad)",
-      "value": "23,81",
-      "unit": "pts",
-      "change": -11.16,
+      "label": "VIX (índice del miedo)",
+      "value": "21,96",
+      "unit": "puntos",
+      "change": -7.77,
       "invert": true,
-      "note": "cierre del viernes 27 (Investing.com y CNBC), desde 26,80; sigue arriba de la zona tranquila de 20",
+      "note": "cierre del lunes 30/11 según StockMarketWatch (otra fuente informa 21,68), desde 23,81; se acerca a la zona tranquila de 20",
       "source": {
-        "name": "Investing.com, historial del VIX",
-        "url": "https://www.investing.com/indices/volatility-s-p-500-historical-data"
+        "name": "StockMarketWatch",
+        "url": "https://stockmarketwatch.com/digest/2026-11-30"
       }
     },
     {
       "id": "wti",
       "label": "Petróleo WTI",
-      "value": "US$83,7",
+      "value": "US$82,6",
       "unit": "por barril",
-      "change": 1.0,
+      "change": 0.27,
       "invert": false,
-      "note": "mañana del lunes 30 (rango del día US$82,7–84,6); la OPEP+ mantuvo la producción el domingo y postergó las decisiones de 2027. El crudo va camino a caer cerca de 19% en noviembre; Brent ≈ US$96,4",
+      "note": "mañana del martes 1/12 (US$82,62 según Bloomberg); Brent ≈ US$90,75 (+0,34%). Pesan los temores a un exceso de oferta",
       "source": {
-        "name": "Fxstreet (WTI y OPEP+, 30/11)",
-        "url": "https://www.fxstreet.com/news/wti-recovers-above-8350-amid-middle-east-tensions-opec-delays-2027-production-decision-202611300617"
+        "name": "Gigantum (Bloomberg)",
+        "url": "https://gigantum.net/article/news/business/6e8414608eddf5"
       }
     },
     {
       "id": "btc",
       "label": "Bitcoin",
-      "value": "≈ US$60.400",
-      "unit": "USD",
-      "change": 1.8,
+      "value": "≈ US$60.300",
+      "unit": "dólares",
+      "change": 0.6,
       "invert": false,
-      "note": "mañana del lunes 30 (US$60.374 según OKX; Coinglass US$60.624); variación de 24 horas. Cae más de 20% en noviembre, índice de miedo y codicia en 10 ('miedo extremo') y salidas de US$389 millones de los ETF el 27/11",
+      "note": "mañana del martes 1/12 según datos de CoinGecko; variación de 24 horas. Cayó más de 23% en noviembre, su peor mes desde junio de 2022, con salidas de US$423 millones de los ETF e índice de miedo y codicia en 12 ('miedo extremo')",
       "source": {
-        "name": "Coinglass, BTC (30/11)",
-        "url": "https://www.coinglass.com/currencies/BTC"
+        "name": "CryptoTimes",
+        "url": "https://www.cryptotimes.io/2026/12/01/bitcoin-price-holds-near-60k-as-etfs-lose-423m-binance-shifts-7-5k-btc-from-safu/"
       }
     }
   ],
@@ -119,24 +119,48 @@
       "sector": "Conglomerado / seguros",
       "status": "candidata",
       "risk": "bajo",
-      "horizon": "Largo plazo (2 años o más)",
-      "price": "≈ US$580,79 (cierre 27/11, +0,25%)",
-      "discount": "≈ 3% debajo de su máximo de 52 semanas (US$596,92, del 12/11)",
-      "thesis": "Sigue siendo la opción defensiva de la lista: el viernes subió 0,25% hasta US$580,79 sin acompañar del todo el rebote tecnológico, que es justamente lo que se le pide a una pata defensiva. Su negocio de seguros, ferrocarriles, energía y consumo tiene poca exposición a los chips y a la inteligencia artificial, donde se concentran los vaivenes, y cotiza a unas 16 veces sus ganancias según Yahoo Finance, por debajo del S&P 500. UBS tiene un precio objetivo de US$628, unos 8% arriba del cierre. El CEDEAR sigue al contado con liquidación, que funciona como cobertura si el peso se debilita.",
-      "risks": "En días de rebote tecnológico suele quedarse atrás. Está cerca de sus máximos, así que el margen de descuento es chico. El contado con liquidación bajó a la zona de $1.763; si sigue bajando, achica la ganancia en pesos.",
-      "watch": "El dato de empleo del viernes 4/12 y la Reserva Federal del 9/12.",
+      "horizon": "Largo plazo (3+ años)",
+      "price": "≈ US$574,12 (cierre 30/11, −1,15%)",
+      "discount": "≈ 3,8% debajo de su máximo histórico (US$596,92, del 12/11)",
+      "thesis": "Es la opción defensiva del radar: un conglomerado con seguros, ferrocarriles, energía y una enorme posición en efectivo, que tiende a caer menos que el mercado en los meses turbulentos. En el año acumula una suba de alrededor de 14% según Wall Street Numbers, en un noviembre en que el S&P 500 perdió 3,1%. El lunes bajó 1,15% en una rueda en que el dinero rotó hacia las tecnológicas, lo que la deja un poco más barata que la semana pasada. Sirve como base de la cartera mientras el resto de las ideas tiene más volatilidad.",
+      "risks": "Al ser defensiva, suele quedarse atrás cuando el mercado rebota fuerte, como pasó el lunes. La transición de liderazgo tras la salida de Warren Buffett y una eventual baja de las acciones de su cartera (como Apple) pueden pesar.",
+      "watch": "Si sigue quedándose atrás mientras las tecnológicas rebotan; cualquier novedad sobre recompras de acciones o uso de su caja.",
       "sources": [
         {
-          "name": "StockAnalysis, historial BRK.B",
+          "name": "StockAnalysis",
           "url": "https://stockanalysis.com/stocks/brk.b/history/"
         },
         {
-          "name": "FinanceCharts, BRK-B",
-          "url": "https://www.financecharts.com/stocks/BRK-B/summary/price"
+          "name": "Wall Street Numbers",
+          "url": "https://wallstreetnumbers.com/stocks/brk.b/price"
+        }
+      ]
+    },
+    {
+      "ticker": "GOOGL",
+      "name": "Alphabet (Google)",
+      "market": "CEDEAR",
+      "sector": "Tecnología / inteligencia artificial",
+      "status": "candidata",
+      "risk": "medio",
+      "horizon": "Mediano a largo plazo",
+      "price": "≈ US$295,16 (cierre 30/11, +7,35%)",
+      "discount": "≈ 28% debajo de su máximo de 52 semanas (US$408,61)",
+      "thesis": "El lunes fue la estrella del Nasdaq: subió 7,35% después de que Michael Wilson, de Morgan Stanley, la sumara a su lista de compras con 'dinero fresco' junto con Broadcom, TSMC y ASML, diciendo que la corrección iniciada en junio terminó. Aun con ese salto sigue cerca de 28% debajo de su máximo, y el precio objetivo promedio de los analistas ronda los US$389 según Finviz, alrededor de 30% arriba del precio actual. Tiene caja, un negocio de búsqueda y nube muy rentable y su propia línea de modelos de inteligencia artificial. Después de una suba tan fuerte en un día conviene entrar en partes y no perseguir el precio.",
+      "risks": "Tras un salto de 7% puede haber toma de ganancias; la competencia en búsqueda e inteligencia artificial y los juicios antimonopolio siguen abiertos. Una suba de tasas de la Reserva Federal pesa sobre las tecnológicas.",
+      "watch": "Si sostiene la zona de US$290 en los próximos días; reacción a la decisión de la Reserva Federal del 9/12.",
+      "sources": [
+        {
+          "name": "The Motley Fool",
+          "url": "https://www.fool.com/coverage/stock-market-today/2026/11/30/stock-market-today-nov-30-alphabet-jumps-7-35-as-investors-rotate-back-into-ai-linked-mega-caps/"
         },
         {
-          "name": "Yahoo Finance, BRK-B",
-          "url": "https://finance.yahoo.com/quote/BRK-B/"
+          "name": "Yahoo Finance",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/alphabet-soars-6-morgan-stanley-184243504.html"
+        },
+        {
+          "name": "Finviz",
+          "url": "https://finviz.com/stock?t=GOOGL"
         }
       ]
     },
@@ -147,124 +171,72 @@
       "sector": "Tecnología / software y nube",
       "status": "candidata",
       "risk": "medio",
-      "horizon": "Largo plazo (2 años o más)",
-      "price": "≈ US$492,85 (cierre 27/11, +0,6%)",
-      "discount": "≈ 12% debajo de su máximo de 52 semanas (US$559,15)",
-      "thesis": "Microsoft subió apenas 0,6% el viernes en un día en que el Nasdaq ganó 2,3%, y sigue unos 12% debajo de su máximo de 52 semanas de US$559,15 después de la venta de tecnología de noviembre. Según 24/7 Wall St., el consenso de analistas apunta a US$636, unos 29% arriba del cierre, y JPMorgan y Mizuho fijaron objetivos de US$625 el 18/11; MarketBeat da un consenso más prudente de US$612 con recomendación de 'compra moderada'. Su negocio de software para empresas y nube cobra por suscripción y es más previsible que el de los fabricantes de chips, y Criteria la mantiene en su cartera recomendada de CEDEAR. Conviene sumar en partes, porque la semana trae datos de empleo y una posible suba de tasas.",
-      "risks": "La Reserva Federal sigue con sesgo de subir tasas en diciembre, algo que castiga a las acciones de crecimiento. Si la venta de tecnología vuelve, ninguna grande queda a salvo.",
-      "watch": "Si acompaña el rebote del Nasdaq; el dato de empleo del viernes 4/12.",
+      "horizon": "Mediano a largo plazo",
+      "price": "≈ US$487,20 (cierre 30/11, −1,15%)",
+      "discount": "≈ 13% debajo de su máximo de 52 semanas (US$559,15)",
+      "thesis": "Mientras el resto de las tecnológicas rebotaba, Microsoft bajó 1,15% el lunes y cerró un mes con una caída cercana a 7%. El mercado castiga su plan de gastos de unos US$170.000 millones en centros de datos, a pesar de que acumula siete balances seguidos por encima de lo esperado. Ningún analista relevado por 24/7 Wall St. recomienda vender, y los precios objetivo promedio van de US$612 (MarketBeat) a unos US$637–659 según la fuente, entre 25% y 35% arriba del precio actual; Bernstein apunta a US$722 y Jefferies a US$650. Es una empresa de calidad que quedó atrás del rebote, lo que puede ser una oportunidad para comprar de a poco.",
+      "risks": "Que el gasto en inteligencia artificial tarde más en rendir de lo que espera el mercado; la competencia de Amazon contra Office; tasas más altas.",
+      "watch": "Si sigue rezagada frente al Nasdaq; novedades sobre el ritmo de gasto en centros de datos.",
       "sources": [
         {
-          "name": "24/7 Wall St. (objetivos de Microsoft, 18/11)",
-          "url": "https://247wallst.com/investing/2026/11/18/microsoft-price-prediction-analysts-target-clears-the-52-week-high/"
+          "name": "StockInvest.us",
+          "url": "https://stockinvest.us/stock/MSFT"
         },
         {
-          "name": "CNBC vía Market Alleys (cierres 27/11)",
-          "url": "https://www.marketalleys.com/post/cnbc-issues-look-ahead-market-update-for-nov-27-2026-2026-11-28"
+          "name": "24/7 Wall St.",
+          "url": "https://247wallst.com/investing/2026/11/24/microsoft-is-down-7-in-a-month-but-not-one-analyst-says-sell-wall-street-sees-630/"
         },
         {
-          "name": "Yahoo Finance, MSFT",
-          "url": "https://finance.yahoo.com/quote/MSFT/"
-        },
-        {
-          "name": "Criteria, cartera de CEDEAR",
-          "url": "https://criteria.com.ar/invertir-en-cedears/"
-        }
-      ]
-    },
-    {
-      "ticker": "GOOGL",
-      "name": "Alphabet (Google)",
-      "market": "CEDEAR",
-      "sector": "Tecnología / publicidad, nube e IA",
-      "status": "candidata",
-      "risk": "medio",
-      "horizon": "Largo plazo (2 años o más)",
-      "price": "≈ US$274,96 (cierre 27/11, +0,68%)",
-      "discount": "Rango de 52 semanas US$262,73–408,61 según MarketBeat: ≈ 33% debajo del máximo y cerca del mínimo",
-      "thesis": "Alphabet subió 0,68% el viernes y cerró en US$274,96, todavía cerca del piso de US$265 del viernes 20 y muy lejos del máximo de 52 semanas de US$408,61 que informa MarketBeat. Sus ingresos vienen de la publicidad, YouTube y la nube, menos dependientes del ritmo de compras de procesadores que los fabricantes de chips. MarketBeat informa un precio objetivo promedio de US$412,51, y aun los objetivos recortados en octubre por Morgan Stanley (US$375) y Truist (US$410) quedan bien arriba del precio actual; además es la mayor posición de la cartera de CEDEAR de Criteria. La zona de US$265–270 sigue siendo la referencia para sumar en partes.",
-      "risks": "Sigue expuesta a la volatilidad de la tecnología, a los juicios por competencia en Estados Unidos y a la suba de tasas que el mercado espera para diciembre. Varios analistas recortaron objetivos en octubre.",
-      "watch": "Si defiende la zona de US$265–270; el dato de empleo del viernes 4/12.",
-      "sources": [
-        {
-          "name": "CNBC vía Market Alleys (cierres 27/11)",
-          "url": "https://www.marketalleys.com/post/cnbc-issues-look-ahead-market-update-for-nov-27-2026-2026-11-28"
-        },
-        {
-          "name": "MarketBeat, objetivos de GOOGL",
-          "url": "https://www.marketbeat.com/stocks/NASDAQ/GOOGL/forecast/"
-        },
-        {
-          "name": "Yahoo Finance, pronósticos de GOOGL",
-          "url": "https://finance.yahoo.com/research/stock-forecast/GOOGL/"
-        },
-        {
-          "name": "Criteria, cartera de CEDEAR",
-          "url": "https://criteria.com.ar/invertir-en-cedears/"
+          "name": "MarketBeat",
+          "url": "https://www.marketbeat.com/instant-alerts/price-microsoft-nasdaq-msft-shares-down-11-time-to-sell-2026-11-30/"
         }
       ]
     },
     {
       "ticker": "MELI",
-      "name": "Mercado Libre",
-      "market": "CEDEAR",
-      "sector": "Comercio electrónico / fintech",
+      "name": "MercadoLibre",
+      "market": "CEDEAR / Nasdaq",
+      "sector": "Comercio electrónico y fintech",
       "status": "candidata",
       "risk": "medio",
-      "horizon": "Largo plazo (2 años o más)",
-      "price": "≈ US$1.532,92 (cierre 27/11, +4,5%)",
-      "discount": "≈ 33% debajo de su máximo de 52 semanas (US$2.290,92, según Morningstar)",
-      "thesis": "Mercado Libre saltó 4,5% el viernes hasta US$1.532,92, impulsada por la euforia en Brasil tras la designación de Luiz Carlos Trabuco como ministro de Hacienda, que hizo subir el real y la bolsa de San Pablo; suma cuatro ruedas positivas desde la zona de mínimos del año. La caída de 2026 vino por márgenes más finos: en el tercer trimestre los ingresos crecieron 41% sin efecto cambiario, pero la empresa sacrificó ganancia para invertir en crédito y logística. Según GuruFocus cotizaba a unas 38 veces sus ganancias, contra una mediana de 72 veces en cinco años, MarketBeat informa un objetivo promedio de US$2.160 y Allaria la incluyó en su cartera de CEDEAR actualizada el 25/11. Después de una suba así conviene comprar en partes y no perseguir el precio.",
-      "risks": "Citi advierte que el cambio de ministro no resuelve el problema fiscal de Brasil, y si el real vuelve a debilitarse la mejora puede revertirse. La exposición a Argentina y la suba de tasas en EE.UU. suman volatilidad.",
-      "watch": "Si sostiene la zona de US$1.500; el real brasileño.",
+      "horizon": "Largo plazo",
+      "price": "≈ US$1.542 (cierre 30/11, +0,6%)",
+      "discount": "≈ 34% debajo de su máximo de 52 semanas (US$2.342); mínimo de 52 semanas US$1.333,54",
+      "thesis": "Después del rebote de 4,5% del viernes, el lunes sumó otro 0,6% y cerró en US$1.542, todavía un tercio debajo de su máximo del año. La empresa sigue siendo líder de comercio electrónico y pagos en América latina, y aunque varios bancos bajaron sus precios objetivo, siguen muy arriba del precio actual: Scotiabank lo recortó de US$2.800 a US$2.300 pero mantiene su recomendación de compra, casi 50% arriba. Es una forma de tener exposición a la región con una empresa que crece y genera caja.",
+      "risks": "Márgenes presionados por la competencia en Brasil y México y por la inversión en crédito; es una acción volátil que puede seguir cayendo si el mercado vuelve a castigar a las empresas de crecimiento.",
+      "watch": "Si se sostiene arriba de US$1.500; novedades sobre competencia en Brasil.",
       "sources": [
         {
-          "name": "Fiscal.ai, MELI",
-          "url": "https://fiscal.ai/company/NASDAQ_MELI/"
+          "name": "StockInvest.us",
+          "url": "https://stockinvest.us/stock/MELI"
         },
         {
-          "name": "StockAnalysis, MELI",
+          "name": "StockAnalysis",
           "url": "https://stockanalysis.com/stocks/meli/"
-        },
-        {
-          "name": "Ámbito (Bovespa y Trabuco)",
-          "url": "https://www.ambito.com/finanzas/volaron-los-mercados-brasil-el-bovespa-salto-61-la-llegada-un-banquero-al-ministerio-economia-n6349887"
-        },
-        {
-          "name": "Bloomberg Línea (cartera de CEDEAR de Allaria)",
-          "url": "https://www.bloomberglinea.com/latinoamerica/argentina/en-que-invertir-en-argentina-las-estrategias-en-cedear-para-2026/"
-        },
-        {
-          "name": "MarketBeat, MELI",
-          "url": "https://www.marketbeat.com/stocks/NASDAQ/MELI/"
         }
       ]
     },
     {
       "ticker": "TS",
       "name": "Tenaris",
-      "market": "ADR / BYMA (también CEDEAR)",
-      "sector": "Energía / tubos para petróleo y gas",
+      "market": "ADR / BYMA / CEDEAR",
+      "sector": "Energía / tubos de acero",
       "status": "candidata",
       "risk": "medio",
-      "horizon": "Mediano plazo (6 a 18 meses)",
-      "price": "≈ US$56,69 (cierre del ADR, 27/11, +2,5%)",
+      "horizon": "Mediano plazo",
+      "price": "≈ US$57,16 (cierre del ADR, 30/11, +0,83%)",
       "discount": "Rango de 52 semanas US$37,69–64,60; ≈ 12% debajo del máximo",
-      "thesis": "Tenaris subió 2,5% el viernes hasta US$56,69 y es de las pocas del panel argentino que suben en el año, según el informe de IEB del 20/11. Vende tubos para la industria petrolera en todo el mundo y cobra en dólares, así que es la forma de tener una empresa del grupo Techint con menos exposición al riesgo argentino. El domingo la OPEP+ mantuvo su producción sin cambios, lo que despeja el temor a una oferta mayor, y esta mañana el WTI rebota cerca de 1% hacia US$83,7. Conviene sumar en partes, porque el crudo igual cae cerca de 19% en noviembre.",
-      "risks": "El petróleo viene de un mes muy flojo y los analistas citan un posible exceso de oferta global; eso puede frenar los pedidos de tubos. Los aranceles en EE.UU. pueden afectar su negocio allí.",
-      "watch": "El petróleo arriba de US$80; tensiones en el Golfo y Ormuz.",
+      "thesis": "Es la forma más sólida de apostar a Vaca Muerta con una empresa global, sin deuda neta y que cotiza en dólares. La firma de la decisión final de inversión de Argentina LNG, un proyecto de unos US$50.750 millones entre YPF, Eni y XRG, agrega demanda potencial de tubos en los próximos años. El lunes el ADR subió 0,8% a US$57,16, todavía 12% debajo de su máximo de 52 semanas.",
+      "risks": "Depende del precio del petróleo, que cayó cerca de 19% en noviembre y enfrenta temores de exceso de oferta; aranceles de EE.UU. al acero y menor perforación en Norteamérica.",
+      "watch": "Petróleo debajo de US$80 sería una señal de alerta; avances concretos en las obras de Argentina LNG.",
       "sources": [
         {
-          "name": "Yahoo Finance, TS",
+          "name": "Yahoo Finance",
           "url": "https://finance.yahoo.com/quote/TS/"
         },
         {
-          "name": "KCH FM (informe de IEB)",
-          "url": "https://kchcomunicacion.com/2026/11/22/adr-argentinos-en-wall-street-se-hunden-hasta-61-en-el-ano/"
-        },
-        {
-          "name": "Fxstreet (WTI y OPEP+, 30/11)",
-          "url": "https://www.fxstreet.com/news/wti-recovers-above-8350-amid-middle-east-tensions-opec-delays-2027-production-decision-202611300617"
+          "name": "Eni (comunicado)",
+          "url": "https://www.eni.com/en-IT/media/press-release/2026/11/pr-eni-ypf-xrg-announce-investment-argentina-lng.html"
         }
       ]
     },
@@ -273,31 +245,27 @@
       "yahoo": "PAM",
       "name": "Pampa Energía",
       "market": "ADR / BYMA",
-      "sector": "Energía / generación eléctrica y gas",
+      "sector": "Energía / gas y electricidad",
       "status": "candidata",
       "risk": "medio",
-      "horizon": "Mediano a largo plazo (1 a 3 años)",
-      "price": "≈ US$63,21 (ADR, según el panel de Yahoo Finance del 27/11, +1,6%); en BYMA consultá la cotización en tu bróker",
-      "discount": "Cerca de su mínimo de 52 semanas (US$60,65, del 20/11); objetivo promedio de 9 analistas ≈ US$121 (Investing.com)",
-      "thesis": "Pampa subió alrededor de 1,6% el viernes en Wall Street y sigue cerca de su mínimo de 52 semanas, en un día en que el riesgo país cayó 10% hasta 960 puntos: una baja sostenida del riesgo país es justamente lo que necesitan las acciones argentinas para recuperar terreno. Su negocio, generación eléctrica y gas de Vaca Muerta, es más estable que el de los bancos, y PPI sostiene al sector energético como columna de su cartera con Pampa, TGS e YPF. Investing.com informa nueve recomendaciones de compra, ninguna de venta y un objetivo promedio de US$121, cerca del doble del precio actual.",
-      "risks": "El riesgo país sigue alto y la economía está en recesión técnica; las consultoras no ven reactivación en 2027 según Infobae. El último balance quedó por debajo de lo esperado y los objetivos de los analistas son anteriores al deterioro de noviembre.",
-      "watch": "Si el riesgo país se sostiene debajo de 1.000.",
+      "horizon": "Mediano a largo plazo",
+      "price": "≈ US$64,36 (ADR, último cierre según Yahoo Finance, +1,8%); en BYMA consultá la cotización en tu bróker",
+      "discount": "Cerca de su mínimo de 52 semanas (US$60,65, del 20/11); objetivo promedio de 9 analistas ≈ US$121 (Investing.com, dato del 27/11)",
+      "thesis": "Pampa es una de las energéticas argentinas con mejor balance y produce gas en Vaca Muerta, lo que la deja bien parada frente al desarrollo de la exportación de gas natural licuado que se formalizó el lunes con Argentina LNG. El ADR rebotó cerca de 1,8% y sigue muy cerca de su mínimo de 52 semanas, mientras el precio objetivo promedio de los analistas ronda los US$121, casi el doble. El castigo vino más por el clima general de los activos argentinos en noviembre que por los números de la empresa.",
+      "risks": "Muy expuesta al riesgo país, que volvió a 985 puntos; cambios regulatorios en tarifas de gas y electricidad; precio del gas.",
+      "watch": "Si el riesgo país vuelve debajo de 900 o sube arriba de 1.000; novedades regulatorias en energía.",
       "sources": [
         {
-          "name": "Yahoo Finance (panel con PAM, 27/11)",
-          "url": "https://finance.yahoo.com/quote/TS/"
+          "name": "Yahoo Finance",
+          "url": "https://finance.yahoo.com/quote/PAM/"
         },
         {
-          "name": "Investing.com, Pampa ADR",
-          "url": "https://www.investing.com/equities/pampa-energia-sa"
+          "name": "Infobae",
+          "url": "https://www.infobae.com/economia/2026/11/30/el-riesgo-pais-volvio-a-acercarse-a-los-1000-puntos-y-subieron-las-acciones-argentinas-en-wall-street/"
         },
         {
-          "name": "iProfesional (carteras de noviembre)",
-          "url": "https://www.iprofesional.com/finanzas/468868-en-que-acciones-y-bonos-invertir-en-noviembre-en-medio-de-la-volatilidad-local-y-global"
-        },
-        {
-          "name": "El Cronista (bonos, riesgo país y ADR, 27/11)",
-          "url": "https://www.cronista.com/finanzas-mercados/el-riesgo-pais-baja-pero-noviembre-los-devolvio-a-la-zona-de-1000-puntos-y-encendio-las-dudas-sobre-2027/"
+          "name": "Eni (comunicado)",
+          "url": "https://www.eni.com/en-IT/media/press-release/2026/11/pr-eni-ypf-xrg-announce-investment-argentina-lng.html"
         }
       ]
     },
@@ -305,35 +273,27 @@
       "ticker": "NVDA",
       "name": "Nvidia",
       "market": "CEDEAR",
-      "sector": "Tecnología / semiconductores",
+      "sector": "Semiconductores / inteligencia artificial",
       "status": "observacion",
       "risk": "alto",
-      "horizon": "Largo plazo, solo con una parte chica",
-      "price": "≈ US$150,49 (cierre 27/11, +0,8%); antes de la apertura de hoy ≈ US$149 (−0,8%)",
-      "discount": "Cayó 24% entre la renuncia de Huang (12/11) y el 20/11, y rebotó 31% el 23/11",
-      "thesis": "Nvidia subió solo 0,8% el viernes, muy por debajo del Nasdaq, y esta mañana baja cerca de 0,8% antes de la apertura aunque el resto de las tecnológicas sube. La causa son las audiencias de Jensen Huang en el Congreso: el martes a puertas cerradas ante comités de la Cámara de Representantes y el jueves en público ante el Comité Bancario del Senado, donde se lo va a interrogar por su supuesta relación con una persona sospechada de espionaje para China y por el posible desvío de chips. Además S&P tiene su calificación en revisión por dudas sobre el gobierno corporativo. Del lado de los fundamentos sigue siendo el principal proveedor de chips para inteligencia artificial, y Allaria la mantiene en su cartera de CEDEAR; pero con un evento tan grande a días, la dejamos en observación.",
-      "risks": "Lo que surja de las audiencias puede mover la acción 5% o más en cualquier dirección; novedades sobre la revisión de S&P; restricciones de exportación a China; suba de tasas en diciembre.",
-      "watch": "Audiencias del martes 1/12 y jueves 3/12.",
+      "horizon": "Mediano plazo",
+      "price": "≈ US$152,55 (cierre 30/11, +1,37%); antes de la apertura de hoy ≈ US$159,55 (+4,6%, Benzinga)",
+      "discount": "Cayó 24% entre la renuncia de Huang (12/11) y el 20/11 y rebotó desde entonces",
+      "thesis": "Sigue en observación porque esta semana concentra demasiados eventos. Hoy sube más de 4% antes de la apertura por un informe de Semafor según el cual Trump evalúa seriamente que el Estado compre una participación en la empresa, como ya hizo con Intel, aunque no hubo contactos con Nvidia ni hay detalles. Además, Jensen Huang se reúne hoy a puertas cerradas con legisladores y el jueves declara en público ante el Comité Bancario del Senado. Morgan Stanley se volvió optimista con los semiconductores por primera vez desde junio, lo que favorece al sector. Conviene esperar a que pase la audiencia antes de decidir.",
+      "risks": "Investigaciones en el Congreso sobre exportaciones de chips y gobierno corporativo; la idea de una participación estatal puede generar dudas sobre la independencia de la empresa; volatilidad muy alta.",
+      "watch": "Audiencia pública de Huang del jueves 3/12; balance de Marvell hoy después del cierre como termómetro del sector.",
       "sources": [
         {
-          "name": "Forbes (futuros, 30/11)",
-          "url": "https://www.forbes.com/sites/siladityaray/2026/11/30/stock-futures-rise-as-ai-shares-extend-recovery-but-nvidia-dips-ahead-of-ceo-congressional-testimony/"
+          "name": "Benzinga",
+          "url": "https://www.benzinga.com/markets/tech/26/12/63736750/why-is-nvidia-stock-surging-tuesday"
         },
         {
-          "name": "Investing.com vía Coinpedia (Nvidia antes de la apertura, 30/11)",
-          "url": "https://coinpedia.org/crypto-live-news/nvidia-stock-premarket-today-nvda-slips-ahead-of-jensen-huangs-washington-testimony/"
+          "name": "Investing.com (Semafor)",
+          "url": "https://www.investing.com/news/stock-market-news/trump-serious-about-us-taking-potential-stake-in-nvidia--semafor-5057886"
         },
         {
-          "name": "Crypto Briefing (Nvidia y el Congreso)",
-          "url": "https://cryptobriefing.com/nvidia-faces-congressional-scrutiny-over-alleged-chip-diversion-to-china/"
-        },
-        {
-          "name": "GSM Global News (cierres 27/11)",
-          "url": "https://gsmglobalnews.com/article/d20261127-mail-closequotes1.html"
-        },
-        {
-          "name": "Yahoo Finance (qué mirar esta semana)",
-          "url": "https://finance.yahoo.com/economy/policy/articles/rate-hike-bets-nvidia-testimony-180002642.html"
+          "name": "TipRanks",
+          "url": "https://www.tipranks.com/news/nvidia-stock-nvda-is-rising-in-premarket-on-u-s-stake-buzz-and-spacex-computing-deal"
         }
       ]
     },
@@ -344,57 +304,52 @@
       "sector": "Energía / petróleo y gas",
       "status": "observacion",
       "risk": "alto",
-      "horizon": "Largo plazo, solo con una parte chica",
-      "price": "≈ US$31,85 (cierre del ADR, 27/11); en BYMA consultá la cotización en tu bróker",
+      "horizon": "Largo plazo",
+      "price": "El ADR subió 3,96% el lunes 30/11 según Infobae (había cerrado en US$31,85 el viernes 27/11); consultá la cotización en tu bróker",
       "discount": "Cerca de su mínimo en dos años; su máximo de 52 semanas había sido US$57,87",
-      "thesis": "El ADR de YPF cerró el viernes cerca de US$31,85, una suba leve, y sigue cerca de la mitad de su máximo de 52 semanas de US$57,87. Dos de los riesgos que la tenían en observación se aliviaron: la OPEP+ mantuvo la producción sin cambios y el riesgo país volvió debajo de 1.000 puntos. PPI la sostiene como pieza central de su cartera energética por el crecimiento de Vaca Muerta. Pero el crudo va camino a caer cerca de 19% en noviembre y el riesgo país sigue lejos de los 830 de mediados de mes, así que la mantenemos en observación hasta ver si la baja del riesgo país se sostiene esta semana.",
-      "risks": "Petróleo en baja en el mes y un posible exceso de oferta global; riesgo país todavía alto y economía en recesión técnica; puede marcar nuevos mínimos si el clima vuelve a empeorar.",
-      "watch": "Si el riesgo país se sostiene debajo de 1.000; el WTI arriba de US$80.",
+      "thesis": "El lunes YPF, Eni y XRG firmaron la decisión final de inversión de Argentina LNG, un proyecto de unos US$50.750 millones para exportar gas natural licuado desde 2030, el evento que Allaria marcaba como disparador y por el que fija un precio objetivo de US$85 por ADR. Goldman Sachs, en cambio, recortó su objetivo de US$56,60 a US$48,70 a mediados de noviembre. En el tercer trimestre la empresa tuvo un EBITDA ajustado de US$2.503 millones, empujado por Vaca Muerta. La pasamos de seguir de cerca a mirar con más atención, pero la dejamos en observación porque el riesgo país volvió a acercarse a 1.000 y el petróleo sigue débil.",
+      "risks": "Muy sensible al riesgo país y al petróleo; el proyecto exige inversiones enormes durante años antes de generar ingresos; deuda y riesgo político.",
+      "watch": "Cómo reacciona el ADR a la firma en los próximos días; riesgo país debajo de 950 sería una señal favorable.",
       "sources": [
         {
-          "name": "El Cronista (bonos, riesgo país y ADR, 27/11)",
-          "url": "https://www.cronista.com/finanzas-mercados/el-riesgo-pais-baja-pero-noviembre-los-devolvio-a-la-zona-de-1000-puntos-y-encendio-las-dudas-sobre-2027/"
+          "name": "Eni (comunicado)",
+          "url": "https://www.eni.com/en-IT/media/press-release/2026/11/pr-eni-ypf-xrg-announce-investment-argentina-lng.html"
         },
         {
-          "name": "La Nación (riesgo país y ADR, 27/11)",
-          "url": "https://www.lanacion.com.ar/economia/el-riesgo-pais-cae-por-debajo-de-los-1000-puntos-y-el-dolar-vuelve-a-bajar-nid27112026/"
+          "name": "Infobae",
+          "url": "https://www.infobae.com/economia/2026/11/30/el-riesgo-pais-volvio-a-acercarse-a-los-1000-puntos-y-subieron-las-acciones-argentinas-en-wall-street/"
         },
         {
-          "name": "iProfesional (carteras de noviembre)",
-          "url": "https://www.iprofesional.com/finanzas/468868-en-que-acciones-y-bonos-invertir-en-noviembre-en-medio-de-la-volatilidad-local-y-global"
+          "name": "iProfesional (Allaria)",
+          "url": "https://www.iprofesional.com/finanzas/469288-allaria-preve-una-fuerte-suba-de-las-acciones-de-ypf"
         },
         {
-          "name": "Fxstreet (WTI y OPEP+, 30/11)",
-          "url": "https://www.fxstreet.com/news/wti-recovers-above-8350-amid-middle-east-tensions-opec-delays-2027-production-decision-202611300617"
+          "name": "iProfesional (Goldman Sachs)",
+          "url": "https://www.iprofesional.com/finanzas/469296-recorte-goldman-sachs-puso-alerta-inversores-afecta-estrategias-noviembre-2026"
         }
       ]
     }
   ],
   "agenda": [
     {
-      "date": "Lun 30/11",
-      "event": "Último día hábil de noviembre",
-      "why": "El S&P 500 necesita una rueda muy fuerte para evitar su peor noviembre desde 2008; el cierre mensual también muestra si el riesgo país se sostiene debajo de 1.000."
-    },
-    {
       "date": "Mar 1/12",
-      "event": "ISM manufacturero y JOLTS en EE.UU.; Jensen Huang ante comités de la Cámara (a puertas cerradas); balances de Marvell y CrowdStrike",
-      "why": "Datos de actividad y empleo que alimentan la apuesta por una suba de tasas; Huang y Marvell mueven a los chips y a Nvidia."
+      "event": "ISM manufacturero y JOLTS en EE.UU.; Jensen Huang con legisladores a puertas cerradas; balances de Marvell y CrowdStrike después del cierre",
+      "why": "Datos que alimentan la apuesta por una suba de tasas; Marvell (se esperan US$1,10 por acción) es un termómetro para los chips y Nvidia."
     },
     {
       "date": "Jue 3/12",
       "event": "Audiencia pública de Jensen Huang en el Comité Bancario del Senado; ISM de servicios",
-      "why": "Primera declaración pública de Huang ante el Congreso: puede mover a Nvidia y al sector de inteligencia artificial."
+      "why": "Primera declaración pública de Huang ante el Congreso: puede mover a Nvidia y a todo el sector de inteligencia artificial."
     },
     {
       "date": "Vie 4/12",
       "event": "Informe de empleo de noviembre en EE.UU.",
-      "why": "Se esperan entre 80.000 y 90.000 nuevos puestos con desempleo en 4,1%; es el último gran dato antes de la Reserva Federal."
+      "why": "Se esperan unos 90.000 nuevos puestos (contra 165.000 en octubre) con desempleo en 4,1%; un dato fuerte reforzaría las subas de tasas."
     },
     {
       "date": "Mié 9/12",
       "event": "Decisión de tasas de la Reserva Federal",
-      "why": "El mercado descuenta casi por completo una suba de 0,25 puntos, algo que pesa sobre las tecnológicas y los emergentes."
+      "why": "Los futuros descuentan casi 99% de probabilidad de una suba de 0,25 puntos, algo que pesa sobre las tecnológicas y los emergentes."
     }
   ],
   "history": [
@@ -923,6 +878,54 @@
           "ticker": "YPF",
           "status": "observacion",
           "price": "≈ US$31,85 (cierre del ADR, 27/11); en BYMA consultá la cotización en tu bróker"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-01",
+      "label": "Mar 1/12",
+      "mood": "neutral",
+      "headline": "Las acciones argentinas subieron fuerte y YPF firmó el proyecto Argentina LNG, pero el riesgo país volvió a 985; Wall Street abre diciembre con futuros en alza y Nvidia saltando",
+      "picks": [
+        {
+          "ticker": "BRKB",
+          "status": "candidata",
+          "price": "≈ US$574,12 (cierre 30/11, −1,15%)"
+        },
+        {
+          "ticker": "GOOGL",
+          "status": "candidata",
+          "price": "≈ US$295,16 (cierre 30/11, +7,35%)"
+        },
+        {
+          "ticker": "MSFT",
+          "status": "candidata",
+          "price": "≈ US$487,20 (cierre 30/11, −1,15%)"
+        },
+        {
+          "ticker": "MELI",
+          "status": "candidata",
+          "price": "≈ US$1.542 (cierre 30/11, +0,6%)"
+        },
+        {
+          "ticker": "TS",
+          "status": "candidata",
+          "price": "≈ US$57,16 (cierre del ADR, 30/11, +0,83%)"
+        },
+        {
+          "ticker": "PAMP",
+          "status": "candidata",
+          "price": "≈ US$64,36 (ADR, último cierre según Yahoo Finance, +1,8%); en BYMA consultá la cotización en tu bróker"
+        },
+        {
+          "ticker": "NVDA",
+          "status": "observacion",
+          "price": "≈ US$152,55 (cierre 30/11, +1,37%); antes de la apertura de hoy ≈ US$159,55 (+4,6%, Benzinga)"
+        },
+        {
+          "ticker": "YPF",
+          "status": "observacion",
+          "price": "El ADR subió 3,96% el lunes 30/11 según Infobae (había cerrado en US$31,85 el viernes 27/11); consultá la cotización en tu bróker"
         }
       ]
     }
