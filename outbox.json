@@ -55,6 +55,20 @@
       "kind": "motivo",
       "title": "ANT",
       "text": "ANT (Anthropic) +15,9% en la rueda, cierre en US$106,45: rebote de las tecnológicas y de inteligencia artificial, y su primer cierre por encima del día de su debut en bolsa; su director ejecutivo, Dario Amodei, publicó un ensayo en el que dice que el preentrenamiento de su próximo modelo se demora al menos seis semanas."
+    },
+    {
+      "id": "movimientos-2026-12-01-0920",
+      "at": "2026-12-01T09:20:00-03:00",
+      "kind": "motivo",
+      "title": "CBRS",
+      "text": "CBRS (Cerebras) +21,7% en pre-apertura, a US$121,11: anunció una colaboración de varios años con Nvidia para inferencia de IA (sistemas GB300 NVL72 de Nvidia junto con sus CS-3). Tiene perpetuo en BingX.\nDe tu lista: Strategy (MSTR) sube 8,9% y Nvidia 4,7% antes de la apertura, sin llegar al umbral."
+    },
+    {
+      "id": "reportes-2026-12-01-0920",
+      "at": "2026-12-01T09:20:00-03:00",
+      "kind": "reporte",
+      "title": "MRVL reporta hoy (en tu lista)",
+      "text": "Marvell (MRVL) presenta hoy su tercer trimestre fiscal después del cierre; la conferencia es a las 16:30 de Nueva York (18:30 de Argentina). Guió ingresos de unos US$3.150 millones y US$1,05–1,15 por acción (consenso US$1,10); las opciones descuentan cerca de ±14%. Antes de la apertura sube 4,3%, a US$151,21."
     }
   ]
 }
