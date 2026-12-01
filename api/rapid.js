@@ -149,13 +149,39 @@ function moveAt(c, end, w) {
 
 function level(pct, min) { return Math.floor(Math.abs(pct) / min) * (pct < 0 ? -1 : 1); }
 
-// Hay aviso nuevo si la variación llegó a un escalón que no se veía en la revisión anterior (vela previa).
+// ¿Qué vio la revisión anterior? La función corre cada minuto, al empezar el minuto. La última vela (la del minuto
+// en curso) tiene pocos segundos y su precio es casi igual al cierre de la vela anterior, que se cerró recién:
+// esa vela anterior NO la vio la revisión de hace un minuto (para ella estaba recién empezando). Por eso, para
+// decidir si un escalón es nuevo, hay que dejar afuera la vela en curso y también la anterior. Antes se dejaba
+// afuera solo la vela en curso, y casi todos los cruces de umbral (los que pasan entre una revisión y la siguiente)
+// se tomaban como "ya vistos" y no se avisaban (pasó con HUT +17% el 1/12/2026).
+// SEEN_GAP deja afuera un minuto más, por si una revisión se salteó; la memoria de avisos mandados evita el repetido.
+const SEEN_GAP = 2 * 60000;
+function seenCut(nowMs) { return Math.floor(nowMs / 60000) * 60000 - SEEN_GAP; }
+
+// Memoria de avisos mandados mientras la función siga activa: evita repetir el mismo escalón si dos revisiones
+// seguidas lo ven como nuevo. Clave -> { level, at }.
+const sentLevels = {};
+function alreadySent(key, L, nowMs, ttl) {
+  const s = sentLevels[key];
+  return !!(s && nowMs - s.at < ttl && Math.sign(s.level) === Math.sign(L) && Math.abs(s.level) >= Math.abs(L));
+}
+function markSent(key, L, nowMs) {
+  sentLevels[key] = { level: L, at: nowMs };
+  Object.keys(sentLevels).forEach(function (k) { if (nowMs - sentLevels[k].at > 26 * 3600000) delete sentLevels[k]; });
+}
+
+// Hay aviso nuevo si la variación llegó a un escalón que no se veía en la revisión anterior.
+// La revisión anterior veía la ventana que terminaba dos velas antes de la última (ver SEEN_GAP).
 function evaluate(candles, min, w, nowMs) {
   if (!candles || candles.length < w + 1) return null;
   const last = candles[candles.length - 1];
   if (nowMs - last.t > 5 * 60000) return null; // el contrato no está operando
   const cur = moveAt(candles, candles.length - 1, w);
-  const prev = moveAt(candles, candles.length - 2, w);
+  const cut = seenCut(nowMs);
+  let pi = candles.length - 2;
+  while (pi >= 0 && candles[pi].t >= cut) pi--;
+  const prev = pi >= 0 ? moveAt(candles, pi, w) : null;
   if (!cur) return null;
   const L = level(cur.pct, min);
   const P = prev ? level(prev.pct, min) : 0;
@@ -197,6 +223,8 @@ async function notify(ch, kind, title, message, high, click) {
 
 // ---------- Movimientos fuertes (los de la página) ----------
 const STRONG_REGULAR = 15, STRONG_EXTENDED = 10, STRONG_STEP = 10, STRONG_LOOKBACK = 121;
+const REGULAR_EXTRA_GAP = 3 * 60000;
+const DAY_TTL = 20 * 3600000, PERP_TTL = 3 * 3600000;
 const movers = require("./movers");
 
 // Escalón de un movimiento fuerte: 0 debajo del umbral; 1 al llegar al umbral y uno más cada 10 puntos. Con signo.
@@ -221,7 +249,8 @@ function evaluateStrongPerp(candles, ref, nowMs, thr, step) {
   if (nowMs - last.t > 5 * 60000) return null;
   const pct = (last.c / ref - 1) * 100;
   const L = strongLevel(pct, thr, step);
-  const prevs = candles.slice(0, -1).map(function (k) { return strongLevel((k.c / ref - 1) * 100, thr, step); });
+  const cut = seenCut(nowMs);
+  const prevs = candles.slice(0, -1).filter(function (k) { return k.t < cut; }).map(function (k) { return strongLevel((k.c / ref - 1) * 100, thr, step); });
   return { pct: pct, price: last.c, ref: ref, level: L, alert: freshLevel(L, prevs) };
 }
 
@@ -250,8 +279,11 @@ async function regularStrong(maps, nowMs) {
     const closes = (res && res.indicators && res.indicators.quote && res.indicators.quote[0] && res.indicators.quote[0].close) || [];
     const L = strongLevel(c.pct, STRONG_REGULAR);
     const prevs = [];
+    // En la rueda se deja más margen (5 minutos): la lista de Yahoo puede tardar un poco en mostrar la acción,
+    // y si el cruce del 15% quedara dentro de lo "ya visto" no se avisaría nunca. La memoria evita el repetido.
+    const cut = seenCut(nowMs) - REGULAR_EXTRA_GAP;
     if (prevClose) for (let i = 0; i < ts.length; i++) {
-      if (typeof closes[i] === "number" && ts[i] * 1000 < nowMs - 60000) prevs.push(strongLevel((closes[i] / prevClose - 1) * 100, STRONG_REGULAR));
+      if (typeof closes[i] === "number" && ts[i] * 1000 < cut) prevs.push(strongLevel((closes[i] / prevClose - 1) * 100, STRONG_REGULAR));
     }
     return Object.assign(c, { kind: "fuerte", session: "en la rueda", level: L, alert: freshLevel(L, prevs) });
   });
@@ -446,17 +478,28 @@ module.exports = async function handler(req, res) {
   const [regular, btc] = await strongP;
   let reminders = [];
   try { reminders = wl ? reportReminders(wl, nowMs) : [{ error: "No pude leer watchlist.json" }]; } catch (e) { reminders = [{ error: String(e && e.message || e) }]; }
+  // Claves para la memoria de avisos mandados (ver alreadySent).
+  const today = nyDate(nowMs);
+  const rapidTtl = (windowMin + 3) * 60000;
   const earn = results.filter(function (r) { return r && r.earn && r.earn.alert; }).map(function (r) {
-    return { ticker: r.ticker, name: r.name, pct: r.earn.pct, price: r.earn.price, ref: r.earn.ref };
-  });
-  const alerts = results.filter(function (r) { return r && r.alert; }).sort(function (a, b) { return Math.abs(b.pct) - Math.abs(a.pct); });
+    return { ticker: r.ticker, name: r.name, pct: r.earn.pct, price: r.earn.price, ref: r.earn.ref, key: "E|" + r.ticker, level: strongLevel(r.earn.pct, EARN_THR, EARN_STEP), ttl: PERP_TTL };
+  }).filter(function (a) { return !alreadySent(a.key, a.level, nowMs, a.ttl); });
+  const alerts = results.filter(function (r) { return r && r.alert; })
+    .map(function (r) { return Object.assign(r, { key: "Q|" + r.ticker, ttl: rapidTtl }); })
+    .filter(function (a) { return !alreadySent(a.key, a.level, nowMs, a.ttl); })
+    .sort(function (a, b) { return Math.abs(b.pct) - Math.abs(a.pct); });
   const label = { "pre-apertura": "antes de la apertura", "después del cierre": "después del cierre", "noche": "a la noche (perpetuo 24/7)", "fin de semana": "en el fin de semana (perpetuo 24/7)" }[session] || session;
   const strong = regular.filter(function (x) { return x.alert; })
+    .map(function (x) { return Object.assign(x, { key: "R|" + x.ticker + "|" + today, ttl: DAY_TTL }); })
     .concat(results.filter(function (r) { return r && r.strong && r.strong.alert; }).map(function (r) {
-      return { ticker: r.ticker, name: r.name, kind: "fuerte", session: label, pct: r.strong.pct, price: r.strong.price, ref: r.strong.ref, where: r.where, perp: true };
+      return { ticker: r.ticker, name: r.name, kind: "fuerte", session: label, pct: r.strong.pct, price: r.strong.price, ref: r.strong.ref, where: r.where, perp: true, level: r.strong.level, key: "P|" + r.ticker, ttl: PERP_TTL };
     }))
-    .concat(btc && btc.alert ? [btc] : [])
+    .concat(btc && btc.alert ? [Object.assign(btc, { key: "B|BTC", ttl: PERP_TTL })] : [])
+    .filter(function (a) { return !alreadySent(a.key, a.level, nowMs, a.ttl); })
     .sort(function (a, b) { return Math.abs(b.pct) - Math.abs(a.pct); });
+  // Si el mensaje salió (por al menos un canal sin error), se anotan los escalones avisados.
+  function remember(list, errs, total) { if (errs.length < total) list.forEach(function (a) { markSent(a.key, a.level, nowMs); }); }
+  const nChannels = (ch.topic ? 1 : 0) + (ch.tgToken && ch.tgChat ? 1 : 0);
 
   let sent = false, sendError = null;
   const errsAll = [];
@@ -469,7 +512,9 @@ module.exports = async function handler(req, res) {
     });
     const f = strong[0];
     const title = strong.length === 1 ? f.ticker + " " + fmtPct(f.pct) + " " + f.session : strong.length + " acciones con movimientos fuertes";
-    Array.prototype.push.apply(errsAll, await notify(ch, f.ticker === "BTC" && strong.length === 1 ? "bitcoin" : "fuerte", title, lines.join("\n"), true, site));
+    const errs = await notify(ch, f.ticker === "BTC" && strong.length === 1 ? "bitcoin" : "fuerte", title, lines.join("\n"), true, site);
+    remember(strong.slice(0, 8), errs, nChannels);
+    Array.prototype.push.apply(errsAll, errs);
     sent = true;
   }
   if (alerts.length && !dry) {
@@ -478,7 +523,9 @@ module.exports = async function handler(req, res) {
     });
     const f = alerts[0];
     const title = alerts.length === 1 ? f.ticker + " " + fmtPct(f.pct) + " en " + windowMin + " minutos" : alerts.length + " acciones con movimientos rápidos";
-    Array.prototype.push.apply(errsAll, await notify(ch, "rapido", title, lines.join("\n"), alerts.some(function (a) { return Math.abs(a.pct) >= 2 * min; }), site));
+    const errs = await notify(ch, "rapido", title, lines.join("\n"), alerts.some(function (a) { return Math.abs(a.pct) >= 2 * min; }), site);
+    remember(alerts.slice(0, 8), errs, nChannels);
+    Array.prototype.push.apply(errsAll, errs);
     sent = true;
   }
   if (earn.length && !dry) {
@@ -487,7 +534,9 @@ module.exports = async function handler(req, res) {
     });
     const f = earn[0];
     const title = earn.length === 1 ? f.ticker + " " + fmtPct(f.pct) + " tras el reporte" : earn.length + " acciones se mueven tras su reporte";
-    Array.prototype.push.apply(errsAll, await notify(ch, "post", title, lines.join("\n"), true, site));
+    const errs = await notify(ch, "post", title, lines.join("\n"), true, site);
+    remember(earn, errs, nChannels);
+    Array.prototype.push.apply(errsAll, errs);
     sent = true;
   }
   for (const r of reminders) {
@@ -513,4 +562,4 @@ module.exports = async function handler(req, res) {
   });
 };
 
-module.exports._test = { bingxStockCandidates: bingxStockCandidates, earningsWindows: earningsWindows, nyToUtc: nyToUtc, reportReminders: reportReminders, moveAt: moveAt, evaluate: evaluate, level: level, strongLevel: strongLevel, freshLevel: freshLevel, evaluateStrongPerp: evaluateStrongPerp, nySession: nySession };
+module.exports._test = { bingxStockCandidates: bingxStockCandidates, earningsWindows: earningsWindows, nyToUtc: nyToUtc, reportReminders: reportReminders, moveAt: moveAt, evaluate: evaluate, level: level, strongLevel: strongLevel, freshLevel: freshLevel, evaluateStrongPerp: evaluateStrongPerp, nySession: nySession, seenCut: seenCut, alreadySent: alreadySent, markSent: markSent };
