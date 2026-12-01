@@ -1,21 +1,21 @@
 {
-  "updated": "2026-12-01T09:20:00-03:00",
+  "updated": "2026-12-01T11:20:00-03:00",
   "threshold": 15,
-  "note": "Martes 1/12, pre-apertura: Cerebras (perpetuo en BingX) sube 21,7% por un acuerdo de inferencia de IA con Nvidia. Rubrik cae 20% por una guía floja, pero no tiene perpetuo confirmado en BingX; de la lista, lo más fuerte es Strategy (+8,9%) y Nvidia (+4,7%).",
+  "note": "Martes 1/12, pre-apertura (11:20): Cerebras (perpetuo en BingX) sube cerca de 19% por un acuerdo de inferencia de IA con Nvidia. Vicor (+15%), Infleqtion (+13%) y Rubrik (-17%) también superan el 10%, pero no se pudo confirmar que tengan perpetuo en BingX; de tu lista, lo más fuerte es Strategy (+7,9%).",
   "items": [
     {
       "date": "2026-12-01",
       "label": "Mar 1/12",
       "ticker": "CBRS",
       "name": "Cerebras Systems",
-      "change": 21.65,
-      "price": "US$121,11",
+      "change": 19.0,
+      "price": null,
       "session": "pre-apertura",
       "reason": "Anunció una colaboración de varios años con Nvidia para inferencia de inteligencia artificial, que combina los sistemas GB300 NVL72 de Nvidia con sus equipos CS-3.",
       "futures": "BingX",
       "source": {
-        "name": "TradingKey",
-        "url": "https://www.tradingkey.com/analysis/stocks/us-stocks/262329466-us-pre-market-trump-jensen-huang-nvidia-ai-chips-xau-wti-oil-gold-ant-mrvl-spcx-gtc-tradingkey"
+        "name": "TheStreet Pro (pre-apertura 9:10 de Nueva York)",
+        "url": "https://pro.thestreet.com/dougs-daily-diary/2026-12-01#tuesdays-premarket-movers-1796132401"
       }
     },
     {
