@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-01T18:20:00-03:00",
+  "updated": "2026-12-02T09:20:00-03:00",
   "items": [
     {
       "ticker": "DELL",
@@ -89,11 +89,15 @@
         {
           "name": "Investing.com vía Finwire (movimientos después del cierre)",
           "url": "https://finwire.io/news/stock-markets-news/after-hours-movers-gtlb-mdb-okta-ntap-mrvl-crdo"
+        },
+        {
+          "name": "TokenPost (2/12, 4:06 de Nueva York)",
+          "url": "https://www.tokenpost.com/news/investing/66802"
         }
       ],
       "last": {
         "date": "2026-12-01",
-        "text": "Tercer trimestre fiscal 2027 (presentado el 1/12 después del cierre): ganó US$1,11 por acción ajustada contra US$1,10 esperados e ingresos récord de US$3.155 millones (+52% anual), en línea con los cerca de US$3.150 millones esperados. Para el cuarto trimestre guió ingresos de US$3.900 millones (±5%), por encima de los US$3.730 millones del consenso, y US$1,47 por acción (±US$0,09), arriba de la estimación más alta (US$1,42). La acción cerró la rueda con +6% a US$153,67 y después del cierre cayó 3,7%, a US$147,96, por toma de ganancias tras la suba previa."
+        "text": "Tercer trimestre fiscal 2027 (presentado el 1/12 después del cierre): ganó US$1,11 por acción ajustada contra US$1,10 esperados e ingresos récord de US$3.155 millones (+52% anual), en línea con los cerca de US$3.150 millones esperados. Para el cuarto trimestre guió ingresos de US$3.900 millones (±5%), por encima de los US$3.730 millones del consenso, y US$1,47 por acción (±US$0,09), arriba de la estimación más alta (US$1,42). La acción cerró la rueda con +6% a US$153,67 y después del cierre cayó 3,7%, a US$147,96, por toma de ganancias tras la suba previa. El miércoles 2/12, antes de la apertura, caía más de 8%."
       }
     },
     {
