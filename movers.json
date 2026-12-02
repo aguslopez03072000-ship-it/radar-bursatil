@@ -1,8 +1,38 @@
 {
-  "updated": "2026-12-02T11:20:00-03:00",
+  "updated": "2026-12-02T15:20:00-03:00",
   "threshold": 15,
-  "note": "Miércoles 2/12, pre-apertura (11:20): GitLab (perpetuo en BingX) sube 26,6% antes de la apertura por un balance mejor que lo esperado y MongoDB (perpetuo en BingX) cae 12,2% porque se frenó su crecimiento. Credo también cae cerca de 10%, pero no tiene perpetuo en BingX; Marvell (en tu lista) baja entre 7% y 8%, por debajo del umbral, y no aparecieron suspensiones por noticia pendiente de empresas grandes.",
+  "note": "Miércoles 2/12, rueda (15:20): argenx (perpetuo en BingX) sube 16,6% por un estudio de fase 3 exitoso y MongoDB (perpetuo en BingX) cae 16,8% por la desaceleración de su crecimiento. Macy's (−15%), Newell Brands (+20%) y Maase (+20%) también superan el umbral pero no tienen perpetuo confirmado en BingX; Summit Therapeutics sube 14,7%, apenas por debajo, y no hubo suspensiones por noticia pendiente.",
   "items": [
+    {
+      "date": "2026-12-02",
+      "label": "Mié 2/12",
+      "ticker": "ARGX",
+      "name": "argenx",
+      "change": 16.58,
+      "price": "US$1.150,43",
+      "session": "intradiario",
+      "reason": "Sube por los resultados del estudio de fase 3 EMPASSION: su droga experimental empasiprubart cumplió el objetivo principal y todos los secundarios en neuropatía motora multifocal, igualando a la inmunoglobulina intravenosa, el tratamiento estándar, en fuerza de agarre a las 24 semanas.",
+      "futures": "BingX",
+      "source": {
+        "name": "Business Upturn (mitad de rueda 2/12, 12:25 de Nueva York)",
+        "url": "https://businessupturn.com/usa/money/us-markets/midday-movers-argenx-surges-mongodb-tumbles-on-wednesday-2-december/"
+      }
+    },
+    {
+      "date": "2026-12-02",
+      "label": "Mié 2/12",
+      "ticker": "MDB",
+      "name": "MongoDB",
+      "change": -16.82,
+      "price": "US$279,47",
+      "session": "intradiario",
+      "reason": "Amplía en la rueda la caída de la pre-apertura: superó lo esperado en su tercer trimestre (US$1,68 por acción ajustada contra US$1,61), pero el crecimiento de ingresos se frenó a 24% desde 30%, sumó menos clientes nuevos y varios analistas bajaron sus precios objetivo.",
+      "futures": "BingX y Bitget",
+      "source": {
+        "name": "Business Upturn (mitad de rueda 2/12, 12:25 de Nueva York)",
+        "url": "https://businessupturn.com/usa/money/us-markets/midday-movers-argenx-surges-mongodb-tumbles-on-wednesday-2-december/"
+      }
+    },
     {
       "date": "2026-12-02",
       "label": "Mié 2/12",
