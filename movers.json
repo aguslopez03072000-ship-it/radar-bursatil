@@ -1,21 +1,51 @@
 {
-  "updated": "2026-12-02T15:20:00-03:00",
+  "updated": "2026-12-02T18:20:00-03:00",
   "threshold": 15,
-  "note": "Miércoles 2/12, rueda (15:20): argenx (perpetuo en BingX) sube 16,6% por un estudio de fase 3 exitoso y MongoDB (perpetuo en BingX) cae 16,8% por la desaceleración de su crecimiento. Macy's (−15%), Newell Brands (+20%) y Maase (+20%) también superan el umbral pero no tienen perpetuo confirmado en BingX; Summit Therapeutics sube 14,7%, apenas por debajo, y no hubo suspensiones por noticia pendiente.",
+  "note": "Miércoles 2/12, cierre (18:20): con perpetuo en BingX, MongoDB cerró −19,4% por la desaceleración de su crecimiento, Summit Therapeutics +17,9% por una mejora de Wolfe Research y argenx +16,1% por su estudio de fase 3; después del cierre, Salesforce cae cerca de 10% por una guía floja y Snowflake sube 8% (debajo del umbral). Maase (+26,8%), Newell Brands (+17,8%) y Macy's (−15,4%) también superaron el umbral pero no tienen perpetuo confirmado en BingX.",
   "items": [
+    {
+      "date": "2026-12-02",
+      "label": "Mié 2/12",
+      "ticker": "CRM",
+      "name": "Salesforce",
+      "change": -10.0,
+      "price": null,
+      "session": "después del cierre",
+      "reason": "Cae cerca de 10% después del cierre pese a superar lo esperado en su tercer trimestre (US$4,14 por acción ajustada contra US$3,44 e ingresos de US$11.630 millones contra US$11.470 millones): guió para el cuarto trimestre ingresos de US$12.140–12.290 millones y una ganancia de US$3,39–3,41 por acción, por debajo de los US$12.340 millones y US$3,55 esperados.",
+      "futures": "BingX y Bitget",
+      "source": {
+        "name": "MarketSpeaker (2/12, 16:21 de Nueva York)",
+        "url": "https://marketspeaker.com/salesforce-q3-earnings-stock-falls-weak-outlook/"
+      }
+    },
+    {
+      "date": "2026-12-02",
+      "label": "Mié 2/12",
+      "ticker": "SMMT",
+      "name": "Summit Therapeutics",
+      "change": 17.93,
+      "price": "US$27,69",
+      "session": "cierre",
+      "reason": "Cerró con suba de 17,9%, su tercera jornada seguida en alza tras los resultados del estudio HARMONi-3 de ivonescimab contra Keytruda: Wolfe Research subió la recomendación a 'mejor que el mercado' con un precio objetivo de US$37.",
+      "futures": "BingX",
+      "source": {
+        "name": "Business Upturn (cierre 2/12, 16:25 de Nueva York)",
+        "url": "https://businessupturn.com/usa/money/us-markets/top-movers-maas-surges-27-mdb-slumps-19-in-wednesday-session/"
+      }
+    },
     {
       "date": "2026-12-02",
       "label": "Mié 2/12",
       "ticker": "ARGX",
       "name": "argenx",
-      "change": 16.58,
-      "price": "US$1.150,43",
-      "session": "intradiario",
-      "reason": "Sube por los resultados del estudio de fase 3 EMPASSION: su droga experimental empasiprubart cumplió el objetivo principal y todos los secundarios en neuropatía motora multifocal, igualando a la inmunoglobulina intravenosa, el tratamiento estándar, en fuerza de agarre a las 24 semanas.",
+      "change": 16.1,
+      "price": "US$1.145,67",
+      "session": "cierre",
+      "reason": "Cerró con suba de 16,1% por los resultados del estudio de fase 3 EMPASSION: su droga experimental empasiprubart cumplió el objetivo principal y todos los secundarios en neuropatía motora multifocal, igualando a la inmunoglobulina intravenosa, el tratamiento estándar.",
       "futures": "BingX",
       "source": {
-        "name": "Business Upturn (mitad de rueda 2/12, 12:25 de Nueva York)",
-        "url": "https://businessupturn.com/usa/money/us-markets/midday-movers-argenx-surges-mongodb-tumbles-on-wednesday-2-december/"
+        "name": "Business Upturn (cierre 2/12, 16:25 de Nueva York)",
+        "url": "https://businessupturn.com/usa/money/us-markets/top-movers-maas-surges-27-mdb-slumps-19-in-wednesday-session/"
       }
     },
     {
@@ -23,14 +53,14 @@
       "label": "Mié 2/12",
       "ticker": "MDB",
       "name": "MongoDB",
-      "change": -16.82,
-      "price": "US$279,47",
-      "session": "intradiario",
-      "reason": "Amplía en la rueda la caída de la pre-apertura: superó lo esperado en su tercer trimestre (US$1,68 por acción ajustada contra US$1,61), pero el crecimiento de ingresos se frenó a 24% desde 30%, sumó menos clientes nuevos y varios analistas bajaron sus precios objetivo.",
+      "change": -19.38,
+      "price": "US$270,88",
+      "session": "cierre",
+      "reason": "Cerró con caída de 19,4% pese a superar lo esperado en su tercer trimestre (US$1,68 por acción ajustada contra US$1,61): el crecimiento de ingresos se frenó a 24% desde 30%, sumó menos clientes nuevos y varios analistas bajaron sus precios objetivo.",
       "futures": "BingX y Bitget",
       "source": {
-        "name": "Business Upturn (mitad de rueda 2/12, 12:25 de Nueva York)",
-        "url": "https://businessupturn.com/usa/money/us-markets/midday-movers-argenx-surges-mongodb-tumbles-on-wednesday-2-december/"
+        "name": "Business Upturn (cierre 2/12, 16:25 de Nueva York)",
+        "url": "https://businessupturn.com/usa/money/us-markets/top-movers-maas-surges-27-mdb-slumps-19-in-wednesday-session/"
       }
     },
     {
