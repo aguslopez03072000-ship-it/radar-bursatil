@@ -1,21 +1,36 @@
 {
-  "updated": "2026-12-02T09:20:00-03:00",
+  "updated": "2026-12-02T11:20:00-03:00",
   "threshold": 15,
-  "note": "Miércoles 2/12, pre-apertura (9:20): GitLab (perpetuo en BingX) sube 25,9% antes de la apertura, a US$59,87, por un balance mejor que lo esperado y una guía anual más alta. Marvell (en tu lista) cae más de 8% tras su balance, por debajo del umbral, y Berkshire apenas se mueve tras la muerte de Warren Buffett; no aparecieron suspensiones por noticia pendiente de empresas grandes.",
+  "note": "Miércoles 2/12, pre-apertura (11:20): GitLab (perpetuo en BingX) sube 26,6% antes de la apertura por un balance mejor que lo esperado y MongoDB (perpetuo en BingX) cae 12,2% porque se frenó su crecimiento. Credo también cae cerca de 10%, pero no tiene perpetuo en BingX; Marvell (en tu lista) baja entre 7% y 8%, por debajo del umbral, y no aparecieron suspensiones por noticia pendiente de empresas grandes.",
   "items": [
     {
       "date": "2026-12-02",
       "label": "Mié 2/12",
       "ticker": "GTLB",
       "name": "GitLab",
-      "change": 25.86,
-      "price": "US$59,87",
+      "change": 26.57,
+      "price": "US$60,21",
       "session": "pre-apertura",
       "reason": "Sube antes de la apertura tras su balance del tercer trimestre fiscal 2027: ganó US$0,24 por acción ajustada contra US$0,20 esperados, facturó US$293,6 millones (+20%) contra US$282,3 millones y subió su guía anual de ingresos a US$1.156–1.158 millones; BofA, Wells Fargo y UBS subieron sus precios objetivo.",
       "futures": "BingX",
       "source": {
-        "name": "StockAnalysis (pre-apertura 2/12) y TipRanks (11:53 UTC)",
-        "url": "https://www.tipranks.com/news/why-is-gitlab-stock-rallying-over-25-today-and-why-are-analysts-raising-price-targets"
+        "name": "GuruFocus (pre-apertura 2/12, 7:00 de Nueva York)",
+        "url": "https://www.gurufocus.com/news/9234747/gitlab-gtlb-stock-jumps-266-premarket-raised-fy2027-outlook"
+      }
+    },
+    {
+      "date": "2026-12-02",
+      "label": "Mié 2/12",
+      "ticker": "MDB",
+      "name": "MongoDB",
+      "change": -12.2,
+      "price": "US$294,93",
+      "session": "pre-apertura",
+      "reason": "Cae antes de la apertura pese a superar lo esperado en su tercer trimestre (US$1,68 por acción ajustada contra US$1,61 e ingresos de US$781,7 millones): el crecimiento de ingresos se frenó a 24% desde 30%, sumó unos 1.300 clientes nuevos (contra 2.000 a 3.000 antes) y Stifel, Needham y RBC bajaron sus precios objetivo.",
+      "futures": "BingX y Bitget",
+      "source": {
+        "name": "Unusual Whales (pre-apertura 2/12, 7:45 de Nueva York)",
+        "url": "https://unusualwhales.com/news/premarket-brief-stocks-mongodb-credo-marvell-2026-12-02"
       }
     },
     {
