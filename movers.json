@@ -1,21 +1,21 @@
 {
-  "updated": "2026-12-02T18:20:00-03:00",
+  "updated": "2026-12-02T20:20:00-03:00",
   "threshold": 15,
-  "note": "Miércoles 2/12, cierre (18:20): con perpetuo en BingX, MongoDB cerró −19,4% por la desaceleración de su crecimiento, Summit Therapeutics +17,9% por una mejora de Wolfe Research y argenx +16,1% por su estudio de fase 3; después del cierre, Salesforce cae cerca de 10% por una guía floja y Snowflake sube 8% (debajo del umbral). Maase (+26,8%), Newell Brands (+17,8%) y Macy's (−15,4%) también superaron el umbral pero no tienen perpetuo confirmado en BingX.",
+  "note": "Miércoles 2/12, después del cierre (20:20): con perpetuo en BingX, Salesforce amplía su caída a cerca de 11% por una guía floja para el cuarto trimestre; en la rueda, MongoDB cerró −19,4%, Summit Therapeutics +17,9% y argenx +16,1%. Snowflake sube entre 8% y 10% después del cierre por su balance, pero no tiene perpetuo confirmado en BingX.",
   "items": [
     {
       "date": "2026-12-02",
       "label": "Mié 2/12",
       "ticker": "CRM",
       "name": "Salesforce",
-      "change": -10.0,
+      "change": -11.0,
       "price": null,
       "session": "después del cierre",
-      "reason": "Cae cerca de 10% después del cierre pese a superar lo esperado en su tercer trimestre (US$4,14 por acción ajustada contra US$3,44 e ingresos de US$11.630 millones contra US$11.470 millones): guió para el cuarto trimestre ingresos de US$12.140–12.290 millones y una ganancia de US$3,39–3,41 por acción, por debajo de los US$12.340 millones y US$3,55 esperados.",
+      "reason": "Cae cerca de 11% después del cierre pese a superar lo esperado en su tercer trimestre (US$4,14 por acción ajustada contra US$3,44 e ingresos de US$11.630 millones, +13%): guió para el cuarto trimestre ingresos de US$12.140–12.290 millones y una ganancia de US$3,39–3,41 por acción, por debajo de los US$12.340 millones y US$3,55 esperados.",
       "futures": "BingX y Bitget",
       "source": {
-        "name": "MarketSpeaker (2/12, 16:21 de Nueva York)",
-        "url": "https://marketspeaker.com/salesforce-q3-earnings-stock-falls-weak-outlook/"
+        "name": "PiQ Markets (2/12, 17:59 de Nueva York)",
+        "url": "https://piqmarkets.com/story/salesforce-guides-fourth-quarter-revenue-below-estimates-shares-fall-11"
       }
     },
     {
