@@ -1,8 +1,53 @@
 {
-  "updated": "2026-12-03T12:15:00-03:00",
+  "updated": "2026-12-03T15:41:00-03:00",
   "threshold": 15,
-  "note": "Jueves 3/12, pre-apertura (11:20): con perpetuo en BingX caen Galaxy Digital (−16,4%), Strategy (−15,5%), Coinbase (−14%) y Circle (−11,5%) por el derrumbe de bitcoin, que perdía cerca de 14% a unos US$51.300 tras la advertencia de la NSA sobre la criptografía. Salesforce moderó su baja a −9,3% y quedó debajo del umbral; Cloudflare subía 10,3% y C3.ai caía 20%, pero no tienen perpetuo confirmado en BingX. En la rueda (12:15), Strategy mantenía la baja: −15% a US$71,36, en su mínimo de 52 semanas.",
+  "note": "Jueves 3/12, rueda (15:20): con perpetuo en BingX suben Quantinuum (+23,9%), Palo Alto (+16,1%, en tu lista) y CrowdStrike (+16%) porque la NSA pidió acelerar el paso a la criptografía poscuántica; la misma advertencia hunde a bitcoin y a las cripto, y Strategy moderó su caída a cerca de −13,8%. Netskope (+29%), F5 (+19,8%), IonQ (+18,8%), Lattice (+18,6%), Cloudflare (+16%) y Victoria's Secret (−23,6%) superan el umbral, pero no tienen perpetuo confirmado en BingX.",
   "items": [
+    {
+      "date": "2026-12-03",
+      "label": "Jue 3/12",
+      "ticker": "PANW",
+      "name": "Palo Alto Networks",
+      "change": 16.1,
+      "price": "US$469,76",
+      "session": "intradiario",
+      "reason": "Sube con todas las de ciberseguridad después de que la NSA, CISA y la Oficina del Director Nacional de Ciberseguridad pidieran acelerar el paso a la criptografía poscuántica, tras descubrimientos de empresas de inteligencia artificial que afectan parte de la criptografía en uso; ocho tecnológicas respaldaron el pedido.",
+      "futures": "BingX",
+      "source": {
+        "name": "Trending Topics (3/12, 11:05 de Nueva York)",
+        "url": "https://www.trendingtopics.eu/nsa-warning-fireworks-cyber-stocks/"
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "label": "Jue 3/12",
+      "ticker": "CRWD",
+      "name": "CrowdStrike",
+      "change": 16.0,
+      "price": "US$277,21",
+      "session": "intradiario",
+      "reason": "Sube con las de ciberseguridad por la advertencia de la NSA y otras agencias de Estados Unidos, que pidieron acelerar la adopción de criptografía poscuántica tras descubrimientos de empresas de inteligencia artificial; el mercado espera un fuerte aumento del gasto en seguridad.",
+      "futures": "BingX",
+      "source": {
+        "name": "Proactive vía Yahoo Finance (3/12, 12:49 de Nueva York)",
+        "url": "https://finance.yahoo.com/technology/ai/articles/cybersecurity-stocks-surge-warning-over-174900540.html"
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "label": "Jue 3/12",
+      "ticker": "QNT",
+      "name": "Quantinuum",
+      "change": 23.87,
+      "price": "US$54,49",
+      "session": "intradiario",
+      "reason": "Sube con las de computación cuántica, que se disparan junto con las de ciberseguridad después de que la NSA pidiera acelerar el paso a la criptografía poscuántica por debilidades descubiertas con inteligencia artificial.",
+      "futures": "BingX",
+      "source": {
+        "name": "Business Upturn (3/12, 12:25 de Nueva York)",
+        "url": "https://businessupturn.com/usa/money/us-markets/midday-movers-quantum-and-cyber-stocks-surge-as-victorias-secret-slumps/"
+      }
+    },
     {
       "date": "2026-12-03",
       "label": "Jue 3/12",
