@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-03T18:30:00-03:00",
+  "updated": "2026-12-03T18:45:00-03:00",
   "threshold": 15,
-  "note": "Jueves 3/12, rueda (15:20): con perpetuo en BingX suben Quantinuum (+23,9%), Palo Alto (+16,1%, en tu lista) y CrowdStrike (+16%) porque la NSA pidió acelerar el paso a la criptografía poscuántica; la misma advertencia hunde a bitcoin y a las cripto, y Strategy moderó su caída a cerca de −13,8%. Netskope (+29%), F5 (+19,8%), IonQ (+18,8%), Lattice (+18,6%), Cloudflare (+16%) y Victoria's Secret (−23,6%) superan el umbral, pero no tienen perpetuo confirmado en BingX. Al cierre, Strategy (en tu lista) terminó con −15,5% a US$70,93.",
+  "note": "Jueves 3/12, cierre (18:20): con perpetuo en BingX, Quantinuum cerró con +27,6% y Strategy (en tu lista) con −15,5%; Palo Alto (+14,2%, en tu lista) y CrowdStrike (+13,5%) superaron el 15% en la rueda pero cerraron apenas por debajo, todo por la advertencia de la NSA sobre la criptografía. C3.ai (−34,5%), Netskope (+30,8%), IonQ (+20,3%), Biogen (+18,7%), Victoria's Secret (−28,3%) y Blue Bird (−24,2%) superaron el umbral sin perpetuo confirmado en BingX; después del cierre, Ulta (+2,3%) y DocuSign (+4%) se movieron poco tras sus balances.",
   "items": [
     {
       "date": "2026-12-03",
@@ -38,14 +38,14 @@
       "label": "Jue 3/12",
       "ticker": "QNT",
       "name": "Quantinuum",
-      "change": 23.87,
-      "price": "US$54,49",
-      "session": "intradiario",
-      "reason": "Sube con las de computación cuántica, que se disparan junto con las de ciberseguridad después de que la NSA pidiera acelerar el paso a la criptografía poscuántica por debilidades descubiertas con inteligencia artificial.",
+      "change": 27.64,
+      "price": null,
+      "session": "cierre",
+      "reason": "Cerró con suba de 27,6%, ampliando la de la rueda, junto con las de computación cuántica y ciberseguridad, después de que la NSA y otras agencias de Estados Unidos pidieran acelerar el paso a la criptografía poscuántica.",
       "futures": "BingX",
       "source": {
-        "name": "Business Upturn (3/12, 12:25 de Nueva York)",
-        "url": "https://businessupturn.com/usa/money/us-markets/midday-movers-quantum-and-cyber-stocks-surge-as-victorias-secret-slumps/"
+        "name": "Stock Titan, mercado en vivo (3/12, 16:19 de Nueva York)",
+        "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-3-2026"
       }
     },
     {
