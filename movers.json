@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-03T09:20:00-03:00",
+  "updated": "2026-12-03T10:20:00-03:00",
   "threshold": 15,
-  "note": "Jueves 3/12, pre-apertura (9:20): con perpetuo en BingX caen Strategy (−15,5%), Coinbase (−12,9%) y Circle (−11,5%) por el derrumbe de bitcoin tras una advertencia de las agencias de seguridad de Estados Unidos sobre la criptografía, y Salesforce sigue bajando (−10,6%) por su guía floja. Las computadoras cuánticas y las de ciberseguridad suben (Palo Alto cerca de 9%), sin llegar al umbral.",
+  "note": "Jueves 3/12, pre-apertura (9:20): con perpetuo en BingX caen Strategy (−15,5%), Coinbase (−12,9%) y Circle (−11,5%) por el derrumbe de bitcoin tras una advertencia de las agencias de seguridad de Estados Unidos sobre la criptografía, y Salesforce sigue bajando (−10,6%) por su guía floja. Las computadoras cuánticas y las de ciberseguridad suben (Palo Alto cerca de 9%), sin llegar al umbral. A las 10:20, bitcoin pierde 12,5% en 24 horas, a US$51.877, en su mínimo en dos años.",
   "items": [
     {
       "date": "2026-12-03",
@@ -557,6 +557,36 @@
         "url": "https://www.chartmill.com/news/IP/Chartmill-59068-SP-500-Top-Movers-for-Nov-23-2026-Gainers-and-Losers"
       },
       "futures": "Bitget y BingX"
+    },
+    {
+      "date": "2026-12-03",
+      "label": "Jue 3/12",
+      "ticker": "MSTR",
+      "name": "Strategy",
+      "change": -15.5,
+      "price": "US$70,98",
+      "session": "pre-apertura",
+      "reason": "Cae junto con bitcoin, que se derrumba después de que la NSA, la CISA y la oficina cibernética de la Casa Blanca advirtieran que empresas de inteligencia artificial descubrieron fallas que afectan parte de la criptografía en uso.",
+      "futures": "BingX",
+      "source": {
+        "name": "GuruFocus",
+        "url": "https://www.gurufocus.com/news/9237334/strategy-mstr-stock-plunges-155-premarket-bitcoin-slide-hits-crypto-shares"
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "label": "Jue 3/12",
+      "ticker": "BTC",
+      "name": "Bitcoin",
+      "change": -12.46,
+      "price": "US$51.877,50",
+      "session": "pre-apertura",
+      "reason": "Toca su mínimo en dos años por el temor a que la advertencia de las agencias de Estados Unidos sobre la criptografía alcance a las firmas de curva elíptica que usa bitcoin; las liquidaciones forzadas superan los US$2.000 millones en 24 horas.",
+      "futures": "BingX",
+      "source": {
+        "name": "The Block",
+        "url": "https://www.theblock.co/news/markets/2026-12-03-bitcoin-plunges-15-amid-renewed-cryptography-warnings-as-liquidations-top-2-billion-449627"
+      }
     }
   ],
   "thresholdExtended": 10
