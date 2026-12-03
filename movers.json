@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-03T15:41:00-03:00",
+  "updated": "2026-12-03T18:30:00-03:00",
   "threshold": 15,
-  "note": "Jueves 3/12, rueda (15:20): con perpetuo en BingX suben Quantinuum (+23,9%), Palo Alto (+16,1%, en tu lista) y CrowdStrike (+16%) porque la NSA pidió acelerar el paso a la criptografía poscuántica; la misma advertencia hunde a bitcoin y a las cripto, y Strategy moderó su caída a cerca de −13,8%. Netskope (+29%), F5 (+19,8%), IonQ (+18,8%), Lattice (+18,6%), Cloudflare (+16%) y Victoria's Secret (−23,6%) superan el umbral, pero no tienen perpetuo confirmado en BingX.",
+  "note": "Jueves 3/12, rueda (15:20): con perpetuo en BingX suben Quantinuum (+23,9%), Palo Alto (+16,1%, en tu lista) y CrowdStrike (+16%) porque la NSA pidió acelerar el paso a la criptografía poscuántica; la misma advertencia hunde a bitcoin y a las cripto, y Strategy moderó su caída a cerca de −13,8%. Netskope (+29%), F5 (+19,8%), IonQ (+18,8%), Lattice (+18,6%), Cloudflare (+16%) y Victoria's Secret (−23,6%) superan el umbral, pero no tienen perpetuo confirmado en BingX. Al cierre, Strategy (en tu lista) terminó con −15,5% a US$70,93.",
   "items": [
     {
       "date": "2026-12-03",
@@ -631,6 +631,21 @@
       "source": {
         "name": "24/7 Wall St. (3/12, 9:53 de Nueva York)",
         "url": "https://247wallst.com/investing/2026/12/03/strategy-tumbles-15-to-52-week-low-as-quantum-encryption-scare-hits-bitcoin-mara-and-coinbase-drop-9"
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "label": "Jue 3/12",
+      "ticker": "MSTR",
+      "name": "Strategy",
+      "change": -15.54,
+      "price": "US$70,93",
+      "session": "cierre",
+      "reason": "Cerró la rueda con −15,5% (venía de US$83,97), en mínimos de dos años, arrastrada por bitcoin, que cayó cerca de 14% en 24 horas a unos US$51.600 por el temor a que la advertencia de la NSA sobre la criptografía alcance a las billeteras; también pesó su salida de los índices MSCI, que obligó a vender a los fondos pasivos. Después del cierre quedó casi sin cambios (US$70,98).",
+      "futures": "BingX",
+      "source": {
+        "name": "Stock Analysis (cierre 3/12, 16:00 de Nueva York)",
+        "url": "https://stockanalysis.com/stocks/MSTR/"
       }
     }
   ],
