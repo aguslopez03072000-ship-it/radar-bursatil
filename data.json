@@ -1,112 +1,112 @@
 {
-  "updated": "2026-12-02T08:41:00-03:00",
-  "session": "Miércoles 2 de diciembre de 2026 · antes de la apertura. Merval, riesgo país, dólares, acciones, S&P 500, Nasdaq y VIX son cierres del martes 1/12; futuros, petróleo y bitcoin, de esta mañana",
-  "mood": "neutral",
-  "headline": "Murió Warren Buffett; el riesgo país bajó a 968 tras tocar 1.022 y el BID anunció US$6.000 millones, pero el Merval cayó 2,1% y el petróleo saltó casi 5% por ataques en Ormuz",
-  "summary": "El martes fue otra rueda de caminos cruzados para la Argentina: el riesgo país llegó a tocar 1.022 puntos y terminó en 968, 17 menos que el lunes, ayudado por el anuncio del BID de US$6.000 millones de financiamiento para 2027, pero el MSCI Merval bajó 2,1% hasta 83.941 puntos y los ADR bancarios cayeron hasta 7,3% (BBVA y Supervielle), según Infobae y Rankia. YPF fue la excepción con una suba de 4,2% hasta US$34,49, impulsada por el proyecto Argentina LNG y por un petróleo que subió casi 5% después de que Irán dijera que tres petroleros chocaron con minas al salir del estrecho de Ormuz; esta mañana el WTI ronda US$86,7 y el Brent US$95. En Nueva York el S&P 500 subió 0,8% y el Nasdaq 1,3%, su tercera suba seguida, y el VIX bajó 12% hasta 19,26, aunque la tasa a 10 años del Tesoro superó el 5% por datos de empleo e industria mejores de lo esperado, lo que refuerza la suba de tasas que se espera para el 9 de diciembre. Después del cierre, Berkshire Hathaway informó la muerte de Warren Buffett a los 96 años; la sucesión ya estaba hecha (Greg Abel es presidente ejecutivo desde enero) y la acción caía alrededor de 1% fuera de hora. Esta mañana los futuros vienen mixtos: el Dow sube 0,2%, el S&P 500 baja 0,2% y el Nasdaq 100 entre 0,8% y 1%, con Marvell cayendo cerca de 8% tras su balance, y el bitcoin está apenas por debajo de US$60.000. Para buscar oportunidades, el cuadro sigue siendo de volatilidad alta con tasas en alza: conviene comprar en partes, con precio límite, y priorizar empresas con caja, ganancias y deuda baja, como sugiere también el portafolio defensivo de IOL para diciembre.",
+  "updated": "2026-12-03T08:41:00-03:00",
+  "session": "Jueves 3 de diciembre de 2026 · antes de la apertura. Merval, riesgo país, dólares, acciones, S&P 500, Nasdaq y VIX son cierres del miércoles 2/12; futuros, petróleo y bitcoin, de esta mañana",
+  "mood": "negativo",
+  "headline": "El riesgo país volvió a 995 y los bancos arrastraron al Merval; Salesforce cae cerca de 10% antes de la apertura, el bitcoin perfora US$57.000 y Wall Street espera la audiencia de Jensen Huang",
+  "summary": "El miércoles el riesgo país devolvió buena parte de la mejora del martes y subió 2,7% hasta 995 puntos básicos, otra vez al borde de los 1.000, mientras el MSCI Merval bajó 0,4% hasta 83.528 puntos según Infobae (otras notas de la misma rueda marcan caídas mayores, así que tomá la cifra con cuidado); los ADR bancarios encabezaron las bajas, con Macro y BBVA cediendo 2,9% y Galicia 2,2%, y solo Loma Negra, Telecom y Edenor subieron. En el mercado de cambios los financieros aflojaron un poco: el MEP cerró en $1.653 y el contado con liquidación en $1.746, mientras el oficial del Banco Nación quedó en el récord de $1.640. En Nueva York el S&P 500 terminó prácticamente igual (7.401) y el Nasdaq bajó 0,4% por la caída de 3,2% de Nvidia, cuyo presidente ejecutivo Jensen Huang declara hoy en público ante el Comité Bancario del Senado por la venta de chips a China; el VIX siguió bajando hasta 18,38. Después del cierre Salesforce presentó ganancias mejores de lo esperado pero una proyección floja para el cuarto trimestre y cae alrededor de 10% antes de la apertura, con varios bancos recortando precios objetivo, mientras Snowflake sube cerca de 8%. Esta mañana los futuros del Dow bajan alrededor de 0,5% y los del S&P 500 0,3%, el WTI ronda US$86,6 y el Brent US$94,7 con la tensión en Ormuz todavía abierta, y el bitcoin cae casi 5% hasta la zona de US$57.000, presionado por salidas de los ETF y por una probabilidad de 91% de suba de tasas de la Fed el 9 de diciembre según CME FedWatch. Para buscar oportunidades el cuadro es de cautela: con tasas en alza y el riesgo país en la zona de 1.000, conviene comprar de a partes y con precio límite, priorizando empresas con caja y ganancias que ya corrigieron, como las tecnológicas castigadas que los analistas consultados por Ámbito sugieren ir incorporando gradualmente.",
   "indicators": [
     {
       "id": "merval",
       "label": "MSCI Merval",
-      "value": "83.941",
+      "value": "83.528",
       "unit": "puntos",
-      "change": -2.1,
+      "change": -0.4,
       "invert": false,
-      "note": "cierre del martes 1/12 en pesos; NA informó 84.020 (−2%). Bancos lideraron las bajas",
+      "note": "cierre del miércoles 2/12 en pesos según Infobae; otra nota de la misma rueda marca 82.912 (−1,2%), así que las cifras no coinciden del todo. Bancos lideraron las bajas",
       "source": {
         "name": "Infobae",
-        "url": "https://www.infobae.com/economia/2026/12/01/el-riesgo-pais-cerro-a-la-baja-tras-superar-los-1000-puntos-el-dolar-subio-por-segundo-dia-y-cayeron-las-acciones-argentinas/"
+        "url": "https://www.infobae.com/economia/2026/12/02/el-riesgo-pais-se-mantiene-cerca-de-los-1000-puntos-y-caen-las-acciones-argentinas/"
       }
     },
     {
       "id": "riesgo",
       "label": "Riesgo país",
-      "value": "968",
-      "unit": "puntos básicos",
-      "change": -1.73,
+      "value": "995",
+      "unit": "pb",
+      "change": 2.7,
       "invert": true,
-      "note": "cierre del martes 1/12 (había tocado 1.022 en la rueda; Rava informa 969)",
+      "note": "cierre del miércoles 2/12 (+26 puntos); Infobae informa 996",
       "source": {
-        "name": "Infobae",
-        "url": "https://www.infobae.com/economia/2026/12/02/el-riesgo-pais-perforo-los-1000-puntos-pero-una-presion-externa-complica-a-los-bonos-argentinos/"
+        "name": "Haceinstantes",
+        "url": "https://www.haceinstantes.com/noticias/2026/12/02/219014-el-riesgo-pais-quedo-al-borde-de-los-1000-puntos-y-cayeron-las-acciones-argentinas"
       }
     },
     {
       "id": "ccl",
       "label": "Dólar CCL",
-      "value": "≈ $1.730",
-      "unit": "pesos",
-      "change": -0.17,
+      "value": "$1.746",
+      "unit": "ARS",
+      "change": -0.48,
       "invert": true,
-      "note": "cierre aproximado del martes 1/12: las fuentes no coinciden (entre $1.730 y $1.784) · MEP ≈ $1.655 · oficial Banco Nación $1.640",
+      "note": "cierre del miércoles 2/12 · MEP $1.653 (−0,21%) · oficial Banco Nación $1.640, récord nominal",
       "source": {
-        "name": "Perfil",
-        "url": "https://www.perfil.com/economia/tras-superar-los-1.000-puntos-el-riesgo-pais-cerro-con-una-leve-baja-y-el-dolar-oficial-trepo-a-1.640-aeegD3y2dqKz"
+        "name": "Infobae",
+        "url": "https://www.infobae.com/economia/2026/12/02/el-riesgo-pais-volvio-a-acercarse-a-los-1000-puntos-y-las-acciones-argentinas-operaron-a-la-baja/"
       }
     },
     {
       "id": "spx",
       "label": "S&P 500",
-      "value": "7.404,20",
+      "value": "7.401,26",
       "unit": "puntos",
-      "change": 0.81,
+      "change": -0.04,
       "invert": false,
-      "note": "cierre del martes 1/12; futuros de esta mañana ≈ −0,2%",
+      "note": "cierre del miércoles 2/12; futuros de esta mañana ≈ −0,3%",
       "source": {
         "name": "AP (vía WTOP)",
-        "url": "https://wtop.com/national/2026/12/how-major-us-stock-indexes-fared-tuesday-12-1-2026"
+        "url": "https://wtop.com/national/2026/12/how-major-us-stock-indexes-fared-wednesday-12-2-2026"
       }
     },
     {
       "id": "nasdaq",
-      "label": "Nasdaq Composite",
-      "value": "24.800,05",
+      "label": "Nasdaq",
+      "value": "24.689,01",
       "unit": "puntos",
-      "change": 1.31,
+      "change": -0.45,
       "invert": false,
-      "note": "cierre del martes 1/12; futuros del Nasdaq 100 esta mañana entre −0,8% y −1%",
+      "note": "cierre del miércoles 2/12, arrastrado por Nvidia (−3,2%); futuros del Dow esta mañana ≈ −0,5%",
       "source": {
         "name": "AP (vía WTOP)",
-        "url": "https://wtop.com/national/2026/12/how-major-us-stock-indexes-fared-tuesday-12-1-2026"
+        "url": "https://wtop.com/national/2026/12/how-major-us-stock-indexes-fared-wednesday-12-2-2026"
       }
     },
     {
       "id": "vix",
-      "label": "VIX (índice del miedo)",
-      "value": "19,26",
+      "label": "VIX",
+      "value": "18,38",
       "unit": "puntos",
-      "change": -12.3,
+      "change": -4.57,
       "invert": true,
-      "note": "cierre del martes 1/12, el más bajo desde el 12/11",
+      "note": "cierre del miércoles 2/12; había tocado 40 el 20/11",
       "source": {
-        "name": "Cboe",
-        "url": "https://www.cboe.com/tradable-products/vix/"
+        "name": "Stock Market Watch",
+        "url": "https://stockmarketwatch.com/digest/2026-12-02"
       }
     },
     {
       "id": "wti",
       "label": "Petróleo WTI",
-      "value": "US$86,7",
+      "value": "US$86,6",
       "unit": "por barril",
-      "change": 0.4,
+      "change": -0.4,
       "invert": false,
-      "note": "esta mañana, tras subir casi 5% el martes por ataques a petroleros en Ormuz; Brent ≈ US$95",
+      "note": "esta mañana, frente a un cierre de US$86,99 el miércoles; Brent ≈ US$94,7 por los ataques a petroleros en Ormuz",
       "source": {
         "name": "FinScans",
-        "url": "https://finscans.com/news/2026/12/02/brent-hits-9503-as-iranian-mine-attacks-disrupt-gulf-oil"
+        "url": "https://finscans.com/news/2026/12/03/oil-prices-slip-to-8660-and-9472-amidst-strait-of-hormuz"
       }
     },
     {
       "id": "btc",
       "label": "Bitcoin",
-      "value": "≈ US$59.900",
-      "unit": "dólares",
-      "change": -1.6,
+      "value": "≈ US$57.000",
+      "unit": "USD",
+      "change": -4.7,
       "invert": false,
-      "note": "esta mañana (FXStreet); el martes rondaba US$60.860 en Coinbase. Noveno día de salidas de los ETF",
+      "note": "esta mañana; perforó US$57.000 con salidas de los ETF y la Fed cerca de subir tasas",
       "source": {
-        "name": "FXStreet",
-        "url": "https://fxstreet.com/cryptocurrencies/news/crypto-today-bitcoin-ethereum-xrp-sustain-mild-gains-despite-etf-outflows-202612021101"
+        "name": "The Crypto Times",
+        "url": "https://www.cryptotimes.io/2026/12/03/bitcoin-price-today-btc-slides-below-57000-amid-security-uncertainties/"
       }
     }
   ],
@@ -114,33 +114,29 @@
     {
       "ticker": "BRKB",
       "yahoo": "BRK-B",
-      "name": "Berkshire Hathaway (clase B)",
+      "name": "Berkshire Hathaway",
       "market": "CEDEAR",
       "sector": "Conglomerado / seguros",
       "status": "candidata",
       "risk": "bajo",
-      "horizon": "Largo plazo (3+ años)",
-      "price": "≈ US$573,72 (cierre 1/12); fuera de hora ≈ US$567,50 (−1,1%) tras la noticia de la muerte de Buffett",
-      "discount": "≈ 4% debajo de su máximo histórico (US$596,92, del 12/11)",
-      "thesis": "Sigue siendo la opción defensiva del radar: un conglomerado con seguros, ferrocarriles, energía y una caja enorme, que en el primer año con Greg Abel como presidente ejecutivo subió alrededor de 18% según 24/7 Wall St. La muerte de Warren Buffett, informada por la empresa el martes a la noche, no cambia la conducción, que ya estaba en manos de Abel desde enero, con Howard Buffett como presidente del directorio; fuera de hora la acción caía cerca de 1%. IOL la incluye entre las empresas defensivas sugeridas para diciembre. Si la baja por la noticia se profundiza sin cambios en el negocio, puede ser una oportunidad para empezar una posición en partes.",
-      "risks": "Puede perder la prima que el mercado le pagaba por la figura de Buffett. Sus acciones irán a fundaciones hasta 2034 y todavía no se sabe quién vota ese paquete ni cuándo se venden bloques. Argus la bajó a 'mantener' el 20/11 y el precio objetivo promedio de los analistas (US$564,67) está por debajo del precio actual; UBS tiene US$628.",
-      "watch": "Cómo abre hoy tras la noticia; anuncios sobre recompras de acciones, uso de la caja o el destino del paquete de Buffett.",
+      "horizon": "largo plazo (2 años o más)",
+      "price": "≈ US$575,96 (cierre 2/12, +0,4%)",
+      "discount": "≈ 3,5% debajo de su máximo histórico (US$596,92, del 12/11)",
+      "thesis": "Es la opción defensiva de la lista. En su primera rueda tras la muerte de Warren Buffett la acción no se asustó: cerró con una suba de 0,4% en US$575,96 y con un volumen normal, según Trefis, porque la sucesión ya estaba resuelta y Greg Abel conduce la empresa desde enero. Berkshire tiene una de las mayores cajas del mundo, negocios de seguros, energía y ferrocarriles que generan ganancias con cualquier ciclo, y aparece entre los CEDEAR defensivos que recomienda Germán Marín para diciembre en la nota de Ámbito. Sirve como ancla de cartera en un mes con la Fed subiendo tasas.",
+      "risks": "La donación de acciones de Buffett a fundaciones puede sumar oferta de papeles en el mercado (Trefis analiza ese efecto); rinde menos que el mercado en rallies fuertes; el CEDEAR suma el movimiento del contado con liquidación.",
+      "watch": "Ventas de acciones de las fundaciones, recompras de acciones y uso de la caja bajo la conducción de Abel.",
       "sources": [
         {
-          "name": "FX Leaders",
-          "url": "https://www.fxleaders.com/news/2026/12/02/berkshire-hathaway-shares-dip-1-after-warren-buffett-dies-at-96/"
+          "name": "Trefis",
+          "url": "https://www.trefis.com/stock/brk-b/articles/630525/will-buffett-s-157-billion-gift-weigh-on-berkshire-stock/2026-12-03"
         },
         {
-          "name": "Google Finance",
-          "url": "https://www.google.com/finance/quote/BRK.B:NYSE"
+          "name": "Benzinga",
+          "url": "https://www.benzinga.com/markets/large-cap/26/12/63794342/can-berkshire-hathaway-thrive-without-warren-buffett-wall-street-weighs-in"
         },
         {
-          "name": "24/7 Wall St.",
-          "url": "https://247wallst.com/investing/2026/11/17/berkshire-hathaway-is-up-18-in-its-first-year-without-buffett-as-ceo-can-brk-b-stock-hit-700-by-2027/"
-        },
-        {
-          "name": "IOL",
-          "url": "https://www.invertironline.com/posts/reportes/portafolios-sugeridos-argentina-diciembre-01-12-2026"
+          "name": "Ámbito",
+          "url": "https://www.ambito.com/finanzas/en-que-invertir-diciembre-los-bonos-acciones-y-cedears-que-eligen-los-expertos-n6351135"
         }
       ]
     },
@@ -148,23 +144,31 @@
       "ticker": "GOOGL",
       "name": "Alphabet (Google)",
       "market": "CEDEAR",
-      "sector": "Tecnología / publicidad / nube",
+      "sector": "Tecnología / publicidad y nube",
       "status": "candidata",
       "risk": "medio",
-      "horizon": "Mediano a largo plazo (1–3 años)",
-      "price": "≈ US$299,98 (cierre 1/12, +1,6%)",
-      "discount": "≈ 25% debajo de su máximo de 52 semanas (US$402,62 según Journal ARTA); mínimo del año US$262,73 el 25/11",
-      "thesis": "Después del salto de 7,4% del lunes, cuando Morgan Stanley la sumó a su lista de compras diciendo que la corrección terminó, sumó otro 1,6% el martes y cerró en su máximo de 20 días, con tres subas seguidas. Aun así sigue un cuarto por debajo de su máximo, con un negocio de búsqueda y publicidad que genera mucha caja y una nube que crece con la demanda de inteligencia artificial. Para quien no la tiene, la idea es entrar en partes y no de golpe tras un rebote tan rápido.",
-      "risks": "Fuera de hora bajaba alrededor de 1% y los futuros del Nasdaq caen esta mañana; las tasas del Tesoro arriba del 5% castigan a las tecnológicas; causas antimonopolio en EE.UU. y competencia en buscadores con inteligencia artificial.",
-      "watch": "Si sostiene la zona de US$295–300 con el Nasdaq en baja; la decisión de la Reserva Federal del 9/12.",
+      "horizon": "mediano a largo plazo (1–3 años)",
+      "price": "≈ US$291,63 (cierre 2/12, −2,8%)",
+      "discount": "≈ 27% debajo de su máximo de 52 semanas (US$402,62, del 13/5)",
+      "thesis": "Volvió a caer el miércoles: perdió 2,8% hasta US$291,63 y quedó otra vez debajo de US$300, en un día de debilidad general de las tecnológicas y justo cuando anunció una inversión de US$17.000 millones en un nuevo centro de datos en Georgia. Cotiza 27% debajo de su máximo de mayo, lo que la deja en zona de mercado bajista según JournalArta, aunque el negocio de búsqueda, YouTube y la nube sigue creciendo. Es la acción con más peso (17%) en la cartera de CEDEARs de Criteria y Marín la incluye en su cartera agresiva de diciembre. La corrección la deja como una de las grandes tecnológicas más castigadas del año.",
+      "risks": "Las inversiones en inteligencia artificial y centros de datos presionan el flujo de caja; causas antimonopolio en EE.UU. y Europa; tasas en alza que golpean a las tecnológicas.",
+      "watch": "Si vuelve a sostener US$300; reacción del sector a la audiencia de Huang y a la Fed del 9/12.",
       "sources": [
         {
-          "name": "Journal ARTA",
-          "url": "https://journalarta.com/en/2026/12/02/alphabet-stock-closes-at-299-98-outperforming-the-sp-500/"
+          "name": "MarketBeat",
+          "url": "https://www.marketbeat.com/instant-alerts/price-alphabet-nasdaq-googl-stock-price-down-28-heres-what-happened-2026-12-02/"
         },
         {
-          "name": "CNBC",
-          "url": "https://www.cnbc.com/quotes/GOOGL"
+          "name": "StockAnalysis",
+          "url": "https://stockanalysis.com/stocks/googl/"
+        },
+        {
+          "name": "JournalArta",
+          "url": "https://journalarta.com/en/2026/12/03/alphabet-shares-fall-2-22-as-the-sp-500-gains/"
+        },
+        {
+          "name": "Ámbito",
+          "url": "https://www.ambito.com/finanzas/en-que-invertir-diciembre-los-bonos-acciones-y-cedears-que-eligen-los-expertos-n6351135"
         }
       ]
     },
@@ -175,24 +179,24 @@
       "sector": "Tecnología / software y nube",
       "status": "candidata",
       "risk": "medio",
-      "horizon": "Largo plazo (3+ años)",
-      "price": "≈ US$475,46 (cierre 1/12, −2,4%)",
-      "discount": "Bajó 2,4% el martes y alrededor de 3,6% en dos ruedas; según Blockchain.News sigue por encima de su promedio de 200 días",
-      "thesis": "Es una de las tecnológicas de mejor calidad del mercado, con nube Azure, software de oficina por suscripción y fuerte generación de caja. El martes cayó 2,4% mientras el resto de las tecnológicas subía, por un informe que estima un impacto cercano a US$500 millones de la caída del servicio de Outlook de noviembre, un monto chico frente al tamaño de la empresa. Ese tipo de bajas por noticias puntuales suelen ser las que conviene analizar para comprar en partes.",
-      "risks": "Si la zona de US$472–477 no aguanta podría seguir cayendo; el gasto enorme en centros de datos para inteligencia artificial presiona los márgenes; tasas altas.",
-      "watch": "Si recupera los US$485; más detalle sobre el costo de la caída de Outlook.",
+      "horizon": "mediano a largo plazo (1–3 años)",
+      "price": "≈ US$476,54 (cierre 2/12, +0,2%); fuera de hora ≈ US$473,40",
+      "discount": "Se mantiene en la zona de US$470–477, que los análisis técnicos marcan como soporte",
+      "thesis": "Después de dos ruedas de caída por la falla de Outlook que, según GuruFocus, podría costarle cerca de US$500 millones de ingresos, Microsoft se estabilizó el miércoles con una suba de 0,2% hasta US$476,54. Los precios objetivo de los analistas se concentran por encima de US$630, alrededor de 33% más arriba según Tradingpedia y Blockchain.News. Es una de las empresas con mayor generación de caja del mundo, con la nube Azure y el software de oficina como negocios recurrentes, y figura entre las principales posiciones de la cartera de CEDEARs de Criteria.",
+      "risks": "La caída de Salesforce reabre la duda sobre el software que se cobra por usuario frente a la inteligencia artificial; el gasto en centros de datos es enorme; tasas en alza.",
+      "watch": "Si pierde US$470; la reacción del software a Salesforce en la rueda de hoy.",
       "sources": [
         {
-          "name": "StockAnalysis",
-          "url": "https://stockanalysis.com/stocks/msft/history/"
-        },
-        {
           "name": "Tradingpedia",
-          "url": "https://www.tradingpedia.com/2026/12/02/msft-tests-key-support-after-500m-outlook-outage-hit/"
+          "url": "https://www.tradingpedia.com/2026/12/03/msft-tests-470-support-as-targets-signal-33-upside/"
         },
         {
           "name": "Blockchain.News",
-          "url": "https://blockchain.news/news/20261202-price-prediction-msft-outlook-outage-hit-but-477-keeps"
+          "url": "https://blockchain.news/news/20261203-price-prediction-msft-475-stock-tests-support-as-analyst"
+        },
+        {
+          "name": "GuruFocus",
+          "url": "https://www.gurufocus.com/news/9234442/microsoft-msft-outage-could-cost-nearly-500m-in-revenue"
         }
       ]
     },
@@ -203,44 +207,56 @@
       "sector": "Comercio electrónico / fintech",
       "status": "candidata",
       "risk": "medio",
-      "horizon": "Mediano a largo plazo (1–3 años)",
-      "price": "≈ US$1.551,04 (cierre 1/12, +0,6%)",
-      "discount": "≈ 32% debajo de su máximo de enero; cae alrededor de 23% en el año",
-      "thesis": "La líder del comercio electrónico y los pagos digitales en América latina sumó su sexta suba seguida (alrededor de 7% en una semana) y aun así sigue un tercio por debajo del máximo de enero. Con una relación precio/ganancias cercana a 40 según Morningstar, está mucho más barata que en otros momentos frente a su propio crecimiento. Es una forma de exponerse a la región en dólares sin el riesgo de un solo país.",
-      "risks": "Los costos de envío en Brasil y la competencia (Shopee, Temu, Amazon) presionan los márgenes; es volátil, y un mercado con tasas en alza castiga a las empresas de crecimiento.",
-      "watch": "Si sostiene los US$1.525 (mínimo del martes); novedades sobre márgenes en Brasil.",
+      "horizon": "mediano a largo plazo (1–3 años)",
+      "price": "≈ US$1.524,04 (cierre 2/12, −1,7%, según Finviz)",
+      "discount": "≈ 33% debajo de su máximo de enero; el precio objetivo promedio de los analistas (≈ US$2.149) está ≈ 40% arriba",
+      "thesis": "Cortó una racha de seis subas con una baja de 1,7% hasta alrededor de US$1.524. El precio objetivo promedio de los analistas que recopila Yahoo Finance es de unos US$2.149, con un rango de US$1.600 a US$2.700, y 22 de 26 analistas la recomiendan comprar según 24/7 Wall St, aunque los últimos movimientos fueron recortes (UBS bajó su objetivo a US$1.600 en noviembre). Sigue creciendo en comercio electrónico y en Mercado Pago en toda la región, y Marín la incluye en su cartera agresiva de diciembre.",
+      "risks": "Márgenes presionados por la competencia y el crédito; exposición a la economía argentina y brasileña; recortes recientes de precios objetivo.",
+      "watch": "Si recupera US$1.550; datos de morosidad de Mercado Pago.",
       "sources": [
         {
-          "name": "Journal ARTA",
-          "url": "https://journalarta.com/en/2026/12/02/mercadolibre-closes-at-1551-04-as-six-session-advance-continues/"
+          "name": "Finviz",
+          "url": "https://finviz.com/stock?t=MELI"
         },
         {
-          "name": "Morningstar",
-          "url": "https://www.morningstar.com/stocks/xnas/meli/quote"
+          "name": "Yahoo Finance",
+          "url": "https://finance.yahoo.com/quote/MELI/"
+        },
+        {
+          "name": "24/7 Wall St",
+          "url": "https://247wallst.com/companies/meli/price-prediction/"
+        },
+        {
+          "name": "Ámbito",
+          "url": "https://www.ambito.com/finanzas/en-que-invertir-diciembre-los-bonos-acciones-y-cedears-que-eligen-los-expertos-n6351135"
         }
       ]
     },
     {
-      "ticker": "TS",
-      "name": "Tenaris",
-      "market": "ADR / BYMA / CEDEAR",
-      "sector": "Energía / tubos de acero",
+      "ticker": "YPF",
+      "name": "YPF",
+      "market": "ADR / BYMA",
+      "sector": "Energía / petróleo y gas",
       "status": "candidata",
-      "risk": "medio",
-      "horizon": "Mediano plazo (6–18 meses)",
-      "price": "No encontré un cierre confiable del 1/12: consultá la cotización en tu bróker",
-      "discount": "Según fuentes de mercado su rango de 52 semanas va de US$33,65 a US$64,60, con lo que cotiza cerca de la parte alta",
-      "thesis": "Fabricante global de tubos para la industria petrolera, con caja neta positiva y dividendos. El salto del petróleo (casi 5% el martes, con el Brent cerca de US$95 por los ataques a petroleros en Ormuz) mejora las perspectivas de inversión de sus clientes, y en la Argentina se beneficia del desarrollo de Vaca Muerta y del proyecto Argentina LNG. Es una de las acciones argentinas con menos riesgo país, porque la mayor parte de su negocio está fuera del país.",
-      "risks": "Si la tensión en Ormuz se calma el petróleo puede devolver la suba; aranceles al acero en EE.UU.; menor perforación si cae el precio del crudo.",
-      "watch": "El precio del petróleo y cualquier novedad en Ormuz; la reacción del ADR en la apertura.",
+      "risk": "alto",
+      "horizon": "mediano plazo (6–18 meses)",
+      "price": "≈ US$34,27 (ADR, 2/12, −0,6%)",
+      "discount": "Cayó 29,6% en noviembre y sigue cerca de la parte baja de su rango del año pese al petróleo alto",
+      "thesis": "Después de subir alrededor de 8% en dos ruedas, el ADR se tomó un respiro el miércoles (−0,6% hasta US$34,27). UBS la subió a recomendación de compra el 1/12 por considerar que la caída de noviembre (−29,6%) dejó un punto de entrada atractivo, sus ingresos del tercer trimestre crecieron 41% interanual hasta US$6.600 millones y el consorcio de Argentina LNG aprobó un proyecto de US$50.750 millones. El petróleo arriba de US$86 (WTI) mejora sus números de Vaca Muerta. Pasa de observación a candidata, pero es de riesgo alto.",
+      "risks": "Riesgo país de nuevo cerca de 1.000; un acuerdo en Ormuz bajaría el petróleo de golpe; el proyecto de GNL es de muy largo plazo y exige financiamiento.",
+      "watch": "Riesgo país y Brent; noticias de financiamiento de Argentina LNG.",
       "sources": [
         {
-          "name": "FinScans",
-          "url": "https://finscans.com/news/2026/12/02/brent-hits-9503-as-iranian-mine-attacks-disrupt-gulf-oil"
+          "name": "Yahoo Finance",
+          "url": "https://finance.yahoo.com/quote/YPF/"
         },
         {
-          "name": "Yahoo Finance",
-          "url": "https://finance.yahoo.com/quote/TS/"
+          "name": "Robinhood",
+          "url": "https://robinhood.com/us/en/stocks/YPF/"
+        },
+        {
+          "name": "Lorenzo Couget (Substack)",
+          "url": "https://lorenzobolsa.substack.com/p/vista-e-ypf-despues-de-la-caida"
         }
       ]
     },
@@ -251,49 +267,57 @@
       "market": "ADR / BYMA",
       "sector": "Energía / electricidad y gas",
       "status": "candidata",
-      "risk": "alto",
-      "horizon": "Mediano plazo (6–18 meses)",
-      "price": "≈ US$63,54 (ADR PAM, cierre 1/12, −2,2%); en BYMA consultá la cotización en tu bróker",
-      "discount": "Bajó 2,2% el martes en una rueda en que los ADR argentinos cayeron hasta 7,3%",
-      "thesis": "Es la empresa integrada de energía más grande del país, con generación eléctrica, gas en Vaca Muerta y petroquímica, y deuda baja frente a su generación de caja. La baja del martes se dio por el clima general sobre los activos argentinos y no por novedades propias, en un día en que el petróleo y el gas subieron fuerte. El anuncio del BID de US$6.000 millones para 2027 y la baja del riesgo país a 968 dan un poco de aire al frente financiero.",
-      "risks": "El riesgo país sigue cerca de 1.000 puntos y arrastra a todas las acciones argentinas; cambios en tarifas o regulación del sector eléctrico; alta volatilidad.",
-      "watch": "Si el riesgo país vuelve a superar los 1.000 puntos; la evolución del precio del gas.",
+      "risk": "medio",
+      "horizon": "mediano plazo (6–18 meses)",
+      "price": "≈ US$63,37 (ADR PAM, 2/12, −0,3%); en BYMA consultá la cotización en tu bróker",
+      "discount": "Casi sin cambios en dos ruedas en que los bancos argentinos cayeron con fuerza",
+      "thesis": "Es la acción argentina más estable del panel en esta semana de tensión: bajó apenas 0,3% el miércoles (US$63,37), mientras Macro y BBVA perdían 2,9% y Galicia 2,2%. Combina generación eléctrica con ingresos en dólares y producción de gas en Vaca Muerta, y tiene un balance con poca deuda en relación a su generación de caja, lo que la hace menos sensible al riesgo país que los bancos. Para quien quiera exposición a la Argentina con algo menos de volatilidad, es la alternativa más prudente de la lista.",
+      "risks": "Sigue atada al riesgo país, que volvió a 995; cambios en tarifas o en el esquema regulatorio; precios del gas.",
+      "watch": "Riesgo país y si los ADR bancarios dejan de caer.",
       "sources": [
         {
-          "name": "Rankia",
-          "url": "https://www.rankia.com.ar/noticias/bolsa/7574674-acciones-argentinas-wall-street-bbva-supervielle-galicia-caen-7-3-merval-baja-2-1"
+          "name": "Yahoo Finance",
+          "url": "https://finance.yahoo.com/quote/YPF/"
         },
         {
-          "name": "Perfil",
-          "url": "https://www.perfil.com/economia/el-bid-anuncio-usd.000-millones-para-2027-y-le-da-oxigeno-al-programa-financiero-de-luis-caputo-azgQw9v4KfnH"
+          "name": "Haceinstantes",
+          "url": "https://www.haceinstantes.com/noticias/2026/12/02/219014-el-riesgo-pais-quedo-al-borde-de-los-1000-puntos-y-cayeron-las-acciones-argentinas"
+        },
+        {
+          "name": "Ámbito",
+          "url": "https://www.ambito.com/los-bonos-argentinos-extienden-el-rebote-el-anuncio-del-bid-el-riesgo-pais-al-borde-los-1000-puntos-n6351626"
         }
       ]
     },
     {
-      "ticker": "YPF",
-      "name": "YPF",
-      "market": "ADR / BYMA",
-      "sector": "Energía / petróleo y gas",
+      "ticker": "CRM",
+      "name": "Salesforce",
+      "market": "CEDEAR",
+      "sector": "Tecnología / software empresarial",
       "status": "observacion",
-      "risk": "alto",
-      "horizon": "Mediano a largo plazo (1–3 años)",
-      "price": "≈ US$34,49 (ADR, cierre 1/12, +4,2%)",
-      "discount": "Subió alrededor de 8% en dos ruedas (de US$31,85 el 27/11 a US$34,49)",
-      "thesis": "Tiene dos motores a la vez: la firma de la decisión final de inversión de Argentina LNG con Eni y XRG (unos US$50.750 millones, primer gas previsto para 2030) y un petróleo que saltó casi 5% el martes por los ataques en Ormuz. Fue el único ADR argentino de peso que subió el martes, mientras los bancos caían hasta 7%. IEB la tenía como una de sus apuestas centrales para 2026. La dejamos en observación porque, después de una suba tan rápida, conviene esperar alguna corrección antes de entrar.",
-      "risks": "Si el petróleo devuelve la suba la acción puede bajar rápido; el riesgo país cerca de 1.000 puntos; la ejecución de un proyecto enorme y de largo plazo; riesgo de intervención en precios de combustibles.",
-      "watch": "Si consolida por encima de US$33 en las próximas ruedas; el precio del Brent y las noticias de Ormuz.",
+      "risk": "medio",
+      "horizon": "mediano plazo (6–18 meses)",
+      "price": "≈ US$192,37 (cierre 2/12, −1,1%); antes de la apertura ≈ US$171–174 (≈ −10%)",
+      "discount": "Si confirma la caída de hoy, quedaría ≈ 35% debajo del precio objetivo promedio de los analistas (≈ US$265,53)",
+      "thesis": "Presentó ingresos de US$11.630 millones, arriba de lo esperado, y subió su proyección de ganancia por acción para todo el año, pero la guía para el cuarto trimestre (crecimiento de 8% a 10%) decepcionó y la acción cae alrededor de 10% antes de la apertura. Needham, Piper Sandler, Jefferies, Stifel y Barclays recortaron sus precios objetivo, aunque la mayoría mantiene recomendación de compra, con objetivos entre US$220 y US$260; Barclays incluso dice no estar de acuerdo con la venta masiva. La dejamos en observación hasta ver cómo cierra la rueda de hoy: puede ser una buena empresa a precio castigado, pero el mercado duda de su modelo frente a la inteligencia artificial.",
+      "risks": "Desaceleración del crecimiento; la inteligencia artificial puede reducir la cantidad de licencias por usuario; integración de Informatica.",
+      "watch": "Cierre de hoy y si encuentra piso en US$170; reacción de otras empresas de software.",
       "sources": [
         {
-          "name": "Rankia",
-          "url": "https://www.rankia.com.ar/noticias/bolsa/7574674-acciones-argentinas-wall-street-bbva-supervielle-galicia-caen-7-3-merval-baja-2-1"
+          "name": "Techi",
+          "url": "https://www.techi.com/salesforce-snowflake-q3-results-after-hours-forecast-informatica-product-revenue/"
         },
         {
-          "name": "Infobae",
-          "url": "https://www.infobae.com/economia/2026/12/01/el-riesgo-pais-cerro-a-la-baja-tras-superar-los-1000-puntos-el-dolar-subio-por-segundo-dia-y-cayeron-las-acciones-argentinas/"
+          "name": "Benzinga",
+          "url": "https://www.benzinga.com/analyst-stock-ratings/price-target/26/12/63821617/these-analysts-slash-their-forecasts-on-salesforce-after-q3-results"
         },
         {
-          "name": "FinScans",
-          "url": "https://finscans.com/news/2026/12/02/brent-hits-9503-as-iranian-mine-attacks-disrupt-gulf-oil"
+          "name": "TipRanks (Barclays)",
+          "url": "https://www.tipranks.com/news/the-fly/barclays-cuts-salesforce-target-disagrees-with-post-earnings-selloff-thefly-news"
+        },
+        {
+          "name": "TradingView",
+          "url": "https://www.tradingview.com/news/tradingview:44821df72379d:0-salesforce-inc-stock-12-month-price-target-cut-to-265-53-implies-38-upside/"
         }
       ]
     },
@@ -301,47 +325,51 @@
       "ticker": "NVDA",
       "name": "Nvidia",
       "market": "CEDEAR",
-      "sector": "Semiconductores / inteligencia artificial",
+      "sector": "Tecnología / semiconductores",
       "status": "observacion",
       "risk": "alto",
-      "horizon": "Mediano plazo (6–18 meses)",
-      "price": "≈ US$156,67 (cierre 1/12, +2,7%)",
-      "discount": "Subió 2,7% el martes y el ETF de semiconductores SMH, 4%",
-      "thesis": "Sigue siendo la empresa central de la inteligencia artificial y subió el martes por el informe de Semafor según el cual Trump evalúa que el Estado compre una participación (según Semafor, la idea no se planteó a la empresa y no hay acuerdo). La mantenemos en observación porque esta mañana los futuros del Nasdaq caen cerca de 1% y Marvell, otro termómetro de los chips, baja alrededor de 8% tras su balance, y porque el jueves Jensen Huang declara en público ante el Comité Bancario del Senado.",
-      "risks": "Volatilidad muy alta; una participación estatal podría condicionar decisiones de la empresa; tasas del Tesoro arriba del 5% y restricciones a las ventas a China.",
-      "watch": "La declaración de Huang del jueves 3/12 y cómo reacciona el sector a la caída de Marvell.",
+      "horizon": "mediano plazo (6–18 meses)",
+      "price": "≈ US$151,72 (cierre 2/12, −3,2%)",
+      "discount": "Cayó 3,2% el miércoles tras las críticas de legisladores a Huang",
+      "thesis": "Sigue en observación por un evento grande hoy: Jensen Huang declara en público ante el Comité Bancario del Senado, después de una audiencia a puertas cerradas de 12 horas en la Cámara de Representantes en la que legisladores criticaron sus respuestas sobre la venta de chips a China. Según NPR, Huang dirá que no vio con claridad los riesgos geopolíticos de la empresa. La acción ya bajó 3,2% el miércoles hasta US$151,72. El negocio de chips para inteligencia artificial sigue siendo el líder del sector, pero conviene esperar a ver el resultado de la audiencia antes de comprar.",
+      "risks": "Sanciones o restricciones nuevas por China; investigación por desvío de chips; valuación sensible a tasas.",
+      "watch": "Lo que diga Huang hoy en el Senado y la reacción del sector de semiconductores.",
       "sources": [
         {
-          "name": "Gotrade",
-          "url": "https://www.heygotrade.com/en/news/nvidia-nvda-stock-news-december-2-2026/"
+          "name": "HeyGoTrade",
+          "url": "https://www.heygotrade.com/en/news/nvidia-nvda-stock-news-december-3-2026/"
         },
         {
-          "name": "Benzinga",
-          "url": "https://www.benzinga.com/markets/equities/26/12/63780571/stock-market-today-dow-jones-sp-500-futures-trade-mixed-as-trump-hails-most-significant-bipartisan-victory-after-permitting-reform-bill-mrvl-okta-crdo-in-focus"
+          "name": "NPR",
+          "url": "https://www.npr.org/2026/12/03/nx-s1-6058837/nvidia-jensen-huang-senate-hearing"
+        },
+        {
+          "name": "Boston Globe",
+          "url": "https://www.bostonglobe.com/2026/12/03/metro/jensen-huang-senate-elizabeth-warren/"
         }
       ]
     }
   ],
   "agenda": [
     {
-      "date": "Mié 2/12",
-      "event": "Balances de Salesforce y Snowflake después del cierre; primera rueda de Berkshire tras la muerte de Buffett",
-      "why": "Salesforce y Snowflake miden la demanda de software empresarial en plena duda sobre la inteligencia artificial; Marvell ya abre con caída fuerte."
+      "date": "Jue 3/12",
+      "event": "Audiencia pública de Jensen Huang en el Comité Bancario del Senado; ISM de servicios (consenso 54,5) y pedidos de subsidio por desempleo",
+      "why": "Puede mover a Nvidia y a todo el sector de chips; un ISM firme reforzaría la suba de tasas."
     },
     {
       "date": "Jue 3/12",
-      "event": "Audiencia pública de Jensen Huang en el Comité Bancario del Senado; ISM de servicios",
-      "why": "Puede mover a Nvidia y a todo el sector de chips, sobre todo con la versión de una participación estatal."
+      "event": "Primera rueda de Salesforce y Snowflake tras sus balances",
+      "why": "Miden cómo trata el mercado al software empresarial frente a la inteligencia artificial; afecta también a Microsoft."
     },
     {
       "date": "Vie 4/12",
       "event": "Informe de empleo de noviembre en EE.UU.",
-      "why": "Tras un JOLTS fuerte (7,74 millones de vacantes) e ISM manufacturero de 55,4, un dato firme reforzaría la suba de tasas."
+      "why": "Es el último dato fuerte antes de la Fed; un número firme consolidaría la suba de tasas."
     },
     {
       "date": "Mié 9/12",
       "event": "Decisión de tasas de la Reserva Federal",
-      "why": "El mercado descuenta una suba de 0,25 puntos; con la tasa a 10 años arriba de 5%, pesa sobre tecnológicas y emergentes."
+      "why": "CME FedWatch asigna 91% de probabilidad a una suba; pesa sobre tecnológicas, bitcoin y emergentes."
     }
   ],
   "history": [
@@ -966,6 +994,54 @@
           "ticker": "NVDA",
           "status": "observacion",
           "price": "≈ US$156,67 (cierre 1/12, +2,7%)"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-03",
+      "label": "Jue 3/12",
+      "mood": "negativo",
+      "headline": "El riesgo país volvió a 995 y los bancos arrastraron al Merval; Salesforce cae cerca de 10% antes de la apertura, el bitcoin perfora US$57.000 y Wall Street espera la audiencia de Jensen Huang",
+      "picks": [
+        {
+          "ticker": "BRKB",
+          "status": "candidata",
+          "price": "≈ US$575,96 (cierre 2/12, +0,4%)"
+        },
+        {
+          "ticker": "GOOGL",
+          "status": "candidata",
+          "price": "≈ US$291,63 (cierre 2/12, −2,8%)"
+        },
+        {
+          "ticker": "MSFT",
+          "status": "candidata",
+          "price": "≈ US$476,54 (cierre 2/12, +0,2%); fuera de hora ≈ US$473,40"
+        },
+        {
+          "ticker": "MELI",
+          "status": "candidata",
+          "price": "≈ US$1.524,04 (cierre 2/12, −1,7%, según Finviz)"
+        },
+        {
+          "ticker": "YPF",
+          "status": "candidata",
+          "price": "≈ US$34,27 (ADR, 2/12, −0,6%)"
+        },
+        {
+          "ticker": "PAMP",
+          "status": "candidata",
+          "price": "≈ US$63,37 (ADR PAM, 2/12, −0,3%); en BYMA consultá la cotización en tu bróker"
+        },
+        {
+          "ticker": "CRM",
+          "status": "observacion",
+          "price": "≈ US$192,37 (cierre 2/12, −1,1%); antes de la apertura ≈ US$171–174 (≈ −10%)"
+        },
+        {
+          "ticker": "NVDA",
+          "status": "observacion",
+          "price": "≈ US$151,72 (cierre 2/12, −3,2%)"
         }
       ]
     }
