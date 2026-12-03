@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-02T09:20:00-03:00",
+  "updated": "2026-12-03T09:20:00-03:00",
   "items": [
     {
       "ticker": "DELL",
@@ -107,9 +107,10 @@
         "date": "2026-12-17",
         "time": "después del cierre",
         "confirmed": true,
-        "quarter": "1T fiscal 2027"
+        "quarter": "1T fiscal 2027",
+        "hour": "16:30"
       },
-      "expect": "Micron guió ingresos de US$61.500 millones y una ganancia de US$38,15 por acción. En el trimestre anterior facturó US$54.200 millones, 379% más que un año antes, con un margen bruto de 87%.",
+      "expect": "Micron guió ingresos de US$61.500 millones y una ganancia de US$38,15 por acción. En el trimestre anterior facturó US$54.200 millones, 379% más que un año antes, con un margen bruto de 87%. Reporta el jueves 17/12 después del cierre; la empresa solo publicó la hora de la conferencia (14:30 de Mountain, 16:30 de Nueva York), que se toma como referencia.",
       "sources": [
         {
           "name": "Quiver Quant",
@@ -118,6 +119,10 @@
         {
           "name": "MarketBeat",
           "url": "https://www.marketbeat.com/instant-alerts/transcript-micron-technology-q4-earnings-call-highlights-2026-09-30/"
+        },
+        {
+          "name": "Micron vía Finviz (anuncio de fecha)",
+          "url": "https://finviz.com/news/425476/micron-technology-to-report-fiscal-first-quarter-results-on-december-17-2026"
         }
       ]
     },
