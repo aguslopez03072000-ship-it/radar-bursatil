@@ -1,8 +1,23 @@
 {
-  "updated": "2026-12-03T18:45:00-03:00",
+  "updated": "2026-12-03T20:45:00-03:00",
   "threshold": 15,
-  "note": "Jueves 3/12, cierre (18:20): con perpetuo en BingX, Quantinuum cerró con +27,6% y Strategy (en tu lista) con −15,5%; Palo Alto (+14,2%, en tu lista) y CrowdStrike (+13,5%) superaron el 15% en la rueda pero cerraron apenas por debajo, todo por la advertencia de la NSA sobre la criptografía. C3.ai (−34,5%), Netskope (+30,8%), IonQ (+20,3%), Biogen (+18,7%), Victoria's Secret (−28,3%) y Blue Bird (−24,2%) superaron el umbral sin perpetuo confirmado en BingX; después del cierre, Ulta (+2,3%) y DocuSign (+4%) se movieron poco tras sus balances.",
+  "note": "Jueves 3/12, después del cierre (20:20): SentinelOne, con perpetuo en BingX, sube 13,2% tras superar lo esperado, mejorar su guía y anunciar una recompra; Guidewire (−15%) superó el umbral sin perpetuo confirmado en BingX. En la rueda, Quantinuum cerró con +27,6% y Strategy (en tu lista) con −15,5%, mientras Palo Alto y CrowdStrike superaron el 15% en el día pero cerraron apenas por debajo, todo por la advertencia de la NSA sobre la criptografía.",
   "items": [
+    {
+      "date": "2026-12-03",
+      "label": "Jue 3/12",
+      "ticker": "S",
+      "name": "SentinelOne",
+      "change": 13.23,
+      "price": "cerca de US$30",
+      "session": "después del cierre",
+      "reason": "Sube después del cierre tras superar lo esperado en el tercer trimestre (ganancia ajustada de US$0,11 por acción contra US$0,09 e ingresos de US$314,7 millones contra US$310,2 millones), subir su guía anual y anunciar su primera recompra de acciones, por US$300 millones.",
+      "futures": "BingX",
+      "source": {
+        "name": "Finexus (3/12, 17:35 de Nueva York)",
+        "url": "https://api.finexus.net/api/news/earnings/132624/html"
+      }
+    },
     {
       "date": "2026-12-03",
       "label": "Jue 3/12",
