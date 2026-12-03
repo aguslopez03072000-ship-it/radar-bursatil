@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-03T10:20:00-03:00",
+  "updated": "2026-12-03T11:40:00-03:00",
   "threshold": 15,
-  "note": "Jueves 3/12, pre-apertura (9:20): con perpetuo en BingX caen Strategy (−15,5%), Coinbase (−12,9%) y Circle (−11,5%) por el derrumbe de bitcoin tras una advertencia de las agencias de seguridad de Estados Unidos sobre la criptografía, y Salesforce sigue bajando (−10,6%) por su guía floja. Las computadoras cuánticas y las de ciberseguridad suben (Palo Alto cerca de 9%), sin llegar al umbral. A las 10:20, bitcoin pierde 12,5% en 24 horas, a US$51.877, en su mínimo en dos años.",
+  "note": "Jueves 3/12, pre-apertura (11:20): con perpetuo en BingX caen Galaxy Digital (−16,4%), Strategy (−15,5%), Coinbase (−14%) y Circle (−11,5%) por el derrumbe de bitcoin, que perdía cerca de 14% a unos US$51.300 tras la advertencia de la NSA sobre la criptografía. Salesforce moderó su baja a −9,3% y quedó debajo del umbral; Cloudflare subía 10,3% y C3.ai caía 20%, pero no tienen perpetuo confirmado en BingX.",
   "items": [
     {
       "date": "2026-12-03",
@@ -21,16 +21,31 @@
     {
       "date": "2026-12-03",
       "label": "Jue 3/12",
+      "ticker": "GLXY",
+      "name": "Galaxy Digital",
+      "change": -16.4,
+      "price": "US$10,40",
+      "session": "pre-apertura",
+      "reason": "Cae antes de la apertura (cerró el miércoles a US$12,44) junto con las demás acciones ligadas a las criptomonedas, porque bitcoin se hunde a su mínimo en dos años tras la advertencia de la NSA sobre debilidades en la criptografía descubiertas por empresas de inteligencia artificial.",
+      "futures": "BingX",
+      "source": {
+        "name": "GuruFocus (pre-apertura 3/12, 7:00 de Nueva York)",
+        "url": "https://www.gurufocus.com/news/9237338/galaxy-digital-glxy-stock-slides-164-premarket-bitcoin-plunges-on-ai-fears"
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "label": "Jue 3/12",
       "ticker": "COIN",
       "name": "Coinbase",
-      "change": -12.9,
+      "change": -14.0,
       "price": null,
       "session": "pre-apertura",
       "reason": "Cae con todas las acciones ligadas a las criptomonedas por la baja de cerca de 10% de bitcoin, tras la advertencia de las agencias de seguridad de Estados Unidos sobre debilidades en la criptografía descubiertas por empresas de inteligencia artificial.",
       "futures": "BingX",
       "source": {
-        "name": "Roic.ai (pre-apertura 3/12, 6:58 de Nueva York)",
-        "url": "https://www.roic.ai/news/quantum-and-cybersecurity-stocks-rally-on-us-encryption-warning-bitcoin-tumbles-12-03-2026"
+        "name": "Blockonomi (3/12, 8:05 de Nueva York)",
+        "url": "https://blockonomi.com/todays-market-movers-strategy-coinbase-nvidia-and-salesforce-fall-as-bitcoin-hits-two-year-low/"
       }
     },
     {
@@ -46,21 +61,6 @@
       "source": {
         "name": "Roic.ai (pre-apertura 3/12, 6:58 de Nueva York)",
         "url": "https://www.roic.ai/news/quantum-and-cybersecurity-stocks-rally-on-us-encryption-warning-bitcoin-tumbles-12-03-2026"
-      }
-    },
-    {
-      "date": "2026-12-03",
-      "label": "Jue 3/12",
-      "ticker": "CRM",
-      "name": "Salesforce",
-      "change": -10.6,
-      "price": "US$172,06",
-      "session": "pre-apertura",
-      "reason": "Sigue cayendo antes de la apertura tras su balance del miércoles: superó lo esperado en el tercer trimestre, pero guió para el cuarto ingresos y ganancia por acción por debajo del consenso.",
-      "futures": "BingX y Bitget",
-      "source": {
-        "name": "TradingKey (pre-apertura 3/12)",
-        "url": "https://www.tradingkey.com/analysis/stocks/us-stocks/262333276-us-pre-market-trump-jensen-huang-nvidia-ai-chips-xau-wti-oil-gold-btc-eth-adp-tradingkey"
       }
     },
     {
@@ -557,21 +557,6 @@
         "url": "https://www.chartmill.com/news/IP/Chartmill-59068-SP-500-Top-Movers-for-Nov-23-2026-Gainers-and-Losers"
       },
       "futures": "Bitget y BingX"
-    },
-    {
-      "date": "2026-12-03",
-      "label": "Jue 3/12",
-      "ticker": "MSTR",
-      "name": "Strategy",
-      "change": -15.5,
-      "price": "US$70,98",
-      "session": "pre-apertura",
-      "reason": "Cae junto con bitcoin, que se derrumba después de que la NSA, la CISA y la oficina cibernética de la Casa Blanca advirtieran que empresas de inteligencia artificial descubrieron fallas que afectan parte de la criptografía en uso.",
-      "futures": "BingX",
-      "source": {
-        "name": "GuruFocus",
-        "url": "https://www.gurufocus.com/news/9237334/strategy-mstr-stock-plunges-155-premarket-bitcoin-slide-hits-crypto-shares"
-      }
     },
     {
       "date": "2026-12-03",
