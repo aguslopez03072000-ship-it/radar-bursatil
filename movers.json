@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-03T11:40:00-03:00",
+  "updated": "2026-12-03T12:15:00-03:00",
   "threshold": 15,
-  "note": "Jueves 3/12, pre-apertura (11:20): con perpetuo en BingX caen Galaxy Digital (−16,4%), Strategy (−15,5%), Coinbase (−14%) y Circle (−11,5%) por el derrumbe de bitcoin, que perdía cerca de 14% a unos US$51.300 tras la advertencia de la NSA sobre la criptografía. Salesforce moderó su baja a −9,3% y quedó debajo del umbral; Cloudflare subía 10,3% y C3.ai caía 20%, pero no tienen perpetuo confirmado en BingX.",
+  "note": "Jueves 3/12, pre-apertura (11:20): con perpetuo en BingX caen Galaxy Digital (−16,4%), Strategy (−15,5%), Coinbase (−14%) y Circle (−11,5%) por el derrumbe de bitcoin, que perdía cerca de 14% a unos US$51.300 tras la advertencia de la NSA sobre la criptografía. Salesforce moderó su baja a −9,3% y quedó debajo del umbral; Cloudflare subía 10,3% y C3.ai caía 20%, pero no tienen perpetuo confirmado en BingX. En la rueda (12:15), Strategy mantenía la baja: −15% a US$71,36, en su mínimo de 52 semanas.",
   "items": [
     {
       "date": "2026-12-03",
@@ -571,6 +571,21 @@
       "source": {
         "name": "The Block",
         "url": "https://www.theblock.co/news/markets/2026-12-03-bitcoin-plunges-15-amid-renewed-cryptography-warnings-as-liquidations-top-2-billion-449627"
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "label": "Jue 3/12",
+      "ticker": "MSTR",
+      "name": "Strategy",
+      "change": -15.0,
+      "price": "US$71,36",
+      "session": "intradiario",
+      "reason": "Ya en la rueda normal sigue cayendo con bitcoin, que se hunde a unos US$53.000 (mínimo en dos años) después de que la NSA pidiera acelerar el paso a la criptografía poscuántica; pesan también su salida de los índices MSCI y sus compromisos de deuda y acciones preferidas.",
+      "futures": "BingX",
+      "source": {
+        "name": "24/7 Wall St. (3/12, 9:53 de Nueva York)",
+        "url": "https://247wallst.com/investing/2026/12/03/strategy-tumbles-15-to-52-week-low-as-quantum-encryption-scare-hits-bitcoin-mara-and-coinbase-drop-9"
       }
     }
   ],
