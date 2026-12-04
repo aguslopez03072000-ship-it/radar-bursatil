@@ -1,8 +1,23 @@
 {
-  "updated": "2026-12-04T11:40:00-03:00",
+  "updated": "2026-12-04T15:35:00-03:00",
   "threshold": 15,
-  "note": "Viernes 4/12, pre-apertura (11:20): UiPath, con perpetuo en BingX, cae cerca de 10% antes de la apertura por una guía débil, y SentinelOne sigue arriba más de 10% por su balance. Las de IA caen fuerte pero por debajo del umbral (Arm casi 9%, CoreWeave 8%, Nebius 7%, Nvidia entre 4% y 6%) por un informe del Wall Street Journal de que OpenAI no llega a su meta de ingresos del trimestre.",
+  "note": "Viernes 4/12, rueda (15:20): Freedom Holding, con perpetuo en BingX, se desploma cerca de 29% porque la SEC la demandó por fraude junto a su CEO. Las de IA caen fuerte pero por debajo del 15% (IREN −13%, CoreWeave y Nebius −12%, Arm −11%, Nvidia y AMD cerca de −9%) por el informe de que OpenAI no llega a su meta de ingresos; SentinelOne sube cerca de 14%.",
   "items": [
+    {
+      "date": "2026-12-04",
+      "label": "Vie 4/12",
+      "ticker": "FRHC",
+      "name": "Freedom Holding",
+      "change": -28.6,
+      "price": "US$125,37",
+      "session": "intradiario",
+      "reason": "La SEC (el regulador bursátil de Estados Unidos) demandó por fraude a la empresa y a su CEO, Timur Turlov: los acusa de anotar en los resúmenes de clientes operaciones y acciones que no existían, de cobrar comisiones por ellas y de reconocer cientos de millones de dólares de ingresos indebidos. Son acusaciones todavía no probadas en la justicia.",
+      "futures": "BingX",
+      "source": {
+        "name": "The Company Chronicle (4/12, 10:26 de Nueva York)",
+        "url": "https://thecompanychronicle.com/story/freedom-holding-sec-fraud-charges-turlov-december-4-2026"
+      }
+    },
     {
       "date": "2026-12-04",
       "label": "Vie 4/12",
