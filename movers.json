@@ -1,21 +1,36 @@
 {
-  "updated": "2026-12-04T09:55:00-03:00",
+  "updated": "2026-12-04T11:40:00-03:00",
   "threshold": 15,
-  "note": "Viernes 4/12, pre-apertura (9:20): SentinelOne, con perpetuo en BingX, sube más de 14% antes de la apertura por su balance, su guía y la recompra. El resto se mueve menos del 10%: los chips y las de redes ópticas caen entre 3% y 7% (AMD más de 6%, Coherent más de 7%) por un informe de que los ingresos de OpenAI se estancaron en noviembre.",
+  "note": "Viernes 4/12, pre-apertura (11:20): UiPath, con perpetuo en BingX, cae cerca de 10% antes de la apertura por una guía débil, y SentinelOne sigue arriba más de 10% por su balance. Las de IA caen fuerte pero por debajo del umbral (Arm casi 9%, CoreWeave 8%, Nebius 7%, Nvidia entre 4% y 6%) por un informe del Wall Street Journal de que OpenAI no llega a su meta de ingresos del trimestre.",
   "items": [
+    {
+      "date": "2026-12-04",
+      "label": "Vie 4/12",
+      "ticker": "PATH",
+      "name": "UiPath",
+      "change": -10.0,
+      "price": null,
+      "session": "pre-apertura",
+      "reason": "Cae cerca de 10% antes de la apertura (llegó a −11,6%, a US$10,09) porque su guía de ingresos para el cuarto trimestre, de US$502 a 507 millones, quedó por debajo de lo esperado; la empresa atribuye US$13 millones de la diferencia a las monedas y no reafirmó sus metas de ganancia de largo plazo.",
+      "futures": "BingX",
+      "source": {
+        "name": "Newsquawk (4/12, 9:05 de Nueva York)",
+        "url": "https://www.newsquawk.com/headlines/us-premarket-movers-skhy-tsla-ulta-gwre-docu-wulf-path"
+      }
+    },
     {
       "date": "2026-12-04",
       "label": "Vie 4/12",
       "ticker": "S",
       "name": "SentinelOne",
-      "change": 14.0,
+      "change": 10.5,
       "price": null,
       "session": "pre-apertura",
-      "reason": "Sigue subiendo antes de la apertura (más de 14%) después de superar lo esperado en el tercer trimestre (ganancia ajustada de US$0,11 por acción contra US$0,09 e ingresos de unos US$315 millones, 22% más que hace un año), subir su guía y aprobar una recompra de acciones por US$300 millones.",
+      "reason": "Sube más de 10% antes de la apertura (había llegado a 14%) después de superar lo esperado en el tercer trimestre (ganancia ajustada de US$0,11 por acción contra US$0,09 e ingresos de US$315 millones contra US$310 millones), con una guía para el cuarto trimestre en línea con lo esperado y una recompra de US$300 millones.",
       "futures": "BingX",
       "source": {
-        "name": "Yahoo Finance (4/12, 2:49 de Nueva York)",
-        "url": "https://finance.yahoo.com/markets/stocks/articles/stock-futures-slide-ai-fears-104930289.html"
+        "name": "CNBC vía Binance Square (4/12, pre-apertura)",
+        "url": "https://www.binance.com/en/square/post/395259808526098"
       }
     },
     {
