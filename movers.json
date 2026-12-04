@@ -1,8 +1,23 @@
 {
-  "updated": "2026-12-04T18:45:00-03:00",
+  "updated": "2026-12-04T20:30:00-03:00",
   "threshold": 15,
-  "note": "Viernes 4/12, cierre: con perpetuo en BingX, SentinelOne terminó +20% por su balance y su recompra, y Cerebras −17,7% en la venta de acciones de IA por el informe de que OpenAI no llega a su meta de ingresos. Freedom Holding se desplomó cerca de 27–29% en la rueda por la demanda por fraude de la SEC (no se encontró todavía el cierre exacto); Nvidia cayó más de 7% por un informe de que demoraría su presentación trimestral.",
+  "note": "Viernes 4/12, cierre: con perpetuo en BingX, SentinelOne terminó +20% por su balance y su recompra, y Cerebras −17,7% en la venta de acciones de IA por el informe de que OpenAI no llega a su meta de ingresos. Freedom Holding se desplomó cerca de 27–29% en la rueda por la demanda por fraude de la SEC (no se encontró todavía el cierre exacto); Nvidia cayó más de 7% por un informe de que demoraría su presentación trimestral. Después del cierre, Bitcoin caía 14,4%, a unos US$45.956, por liquidaciones masivas de posiciones apalancadas.",
   "items": [
+    {
+      "date": "2026-12-04",
+      "label": "Vie 4/12",
+      "ticker": "BTC",
+      "name": "Bitcoin",
+      "change": -14.4,
+      "price": "US$45.956",
+      "session": "después del cierre",
+      "reason": "Perforó los US$49.000 por primera vez en más de dos años en una ola de ventas forzadas: se liquidaron cerca de US$1.000 millones en posiciones apalancadas en cinco minutos, con salidas de los fondos cotizados de bitcoin y temor por la computación cuántica; llegó a tocar US$44.995.",
+      "futures": "BingX",
+      "source": {
+        "name": "TokenPost (4/12, 17:59 de Nueva York)",
+        "url": "https://www.tokenpost.com/news/investing/68905"
+      }
+    },
     {
       "date": "2026-12-04",
       "label": "Vie 4/12",
