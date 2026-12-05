@@ -269,6 +269,7 @@ details.more-info > div { display: grid; gap: 10px; }
 .logo { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; object-fit: contain; padding: 2px; box-shadow: 0 0 0 1px var(--line); }
 .tk .logo { width: 18px; height: 18px; padding: 1px; }
 .card .logo, .wcard .logo { width: 34px; height: 34px; padding: 3px; }
+.logo.on-dark { background: #1b2b45; box-shadow: 0 0 0 1px #2b3f5e; }
 .logo.mono { display: inline-grid; place-items: center; padding: 0; background: var(--accent-soft); color: var(--accent); font-size: 0.72rem; font-weight: 800; letter-spacing: -0.02em; box-shadow: none; }
 .tk .logo.mono { font-size: 0.56rem; }
 .card .logo.mono, .wcard .logo.mono { font-size: 0.86rem; }
@@ -502,27 +503,42 @@ details.more-info > div { display: grid; gap: 10px; }
   }
 
   // ---------- Logos ----------
-  // Primero Financial Modeling Prep; si no lo tiene, Parqet (pide un link a parqet.com, está en el pie);
-  // si ninguno lo tiene, un círculo con la inicial. Los que fallan se recuerdan para no pedirlos de nuevo.
+  // Los logos los sirve /api/logo (Financial Modeling Prep y, de respaldo, Parqet, que pide un link a parqet.com:
+  // está en el pie). Si no hay logo, un círculo con la inicial. Los que fallan se recuerdan 3 días.
   var LOGO_FAIL = {};
-  try { LOGO_FAIL = JSON.parse(localStorage.getItem("radar-logo-fail") || "{}"); } catch (e) {}
+  try { LOGO_FAIL = JSON.parse(localStorage.getItem("radar-logo-fail2") || "{}"); } catch (e) {}
   Object.keys(LOGO_FAIL).forEach(function (k) { var f = LOGO_FAIL[k]; if (!f || typeof f !== "object" || Date.now() - f.at > 3 * 86400000) delete LOGO_FAIL[k]; });
   var LOGO_ALIAS = { BTC: "BTCUSD", "BRK.B": "BRK-B", BRKB: "BRK-B", PAMP: "PAM", TGSU2: "TGS", TECO2: "TEO" };
   function logoSym(t) { t = String(t || "").toUpperCase().trim(); return LOGO_ALIAS[t] || t.replace(/\.BA$/, ""); }
   function mono(t) { var m = el("span", "logo mono", String(t || "?").replace(/[^A-Z0-9]/gi, "").slice(0, 1)); m.setAttribute("aria-hidden", "true"); return m; }
+  // Mira el logo ya cargado: si casi todo lo visible es blanco (o es todo transparente), le pone fondo oscuro.
+  function checkContrast(img) {
+    try {
+      var c = document.createElement("canvas"); c.width = c.height = 24;
+      var x = c.getContext("2d"); x.drawImage(img, 0, 0, 24, 24);
+      var d = x.getImageData(0, 0, 24, 24).data, vis = 0, light = 0;
+      for (var k = 0; k < d.length; k += 4) {
+        if (d[k + 3] < 40) continue;
+        vis++;
+        if (0.2126 * d[k] + 0.7152 * d[k + 1] + 0.0722 * d[k + 2] > 225) light++;
+      }
+      if (vis === 0) { if (img.parentNode) img.parentNode.replaceChild(mono(img.getAttribute("data-t")), img); return; }
+      // Logo blanco sobre transparente: la mayoría de lo visible es claro y hay transparencia alrededor.
+      if (light / vis > 0.8 && vis < 24 * 24 * 0.85) img.classList.add("on-dark");
+    } catch (e) { /* si no se puede leer, se deja como está */ }
+  }
   function logoEl(t) {
     var sym = logoSym(t), fails = (LOGO_FAIL[sym] && LOGO_FAIL[sym].n) || 0;
-    if (!sym || fails >= 2 || /\.BA$/i.test(String(t))) return mono(t);
-    var srcs = ["https://financialmodelingprep.com/image-stock/" + encodeURIComponent(sym) + ".png",
-                "https://assets.parqet.com/logos/symbol/" + encodeURIComponent(sym.replace(/USD$/, "")) + "?format=png"];
-    var i = fails, img = document.createElement("img");
-    img.className = "logo"; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+    if (!sym || fails >= 1 || /\.BA$/i.test(String(t))) return mono(t);
+    var img = document.createElement("img");
+    img.className = "logo"; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.setAttribute("data-t", t);
+    img.onload = function () { checkContrast(img); };
     img.onerror = function () {
-      i++; LOGO_FAIL[sym] = { n: i, at: Date.now() };
-      try { localStorage.setItem("radar-logo-fail", JSON.stringify(LOGO_FAIL)); } catch (e) {}
-      if (i < srcs.length) img.src = srcs[i]; else if (img.parentNode) img.parentNode.replaceChild(mono(t), img);
+      LOGO_FAIL[sym] = { n: 1, at: Date.now() };
+      try { localStorage.setItem("radar-logo-fail2", JSON.stringify(LOGO_FAIL)); } catch (e) {}
+      if (img.parentNode) img.parentNode.replaceChild(mono(t), img);
     };
-    img.src = srcs[i];
+    img.src = "/api/logo?s=" + encodeURIComponent(sym);
     return img;
   }
   // Agrega el logo a cada ticker que se dibujó (tarjetas, listas, tablas).
