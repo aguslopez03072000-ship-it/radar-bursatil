@@ -24,6 +24,7 @@ const COMMANDS = [
   ["apalancamiento", "Apalancamiento para los cálculos: /apalancamiento 5"],
   ["comision", "Comisión por lado en %: /comision 0,05"],
   ["posiciones", "Tus posiciones abiertas en BingX"],
+  ["sec", "Tu nombre y email para la SEC: /sec Agus Lopez tu@email.com"],
   ["filtro", "Recibir solo las rupturas sin historial en contra (activar o desactivar)"],
   ["silencio", "Pausar los avisos: /silencio 2h, /silencio 30m o /silencio no"],
   ["diario", "Cómo vienen las señales"],
@@ -72,7 +73,7 @@ async function command(text, site) {
   const parts = text.trim().split(/\s+/);
   const cmd = parts[0].replace(/^\//, "").replace(/@.*$/, "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const args = parts.slice(1);
-  const needs = ["nivel", "niveles", "borrar", "capital", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc"];
+  const needs = ["sec", "nivel", "niveles", "borrar", "capital", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc"];
   if (needs.indexOf(cmd) !== -1 && !store.enabled()) return { text: NEED_STORE };
 
   if (cmd === "start" || cmd === "ayuda" || cmd === "help") return { text: HELP };
@@ -112,6 +113,15 @@ async function command(text, site) {
     if (!del.length) return { text: "No encontré ese nivel. Mirá la lista con /niveles y borrá con /borrar 1, /borrar TSLA o /borrar todos." };
     await store.cmd(["HDEL", LEVELS].concat(del.map(function (l) { return l.id; })));
     return { text: "Borré " + del.length + (del.length === 1 ? " nivel." : " niveles.") };
+  }
+
+  if (cmd === "sec") {
+    const txt = args.join(" ").trim();
+    const s0 = await settings();
+    if (!txt) return { text: s0.secUA ? "Te identificás ante la SEC como: " + esc(s0.secUA) + ". Para cambiarlo: /sec Nombre Apellido tu@email.com" : "La SEC pide un nombre y un email de contacto para dejar consultar su base. Mandame: /sec Nombre Apellido tu@email.com" };
+    if (!/\S+@\S+\.\S+/.test(txt) || txt.length > 120) return { text: "Necesito tu nombre y un email, por ejemplo: /sec Agus Lopez tu@email.com" };
+    await saveSettings({ secUA: txt.replace(/[^\x20-\x7E]/g, "") });
+    return { text: "Guardado. Desde la próxima revisión, el Radar consulta a la SEC con ese nombre y email. En un par de minutos mirá /estado: el error de la SEC tendría que desaparecer." };
   }
 
   if (cmd === "posiciones") {

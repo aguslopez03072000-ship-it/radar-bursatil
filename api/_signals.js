@@ -636,7 +636,9 @@ const SEC_ITEMS = {
 const SEC_IMPORTANT = { "1.03": 1, "1.05": 1, "2.02": 1, "2.04": 1, "2.06": 1, "3.01": 1, "4.02": 1, "5.01": 1, "5.02": 1 };
 const SEC_FRESH = 6 * 60000;
 
-function secUA() { return process.env.SEC_USER_AGENT || "Radar bursatil radar-bursatil.vercel.app"; }
+// Identificación ante la SEC: la que cargues con /sec en el bot, o SEC_USER_AGENT en Vercel.
+let secUAValue = null;
+function secUA() { return secUAValue || process.env.SEC_USER_AGENT || "Radar bursatil radar-bursatil.vercel.app"; }
 
 let cikCache = null;
 async function cikMap() {
@@ -721,8 +723,9 @@ async function run(opts) {
   const levels = cleanLevels(opts.levelsDoc, nowMs);
   if (levels.length) tasks.push(levelScan(levels, opts.maps, nowMs).then(function (v) { out.levels = v; }, function (e) { out.errors.push("niveles: " + e.message); }));
   const secTickers = Array.from(new Set(perp.concat(opts.watchTickers || []).concat(levels.map(function (l) { return l.ticker; }))));
+  secUAValue = (opts.settings && opts.settings.secUA) || null;
   if (process.env.SEC_OFF !== "1" && secTickers.length) tasks.push(secScan(secTickers, nowMs).then(function (v) { out.sec = v; }, function (e) {
-    out.errors.push("SEC: " + e.message + (/403/.test(e.message) && !process.env.SEC_USER_AGENT ? " (falta SEC_USER_AGENT en Vercel con tu nombre y email)" : ""));
+    out.errors.push("SEC: " + e.message + (/403/.test(e.message) && !secUAValue && !process.env.SEC_USER_AGENT ? " (mandale al bot /sec con tu nombre y tu email)" : ""));
   }));
   await Promise.all(tasks);
 
