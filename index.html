@@ -104,7 +104,7 @@ details.info p { margin: 0 0 6px; max-width: 64ch; }
 .hero .meta { color: var(--muted); font-size: 0.8rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hero h1 { font-size: clamp(1.4rem, 5.4vw, 2.1rem); font-weight: 800; line-height: 1.14; letter-spacing: -0.02em; max-width: 34ch; }
 .summary { margin: 0; color: var(--ink); opacity: .86; max-width: 68ch; font-size: 0.98rem; }
-.summary.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.summary.clamp { cursor: pointer; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .more { font: inherit; font-size: 0.86rem; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; justify-self: start; }
 .alert { display: none; gap: 4px 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: var(--r-item); background: var(--warn-soft); color: var(--ink); font-size: 0.92rem; }
 .alert.show { display: flex; }
@@ -595,9 +595,21 @@ details.more-info > div { display: grid; gap: 10px; }
     document.getElementById("headline").textContent = d.headline;
     var sm = document.getElementById("summary"), more = document.getElementById("summary-more");
     sm.textContent = d.summary; sm.classList.add("clamp");
-    requestAnimationFrame(function () { more.hidden = !(sm.scrollHeight > sm.clientHeight + 4); more.textContent = "Leer todo"; });
-    more.onclick = function () { var open = sm.classList.toggle("clamp"); more.textContent = open ? "Leer todo" : "Leer menos"; };
+    more.onclick = function () { var closed = sm.classList.toggle("clamp"); more.textContent = closed ? "Leer todo" : "Leer menos"; };
+    sm.onclick = function () { if (sm.classList.contains("clamp") && !more.hidden) more.click(); };
+    requestAnimationFrame(checkSummary);
   }
+  // "Leer todo" aparece si el resumen no entra en tres líneas. Se mide de nuevo al entrar a Hoy y al cambiar el
+  // tamaño de la ventana (si Hoy estaba oculta, no se podía medir). Mientras no se pueda medir, se muestra.
+  function checkSummary() {
+    var sm = document.getElementById("summary"), more = document.getElementById("summary-more");
+    if (!sm || !sm.textContent) return;
+    if (!sm.classList.contains("clamp")) { more.hidden = false; return; }
+    if (!sm.clientHeight) { more.hidden = sm.textContent.length < 200; more.textContent = "Leer todo"; return; }
+    more.hidden = !(sm.scrollHeight > sm.clientHeight + 4);
+    more.textContent = "Leer todo";
+  }
+  window.addEventListener("resize", function () { requestAnimationFrame(checkSummary); });
 
   function renderTiles(d) {
     var box = document.getElementById("tiles");
@@ -1191,6 +1203,7 @@ details.more-info > div { display: grid; gap: 10px; }
     });
     if (name === "ideas" && sub) showIdeas(sub);
     if (typeof markSeen === "function") markSeen(name);
+    if (name === "hoy") requestAnimationFrame(checkSummary);
     try { localStorage.setItem("radar-view", name); } catch (e) {}
     if (!fromHash) { try { history.replaceState(null, "", "#" + (name === "hoy" ? "hoy" : name)); } catch (e) {} }
     window.scrollTo(0, 0);
