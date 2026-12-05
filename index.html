@@ -261,6 +261,17 @@ details.more-info > div { display: grid; gap: 10px; }
 .calc-msg.ok { background: var(--up-soft); }
 
 .foot { color: var(--muted); font-size: 0.8rem; text-align: center; padding: 8px 0 0; }
+.foot a { color: inherit; }
+
+/* Logos de las empresas */
+.ticker, .tk { display: inline-flex; align-items: center; gap: 8px; }
+.tk { gap: 5px; }
+.logo { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; object-fit: contain; padding: 2px; box-shadow: 0 0 0 1px var(--line); }
+.tk .logo { width: 18px; height: 18px; padding: 1px; }
+.card .logo, .wcard .logo { width: 34px; height: 34px; padding: 3px; }
+.logo.mono { display: inline-grid; place-items: center; padding: 0; background: var(--accent-soft); color: var(--accent); font-size: 0.72rem; font-weight: 800; letter-spacing: -0.02em; box-shadow: none; }
+.tk .logo.mono { font-size: 0.56rem; }
+.card .logo.mono, .wcard .logo.mono { font-size: 0.86rem; }
 
 @media (min-width: 900px) {
   body { padding-top: calc(var(--bar-h) + 52px + env(safe-area-inset-top)); padding-bottom: 32px; }
@@ -432,7 +443,7 @@ details.more-info > div { display: grid; gap: 10px; }
     </div>
   </section>
 
-  <p class="foot">Radar de oportunidades bursátiles · No es asesoramiento financiero.</p>
+  <p class="foot">Radar de oportunidades bursátiles. No es asesoramiento financiero.<br>Logos de <a href="https://financialmodelingprep.com" target="_blank" rel="noopener">Financial Modeling Prep</a> y <a href="https://parqet.com" target="_blank" rel="noopener">Parqet</a>.</p>
 </main>
 
 <script>
@@ -488,6 +499,41 @@ details.more-info > div { display: grid; gap: 10px; }
       return { value: nf(0).format(L.riesgo.valor), unit: "pb", change: null, note: "Último dato: " + L.riesgo.fecha };
     }
     return null;
+  }
+
+  // ---------- Logos ----------
+  // Primero Financial Modeling Prep; si no lo tiene, Parqet (pide un link a parqet.com, está en el pie);
+  // si ninguno lo tiene, un círculo con la inicial. Los que fallan se recuerdan para no pedirlos de nuevo.
+  var LOGO_FAIL = {};
+  try { LOGO_FAIL = JSON.parse(localStorage.getItem("radar-logo-fail") || "{}"); } catch (e) {}
+  Object.keys(LOGO_FAIL).forEach(function (k) { var f = LOGO_FAIL[k]; if (!f || typeof f !== "object" || Date.now() - f.at > 3 * 86400000) delete LOGO_FAIL[k]; });
+  var LOGO_ALIAS = { BTC: "BTCUSD", "BRK.B": "BRK-B", BRKB: "BRK-B", PAMP: "PAM", TGSU2: "TGS", TECO2: "TEO" };
+  function logoSym(t) { t = String(t || "").toUpperCase().trim(); return LOGO_ALIAS[t] || t.replace(/\.BA$/, ""); }
+  function mono(t) { var m = el("span", "logo mono", String(t || "?").replace(/[^A-Z0-9]/gi, "").slice(0, 1)); m.setAttribute("aria-hidden", "true"); return m; }
+  function logoEl(t) {
+    var sym = logoSym(t), fails = (LOGO_FAIL[sym] && LOGO_FAIL[sym].n) || 0;
+    if (!sym || fails >= 2 || /\.BA$/i.test(String(t))) return mono(t);
+    var srcs = ["https://financialmodelingprep.com/image-stock/" + encodeURIComponent(sym) + ".png",
+                "https://assets.parqet.com/logos/symbol/" + encodeURIComponent(sym.replace(/USD$/, "")) + "?format=png"];
+    var i = fails, img = document.createElement("img");
+    img.className = "logo"; img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+    img.onerror = function () {
+      i++; LOGO_FAIL[sym] = { n: i, at: Date.now() };
+      try { localStorage.setItem("radar-logo-fail", JSON.stringify(LOGO_FAIL)); } catch (e) {}
+      if (i < srcs.length) img.src = srcs[i]; else if (img.parentNode) img.parentNode.replaceChild(mono(t), img);
+    };
+    img.src = srcs[i];
+    return img;
+  }
+  // Agrega el logo a cada ticker que se dibujó (tarjetas, listas, tablas).
+  function addLogos(root) {
+    (root || document).querySelectorAll(".ticker, .tk").forEach(function (n) {
+      if (n.getAttribute("data-logo")) return;
+      var t = (n.textContent || "").trim();
+      if (!t || t.length > 12) return;
+      n.setAttribute("data-logo", "1");
+      n.insertBefore(logoEl(t), n.firstChild);
+    });
   }
 
   function el(tag, cls, text) {
@@ -879,7 +925,7 @@ details.more-info > div { display: grid; gap: 10px; }
     var syms = all.filter(function (x, i) { return all.indexOf(x) === i; }).join(",");
     fetch("/api/extended?min=10&symbols=" + encodeURIComponent(syms), { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (X) { state.ext = X; renderExtended(); renderWatchlist(state.data); checkAlerts(); renderDigest(); })
+      .then(function (X) { state.ext = X; renderExtended(); renderWatchlist(state.data); checkAlerts(); renderDigest(); addLogos(); })
       .catch(function () { state.ext = null; renderExtended(); });
   }
 
@@ -1075,14 +1121,14 @@ details.more-info > div { display: grid; gap: 10px; }
   function loadSignals() {
     fetch("/api/signals", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (S) { state.signals = S; renderSignals(); renderDigest(); })
+      .then(function (S) { state.signals = S; renderSignals(); renderDigest(); addLogos(); })
       .catch(function () { if (!state.signals) renderSignals(); });
   }
 
   function loadMovers() {
     fetch("/api/movers?min=15", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then(function (L) { state.movers = L; renderMoversLive(); checkAlerts(); renderDigest(); })
+      .then(function (L) { state.movers = L; renderMoversLive(); checkAlerts(); renderDigest(); addLogos(); })
       .catch(function () { state.movers = null; renderMoversLive(); });
   }
 
@@ -1106,6 +1152,7 @@ details.more-info > div { display: grid; gap: 10px; }
       else if (!on) sec.hidden = true;
     });
     if (name === "ideas" && sub) showIdeas(sub);
+    if (typeof markSeen === "function") markSeen(name);
     try { localStorage.setItem("radar-view", name); } catch (e) {}
     if (!fromHash) { try { history.replaceState(null, "", "#" + (name === "hoy" ? "hoy" : name)); } catch (e) {} }
     window.scrollTo(0, 0);
@@ -1149,13 +1196,39 @@ details.more-info > div { display: grid; gap: 10px; }
     } else {
       card((d.opportunities || []).length, "oportunidades", "Para analizar, de la revisión del día", "ideas", false, "op");
     }
-    var dm = document.getElementById("dot-movimientos"); dm.textContent = mvN; dm.classList.toggle("on", mvN > 0);
-    var ds = document.getElementById("dot-senales"); ds.textContent = breaks.length; ds.classList.toggle("on", breaks.length > 0);
+    // Numeritos de las pestañas: cuentan solo lo nuevo, lo que todavía no viste. Al abrir la pestaña se marca como visto.
+    var day = todayAR().toISOString().slice(0, 10);
+    var mvKeys = (state.movers && state.movers.ok ? state.movers.items : []).filter(function (m) { return onBingx(m.futures); }).map(function (m) { return "L|" + m.symbol + "|" + day; })
+      .concat(((state.ext && state.ext.alerts) || []).filter(function (x) { return onBingx(x.futures); }).map(function (x) { return "E|" + x.symbol + "|" + day; }));
+    var sgKeys = breaks.map(function (b) { return "B|" + b.ticker + "|" + b.dir + "|" + day; });
+    BADGE.movimientos = mvKeys; BADGE.senales = sgKeys;
+    var cur = currentView();
+    if (cur === "movimientos" || cur === "senales") markSeen(cur);
+    paintBadges();
+  }
+  var BADGE = { movimientos: [], senales: [] };
+  var SEEN = {};
+  try { SEEN = JSON.parse(localStorage.getItem("radar-seen") || "{}"); } catch (e) {}
+  function currentView() { var t = document.querySelector('.tab[aria-selected="true"]'); return t ? t.getAttribute("data-view") : null; }
+  function markSeen(view) {
+    if (!BADGE || !BADGE[view]) return;
+    BADGE[view].forEach(function (k) { SEEN[k] = Date.now(); });
+    // Se olvidan los vistos de hace más de 3 días.
+    Object.keys(SEEN).forEach(function (k) { if (Date.now() - SEEN[k] > 3 * 86400000) delete SEEN[k]; });
+    try { localStorage.setItem("radar-seen", JSON.stringify(SEEN)); } catch (e) {}
+    paintBadges();
+  }
+  function paintBadges() {
+    if (!BADGE) return;
+    ["movimientos", "senales"].forEach(function (v) {
+      var n = BADGE[v].filter(function (k) { return !SEEN[k]; }).length;
+      var d = document.getElementById("dot-" + v); d.textContent = n; d.classList.toggle("on", n > 0);
+    });
   }
 
   function renderAll() {
     var d = state.data;
-    renderHeader(d); renderTiles(d); renderMoversHistory(d); renderWatchlist(d); renderCards(d); renderAgenda(d); renderHistory(d); renderDigest();
+    renderHeader(d); renderTiles(d); renderMoversHistory(d); renderWatchlist(d); renderCards(d); renderAgenda(d); renderHistory(d); renderDigest(); addLogos();
     updateNotifBtn();
   }
 
@@ -1163,7 +1236,7 @@ details.more-info > div { display: grid; gap: 10px; }
     b.addEventListener("click", function () {
       state.filter = b.getAttribute("data-f");
       document.querySelectorAll(".filters button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-      if (state.data) renderCards(state.data);
+      if (state.data) { renderCards(state.data); addLogos(); }
     });
   });
 
@@ -1183,7 +1256,7 @@ details.more-info > div { display: grid; gap: 10px; }
         state.live = L;
         setLiveBadge(true, L.updated);
         renderTiles(state.data); renderCards(state.data); renderWatchlist(state.data);
-        checkAlerts();
+        checkAlerts(); addLogos();
       })
       .catch(function () { if (!state.live) setLiveBadge(false); });
   }
