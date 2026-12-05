@@ -2,7 +2,7 @@
 
 Revisión diaria del mercado argentino y de los CEDEARs, con cotizaciones en vivo.
 
-- `index.html`: la página.
+- `index.html`: la página, armada como una app con cinco pestañas (abajo en el celular, arriba en la computadora): Hoy (resumen del día, lo importante ahora, termómetro, agenda e historial plegados), Movimientos, Señales, Ideas (oportunidades y reportes) y Calcular. Los links viejos (#movimientos, #senales, #calculadora...) abren la pestaña que corresponde.
 - `data.json`: la revisión del día. La actualiza Claude cada día hábil a las 8:40 (hora de Argentina) con un commit a `main`; Vercel vuelve a publicar solo.
 - `api/quotes.js`: función de Vercel que trae cotizaciones en vivo de Yahoo Finance, DolarApi y ArgentinaDatos.
 - `manifest.webmanifest` e íconos: permiten instalar la página como app desde Chrome.
