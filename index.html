@@ -952,7 +952,22 @@ details.more-info > div { display: grid; gap: 10px; }
     note.onclick = function () { note.classList.toggle("open"); };
     var mine = watchSet();
     var since = weekStartISO();
-    var items = (M.items || []).filter(function (m) { return (m.date || "") >= since && (m.ticker === "BTC" || onBingx(m.futures)); }).slice().sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : Math.abs(b.change) - Math.abs(a.change); });
+    var raw = (M.items || []).filter(function (m) { return (m.date || "") >= since && (m.ticker === "BTC" || onBingx(m.futures)); });
+    // Una acción puede quedar anotada varias veces el mismo día (antes de la apertura, en la rueda, al cierre):
+    // se muestra una sola fila con el dato más final y, debajo, cómo venía en los otros momentos.
+    var SESS_RANK = { "cierre": 0, "": 0, "después del cierre": 1, "intradiario": 2, "pre-apertura": 3 };
+    var SESS_TXT = { "pre-apertura": "antes de la apertura", "intradiario": "en la rueda", "después del cierre": "después del cierre", "cierre": "al cierre" };
+    var groups = {};
+    raw.forEach(function (m) { var k = m.date + "|" + m.ticker; (groups[k] = groups[k] || []).push(m); });
+    var items = Object.keys(groups).map(function (k) {
+      var g = groups[k].slice().sort(function (a, b) {
+        var ra = SESS_RANK[a.session || ""], rb = SESS_RANK[b.session || ""];
+        return (ra == null ? 5 : ra) - (rb == null ? 5 : rb);
+      });
+      var CHRONO = { "pre-apertura": 0, "intradiario": 1, "después del cierre": 2, "cierre": 3 };
+      var others = g.slice(1).sort(function (a, b) { return (CHRONO[a.session] == null ? 9 : CHRONO[a.session]) - (CHRONO[b.session] == null ? 9 : CHRONO[b.session]); });
+      return Object.assign({}, g[0], { others: others });
+    }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : Math.abs(b.change) - Math.abs(a.change); });
     if (!items.length) { var tr0 = el("tr"); var td0 = el("td", "empty", "Esta semana todavía no hubo movimientos de 15% o más de acciones con perpetuo en BingX."); td0.colSpan = 4; tr0.appendChild(td0); tb.appendChild(tr0); return; }
     items.forEach(function (m) {
       var tr = el("tr");
@@ -963,6 +978,9 @@ details.more-info > div { display: grid; gap: 10px; }
       tr.appendChild(tdA);
       var tdP = el("td", "pct " + (m.change > 0 ? "good" : "bad"), (m.change > 0 ? "▲ " : "▼ ") + signed(m.change, 2));
       if (m.price) { tdP.appendChild(el("div", "sub", m.price)); }
+      if (m.others && m.others.length) {
+        tdA.appendChild(el("div", "sub", "También " + m.others.map(function (o) { return (SESS_TXT[o.session] || o.session || "en el día") + " " + signed(o.change, 1); }).join(" · ")));
+      }
       tr.appendChild(tdP);
       var tdW = el("td", "why");
       var wt = el("div", "clampable", m.reason || ""); wt.title = "Tocá para leer todo";
