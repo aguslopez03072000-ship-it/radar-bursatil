@@ -5,6 +5,7 @@
 
 const signals = require("./_signals");
 const futures = require("./_futures");
+const store = require("./_store");
 
 const RANGES = { "1d": "5m", "5d": "30m", "1mo": "1d" };
 let botName = null;
@@ -19,6 +20,19 @@ async function botUser() {
     botName = (j && j.ok && j.result && j.result.username) || "";
   } catch (e) { botName = ""; }
   return botName;
+}
+
+// ¿La clave de dueño es la que creó el bot con /enlace? Solo así se devuelve el nombre del bot (para el botón
+// "Crear aviso en Telegram"): a cualquier otro visitante de la página no se le muestra.
+let ownerCache = { at: 0, token: null };
+async function ownerOk(given) {
+  if (!given || !store.enabled()) return false;
+  if (Date.now() - ownerCache.at > 60000) {
+    let o = null;
+    try { o = await store.getJSON("radar:owner"); } catch (e) { o = null; }
+    ownerCache = { at: Date.now(), token: o && o.token || null };
+  }
+  return !!ownerCache.token && String(given) === ownerCache.token;
 }
 
 module.exports = async function handler(req, res) {
@@ -38,7 +52,8 @@ module.exports = async function handler(req, res) {
   const prev = range === "1d" ? (m.chartPreviousClose || m.previousClose) : (points.length ? points[0][1] : null);
   const us = (m.exchangeTimezoneName || "") === "America/New_York" && (m.currency || "USD") === "USD";
 
-  const [maps, bot] = await Promise.all([futures.futuresMaps().catch(function () { return {}; }), botUser()]);
+  const owner = await ownerOk(q.owner);
+  const [maps, bot] = await Promise.all([futures.futuresMaps().catch(function () { return {}; }), owner ? botUser() : Promise.resolve("")]);
   let perp = null;
   const bx = maps.bingx ? (futures.match(maps.bingx, s, price) || signals.directPerp(maps.bingx, s)) : null;
   if (bx) perp = { symbol: bx.symbol, price: bx.price, pct: m.regularMarketPrice ? (bx.price / m.regularMarketPrice - 1) * 100 : null, change24h: isFinite(bx.change24h) ? bx.change24h : null };
@@ -54,7 +69,7 @@ module.exports = async function handler(req, res) {
     history = { largo: pick(lg), corto: pick(sh) };
   }
 
-  res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+  res.setHeader("Cache-Control", q.owner ? "private, no-store" : "public, s-maxage=60, stale-while-revalidate=300");
   res.status(200).json({
     symbol: s, name: m.longName || m.shortName || s, currency: m.currency || "USD", exchange: m.fullExchangeName || m.exchangeName || null,
     price: price, prevClose: prev, changePct: price && prev ? (price / prev - 1) * 100 : null,

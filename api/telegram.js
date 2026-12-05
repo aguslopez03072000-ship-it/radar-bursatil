@@ -30,6 +30,7 @@ const COMMANDS = [
   ["silencio", "Pausar los avisos: /silencio 2h, /silencio 30m o /silencio no"],
   ["diario", "Cómo vienen las señales"],
   ["aprendizaje", "Qué tipos de señal vienen funcionando y cuáles dejé de mandarte (/aprendizaje no para apagarlo)"],
+  ["enlace", "Marcar tu celular o tu compu como tuyos en la página (para ver el botón de Telegram)"],
   ["clave", "Proteger la revisión de cada minuto con una clave"],
   ["estado", "Cómo está el Radar"],
   ["ayuda", "Lista de comandos"]
@@ -87,7 +88,7 @@ async function command(text, site) {
   const parts = text.trim().split(/\s+/);
   const cmd = parts[0].replace(/^\//, "").replace(/@.*$/, "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const args = parts.slice(1);
-  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje"];
+  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje", "enlace"];
   if (needs.indexOf(cmd) !== -1 && !store.enabled()) return { text: NEED_STORE };
 
   if (cmd === "start" || cmd === "ayuda" || cmd === "help") return { text: HELP };
@@ -222,6 +223,18 @@ async function command(text, site) {
     try { st = (await learn.refresh(Date.now(), on, { quiet: true })).state; } catch (e) { st = await learn.getState(); }
     const t = head + learn.describe(st, on);
     return { text: esc(t.length > 4000 ? t.slice(0, 3990) + "…" : t) };
+  }
+
+  if (cmd === "enlace") {
+    // Clave de dueño para la página (ver api/ticker.js). Con /enlace nuevo se cambia y los dispositivos viejos dejan de verse como tuyos.
+    let o = await store.getJSON("radar:owner");
+    const fresh = /^(nuevo|nueva|otra|otro)$/i.test(args[0] || "");
+    if (!o || !o.token || fresh) {
+      o = { token: require("crypto").randomBytes(12).toString("base64url"), created: Date.now() };
+      await store.setJSON("radar:owner", o);
+    }
+    const url = (site || "https://radar-bursatil.vercel.app/") + "#yo=" + o.token;
+    return { text: (fresh ? "Enlace nuevo: los dispositivos que marcaste antes ya no se ven como tuyos (en unos minutos). " : "") + "En cada celular o compu que uses, copiá este enlace (mantenelo apretado) y pegalo en el navegador donde abrís la página, una sola vez. Si lo tocás acá, se abre en el navegador de Telegram y queda marcado solo ese:\n\n" + url + "\n\nDesde ahí, en la ficha de cada acción vas a ver el botón \"Crear aviso en Telegram\". En cualquier otro dispositivo ese botón no aparece. No lo compartas; si se te escapa, mandá /enlace nuevo." };
   }
 
   if (cmd === "silencio") {

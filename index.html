@@ -269,6 +269,8 @@ td .mine { margin: 0 0 0 4px; }
 .btn.ghost { background: var(--accent-soft); color: var(--accent); }
 
 .learn-list { display: grid; gap: 8px; }
+.owner-toast { position: fixed; left: 50%; bottom: calc(var(--tabs-h) + 16px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 90; width: min(92vw, 420px); background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: var(--r-item); font-size: 0.9rem; line-height: 1.4; box-shadow: 0 12px 30px -10px rgba(0,0,0,.5); transition: opacity .35s ease, transform .35s ease; }
+.owner-toast.out { opacity: 0; transform: translate(-50%, 8px); }
 .learn-head { font-size: 0.85rem; color: var(--muted); margin: 0 0 8px; line-height: 1.4; }
 .learn-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-item); padding: 10px 12px; display: grid; gap: 2px; }
 .learn-item .k { font-weight: 700; font-size: 0.92rem; line-height: 1.3; }
@@ -1385,6 +1387,20 @@ details.more-info > div { display: grid; gap: 10px; }
   document.querySelectorAll(".tab").forEach(function (t) { t.addEventListener("click", function () { showView(t.getAttribute("data-view")); }); });
   document.getElementById("seg-op").addEventListener("click", function () { showIdeas("op"); });
   document.getElementById("seg-rep").addEventListener("click", function () { showIdeas("rep"); });
+  // Dispositivo tuyo: el bot te manda (con /enlace) una dirección con #yo=<clave>. Se guarda acá y desde entonces la
+  // ficha muestra el botón de Telegram. A cualquier otro visitante el servidor no le da el nombre del bot.
+  var OWNER = "";
+  try { OWNER = localStorage.getItem("radar-owner") || ""; } catch (e) {}
+  (function () {
+    var m = /^#yo=([A-Za-z0-9_\-]{8,64})$/.exec(location.hash || "");
+    if (!m) return;
+    OWNER = m[1];
+    try { localStorage.setItem("radar-owner", OWNER); } catch (e) {}
+    try { history.replaceState(null, "", location.pathname + location.search + "#hoy"); } catch (e) { location.hash = "#hoy"; }
+    var t = el("div", "owner-toast", "Listo: este dispositivo quedó marcado como tuyo. En la ficha de cada acción vas a ver el botón de Telegram.");
+    document.body.appendChild(t);
+    setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 400); }, 4500);
+  })();
   function fromHash() {
     var h = (location.hash || "").replace("#", "");
     if (HASH_VIEW[h]) { showView(HASH_VIEW[h], h === "reportes" ? "rep" : h === "oportunidades" ? "op" : null, true); return true; }
@@ -1517,7 +1533,7 @@ details.more-info > div { display: grid; gap: 10px; }
     var y = ySymOf(t);
     var body = document.getElementById("sh-body");
     if (!sheetData || sheetData.symbol !== y.toUpperCase()) { body.textContent = ""; body.appendChild(el("p", "empty", "Cargando " + t + "…")); }
-    fetch("/api/ticker?s=" + encodeURIComponent(y) + "&range=" + (range || "1d") + (sheetData && sheetData.history && sheetData.symbol === y.toUpperCase() ? "&hist=0" : ""))
+    fetch("/api/ticker?s=" + encodeURIComponent(y) + "&range=" + (range || "1d") + (sheetData && sheetData.history && sheetData.symbol === y.toUpperCase() ? "&hist=0" : "") + (OWNER ? "&owner=" + encodeURIComponent(OWNER) : ""))
       .then(function (r) { return r.json(); })
       .then(function (D) {
         if (sheetT !== t) return;
