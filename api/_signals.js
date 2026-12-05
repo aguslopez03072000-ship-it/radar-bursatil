@@ -613,7 +613,7 @@ async function run(opts) {
 }
 
 module.exports = {
-  run: run, markSent: markSent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels,
+  run: run, markSent: markSent, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels,
   SETUPS: SETUPS, isTradingDay: isTradingDay, ny: ny,
   _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };

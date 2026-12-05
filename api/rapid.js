@@ -25,6 +25,7 @@
 const futures = require("./_futures");
 const tg = require("./_telegram");
 const signals = require("./_signals");
+const store = require("./_store");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 // Acciones con perpetuo confirmado en BingX (noviembre de 2026).
@@ -445,6 +446,18 @@ module.exports = async function handler(req, res) {
   const extra = String(process.env.RAPID_EXTRA || "").split(",").map(function (s) { return s.trim().toUpperCase(); }).filter(function (s) { return SYMBOL_OK.test(s); });
   const fixed = Array.from(new Set(TICKERS.concat(extra)));
   const nowMs = Date.now();
+  // Memoria fija (si está la base de Upstash): trae lo que ya se avisó en revisiones anteriores.
+  const mems = { L: sentLevels, M: remindSent, S: signals.sent };
+  let storeInfo = { ok: false, reason: store.enabled() ? null : "sin base" };
+  if (store.enabled()) {
+    const todayNY = nyDate(nowMs), yesterdayNY = nyDate(nowMs - 86400000);
+    storeInfo = await store.hydrate(mems, function (p, k, v) {
+      if (p === "L") return !v || nowMs - v.at > 26 * 3600000;
+      if (p === "S") return !v || v.until < nowMs;
+      if (p === "M") { const d = k.split("|")[1] || ""; return d < yesterdayNY && d < todayNY; }
+      return false;
+    }).catch(function (e) { return { ok: false, error: String(e && e.message || e) }; });
+  }
   const session = nySession(nowMs);
   const outside = session !== "rueda";
   const nCandles = outside ? STRONG_LOOKBACK : w + 3;
@@ -575,6 +588,24 @@ module.exports = async function handler(req, res) {
   }
   if (errsAll.length) sendError = errsAll.join("; ");
 
+  // Qué salió mal en esta revisión (para el control de fallas de /api/health).
+  const problems = [];
+  if (!maps.bingx) problems.push("BingX no respondió" + (maps.bingxError ? " (" + maps.bingxError + ")" : ""));
+  const refErr = refs0.filter(function (r) { return !r || r.error; }).length;
+  if (refErr > fixed.length / 2) problems.push("Yahoo no dio precio para " + refErr + " de " + fixed.length + " acciones");
+  (sig.errors || []).forEach(function (e) { problems.push(e); });
+  if (sendError) problems.push("Telegram: " + sendError);
+  if (storeInfo && storeInfo.error) problems.push("Memoria: " + storeInfo.error);
+  if (store.enabled()) {
+    try {
+      await store.flush(mems);
+      await store.pipeline([
+        ["SET", "radar:lastRun", JSON.stringify({ at: nowMs, session: session, problems: problems, sent: sent, dry: dry }), "PX", 7 * 86400000],
+        problems.length ? ["INCR", "radar:errStreak"] : ["DEL", "radar:errStreak"]
+      ]);
+    } catch (e) { storeInfo = Object.assign({}, storeInfo, { error: String(e && e.message || e) }); }
+  }
+
   res.status(200).json({
     updated: new Date(nowMs).toISOString(),
     session: session,
@@ -583,6 +614,7 @@ module.exports = async function handler(req, res) {
     alerts: alerts, strong: strong, sent: sent, sendError: sendError,
     regularCandidates: regular, bitcoin: btc, reminders: reminders, earningsWindows: earnWin, earnings: earn, scanned: scanned,
     items: results,
+    problems: problems, store: storeInfo,
     signals: {
       messages: sig.messages.map(function (m) { return { kind: m.kind, title: m.title, text: m.text }; }),
       errors: sig.errors,

@@ -19,3 +19,7 @@ No es asesoramiento financiero.
 - `levels.json`: los niveles a vigilar. Ejemplo: `{"ticker": "TSLA", "above": 400, "below": 350, "note": "máximo y soporte", "until": "2026-12-31"}`.
 
 Las señales dicen que un gráfico cumplió una regla; no son recomendaciones de compra o venta.
+
+## Memoria fija y control de fallas
+- `api/_store.js`: memoria fija en una base Upstash Redis (Vercel → Storage / Marketplace → Upstash for Redis, plan gratis, conectada al proyecto). Vercel agrega solas `KV_REST_API_URL` y `KV_REST_API_TOKEN`. Guarda qué avisos ya se mandaron, para no repetirlos cuando Vercel reinicia la función, y el resultado de cada revisión. Sin la base, todo funciona como antes.
+- `api/health.js` + `.github/workflows/health.yml`: cada 15 minutos revisa que el Radar esté corriendo. Avisa por Telegram si no revisa el mercado hace más de 8 minutos o si las últimas 10 revisiones tuvieron errores (repite cada 2 horas mientras siga), y avisa cuando vuelve a funcionar. `/api/health?dry=1` muestra el estado sin avisar.
