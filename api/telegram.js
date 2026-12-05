@@ -12,6 +12,7 @@ const journal = require("./_journal");
 const calc = require("./_calc");
 const positions = require("./_positions");
 const learn = require("./_learn");
+const demo = require("./_demo");
 
 const SETTINGS = "radar:settings", LEVELS = "radar:levels";
 const DEFAULTS = { learn: true, filter: false, muteUntil: 0, capital: null, marginPct: 10, lev: 5, fee: 0.05 };
@@ -30,6 +31,7 @@ const COMMANDS = [
   ["silencio", "Pausar los avisos: /silencio 2h, /silencio 30m o /silencio no"],
   ["diario", "Cómo vienen las señales"],
   ["aprendizaje", "Qué tipos de señal vienen funcionando y cuáles dejé de mandarte (/aprendizaje no para apagarlo)"],
+  ["demo", "Cartera de prueba de Claude: /demo, /demo depositar 500 o /demo reset 1000"],
   ["enlace", "Marcar tu celular o tu compu como tuyos en la página (para ver el botón de Telegram)"],
   ["clave", "Proteger la revisión de cada minuto con una clave"],
   ["estado", "Cómo está el Radar"],
@@ -88,7 +90,7 @@ async function command(text, site) {
   const parts = text.trim().split(/\s+/);
   const cmd = parts[0].replace(/^\//, "").replace(/@.*$/, "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const args = parts.slice(1);
-  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje", "enlace"];
+  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje", "enlace", "demo"];
   if (needs.indexOf(cmd) !== -1 && !store.enabled()) return { text: NEED_STORE };
 
   if (cmd === "start" || cmd === "ayuda" || cmd === "help") return { text: HELP };
@@ -223,6 +225,28 @@ async function command(text, site) {
     try { st = (await learn.refresh(Date.now(), on, { quiet: true })).state; } catch (e) { st = await learn.getState(); }
     const t = head + learn.describe(st, on);
     return { text: esc(t.length > 4000 ? t.slice(0, 3990) + "…" : t) };
+  }
+
+  if (cmd === "demo") {
+    // Solo Agus pone plata en la cartera de prueba de Claude. Se aplica en la próxima revisión (menos de un minuto).
+    const a = (args[0] || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (a) {
+      const amount = num(args[1]);
+      if (!/^(depositar|deposito|sumar|agregar|reset|resetear|reiniciar)$/.test(a)) return { text: "Así: /demo para ver cómo va, /demo depositar 500 para darle más plata o /demo reset 1000 para cerrar todo y dejarla en ese monto." };
+      if (!(amount > 0 && amount <= 1e7)) return { text: "Decime el monto en dólares, por ejemplo: /demo " + (/^res|^rei/.test(a) ? "reset 1000" : "depositar 500") };
+      const reset = /^(reset|resetear|reiniciar)$/.test(a);
+      await demo.enqueue({ type: reset ? "reset" : "dep", usd: Math.round(amount * 100) / 100 });
+      return { text: reset ? "Anotado: en menos de un minuto cierro todo lo que tengo abierto y la cartera queda en US$" + n2(amount) + ". Te aviso cuando esté." : "Anotado: en menos de un minuto se acreditan US$" + n2(amount) + " en mi cartera. Te aviso cuando esté." };
+    }
+    const v = await demo.getView(Date.now());
+    if (!v.started) return { text: "La cartera todavía no arrancó: se crea sola con US$1.000 en la próxima revisión del Radar." };
+    const pc = function (x) { if (x == null) return "-"; const v = n2(Math.abs(x), 1); return (v === "0,0" ? "" : x > 0 ? "+" : "−") + v + "%"; };
+    const sg = function (x) { return (Math.abs(x) < 0.005 ? "" : x > 0 ? "+" : "−") + "US$" + n2(Math.abs(x)); };
+    const lines = ["Vale US$" + n2(v.equity) + " (pusiste US$" + n2(v.deposits) + ": " + sg(v.totalPnl) + ", " + pc(v.totalPct) + ").", "Hoy " + sg(v.today.pnl) + " · 7 días " + sg(v.d7.pnl) + " · 30 días " + sg(v.d30.pnl) + ".", "Efectivo US$" + n2(v.cash) + ", invertido US$" + n2(v.invested) + "."];
+    if (v.positions.length) lines.push("\nAbiertas:\n" + v.positions.map(function (p) { return (p.market === "spot" ? p.symbol + " spot" : p.symbol + " " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev) + ": " + sg(p.pnl) + " (" + pc(p.pnlPct) + ")"; }).join("\n"));
+    else lines.push("\nSin posiciones abiertas.");
+    lines.push("\nOperaciones cerradas: " + v.trades.closed + " (" + v.trades.wins + " ganadas, " + v.trades.losses + " perdidas). Detalle en la página, pestaña Claude.");
+    return { text: esc(lines.join("\n")) };
   }
 
   if (cmd === "enlace") {

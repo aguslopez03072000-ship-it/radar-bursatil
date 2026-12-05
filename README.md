@@ -40,7 +40,7 @@ Las señales dicen que un gráfico cumplió una regla; no son recomendaciones de
 
 ## Bot de Telegram en las dos direcciones
 - `api/telegram.js`: recibe los comandos y los botones del bot (solo del chat de `TELEGRAM_CHAT_ID`, con una clave secreta derivada del token). Después de publicar, abrir una vez `https://radar-bursatil.vercel.app/api/telegram?setup=1` para conectar el webhook y cargar la lista de comandos.
-- Comandos: /nivel TSLA 400 (o >400, <350, con nota), /niveles, /borrar, /calc TSLA entrada stop objetivo, /capital, /riesgo, /apalancamiento, /comision, /filtro, /silencio 2h, /diario, /aprendizaje, /estado, /ayuda. Los niveles y ajustes se guardan en la memoria fija.
+- Comandos: /nivel TSLA 400 (o >400, <350, con nota), /niveles, /borrar, /calc TSLA entrada stop objetivo, /capital, /riesgo, /apalancamiento, /comision, /filtro, /silencio 2h, /diario, /aprendizaje, /demo, /enlace, /estado, /ayuda. Los niveles y ajustes se guardan en la memoria fija.
 - Las rupturas traen botones: 🧮 Calcular (tamaño de posición con tu capital y riesgo guardados) y 🔔 Avisar en el objetivo.
 - `api/_calc.js`: la cuenta del tamaño de posición, la misma que la calculadora de la página.
 
@@ -62,6 +62,14 @@ Agus opera los perpetuos sin stop loss ni take profit y con margen aislado, así
 ## Ficha de cada acción y setups ordenados
 - Tocar una acción en cualquier pestaña abre su ficha (`api/ticker.js`): precio y gráfico de Yahoo (hoy, 5 días o 1 mes), perpetuo de BingX, máximos y mínimos, lo que marcó el Radar hoy, el historial de la ruptura del rango de apertura en largo y en corto, y botones para calcular la posición, crear un aviso en el bot (copia `/nivel TICKER`) y ver el gráfico en TradingView. En el celular sube desde abajo y se cierra también con "atrás".
 - Setups del día con puntaje (fuerza de la regla más volumen en dólares): la página muestra las 10 más claras, primero las de tu lista, y el resto detrás de un botón; el mensaje de las 9:00 trae las 10 más claras en una sola lista ordenada.
+
+## Cartera de prueba de Claude (pestaña "Claude")
+
+- Dinero ficticio: arranca con US$1.000. Claude decide en sus revisiones programadas (días hábiles, 14:37 y 17:12 de Argentina) y escribe las órdenes en `demo/orders.json` siguiendo `demo/INSTRUCCIONES.md`; lo que aprende lo anota en `demo/aprendizaje.md`.
+- `/api/rapid` (cada minuto, `api/_demo.js`) ejecuta las órdenes nuevas al precio del momento (spot con Yahoo y el mercado abierto; futuros con el perpetuo de BingX, hasta x5, margen aislado), valúa la cartera, liquida, cierra por stop u objetivo, guarda el valor de cada día (`radar:demo`) y avisa todo por Telegram ("CARTERA DE CLAUDE").
+- Solo Agus pone plata, desde el bot: /demo, /demo depositar 500, /demo reset 1000 (cola `radar:demo:inbox`).
+- La página lee `/api/demo`: valor, resultado de hoy, 7 y 30 días, gráficos, calendario, posiciones con cada detalle, operaciones cerradas y movimientos de capital.
+- Con `api/demo.js` el proyecto llega a las 12 funciones del plan gratuito de Vercel: una función nueva necesita juntar dos existentes.
 
 ## Botón de Telegram solo en tus dispositivos
 

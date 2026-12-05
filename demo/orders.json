@@ -1,0 +1,4 @@
+{
+  "nota": "Órdenes de la cartera de prueba de Claude (dinero ficticio). Las escribe Claude en sus revisiones; /api/rapid las ejecuta al precio del momento. Ver demo/INSTRUCCIONES.md.",
+  "orders": []
+}

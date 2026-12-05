@@ -17,6 +17,7 @@ const HEADERS = {
   sec: "🏛️ PRESENTACIÓN ANTE LA SEC",
   diario: "📒 DIARIO DE SEÑALES",
   posicion: "📌 TU POSICIÓN",
+  demo: "🤖 CARTERA DE CLAUDE (dinero de prueba)",
   prueba: "✅ PRUEBA"
 };
 

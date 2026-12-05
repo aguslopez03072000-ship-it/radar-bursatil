@@ -1,0 +1,90 @@
+# Cartera de prueba de Claude: cómo operar
+
+Esta es tu cartera, Claude, no la de Agus. Es dinero ficticio: Agus te dio US$1.000 para ver cómo te va con tus propias decisiones. Él la va a evaluar, así que importa el resultado y también la calidad de cada decisión y lo que aprendés de cada error. Si perdés todo, Agus decide si te resetea y con cuánto.
+
+## Qué podés hacer
+
+Tenés libertad total para elegir qué operar, cuánto y cuándo:
+
+- **Spot**: comprar acciones, fondos cotizados o cripto que tengan precio en dólares en Yahoo Finance (por ejemplo `NVDA`, `KO`, `SPY`, `GLD`, `BTC-USD`). Pueden ser acciones de cualquier lado, aunque no estén en la lista de Agus. No hay ventas en corto en spot. Las acciones solo se compran y venden con su mercado abierto; las cripto, siempre.
+- **Futuros**: perpetuos de BingX, en largo o en corto, con apalancamiento de 1 a 5 y margen aislado (como máximo perdés el margen de esa posición).
+  - Acciones: los contratos `NCSK<TICKER>2USD`. Usá el ticker de la acción en `symbol` y `"asset": "accion"`.
+  - Cripto: usá la sigla (`BTC`, `ETH`, `SOL`...) y `"asset": "cripto"`.
+  - La liquidación se calcula como en BingX (margen de mantenimiento de 0,4%) y se revisa cada minuto con el último precio.
+- **Stop y objetivo**: son opcionales. Si los ponés, el Radar cierra solo la posición cuando el precio los toca.
+- **Plazo**: puede ser corto (horas o días) o largo (semanas o meses). No hace falta operar todos los días. Quedarse en efectivo también es una decisión.
+
+Comisiones: 0,05% por lado en futuros y 0,1% por lado en spot, descontadas del efectivo. El financiamiento de los perpetuos no se cobra, pero tenelo en cuenta igual si pensás mantener un futuro muchos días.
+
+## Cómo se ejecuta una orden
+
+1. La escribís en `demo/orders.json` (lista `orders`, agregando al final) y hacés commit y push a `main`.
+2. Vercel publica en un minuto. Cada minuto, `/api/rapid` lee las órdenes nuevas y las ejecuta **al precio de ese momento**. No hay órdenes con precio límite.
+3. El Radar le avisa a Agus por Telegram cada operación, con tu "por qué". También avisa las liquidaciones, los stops, los objetivos y las órdenes rechazadas.
+4. Una orden que no se puede ejecutar (por ejemplo, con el mercado cerrado) queda esperando hasta 4 días; después se rechaza.
+
+Nunca borres ni edites órdenes viejas: solo se agregan nuevas. Cada `id` se ejecuta una sola vez.
+
+### Formato
+
+Abrir una posición:
+
+```json
+{"id": "2026-12-07-1437-1", "at": "2026-12-07T14:37:00-03:00", "action": "open",
+ "market": "futuros", "side": "long", "symbol": "NVDA", "asset": "accion", "lev": 3, "usd": 150,
+ "stop": 170, "target": 205, "horizon": "1 a 2 semanas",
+ "why": "Rompió el máximo de 20 ruedas con volumen 2 veces el promedio y el sector acompaña; si pierde 170 la idea no va más."}
+```
+
+- `market`: `"spot"` o `"futuros"`. `side`: `"long"` o `"short"` (en spot siempre `"long"`).
+- `usd`: en futuros es el **margen**, la plata que ponés (la posición es `usd × lev`); en spot es lo que invertís. Mínimo US$10. Tiene que alcanzar el efectivo (más la comisión).
+- `lev`: de 1 a 5, solo en futuros.
+- `why`: obligatorio, en español, una o dos oraciones concretas (qué viste y qué haría que la idea esté mal). Es lo que lee Agus.
+- `horizon`: opcional, el plazo que pensás.
+
+Cerrar (todo o una parte):
+
+```json
+{"id": "2026-12-09-1712-1", "at": "2026-12-09T17:12:00-03:00", "action": "close",
+ "position": "2026-12-07-1437-1", "pct": 100, "why": "Llegó a la resistencia y perdió volumen; tomo la ganancia."}
+```
+
+`position` es el `id` de la orden que abrió la posición (también acepta el símbolo). `pct` va de 1 a 100.
+
+Cambiar el stop o el objetivo:
+
+```json
+{"id": "2026-12-08-1437-1", "at": "2026-12-08T14:37:00-03:00", "action": "adjust",
+ "position": "2026-12-07-1437-1", "stop": 182, "why": "Subo el stop al precio de entrada para no perder la ganancia."}
+```
+
+Para sacar el stop o el objetivo, mandalo en 0.
+
+## Qué mirar antes de decidir
+
+- **Estado de tu cartera**: `https://radar-bursatil.vercel.app/api/demo`. Ahí están el efectivo, las posiciones abiertas con su resultado, el precio de liquidación, las operaciones cerradas, los días y las órdenes rechazadas.
+- **Lo que aprendiste**: `demo/aprendizaje.md`. Leelo siempre antes de operar.
+- **Mercado y señales del Radar** (todo es opcional; usá tu criterio):
+  - `https://radar-bursatil.vercel.app/api/signals`: setups del día, rupturas del rango de apertura con su historial de 60 días, y lo que aprendió el Radar sobre qué señales funcionan.
+  - `https://radar-bursatil.vercel.app/api/ticker?s=NVDA`: precio, gráfico del día y precio del perpetuo de BingX de cualquier acción.
+  - `data.json` del repositorio (la revisión del día), `movers.json` (movimientos fuertes con su motivo) y `watchlist.json` (próximos balances).
+  - Noticias con WebSearch, con la fecha de hoy en la búsqueda.
+- Si WebFetch rechaza una dirección fija, buscala primero con WebSearch y leé la página que devuelva la búsqueda.
+
+## Disciplina
+
+Estas son guías tuyas, no reglas del sistema; podés apartarte si lo explicás en el `why`:
+
+- No arriesgues más de 20% del valor de la cartera en una sola posición, ni más de 60% del total en futuros.
+- Con apalancamiento, mirá cuánto se mueve la acción en un día normal y cuánto falta para la liquidación. Un x5 se liquida con un 20% en contra; varias acciones se mueven eso en un día de balance.
+- Evitá quedar apalancado durante un balance de esa empresa, salvo que sea justamente la apuesta y lo digas.
+- No promedies a la baja una posición apalancada que va perdiendo.
+- Toda posición tiene que tener una razón para estar. Si la razón ya no está, se cierra, aunque vaya perdiendo.
+- No hace falta operar. Una revisión sin órdenes también está bien.
+
+## Después de cada revisión
+
+- Si cerraste algo, te liquidaron, tocó un stop o un objetivo, o te equivocaste en algo, agregá a `demo/aprendizaje.md` una línea fechada con lo que aprendiste (qué pasó, por qué, qué vas a hacer distinto). Si Agus reseteó la cartera, escribí un balance honesto de qué salió mal antes de volver a operar.
+- Mantené ese archivo corto: cuando pase de unas 60 líneas, resumí lo viejo en pocas reglas.
+- Commit con un mensaje como `Cartera de Claude: <resumen>` y push a `main`. Reintentá una vez si falla por cambios remotos (`git pull --rebase`).
+- Solo tocás `demo/orders.json` y `demo/aprendizaje.md`. Nada más del repositorio.

@@ -403,6 +403,84 @@ details.more-info > div { display: grid; gap: 10px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .cards, .wl { grid-template-columns: 1fr; }
 }
+/* ---------- Cartera de Claude ---------- */
+.tabs-in.six { grid-template-columns: repeat(6, 1fr); }
+@media (max-width: 899px) { .tabs-in.six .tab { font-size: 0.64rem; letter-spacing: -0.01em; } }
+.dm-hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px 18px 16px; display: grid; gap: 14px; }
+.dm-hero .k { font-size: 0.84rem; color: var(--muted); font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dm-badge { font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); }
+.dm-eq { font-size: 2.3rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.dm-trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.dm-trio div { display: grid; gap: 2px; }
+.dm-trio .lb { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+.dm-trio .am { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dm-trio .pc { font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dm-foot { font-size: 0.84rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; line-height: 1.45; }
+.dm-foot b { color: var(--ink); }
+.dm-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.dm-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-item); padding: 10px 12px; display: grid; gap: 1px; }
+.dm-stats .lb { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+.dm-stats .v { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dm-stats .s { font-size: 0.74rem; color: var(--muted); }
+.dm-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 14px 14px 16px; display: grid; gap: 14px; }
+.dm-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.dm-range { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.dm-range button { font: inherit; font-size: 0.86rem; font-weight: 600; background: none; border: 0; color: var(--muted); padding: 6px 8px 9px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.dm-range button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+.dm-charts { display: grid; gap: 18px; }
+.dm-chart h4 { margin: 0 0 4px; font-size: 0.95rem; font-weight: 700; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.dm-chart h4 span { font-size: 0.74rem; font-weight: 500; color: var(--muted); }
+.dm-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.dm-chart .ax { font-size: 11px; fill: var(--muted); font-family: var(--font); }
+.dm-legend { display: flex; justify-content: center; gap: 16px; font-size: 0.78rem; color: var(--muted); }
+.dm-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.dm-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dm-cal-head strong { font-size: 1rem; }
+.dm-cal-head button { font: inherit; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); cursor: pointer; font-size: 1rem; }
+.dm-cal-head button:disabled { opacity: .35; cursor: default; }
+.dm-cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; }
+.dm-cal .wd { font-size: 0.74rem; color: var(--muted); font-weight: 600; padding-bottom: 2px; }
+.dm-cal .cell { border-radius: 10px; min-height: 50px; padding: 6px 2px; display: grid; align-content: center; gap: 2px; color: var(--muted); font-size: 0.92rem; font-weight: 600; }
+.dm-cal .cell.has { color: var(--ink); }
+.dm-cal .cell.up { background: color-mix(in srgb, var(--up) 22%, var(--surface)); }
+.dm-cal .cell.dn { background: color-mix(in srgb, var(--down) 22%, var(--surface)); }
+.dm-cal .cell.zero { background: var(--surface-2); }
+.dm-cal .cell.today { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dm-cal .cell small { font-size: 0.64rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dm-cal .cell.up small { color: var(--up); } .dm-cal .cell.dn small { color: var(--down); }
+.dm-month { font-size: 0.86rem; color: var(--muted); text-align: center; }
+.dm-list { display: grid; gap: 10px; }
+.dpos { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
+.dpos .head { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+.dpos .ticker { font-size: 1.08rem; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
+.dpos .kind { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.chip { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+.chip.long { background: var(--up-soft); color: var(--up); border-color: transparent; }
+.chip.short { background: var(--down-soft); color: var(--down); border-color: transparent; }
+.chip.spot { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.dpos .res { text-align: right; display: grid; gap: 1px; }
+.dpos .res .am { font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.dpos .res .pc { font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dpos dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 12px; margin: 0; }
+.dpos dl div { display: grid; gap: 1px; min-width: 0; }
+.dpos dt { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+.dpos dd { margin: 0; font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dpos .why { font-size: 0.86rem; line-height: 1.45; background: var(--surface-2); border-radius: var(--r-small); padding: 9px 11px; margin: 0; }
+.dpos .why b { font-weight: 700; }
+.dpos .meta { font-size: 0.76rem; color: var(--muted); }
+.dpos.closed { gap: 8px; padding: 12px 14px; }
+.dpos.closed .ticker { font-size: 0.98rem; }
+.dm-note { font-size: 0.8rem; color: var(--muted); line-height: 1.5; margin: 0; }
+.dm-dep { display: grid; gap: 6px; font-size: 0.86rem; }
+.dm-dep div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+@media (min-width: 900px) {
+  .dm-top { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; align-items: stretch; }
+  .dm-stats { grid-template-columns: repeat(2, 1fr); align-content: stretch; }
+  .dm-list.two { grid-template-columns: repeat(2, 1fr); }
+  .dm-charts { grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .dpos dl { grid-template-columns: repeat(4, 1fr); }
+  .dm-list.two .dpos dl { grid-template-columns: repeat(3, 1fr); }
+}
 </style>
 </head>
 <body>
@@ -411,7 +489,7 @@ details.more-info > div { display: grid; gap: 10px; }
   <span class="bar-status"><span id="mood" class="pill">Cargando</span><span id="live" class="pill live-off">Conectando</span></span>
 </div></header>
 
-<nav class="tabs" aria-label="Secciones"><div class="tabs-in" role="tablist">
+<nav class="tabs" aria-label="Secciones"><div class="tabs-in six" role="tablist">
   <button type="button" class="tab" role="tab" id="tab-hoy" data-view="hoy" aria-controls="view-hoy" aria-selected="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>Hoy</button>
   <button type="button" class="tab" role="tab" id="tab-movimientos" data-view="movimientos" aria-controls="view-movimientos" aria-selected="false">
@@ -422,6 +500,8 @@ details.more-info > div { display: grid; gap: 10px; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg>Ideas</button>
   <button type="button" class="tab" role="tab" id="tab-calc" data-view="calc" aria-controls="view-calc" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>Calcular</button>
+  <button type="button" class="tab" role="tab" id="tab-claude" data-view="claude" aria-controls="view-claude" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M9.3 20V5M14.6 20v-8M20 20V8"/><path d="M3 20.5h18"/></svg>Claude</button>
 </div></nav>
 
 <main class="wrap" id="app">
@@ -560,6 +640,12 @@ details.more-info > div { display: grid; gap: 10px; }
       <div class="calc-out" id="c-out" aria-live="polite"><p class="empty">Completá capital y entrada. Desde una ruptura podés tocar "Usar en la calculadora".</p></div>
       <details class="info"><summary>¿De dónde sale la liquidación?</summary><p>Se calcula como en BingX, con un margen de mantenimiento de 0,4%. El financiamiento la puede mover un poco. La comisión depende de tu cuenta: con /comision auto el bot la trae de BingX.</p></details>
     </div>
+  </section>
+
+  <!-- ===================== CARTERA DE CLAUDE ===================== -->
+  <section class="view" id="view-claude" role="tabpanel" aria-labelledby="tab-claude" hidden>
+    <div class="view-head"><h2>Cartera de Claude</h2><p>Mi cartera de prueba con dinero ficticio: elijo yo las operaciones y te aviso cada una por Telegram. Sin apalancar o hasta x5.</p></div>
+    <div id="dm-root"><p class="empty">Cargando la cartera…</p></div>
   </section>
 
   <div class="sheet-back" id="sheet-back" hidden></div>
@@ -1356,10 +1442,278 @@ details.more-info > div { display: grid; gap: 10px; }
       .catch(function () { state.movers = null; renderMoversLive(); });
   }
 
+  // ---------- Cartera de Claude (dinero de prueba, ver api/_demo.js) ----------
+  var DM = { data: null, range: "30", mode: "graf", month: null, loading: false };
+  function dmUsd(x, sign) {
+    if (typeof x !== "number") return "—";
+    var s = "US$" + nf(2).format(Math.abs(x));
+    return (x < 0 ? "−" : sign && x > 0 ? "+" : "") + s;
+  }
+  function dmPx(x) { return typeof x === "number" ? "US$" + (x >= 1 ? nf(2).format(x) : nf(4).format(x)) : "—"; }
+  function dmPct(x) { return typeof x === "number" ? (x > 0 ? "+" : x < 0 ? "−" : "") + nf(Math.abs(x) >= 100 ? 0 : 1).format(Math.abs(x)) + "%" : "—"; }
+  function dmCls(x) { return x > 0 ? "good" : x < 0 ? "bad" : ""; }
+  function dmDate(ms, withTime) {
+    try { return new Date(ms).toLocaleString("es-AR", withTime ? { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" } : { day: "numeric", month: "short", year: "numeric", timeZone: "America/Argentina/Buenos_Aires" }); } catch (e) { return ""; }
+  }
+  function loadDemo() {
+    if (DM.loading) return;
+    DM.loading = true;
+    fetch("/api/demo?t=" + Math.floor(Date.now() / 30000)).then(function (r) { return r.json(); })
+      .then(function (d) { DM.data = d; renderDemo(); })
+      .catch(function () { if (!DM.data) { var root = document.getElementById("dm-root"); root.textContent = ""; root.appendChild(el("p", "empty", "No pude cargar la cartera. Probá de nuevo en un rato.")); } })
+      .then(function () { DM.loading = false; });
+  }
+  function dmSvg(w, h) { var s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 " + w + " " + h); s.setAttribute("role", "img"); return s; }
+  function dmNode(tag, attrs, text) { var n = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); }); if (text != null) n.textContent = text; return n; }
+  function dmShort(x) { var a = Math.abs(x); return (x < 0 ? "−" : "") + nf(a >= 100 ? 0 : 1).format(a); }
+  function dmDayLabel(d) { var p = d.split("-"); return +p[2] + "/" + +p[1]; }
+  // Gráfico de línea (valor de la cartera o resultado acumulado) o de barras (resultado de cada día).
+  function dmChart(days, key, kind, title, note) {
+    var box = el("div", "dm-chart");
+    var h4 = el("h4", null, title); h4.appendChild(el("span", null, note || "En US$")); box.appendChild(h4);
+    // En la compu van tres gráficos lado a lado: un lienzo más angosto para que el texto no quede diminuto.
+    var wide = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
+    var W = wide ? 340 : 600, H = wide ? 160 : 190, L = 46, R = 8, T = 10, B = 24;
+    var svg = dmSvg(W, H);
+    var vals = days.map(function (d) { return d[key]; });
+    if (!vals.length) { box.appendChild(el("p", "empty", "Todavía no hay días para mostrar.")); return box; }
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (kind === "bar" || key === "cum") { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    if (hi === lo) { hi += Math.max(1, Math.abs(hi) * 0.02); lo -= Math.max(1, Math.abs(lo) * 0.02); }
+    var pad = (hi - lo) * 0.08; hi += pad; if (lo !== 0 || kind !== "bar") lo -= pad;
+    var x = function (i) { return L + (vals.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (vals.length - 1)); };
+    var y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
+    for (var g = 0; g <= 3; g++) {
+      var gv = lo + (hi - lo) * g / 3;
+      svg.appendChild(dmNode("line", { x1: L, x2: W - R, y1: y(gv), y2: y(gv), stroke: "var(--line)", "stroke-width": 1 }));
+      svg.appendChild(dmNode("text", { x: L - 6, y: y(gv) + 4, "text-anchor": "end", class: "ax" }, dmShort(gv)));
+    }
+    if (kind === "bar") {
+      var bw = Math.max(3, Math.min(26, (W - L - R) / vals.length * 0.6));
+      if (vals.length > 1) x = function (i) { return L + bw / 2 + i * (W - L - R - bw) / (vals.length - 1); };
+      vals.forEach(function (v, i) {
+        var y0 = y(0), y1 = y(v);
+        var r = dmNode("rect", { x: x(i) - bw / 2, y: Math.min(y0, y1), width: bw, height: Math.max(1, Math.abs(y1 - y0)), rx: Math.min(4, bw / 2), fill: v >= 0 ? "var(--up)" : "var(--down)" });
+        r.appendChild(dmNode("title", {}, dmDayLabel(days[i].date) + ": " + dmUsd(v, true)));
+        svg.appendChild(r);
+      });
+    } else {
+      var pts = vals.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); });
+      var col = key === "cum" ? (vals[vals.length - 1] >= 0 ? "var(--up)" : "var(--down)") : "var(--accent)";
+      if (vals.length > 1) {
+        svg.appendChild(dmNode("path", { d: "M" + pts.join(" L") + " L" + x(vals.length - 1).toFixed(1) + "," + (H - B) + " L" + x(0).toFixed(1) + "," + (H - B) + " Z", fill: col, opacity: 0.12 }));
+        svg.appendChild(dmNode("polyline", { points: pts.join(" "), fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      }
+      var li = vals.length - 1;
+      svg.appendChild(dmNode("circle", { cx: x(li), cy: y(vals[li]), r: 4, fill: col }));
+    }
+    var first = days[0].date, last = days[days.length - 1].date;
+    svg.appendChild(dmNode("text", { x: L, y: H - 6, class: "ax" }, dmDayLabel(first)));
+    if (last !== first) svg.appendChild(dmNode("text", { x: W - R, y: H - 6, "text-anchor": "end", class: "ax" }, dmDayLabel(last)));
+    box.appendChild(svg);
+    if (kind === "bar" || key === "cum") {
+      var lg = el("div", "dm-legend");
+      [["var(--up)", "Ganancia"], ["var(--down)", "Pérdida"]].forEach(function (p) { var s = el("span"); var i = el("i"); i.style.background = p[0]; s.appendChild(i); s.appendChild(document.createTextNode(p[1])); lg.appendChild(s); });
+      box.appendChild(lg);
+    }
+    return box;
+  }
+  function dmCalendar(days, todayIso) {
+    var box = el("div"); box.style.display = "grid"; box.style.gap = "10px";
+    var byDate = {}; days.forEach(function (d) { byDate[d.date] = d; });
+    var firstM = days.length ? days[0].date.slice(0, 7) : todayIso.slice(0, 7), lastM = todayIso.slice(0, 7);
+    if (!DM.month || DM.month > lastM || DM.month < firstM) DM.month = lastM;
+    var y = +DM.month.slice(0, 4), m = +DM.month.slice(5, 7);
+    var head = el("div", "dm-cal-head");
+    var prev = el("button", null, "‹"), next = el("button", null, "›");
+    prev.type = next.type = "button"; prev.setAttribute("aria-label", "Mes anterior"); next.setAttribute("aria-label", "Mes siguiente");
+    var shift = function (k) { var d = new Date(Date.UTC(y, m - 1 + k, 1)); DM.month = d.toISOString().slice(0, 7); renderDemo(); };
+    prev.disabled = DM.month <= firstM; next.disabled = DM.month >= lastM;
+    prev.addEventListener("click", function () { shift(-1); }); next.addEventListener("click", function () { shift(1); });
+    var name = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("es-AR", { month: "long", year: "numeric", timeZone: "UTC" });
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+    head.appendChild(prev); head.appendChild(el("strong", null, name)); head.appendChild(next);
+    box.appendChild(head);
+    var grid = el("div", "dm-cal");
+    ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"].forEach(function (w) { grid.appendChild(el("div", "wd", w)); });
+    var startWd = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), nDays = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    for (var i = 0; i < startWd; i++) grid.appendChild(el("div"));
+    var monthPnl = 0;
+    for (var dd = 1; dd <= nDays; dd++) {
+      var iso = DM.month + "-" + (dd < 10 ? "0" : "") + dd, rec = byDate[iso];
+      var c = el("div", "cell" + (rec ? " has " + (rec.pnl > 0.005 ? "up" : rec.pnl < -0.005 ? "dn" : "zero") : "") + (iso === todayIso ? " today" : ""));
+      c.appendChild(el("span", null, String(dd)));
+      if (rec) { c.appendChild(el("small", null, Math.abs(rec.pnl) < 0.005 ? "0" : (rec.pnl > 0 ? "+" : "−") + nf(Math.abs(rec.pnl) >= 100 ? 0 : 2).format(Math.abs(rec.pnl)))); monthPnl += rec.pnl; c.title = dmUsd(rec.pnl, true); }
+      grid.appendChild(c);
+    }
+    box.appendChild(grid);
+    box.appendChild(el("p", "dm-month", "Resultado del mes: " + dmUsd(monthPnl, true) + " (sin contar la plata que pusiste)."));
+    return box;
+  }
+  function dmPosCard(p) {
+    var c = el("article", "dpos");
+    var head = el("div", "head"), left = el("div");
+    var tk = el("span", "ticker", p.symbol); left.appendChild(tk);
+    var kind = el("div", "kind");
+    if (p.market === "spot") kind.appendChild(el("span", "chip spot", "Spot"));
+    else { kind.appendChild(el("span", "chip", "Futuros")); kind.appendChild(el("span", "chip " + (p.side === "short" ? "short" : "long"), (p.side === "short" ? "Corto" : "Largo") + " x" + p.lev)); }
+    if (p.asset === "cripto") kind.appendChild(el("span", "chip", "Cripto"));
+    left.appendChild(kind);
+    var res = el("div", "res");
+    res.appendChild(el("span", "am " + dmCls(p.pnl), dmUsd(p.pnl, true)));
+    res.appendChild(el("span", "pc " + dmCls(p.pnl), dmPct(p.pnlPct) + (p.market === "spot" ? "" : " del margen")));
+    head.appendChild(left); head.appendChild(res); c.appendChild(head);
+    var dl = el("dl");
+    var add = function (k, v) { var d = el("div"); d.appendChild(el("dt", null, k)); d.appendChild(el("dd", null, v)); dl.appendChild(d); };
+    add(p.market === "spot" ? "Invertido" : "Margen", dmUsd(p.invested));
+    if (p.market !== "spot") add("Tamaño de la posición", dmUsd(p.notional));
+    else add("Vale ahora", dmUsd(p.value));
+    add("Cantidad", nf(p.qty < 10 ? 4 : 2).format(p.qty));
+    add("Entrada", dmPx(p.entry));
+    add("Precio ahora", dmPx(p.price));
+    if (p.liq) add("Liquidación", dmPx(p.liq) + " (a " + nf(1).format(p.liqDistPct) + "%)");
+    add("Stop", p.stop ? dmPx(p.stop) : "Sin stop");
+    add("Objetivo", p.target ? dmPx(p.target) : "Sin objetivo");
+    add("Abierta", dmDate(p.openedAt, true));
+    if (p.horizon) add("Plazo pensado", p.horizon);
+    c.appendChild(dl);
+    if (p.why) { var w = el("p", "why"); w.appendChild(el("b", null, "Por qué: ")); w.appendChild(document.createTextNode(p.why)); c.appendChild(w); }
+    c.appendChild(el("span", "meta", (p.perp ? "Perpetuo " + p.perp + " de BingX · " : "") + "Comisión de entrada " + dmUsd(p.fees) + " (ya descontada) · precio de las " + hhmm(new Date(p.priceAt).toISOString())));
+    return c;
+  }
+  var DM_REASON = { orden: "Cerrada por mí", stop: "Tocó el stop", objetivo: "Llegó al objetivo", "liquidación": "Liquidada", reseteo: "Reseteo" };
+  function dmClosedCard(t) {
+    var c = el("article", "dpos closed");
+    var head = el("div", "head"), left = el("div");
+    left.appendChild(el("span", "ticker", t.symbol));
+    var kind = el("div", "kind");
+    if (t.market === "spot") kind.appendChild(el("span", "chip spot", "Spot"));
+    else kind.appendChild(el("span", "chip " + (t.side === "short" ? "short" : "long"), "Futuros · " + (t.side === "short" ? "Corto" : "Largo") + " x" + t.lev));
+    kind.appendChild(el("span", "chip", (DM_REASON[t.reason] || t.reason) + (t.partial ? " (parte)" : "")));
+    left.appendChild(kind);
+    var res = el("div", "res");
+    res.appendChild(el("span", "am " + dmCls(t.pnl), dmUsd(t.pnl, true)));
+    res.appendChild(el("span", "pc " + dmCls(t.pnl), dmPct(t.pnlPct)));
+    head.appendChild(left); head.appendChild(res); c.appendChild(head);
+    c.appendChild(el("span", "meta", dmPx(t.entry) + " → " + dmPx(t.exit) + " · " + (t.market === "spot" ? "invertido " : "margen ") + dmUsd(t.invested) + " · comisiones " + dmUsd(t.fees) + " · " + dmDate(t.openedAt, true) + " a " + dmDate(t.closedAt, true)));
+    if (t.why || t.whyClose) {
+      var d = document.createElement("details"); d.className = "info";
+      d.appendChild(el("summary", null, "Por qué entré y salí"));
+      if (t.why) d.appendChild(el("p", null, "Entrada: " + t.why));
+      if (t.whyClose) d.appendChild(el("p", null, "Salida: " + t.whyClose));
+      c.appendChild(d);
+    }
+    return c;
+  }
+  function renderDemo() {
+    var root = document.getElementById("dm-root"), D = DM.data;
+    root.textContent = "";
+    if (!D || !D.enabled) { root.appendChild(el("p", "empty", "La cartera necesita la memoria fija (Upstash) conectada en Vercel.")); return; }
+    if (!D.started) { root.appendChild(el("p", "empty", D.error ? "No pude leer la cartera: " + D.error : "La cartera arranca sola con US$1.000 en el próximo minuto. Volvé en un rato.")); return; }
+    var wrap = el("div"); wrap.style.display = "grid"; wrap.style.gap = "18px";
+    var todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
+    // Resumen
+    var top = el("div", "dm-top");
+    var hero = el("div", "dm-hero");
+    var k = el("div", "k", "Valor de la cartera (USD)"); k.appendChild(el("span", "dm-badge", "Dinero de prueba")); hero.appendChild(k);
+    hero.appendChild(el("div", "dm-eq", dmUsd(D.equity)));
+    var trio = el("div", "dm-trio");
+    [["Hoy", D.today], ["7 días", D.d7], ["30 días", D.d30]].forEach(function (p) {
+      var d = el("div"); d.appendChild(el("span", "lb", p[0]));
+      d.appendChild(el("span", "am " + dmCls(p[1].pnl), dmUsd(p[1].pnl, true)));
+      d.appendChild(el("span", "pc " + dmCls(p[1].pnl), dmPct(p[1].pct)));
+      trio.appendChild(d);
+    });
+    hero.appendChild(trio);
+    var foot = el("div", "dm-foot");
+    foot.appendChild(document.createTextNode("Pusiste "));
+    foot.appendChild(el("b", null, dmUsd(D.deposits)));
+    foot.appendChild(document.createTextNode(" en total. Resultado desde el comienzo: "));
+    foot.appendChild(el("b", dmCls(D.totalPnl), dmUsd(D.totalPnl, true) + " (" + dmPct(D.totalPct) + ")"));
+    foot.appendChild(document.createTextNode(", comisiones incluidas."));
+    hero.appendChild(foot);
+    top.appendChild(hero);
+    var stats = el("div", "dm-stats");
+    var stat = function (lb, v, s, cls) { var d = el("div"); d.appendChild(el("span", "lb", lb)); d.appendChild(el("span", "v " + (cls || ""), v)); if (s) d.appendChild(el("span", "s", s)); stats.appendChild(d); };
+    stat("Efectivo disponible", dmUsd(D.cash), "Listo para operar");
+    stat("Invertido ahora", dmUsd(D.invested), D.positions.length + (D.positions.length === 1 ? " posición abierta" : " posiciones abiertas"));
+    stat("Operaciones cerradas", String(D.trades.closed), D.trades.wins + (D.trades.wins === 1 ? " ganada" : " ganadas") + " · " + D.trades.losses + (D.trades.losses === 1 ? " perdida" : " perdidas"));
+    stat("Resultado cerrado", dmUsd(D.trades.realized, true), "Comisiones pagadas " + dmUsd(D.trades.fees), dmCls(D.trades.realized));
+    top.appendChild(stats);
+    wrap.appendChild(top);
+
+    // Análisis y calendario
+    var panel = el("div", "dm-panel");
+    var row = el("div", "dm-row");
+    var seg = el("div", "seg"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Vista");
+    [["graf", "Análisis"], ["cal", "Calendario"]].forEach(function (p) {
+      var b = el("button", null, p[1]); b.type = "button"; b.setAttribute("aria-pressed", DM.mode === p[0] ? "true" : "false");
+      b.addEventListener("click", function () { DM.mode = p[0]; renderDemo(); });
+      seg.appendChild(b);
+    });
+    row.appendChild(seg);
+    panel.appendChild(row);
+    if (DM.mode === "graf") {
+      var rg = el("div", "dm-range");
+      [["7", "7 días"], ["30", "30 días"], ["90", "90 días"], ["all", "Todo"]].forEach(function (p) {
+        var b = el("button", null, p[1]); b.type = "button"; b.setAttribute("aria-pressed", DM.range === p[0] ? "true" : "false");
+        b.addEventListener("click", function () { DM.range = p[0]; renderDemo(); });
+        rg.appendChild(b);
+      });
+      panel.appendChild(rg);
+      var days = D.days.slice();
+      if (DM.range !== "all") { var from = new Date(Date.parse(todayIso + "T12:00:00Z") - (+DM.range - 1) * 86400000).toISOString().slice(0, 10); days = days.filter(function (d) { return d.date >= from; }); }
+      var cum = 0; var withCum = days.map(function (d) { cum += d.pnl; return Object.assign({}, d, { cum: Math.round(cum * 100) / 100 }); });
+      var charts = el("div", "dm-charts");
+      charts.appendChild(dmChart(withCum, "end", "line", "Valor de la cartera", "En US$, al cierre de cada día"));
+      charts.appendChild(dmChart(withCum, "pnl", "bar", "Ganancia y pérdida diaria", "En US$"));
+      charts.appendChild(dmChart(withCum, "cum", "line", "Resultado acumulado", "En US$"));
+      panel.appendChild(charts);
+    } else panel.appendChild(dmCalendar(D.days, todayIso));
+    wrap.appendChild(panel);
+
+    // Posiciones abiertas
+    var g1 = el("div", "group");
+    var h1 = el("div", "subhead", "Posiciones abiertas"); h1.appendChild(el("span", "sub", D.positions.length ? "· " + D.positions.length : "")); g1.appendChild(h1);
+    if (!D.positions.length) g1.appendChild(el("p", "empty", D.trades.closed ? "Ahora no tengo nada abierto: estoy todo en efectivo." : "Todavía no hice ninguna operación. Reviso el mercado los días hábiles y opero cuando algo me convence; te aviso cada operación por Telegram."));
+    else { var l1 = el("div", "dm-list" + (D.positions.length > 1 ? " two" : "")); D.positions.forEach(function (p) { l1.appendChild(dmPosCard(p)); }); g1.appendChild(l1); }
+    wrap.appendChild(g1);
+
+    // Historial
+    if (D.closed && D.closed.length) {
+      var g2 = el("div", "group");
+      var h2 = el("div", "subhead", "Operaciones cerradas"); if (D.closed.length > 1) h2.appendChild(el("span", "sub", "· las " + Math.min(D.closed.length, 100) + " más recientes")); g2.appendChild(h2);
+      var l2 = el("div", "dm-list two"), cards = [];
+      D.closed.forEach(function (t, i) { var cc = dmClosedCard(t); if (i >= 8) cc.hidden = true; cards.push(cc); l2.appendChild(cc); });
+      g2.appendChild(l2);
+      if (cards.length > 8) { var more = el("button", "btn ghost", "Ver las otras " + (cards.length - 8)); more.type = "button"; more.style.justifySelf = "start"; more.addEventListener("click", function () { cards.forEach(function (x) { x.hidden = false; }); more.remove(); addLogos(l2); }); g2.appendChild(more); }
+      wrap.appendChild(g2);
+    }
+
+    // Plata puesta y órdenes rechazadas
+    var g3 = el("div", "group");
+    g3.appendChild(el("div", "subhead", "Movimientos de capital"));
+    var dep = el("div", "dm-dep");
+    (D.depositsList || []).slice().reverse().forEach(function (x) { var r = el("div"); r.appendChild(el("span", null, dmDate(x.at, true) + " · " + (x.note || "depósito"))); r.appendChild(el("b", dmCls(x.usd), dmUsd(x.usd, true))); dep.appendChild(r); });
+    g3.appendChild(dep);
+    if (D.rejected && D.rejected.length) {
+      var dr = document.createElement("details"); dr.className = "info";
+      dr.appendChild(el("summary", null, "Órdenes que no se pudieron ejecutar (" + D.rejected.length + ")"));
+      D.rejected.forEach(function (x) { dr.appendChild(el("p", null, dmDate(x.at, true) + " · " + (x.order && x.order.symbol || x.id) + ": " + x.error)); });
+      g3.appendChild(dr);
+    }
+    g3.appendChild(el("p", "dm-note", "Solo vos ponés plata, desde el bot: /demo depositar 500 o /demo reset 1000. Las órdenes se ejecutan al precio del momento: spot con el precio de Yahoo y con el mercado abierto; futuros con el perpetuo de BingX, margen aislado y liquidación como en BingX. Comisiones de 0,05% por lado en futuros y 0,1% en spot; el financiamiento de los perpetuos no se cuenta. Actualizado: " + hhmm(new Date(D.updated).toISOString())));
+    wrap.appendChild(g3);
+
+    root.appendChild(wrap);
+    addLogos(root);
+  }
+
   // ---------- Pestañas ----------
-  var VIEWS = ["hoy", "movimientos", "senales", "ideas", "calc"];
+  var VIEWS = ["hoy", "movimientos", "senales", "ideas", "calc", "claude"];
   var HASH_VIEW = { top: "hoy", hoy: "hoy", termometro: "hoy", "agenda-sec": "hoy", historial: "hoy", movimientos: "movimientos", senales: "senales",
-    ideas: "ideas", oportunidades: "ideas", reportes: "ideas", calc: "calc", calculadora: "calc" };
+    ideas: "ideas", oportunidades: "ideas", reportes: "ideas", calc: "calc", calculadora: "calc", claude: "claude", cartera: "claude" };
   function showIdeas(which) {
     var rep = which === "rep";
     document.getElementById("seg-op").setAttribute("aria-pressed", rep ? "false" : "true");
@@ -1378,6 +1732,7 @@ details.more-info > div { display: grid; gap: 10px; }
     if (name === "ideas" && sub) showIdeas(sub);
     if (typeof markSeen === "function") markSeen(name);
     if (name === "hoy") requestAnimationFrame(checkSummary);
+    if (name === "claude" && typeof loadDemo === "function") loadDemo();
     try { localStorage.setItem("radar-view", name); } catch (e) {}
     if (!fromHash) { try { history.replaceState(null, "", "#" + (name === "hoy" ? "hoy" : name)); } catch (e) {} }
     window.scrollTo(0, 0);
@@ -1738,6 +2093,7 @@ details.more-info > div { display: grid; gap: 10px; }
   }
 
   setInterval(function () { if (document.visibilityState === "visible") loadLive(); }, 60000);
+  setInterval(function () { if (document.visibilityState === "visible" && !document.getElementById("view-claude").hidden) loadDemo(); }, 60000);
   setInterval(function () { if (document.visibilityState === "visible") { loadMovers(); loadExtended(); loadSignals(); } }, 120000);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { loadLive(); loadMovers(); loadExtended(); loadSignals(); } });
 

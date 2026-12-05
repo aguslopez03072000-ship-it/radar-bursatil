@@ -28,6 +28,7 @@ const signals = require("./_signals");
 const store = require("./_store");
 const journal = require("./_journal");
 const learn = require("./_learn");
+const demo = require("./_demo");
 const positions = require("./_positions");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
@@ -346,6 +347,13 @@ async function loadLevels(site, nowMs) {
   if (!site) return null;
   const base = site.replace(/#.*$/, "").replace(/\/$/, "");
   return getJson(base + "/levels.json?t=" + Math.floor(nowMs / 60000));
+}
+
+// Órdenes de la cartera de prueba de Claude (demo/orders.json, ver _demo.js).
+async function loadOrders(site, nowMs) {
+  if (!site) return null;
+  const base = site.replace(/#.*$/, "").replace(/\/$/, "");
+  return getJson(base + "/demo/orders.json?t=" + Math.floor(nowMs / 60000));
 }
 
 async function loadWatchlist(site, nowMs) {
@@ -669,6 +677,20 @@ module.exports = async function handler(req, res) {
       sent = true;
     }
   }
+  // Cartera de prueba de Claude: ejecuta sus órdenes, la valúa y avisa cada operación.
+  let dm = null;
+  if (!dry && store.enabled()) {
+    try {
+      const orders = await loadOrders(site, nowMs).catch(function () { return null; });
+      dm = await demo.step({ nowMs: nowMs, maps: maps, orders: orders });
+      const demoSite = site ? site.replace(/#.*$/, "") + "#claude" : null;
+      for (const m of dm.messages) {
+        const errs = await notify(ch, m.kind, m.title, m.text, false, demoSite);
+        Array.prototype.push.apply(errsAll, errs);
+        sent = true;
+      }
+    } catch (e) { journalErrs.push("Cartera de Claude: " + String(e && e.message || e)); }
+  }
   if (errsAll.length) sendError = errsAll.join("; ");
 
   // Qué salió mal en esta revisión (para el control de fallas de /api/health).
@@ -702,7 +724,7 @@ module.exports = async function handler(req, res) {
     alerts: alerts, strong: strong, sent: sent, sendError: sendError,
     regularCandidates: regular, bitcoin: btc, reminders: reminders, earningsWindows: earnWin, earnings: earn, scanned: scanned,
     items: results,
-    problems: problems, store: storeInfo, positions: pos.enabled ? { count: (pos.positions || []).length, error: pos.error || null, messages: (pos.messages || []).map(function (m) { return m.text; }) } : { enabled: false }, journal: { evaluated: jt.evaluated || 0, messages: jt.messages.map(function (m) { return m.title; }) },
+    problems: problems, store: storeInfo, positions: pos.enabled ? { count: (pos.positions || []).length, error: pos.error || null, messages: (pos.messages || []).map(function (m) { return m.text; }) } : { enabled: false }, journal: { evaluated: jt.evaluated || 0, messages: jt.messages.map(function (m) { return m.title; }) }, demo: dm ? { equity: dm.equity, positions: dm.positions, pending: dm.pending, messages: dm.messages.map(function (m) { return m.title; }) } : null,
     signals: {
       messages: sig.messages.map(function (m) { return { kind: m.kind, title: m.title, text: m.text }; }),
       errors: sig.errors,
