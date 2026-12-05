@@ -432,7 +432,7 @@ function historyVerdict(h) {
 // de mantenimiento). lev: el apalancamiento guardado con /apalancamiento.
 function levLine(h, lev) {
   if (!h || !h.triggered || !(lev > 1)) return "";
-  const liq = 100 / lev;
+  const liq = (1 - (1 - 1 / lev) / (1 - 0.004)) * 100; // distancia a la liquidación, como en BingX
   if (h.worstAdverse >= liq * 0.8) return " ⚠️ Con tu x" + lev + " la liquidación queda a ~" + ap(liq) + ": en el peor caso de este historial te habría liquidado.";
   if (h.avgAdverse >= liq * 0.4) return " Con tu x" + lev + " la liquidación queda a ~" + ap(liq) + ", cerca de lo que suele ir en contra.";
   return " Con tu x" + lev + " la liquidación queda a ~" + ap(liq) + ", más lejos que el peor caso.";

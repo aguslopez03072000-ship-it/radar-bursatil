@@ -314,7 +314,7 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
         <label>Comisión por lado (%)<input id="c-fee" inputmode="decimal" autocomplete="off" value="0,05"></label>
       </div>
       <div class="calc-out" id="c-out" aria-live="polite"><p class="empty">Completá capital y entrada. Desde una señal de ruptura podés tocar "Usar en la calculadora".</p></div>
-      <p class="sub">La comisión depende de tu cuenta: revisala en BingX (o mandale /comision auto al bot). La liquidación es aproximada: el margen de mantenimiento y el financiamiento la acercan un poco más.</p>
+      <p class="sub">La comisión depende de tu cuenta: revisala en BingX (o mandale /comision auto al bot). La liquidación se calcula como en BingX (margen de mantenimiento de 0,4%); el financiamiento la puede mover un poco.</p>
     </div>
   </section>
 
@@ -934,7 +934,8 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
     if (!mp) { msg("bad", "Poné qué porcentaje de tu capital usás como margen en cada operación."); return; }
     lev = Math.max(1, lev || 1); fee = (fee || 0) / 100;
     var margin = cap * mp / 100, notional = margin * lev, units = Math.floor(notional / e * 1000) / 1000;
-    var liqPct = 100 / lev, liq = long ? e * (1 - 1 / lev) : e * (1 + 1 / lev);
+    // Margen de mantenimiento 0,4%: así coincide con la calculadora de BingX.
+    var MMR = 0.004, liq = long ? e * (1 - 1 / lev) / (1 - MMR) : e * (1 + 1 / lev) / (1 + MMR), liqPct = Math.abs(liq / e - 1) * 100;
     function mv(p) { return notional * p / 100; }
     calcRow(box, "Margen (aislado)", usd(margin), true);
     calcRow(box, "Posición con x" + nf(0).format(lev), usd(notional) + " · " + nf(3).format(units) + " acciones");
@@ -944,9 +945,10 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
     calcRow(box, "Si va 10% en contra", 10 >= liqPct ? "te liquida" : "−" + usd(mv(10)) + " (" + nf(0).format(10 * lev) + "% del margen)");
     calcRow(box, "Si va 5% a favor", "+" + usd(mv(5)) + " (" + nf(0).format(5 * lev) + "% del margen)");
     calcRow(box, "Comisiones (entrada y salida)", usd(notional * fee * 2));
+    if (mp >= 50) msg("bad", "Estás poniendo el " + nf(0).format(mp) + "% de tu capital como margen: el margen aislado no te protege mucho, porque si te liquida perdés casi todo lo que tenés en BingX.");
     if (lev >= 20) msg("bad", "Con x" + nf(0).format(lev) + " un movimiento de " + nf(1).format(liqPct) + "% en contra te liquida. En acciones eso pasa seguido, sobre todo con noticias o reportes.");
     else if (lev >= 10) msg("", "Con x" + nf(0).format(lev) + " la liquidación está a " + nf(1).format(liqPct) + "%. Mirá en el historial de cada señal cuánto suele ir en contra la acción antes de entrar.");
-    else msg("ok", "Con margen aislado, lo máximo que podés perder en esta operación es el margen: " + usd(margin) + ".");
+    else if (mp < 50) msg("ok", "Con margen aislado, lo máximo que podés perder en esta operación es el margen: " + usd(margin) + ".");
   }
   (function () {
     calcLoad();

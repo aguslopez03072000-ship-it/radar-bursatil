@@ -3,6 +3,11 @@
 // se mueve. La misma cuenta que la calculadora de la página.
 // El archivo empieza con "_" para que Vercel no lo publique como ruta.
 
+// Margen de mantenimiento: con 0,4% la cuenta coincide con la calculadora de BingX
+// (NVDA largo x4 a 133,61 con margen aislado: liquidación 100,60).
+const MMR = 0.004;
+function liqPrice(e, lev, long) { return long ? e * (1 - 1 / lev) / (1 - MMR) : e * (1 + 1 / lev) / (1 + MMR); }
+
 function n2(x, d) { return Number(x).toLocaleString("es-AR", { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }); }
 function usd(x) { return (x < 0 ? "-" : "") + "US$" + n2(Math.abs(x)); }
 
@@ -16,8 +21,8 @@ function size(p) {
   const margin = cap * mPct / 100;
   const notional = margin * lev;
   const units = Math.floor(notional / e * 1000) / 1000;
-  const liqPct = 100 / lev; // aproximado: con margen aislado se pierde el margen cuando la acción va 100/x % en contra
-  const liq = long ? e * (1 - 1 / lev) : e * (1 + 1 / lev);
+  const liq = liqPrice(e, lev, long);
+  const liqPct = Math.abs(liq / e - 1) * 100; // cuánto tiene que ir en contra para liquidar
   const fees = notional * fee * 2;
   const move = function (pct) { return notional * pct / 100; };
   const lines = [
@@ -33,9 +38,10 @@ function size(p) {
     lines.push((p.ticker || "La acción") + " se mueve en promedio " + n2(d, 1) + "% por día (de máximo a mínimo, últimas 14 ruedas).");
     if (lev > 1 && liqPct < 2 * d) lines.push("⚠️ La liquidación queda a menos de dos días de movimiento normal. Más seguro: x" + Math.max(1, Math.floor(100 / (3 * d))) + " o menos.");
   }
+  if (mPct >= 50) lines.push("⚠️ Estás poniendo el " + n2(mPct, 0) + "% de tu capital como margen: el margen aislado no te protege mucho, porque si te liquida perdés casi todo lo que tenés en BingX.");
   if (lev >= 20) lines.push("⚠️ Con x" + n2(lev, 0) + " un movimiento de " + n2(liqPct, 1) + "% te liquida; en acciones eso pasa seguido, sobre todo con noticias o reportes.");
-  lines.push("La liquidación real queda un poco más cerca por el margen de mantenimiento y el financiamiento. Comisión " + n2(fee * 100) + "% por lado.");
+  lines.push("Liquidación calculada como BingX, con margen de mantenimiento de 0,4%; el financiamiento la puede mover un poco. Comisión " + n2(fee * 100) + "% por lado.");
   return { ok: true, long: long, margin: margin, notional: notional, units: units, liq: liq, liqPct: liqPct, text: lines.join("\n") };
 }
 
-module.exports = { size: size };
+module.exports = { size: size, liqPrice: liqPrice, MMR: MMR };
