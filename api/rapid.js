@@ -636,7 +636,8 @@ module.exports = async function handler(req, res) {
   // Diario: después del cierre evalúa las señales del día y manda el resumen (y el semanal, el último día hábil).
   let jt = { messages: [] };
   if (!dry) {
-    try { jt = await journal.tick(nowMs, perpSymbols); } catch (e) { journalErrs.push(String(e && e.message || e)); }
+    const st = (await settingsP) || {};
+    try { jt = await journal.tick(nowMs, perpSymbols, st.lev || 5); } catch (e) { journalErrs.push(String(e && e.message || e)); }
     for (const m of jt.messages) {
       if (!(await store.once(m.onceKey, 3 * 86400000).catch(function () { return false; }))) continue;
       const errs = await notify(ch, m.kind, m.title, m.text, false, sigSite);

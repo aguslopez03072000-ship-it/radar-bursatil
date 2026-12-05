@@ -1,8 +1,8 @@
 // Tus posiciones abiertas en los perpetuos de BingX, con una clave de API de SOLO LECTURA (no puede operar).
 // Variables en Vercel: BINGX_API_KEY y BINGX_API_SECRET. Sin ellas, esta parte no hace nada.
 // Avisa (una vez por escalón o por evento):
-//   - liquidación cerca: el precio está a menos de 5%, 3% o 1,5% de la liquidación;
-//   - posición sin stop: no hay ninguna orden de stop para ese contrato, 5 minutos después de verla abierta;
+//   - liquidación cerca: el precio está a menos de 10%, 5%, 3% o 1,5% de la liquidación (Agus opera sin stop loss,
+//     con margen aislado: la liquidación es su límite real);
 //   - financiamiento en contra: la tasa de financiamiento es de 0,1% o más por período y la pagás vos;
 //   - reporte hoy: la empresa presenta su balance hoy y tenés la posición abierta.
 // Firma de las consultas según la documentación oficial de BingX (HMAC SHA256 sobre los parámetros ordenados).
@@ -12,9 +12,8 @@ const crypto = require("crypto");
 const store = require("./_store");
 
 const HOSTS = ["https://open-api.bingx.com", "https://open-api.bingx.pro"];
-const LIQ_STEPS = [5, 3, 1.5];
+const LIQ_STEPS = [10, 5, 3, 1.5];
 const FUNDING_MIN = 0.001; // 0,1% por período
-const NOSTOP_GRACE = 5 * 60000;
 
 function conf() { return { key: process.env.BINGX_API_KEY || "", secret: process.env.BINGX_API_SECRET || "" }; }
 function enabled() { const c = conf(); return !!(c.key && c.secret); }
@@ -53,14 +52,12 @@ function tickerOf(symbol) {
   return m ? m[1] : base;
 }
 
-// Todo lo que hace falta de tu cuenta, en tres consultas.
+// Todo lo que hace falta de tu cuenta, en dos consultas.
 async function snapshot() {
-  const [pos, orders, prem] = await Promise.all([
+  const [pos, prem] = await Promise.all([
     signedGet("/openApi/swap/v2/user/positions"),
-    signedGet("/openApi/swap/v2/trade/openOrders"),
     publicGet("/openApi/swap/v2/quote/premiumIndex").catch(function () { return []; })
   ]);
-  const ords = Array.isArray(orders) ? orders : ((orders && orders.orders) || []);
   const premBy = {};
   (Array.isArray(prem) ? prem : [prem]).forEach(function (p) { if (p && p.symbol) premBy[p.symbol] = p; });
   const list = (Array.isArray(pos) ? pos : []).filter(function (p) { return p && Math.abs(parseFloat(p.positionAmt)) > 0; }).map(function (p) {
@@ -68,17 +65,12 @@ async function snapshot() {
     const pr = premBy[p.symbol] || {};
     const mark = parseFloat(pr.markPrice) || parseFloat(p.markPrice) || null;
     const liq = parseFloat(p.liquidationPrice) || null;
-    const stops = ords.filter(function (o) {
-      return o.symbol === p.symbol && /STOP/.test(String(o.type)) && !/TAKE_PROFIT/.test(String(o.type)) &&
-        (!o.positionSide || o.positionSide === "BOTH" || String(o.positionSide).toUpperCase() === String(p.positionSide).toUpperCase());
-    });
     const rate = parseFloat(pr.lastFundingRate);
     return {
       id: String(p.positionId || (p.symbol + "|" + p.positionSide)), symbol: p.symbol, ticker: tickerOf(p.symbol), long: long,
       amt: Math.abs(parseFloat(p.positionAmt)), entry: parseFloat(p.avgPrice), mark: mark, liq: liq, lev: p.leverage, isolated: !!p.isolated,
-      pnl: parseFloat(p.unrealizedProfit), value: parseFloat(p.positionValue) || (mark ? mark * Math.abs(parseFloat(p.positionAmt)) : null),
+      pnl: parseFloat(p.unrealizedProfit), margin: parseFloat(p.initialMargin) || null, value: parseFloat(p.positionValue) || (mark ? mark * Math.abs(parseFloat(p.positionAmt)) : null),
       liqDistPct: mark && liq ? Math.abs(mark - liq) / mark * 100 : null,
-      stops: stops.map(function (o) { return parseFloat(o.stopPrice || o.price) || null; }),
       funding: isFinite(rate) ? { rate: rate, next: pr.nextFundingTime || null, hours: pr.fundingIntervalHours || null, against: long ? rate > 0 : rate < 0 } : null
     };
   });
@@ -101,14 +93,10 @@ async function check(nowMs, mem, reportsToday) {
   const sentNow = function (k) { return mem[k] && mem[k].until > nowMs; };
   list.forEach(function (p) {
     newSeen[p.id] = seen[p.id] || String(nowMs);
-    // Liquidación cerca: un aviso por escalón (5%, 3%, 1,5%).
+    // Liquidación cerca: un aviso por escalón (10%, 5%, 3%, 1,5%).
     if (p.liqDistPct != null) {
       const step = LIQ_STEPS.filter(function (s) { return p.liqDistPct <= s; }).pop();
-      if (step && !sentNow("POS|" + p.id + "|liq|" + step)) alerts.push({ key: "POS|" + p.id + "|liq|" + step, ttl: 6 * 3600000, high: true, line: "🚨 " + side(p) + ": el precio (" + usd(p.mark) + ") está a " + pct(p.liqDistPct) + " de la liquidación (" + usd(p.liq) + "). x" + p.lev + (p.isolated ? ", margen aislado" : ", margen cruzado") + "." });
-    }
-    // Sin stop, después de 5 minutos abierta.
-    if (!p.stops.length && nowMs - parseInt(newSeen[p.id], 10) >= NOSTOP_GRACE && !sentNow("POS|" + p.id + "|nostop")) {
-      alerts.push({ key: "POS|" + p.id + "|nostop", ttl: 12 * 3600000, line: "🛑 " + side(p) + " no tiene stop puesto. Entrada " + usd(p.entry) + ", ahora " + (p.mark ? usd(p.mark) : "-") + ", resultado " + usd(p.pnl) + "." + (p.liq ? " Liquidación en " + usd(p.liq) + "." : "") });
+      if (step && !sentNow("POS|" + p.id + "|liq|" + step)) alerts.push({ key: "POS|" + p.id + "|liq|" + step, ttl: 6 * 3600000, high: step <= 5, line: (step <= 5 ? "🚨 " : "⚠️ ") + side(p) + ": el precio (" + usd(p.mark) + ") está a " + pct(p.liqDistPct) + " de la liquidación (" + usd(p.liq) + "). x" + p.lev + (p.isolated ? ", margen aislado: si llega, perdés el margen de esta posición" + (p.margin ? " (" + usd(p.margin) + ")" : "") : ", margen cruzado: ojo, la posición puede usar todo tu saldo") + ". Resultado ahora: " + usd(p.pnl) + "." });
     }
     // Financiamiento en contra.
     const f = p.funding;
@@ -119,7 +107,7 @@ async function check(nowMs, mem, reportsToday) {
     // Reporte hoy.
     const today = new Date(nowMs).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
     if ((reportsToday || []).indexOf(p.ticker) !== -1 && !sentNow("POS|" + p.id + "|earn|" + today)) {
-      alerts.push({ key: "POS|" + p.id + "|earn|" + today, ttl: 24 * 3600000, line: "📅 " + side(p) + ": la empresa presenta su balance hoy. Revisá el stop y el tamaño antes del reporte." });
+      alerts.push({ key: "POS|" + p.id + "|earn|" + today, ttl: 24 * 3600000, line: "📅 " + side(p) + ": la empresa presenta su balance hoy. Revisá el tamaño y el apalancamiento antes del reporte: con margen aislado, un salto grande te puede liquidar." });
     }
   });
   if (store.enabled()) {
@@ -146,7 +134,7 @@ function describe(list) {
   return list.map(function (p) {
     return (p.long ? "▲ " : "▼ ") + p.ticker + " " + (p.long ? "largo" : "corto") + " x" + p.lev + ": " + p.amt + " a " + usd(p.entry) + (p.mark ? ", ahora " + usd(p.mark) : "") +
       ". Resultado " + usd(p.pnl) + "." + (p.liq ? " Liquidación " + usd(p.liq) + (p.liqDistPct != null ? " (" + pct(p.liqDistPct) + ")" : "") + "." : "") +
-      (p.stops.length ? " Stop en " + p.stops.filter(Boolean).map(usd).join(", ") + "." : " ⚠️ Sin stop.") +
+      (p.margin ? " Margen " + usd(p.margin) + (p.isolated ? " (aislado)." : " (cruzado).") : "") +
       (p.funding ? " Financiamiento " + pct(p.funding.rate * 100, 3) + (p.funding.against ? " (lo pagás)" : " (lo cobrás)") + "." : "");
   }).join("\n\n");
 }

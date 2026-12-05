@@ -284,12 +284,12 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
       <p>Reglas del gráfico, no recomendaciones. Los avisos llegan por Telegram</p>
     </div>
     <div class="subhead">Rupturas del rango de apertura de hoy <span id="sig-orb-time" class="sub"></span></div>
-    <p class="sub">La primera vela de 5 minutos que cierra arriba del máximo (o debajo del mínimo) de los primeros 15 minutos de la rueda. Stop de referencia en la mitad del rango y objetivo 2R.</p>
+    <p class="sub">La primera vela de 5 minutos que cierra arriba del máximo (o debajo del mínimo) de los primeros 15 minutos de la rueda. El historial muestra cómo terminó la misma señal al cierre en los últimos 60 días y cuánto llegó a ir en contra.</p>
     <div class="movers-live" id="sig-orb"><p class="empty">Buscando rupturas…</p></div>
     <div class="subhead">Setups del día <span id="sig-set-time" class="sub"></span></div>
     <div class="movers-live" id="sig-set"><p class="empty">Revisando los gráficos diarios…</p></div>
     <div class="subhead">Diario de señales</div>
-    <p class="sub">Cada ruptura que te llega se anota y se evalúa al cierre de la rueda: si llegó primero al objetivo, al stop o cerró sin tocar ninguno. Sin comisiones.</p>
+    <p class="sub">Cada ruptura que te llega se anota y se evalúa al cierre de la rueda: cuánto terminó a favor o en contra y cuánto llegó a ir en contra en el camino. Sin apalancamiento, comisiones ni financiamiento.</p>
     <div id="sig-diary"><p class="empty">Cargando el diario…</p></div>
     <div class="subhead">Tus niveles de precio</div>
     <p class="sub">Se cargan en levels.json (pedíselos a Claude). Avisa cuando el precio cruza el nivel.</p>
@@ -299,7 +299,7 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
   <section id="calculadora" aria-labelledby="h-calc">
     <div class="section-head">
       <h2 id="h-calc">Calculadora de posición</h2>
-      <p>Cuánto abrir en el perpetuo para no perder más de lo que elegiste si salta el stop</p>
+      <p>Margen aislado, sin stop loss: cuánto queda la posición y dónde te liquida</p>
     </div>
     <div class="calc">
       <div class="seg" role="group" aria-label="Dirección">
@@ -308,15 +308,13 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
       </div>
       <div class="calc-grid">
         <label>Capital en BingX (USDT)<input id="c-cap" inputmode="decimal" autocomplete="off" placeholder="1000"></label>
-        <label>Riesgo por operación (%)<input id="c-risk" inputmode="decimal" autocomplete="off" value="1"></label>
+        <label>Margen por operación (% del capital)<input id="c-margin" inputmode="decimal" autocomplete="off" value="10"></label>
         <label>Entrada (US$)<input id="c-entry" inputmode="decimal" autocomplete="off" placeholder="364,18"></label>
-        <label>Stop (US$)<input id="c-stop" inputmode="decimal" autocomplete="off" placeholder="358,32"></label>
-        <label>Objetivo (US$, opcional)<input id="c-target" inputmode="decimal" autocomplete="off" placeholder="375,89"></label>
         <label>Apalancamiento (x)<input id="c-lev" inputmode="decimal" autocomplete="off" value="5"></label>
         <label>Comisión por lado (%)<input id="c-fee" inputmode="decimal" autocomplete="off" value="0,05"></label>
       </div>
-      <div class="calc-out" id="c-out" aria-live="polite"><p class="empty">Completá capital, entrada y stop. Desde una señal de ruptura podés tocar "Usar en la calculadora".</p></div>
-      <p class="sub">La comisión depende de tu cuenta: revisala en BingX. La liquidación es aproximada (margen aislado, sin el margen de mantenimiento, que la acerca un poco más). Un stop es una orden, no una garantía: en un salto brusco se puede ejecutar peor.</p>
+      <div class="calc-out" id="c-out" aria-live="polite"><p class="empty">Completá capital y entrada. Desde una señal de ruptura podés tocar "Usar en la calculadora".</p></div>
+      <p class="sub">La comisión depende de tu cuenta: revisala en BingX (o mandale /comision auto al bot). La liquidación es aproximada: el margen de mantenimiento y el financiamiento la acercan un poco más.</p>
     </div>
   </section>
 
@@ -826,18 +824,18 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
       c.appendChild(top);
       if (b.name) c.appendChild(el("span", "nm", b.name));
       c.appendChild(el("span", "sub", "Cerró en " + money(b.price, "USD") + " (" + signed(b.pctOver, 2) + (up ? " sobre el máximo" : " bajo el mínimo") + ")"));
-      c.appendChild(el("span", "src2", "Rango " + money(b.low, "USD") + " a " + money(b.high, "USD") + " · stop " + money(b.stop, "USD") + " · objetivo 2R " + money(b.target, "USD")));
+      c.appendChild(el("span", "src2", "Rango de apertura " + money(b.low, "USD") + " a " + money(b.high, "USD")));
       if (b.relVol != null) c.appendChild(el("span", "src2", "Volumen " + nf(1).format(b.relVol) + "× el promedio de la mañana"));
       var H = b.history;
       if (H && H.sessions) {
         var ht = H.triggered
-          ? "Últimas " + H.sessions + " ruedas: la misma señal salió " + H.triggered + " veces · " + H.target + " al objetivo · " + H.stop + " al stop · " + H.close + " al cierre · promedio " + (H.avgR >= 0 ? "+" : "") + nf(2).format(H.avgR) + "R. " + H.verdict
+          ? "Últimas " + H.sessions + " ruedas: la misma señal salió " + H.triggered + " veces · " + H.favor + " terminaron a favor · promedio al cierre " + signed(H.avgClose, 1) + " · en contra hasta " + nf(1).format(H.avgAdverse) + "% en promedio y " + nf(1).format(H.worstAdverse) + "% en el peor caso. " + H.verdict
           : "En las últimas " + H.sessions + " ruedas no había dado esta señal.";
         c.appendChild(el("span", "hist", ht));
       }
       if (mine[b.ticker]) c.appendChild(el("span", "mine", "En tu lista"));
       var use = el("button", "btn ghost use", "Usar en la calculadora"); use.type = "button";
-      use.addEventListener("click", function () { calcFill({ dir: b.dir, entry: b.price, stop: b.stop, target: b.target }); });
+      use.addEventListener("click", function () { calcFill({ dir: b.dir, entry: b.price }); });
       c.appendChild(use);
       orbBox.appendChild(c);
     });
@@ -862,7 +860,7 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
 
     var dBox = document.getElementById("sig-diary"); dBox.textContent = "";
     var J = S.journal || {};
-    function fR(r) { return r == null ? "-" : (r > 0 ? "+" : "") + nf(1).format(r) + "R"; }
+    function fR(r) { return r == null ? "-" : (r > 0 ? "+" : "") + nf(1).format(r) + "%"; }
     if (!J.enabled) dBox.appendChild(el("p", "empty", "El diario necesita la memoria fija (Upstash) conectada en Vercel."));
     else if (J.error) dBox.appendChild(el("p", "empty", "No pude leer el diario: " + J.error));
     else if (!J.recent || !J.recent.length) dBox.appendChild(el("p", "empty", "Todavía no hay señales anotadas. La primera llega con la próxima ruptura."));
@@ -870,21 +868,22 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
       var st = el("div", "diary-stats");
       [["Semana", J.week], ["30 días", J.month], ["Total", J.all]].forEach(function (p) {
         var d = el("div"); d.appendChild(el("span", "k", p[0]));
-        d.appendChild(el("span", "v " + (p[1].sumR > 0 ? "good" : p[1].sumR < 0 ? "bad" : ""), p[1].n ? fR(p[1].sumR) : "-"));
-        d.appendChild(el("span", "src2", p[1].n ? p[1].n + " señales · " + p[1].target + " obj. · " + p[1].stop + " stop" : "sin señales"));
+        d.appendChild(el("span", "v " + (p[1].avgPct > 0 ? "good" : p[1].avgPct < 0 ? "bad" : ""), p[1].n ? fR(p[1].avgPct) : "-"));
+        d.appendChild(el("span", "src2", p[1].n ? "promedio de " + p[1].n + " señales · " + p[1].favor + " a favor · " + p[1].contra + " en contra" : "sin señales"));
         st.appendChild(d);
       });
       dBox.appendChild(st);
       var tw = el("div", "mvlist"), tb = el("table"), th = el("thead"), tr = el("tr");
-      ["Día", "Señal", "Resultado"].forEach(function (h) { tr.appendChild(el("th", null, h)); });
+      ["Día", "Señal", "Resultado (sin apalancar)"].forEach(function (h) { tr.appendChild(el("th", null, h)); });
       th.appendChild(tr); tb.appendChild(th);
       var body = el("tbody");
       J.recent.forEach(function (r) {
         var row = el("tr");
         row.appendChild(el("td", null, r.date.split("-").reverse().slice(0, 2).map(Number).join("/") + " " + r.at));
         row.appendChild(el("td", null, (r.mark === "buena" ? "⭐ " : r.mark === "mala" ? "⚠️ " : "") + (r.dir === "largo" ? "▲ " : "▼ ") + r.ticker + (r.sent ? "" : " (filtrada)")));
-        var res = r.outcome === "target" ? "Objetivo " : r.outcome === "stop" ? "Stop " : r.outcome === "close" ? "Al cierre " : "En curso";
-        row.appendChild(el("td", r.R > 0 ? "good" : r.R < 0 ? "bad" : null, res + (r.outcome ? fR(r.R) : "")));
+        var td = el("td", r.closePct > 0 ? "good" : r.closePct < 0 ? "bad" : null, r.outcome ? "Al cierre " + fR(r.closePct) : "En curso");
+        if (r.outcome && r.adversePct != null) { td.appendChild(document.createElement("br")); td.appendChild(el("span", "src2", "en contra hasta " + nf(1).format(r.adversePct) + "%")); }
+        row.appendChild(td);
         body.appendChild(row);
       });
       tb.appendChild(body); tw.appendChild(tb); dBox.appendChild(tw);
@@ -913,61 +912,48 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
   function cset(id, x) { document.getElementById(id).value = x == null ? "" : nf(2).format(x).replace(/\./g, ""); }
   function calcRow(box, k, v, big) { var r = el("div", "calc-row" + (big ? " big" : "")); r.appendChild(el("span", null, k)); r.appendChild(el("span", null, v)); box.appendChild(r); }
   function usd(x) { return "US$" + nf(2).format(x); }
-  function calcSave() { try { localStorage.setItem(CALC_KEY, JSON.stringify({ cap: document.getElementById("c-cap").value, risk: document.getElementById("c-risk").value, lev: document.getElementById("c-lev").value, fee: document.getElementById("c-fee").value })); } catch (e) {} }
-  function calcLoad() { try { var s = JSON.parse(localStorage.getItem(CALC_KEY) || "null"); if (s) ["cap", "risk", "lev", "fee"].forEach(function (k) { if (s[k]) document.getElementById("c-" + k).value = s[k]; }); } catch (e) {} }
+  function calcSave() { try { localStorage.setItem(CALC_KEY, JSON.stringify({ cap: document.getElementById("c-cap").value, margin: document.getElementById("c-margin").value, lev: document.getElementById("c-lev").value, fee: document.getElementById("c-fee").value })); } catch (e) {} }
+  function calcLoad() { try { var s = JSON.parse(localStorage.getItem(CALC_KEY) || "null"); if (s) ["cap", "margin", "lev", "fee"].forEach(function (k) { if (s[k]) document.getElementById("c-" + k).value = s[k]; }); } catch (e) {} }
   function calcSetDir(d) {
     calcDir = d;
     document.getElementById("c-long").setAttribute("aria-pressed", d === "largo" ? "true" : "false");
     document.getElementById("c-short").setAttribute("aria-pressed", d === "corto" ? "true" : "false");
   }
   function calcFill(p) {
-    calcSetDir(p.dir); cset("c-entry", p.entry); cset("c-stop", p.stop); cset("c-target", p.target);
+    calcSetDir(p.dir); cset("c-entry", p.entry);
     calc();
     document.getElementById("calculadora").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function calc() {
     var box = document.getElementById("c-out"); box.textContent = "";
-    var cap = cv("c-cap"), risk = cv("c-risk"), e = cv("c-entry"), s = cv("c-stop"), t = cv("c-target"), lev = cv("c-lev"), fee = cv("c-fee");
+    var cap = cv("c-cap"), mp = cv("c-margin"), e = cv("c-entry"), lev = cv("c-lev"), fee = cv("c-fee");
     var long = calcDir === "largo";
     function msg(cls, text) { box.appendChild(el("p", "calc-msg " + cls, text)); }
-    if (!cap || !e || !s) { box.appendChild(el("p", "empty", "Completá capital, entrada y stop.")); return; }
-    if ([cap, risk, e, s, lev, fee].some(function (x) { return x !== null && (isNaN(x) || x < 0); }) || (t !== null && isNaN(t))) { msg("bad", "Hay un número que no entiendo. Usá coma o punto para los decimales."); return; }
-    if (!risk) { msg("bad", "Poné cuánto querés arriesgar por operación, en % del capital."); return; }
-    if (long ? s >= e : s <= e) { msg("bad", long ? "En un largo el stop tiene que estar debajo de la entrada." : "En un corto el stop tiene que estar arriba de la entrada."); return; }
-    if (t !== null && t > 0 && (long ? t <= e : t >= e)) { msg("bad", long ? "En un largo el objetivo tiene que estar arriba de la entrada." : "En un corto el objetivo tiene que estar debajo de la entrada."); return; }
-    lev = lev || 1; fee = (fee || 0) / 100;
-    var maxLoss = cap * risk / 100;
-    var dist = Math.abs(e - s), distPct = dist / e;
-    var perUnit = dist + fee * (e + s); // lo que se pierde por unidad si salta el stop, con la comisión de entrada y de salida
-    var units = Math.floor(maxLoss / perUnit * 1000) / 1000;
-    var capUnits = Math.floor(cap * lev / e * 1000) / 1000; // lo máximo que permite el margen con ese apalancamiento
-    var limited = capUnits < units;
-    if (limited) units = capUnits;
-    var notional = units * e, loss = units * perUnit;
-    calcRow(box, "Tamaño de la posición", nf(3).format(units) + " acciones", true);
-    calcRow(box, "Valor de la posición", usd(notional));
-    calcRow(box, "Margen que usa con x" + nf(0).format(lev), usd(notional / lev));
-    calcRow(box, "Distancia al stop", nf(2).format(distPct * 100) + "%");
-    calcRow(box, "Pérdida si salta el stop (con comisiones)", usd(loss) + " (" + nf(2).format(loss / cap * 100) + "%)");
-    if (t !== null && t > 0) {
-      var gain = units * (Math.abs(t - e) - fee * (e + t));
-      calcRow(box, "Ganancia si llega al objetivo (con comisiones)", usd(gain) + " (" + nf(1).format(loss > 0 ? gain / loss : 0) + "R)");
-    }
-    calcRow(box, "Exposición", nf(2).format(notional / cap) + " veces tu capital");
-    var liq = long ? e * (1 - 1 / lev) : e * (1 + 1 / lev);
-    calcRow(box, "Liquidación aproximada", lev > 1 ? usd(liq) : "sin liquidación con x1");
-    var safeLev = Math.max(1, Math.floor(1 / (2 * distPct)));
-    if (limited) msg("bad", "Con x" + nf(0).format(lev) + " tu capital no alcanza para arriesgar el " + nf(2).format(risk) + "%: la posición queda limitada por el margen. Para el tamaño completo haría falta x" + nf(1).format(maxLoss / perUnit * e / cap) + ", pero mirá antes la liquidación.");
-    if (lev > 1 && 1 / lev <= distPct) msg("bad", "Te liquidan antes de que salte el stop. Con este stop, no pases de x" + safeLev + ".");
-    else if (lev > 1 && 1 / lev < 2 * distPct) msg("", "La liquidación queda cerca del stop, y el margen de mantenimiento la acerca más. Más seguro: x" + safeLev + " o menos.");
-    else if (!limited) msg("ok", "El tamaño lo decide tu pérdida máxima: si salta el stop perdés alrededor de " + usd(loss) + ".");
+    if (!cap || !e) { box.appendChild(el("p", "empty", "Completá capital y entrada.")); return; }
+    if ([cap, mp, e, lev, fee].some(function (x) { return x !== null && (isNaN(x) || x < 0); })) { msg("bad", "Hay un número que no entiendo. Usá coma o punto para los decimales."); return; }
+    if (!mp) { msg("bad", "Poné qué porcentaje de tu capital usás como margen en cada operación."); return; }
+    lev = Math.max(1, lev || 1); fee = (fee || 0) / 100;
+    var margin = cap * mp / 100, notional = margin * lev, units = Math.floor(notional / e * 1000) / 1000;
+    var liqPct = 100 / lev, liq = long ? e * (1 - 1 / lev) : e * (1 + 1 / lev);
+    function mv(p) { return notional * p / 100; }
+    calcRow(box, "Margen (aislado)", usd(margin), true);
+    calcRow(box, "Posición con x" + nf(0).format(lev), usd(notional) + " · " + nf(3).format(units) + " acciones");
+    calcRow(box, "Liquidación aproximada", lev > 1 ? usd(liq) + " (" + nf(1).format(liqPct) + "% en contra)" : "sin liquidación con x1");
+    calcRow(box, "Si llega a la liquidación perdés", lev > 1 ? usd(margin) + " (" + nf(1).format(mp) + "% de tu capital)" : "-");
+    calcRow(box, "Si va 5% en contra", 5 >= liqPct ? "te liquida" : "−" + usd(mv(5)) + " (" + nf(0).format(5 * lev) + "% del margen)");
+    calcRow(box, "Si va 10% en contra", 10 >= liqPct ? "te liquida" : "−" + usd(mv(10)) + " (" + nf(0).format(10 * lev) + "% del margen)");
+    calcRow(box, "Si va 5% a favor", "+" + usd(mv(5)) + " (" + nf(0).format(5 * lev) + "% del margen)");
+    calcRow(box, "Comisiones (entrada y salida)", usd(notional * fee * 2));
+    if (lev >= 20) msg("bad", "Con x" + nf(0).format(lev) + " un movimiento de " + nf(1).format(liqPct) + "% en contra te liquida. En acciones eso pasa seguido, sobre todo con noticias o reportes.");
+    else if (lev >= 10) msg("", "Con x" + nf(0).format(lev) + " la liquidación está a " + nf(1).format(liqPct) + "%. Mirá en el historial de cada señal cuánto suele ir en contra la acción antes de entrar.");
+    else msg("ok", "Con margen aislado, lo máximo que podés perder en esta operación es el margen: " + usd(margin) + ".");
   }
   (function () {
     calcLoad();
     document.getElementById("c-long").addEventListener("click", function () { calcSetDir("largo"); calc(); });
     document.getElementById("c-short").addEventListener("click", function () { calcSetDir("corto"); calc(); });
-    ["c-cap", "c-risk", "c-entry", "c-stop", "c-target", "c-lev", "c-fee"].forEach(function (id) {
-      document.getElementById(id).addEventListener("input", function () { calc(); if (/cap|risk|lev|fee/.test(id)) calcSave(); });
+    ["c-cap", "c-margin", "c-entry", "c-lev", "c-fee"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { calc(); if (/cap|margin|lev|fee/.test(id)) calcSave(); });
     });
     calc();
   })();

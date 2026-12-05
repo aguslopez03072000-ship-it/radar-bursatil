@@ -47,14 +47,14 @@ module.exports = async function handler(req, res) {
   ((orb && orb.items) || []).forEach(function (r) {
     if (!r || r.status !== "ok" || !perp(r.ticker, r.last || r.high)) return;
     [r.long, r.short].forEach(function (s) {
-      if (s) breaks.push({ ticker: r.ticker, name: r.name, high: r.high, low: r.low, last: r.last, dir: s.dir, at: s.at, price: s.price, pctOver: s.pctOver, relVol: s.relVol, stop: s.stop, target: s.target });
+      if (s) breaks.push({ ticker: r.ticker, name: r.name, high: r.high, low: r.low, last: r.last, dir: s.dir, at: s.at, price: s.price, pctOver: s.pctOver, relVol: s.relVol });
     });
   });
   breaks.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
   // Historial de la regla para las 12 rupturas más recientes (se guarda en memoria el resto del día).
   await Promise.all(breaks.slice(0, 12).map(function (x) {
     return signals.orbHistory(x.ticker, x.dir, nowMs).then(function (h) {
-      x.history = { sessions: h.sessions, triggered: h.triggered, target: h.target, stop: h.stop, close: h.close, avgR: h.avgR, verdict: signals.historyVerdict(h) };
+      x.history = { sessions: h.sessions, triggered: h.triggered, favor: h.favor, avgClose: h.avgClose, avgAdverse: h.avgAdverse, worstAdverse: h.worstAdverse, verdict: signals.historyVerdict(h) };
     }, function () { x.history = null; });
   }));
 

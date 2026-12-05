@@ -1,6 +1,6 @@
 // Señales técnicas para el Radar bursátil, adaptadas de la skill "day-trader-skill" (Jake Schincariol, licencia MIT):
 // trader-scanner (setups diarios y ruptura del rango de apertura), trader-entry (la vela que confirma la entrada),
-// trader-exit (stop en la mitad del rango y objetivo 2R), trader-alerts (avisos por nivel de precio)
+// trader-timemachine (el historial de la regla), trader-alerts (avisos por nivel de precio)
 // y trader-news (presentaciones 8-K ante la SEC).
 // La llama /api/rapid cada minuto (para mandar los avisos por Telegram) y /api/signals (para la página).
 // El archivo empieza con "_" para que Vercel no lo publique como ruta.
@@ -209,7 +209,7 @@ function setupsMessage(S, nowMs) {
 // Se aceptan señales hasta las 15:30. Stop de referencia: la mitad del rango; objetivo: 2 veces el riesgo (2R).
 const BAR = 5, OR_MIN = 15, NO_ENTRY_AFTER = 15 * 60 + 30;
 
-// Redondea un stop al centavo, alejándolo de la entrada (para abajo en un largo, para arriba en un corto).
+// Redondea al centavo, alejándose de la entrada (para abajo en un largo, para arriba en un corto).
 function centsAway(x, long) { const c = Math.round(x * 1e6) / 1e4; return (long ? Math.floor(c) : Math.ceil(c)) / 100; }
 
 function sessionBars(s, dateIso, nowMs) {
@@ -241,14 +241,10 @@ function orbState(bars) {
       if (dir === "largo" ? b.c > hi : b.c < lo) {
         const prior = bars.filter(function (x) { return x.start < b.start; });
         const avgV = prior.length ? prior.reduce(function (a, x) { return a + x.v; }, 0) / prior.length : 0;
-        const stop = centsAway(mid, dir === "largo");
-        const risk = dir === "largo" ? b.c - stop : stop - b.c;
-        const target = Math.round((dir === "largo" ? b.c + 2 * risk : b.c - 2 * risk) * 100) / 100;
         return {
           dir: dir, at: hm(b.start + BAR), endMs: b.endMs, price: b.c,
           pctOver: dir === "largo" ? (b.c / hi - 1) * 100 : (b.c / lo - 1) * 100,
-          relVol: avgV > 0 ? Math.round(b.v / avgV * 10) / 10 : null,
-          stop: stop, target: target, riskPct: risk / b.c * 100
+          relVol: avgV > 0 ? Math.round(b.v / avgV * 10) / 10 : null
         };
       }
     }
@@ -368,9 +364,10 @@ async function orbScan(tickers, nowMs, opts) {
 }
 
 // ---------- Historial de la regla (la parte "history" del Time Machine de la skill) ----------
-// La misma regla (ruptura del rango, stop en la mitad, objetivo 2R) sobre cada rueda completa de los últimos 60 días
-// de la acción: lo que pasó de verdad, no una simulación. Por vela, primero se mira el stop y después el objetivo;
-// una vela que toca los dos cuenta como stop. Si no toca ninguno, cuenta el cierre de la rueda en R.
+// La misma señal (ruptura del rango de apertura) sobre cada rueda completa de los últimos 60 días de la acción:
+// lo que pasó de verdad, no una simulación. Agus opera sin stop loss ni take profit, con margen aislado, así que
+// se mide entrando al cierre de la vela de la señal y saliendo al cierre de la rueda, y cuánto fue en contra
+// en el camino (lo que decide si el apalancamiento lo habría liquidado).
 const FULL_BARS = (960 - OPEN_MIN) / BAR; // 78 velas de 5 minutos, de 9:30 a 16:00
 
 function fullSessions(s, beforeDate) {
@@ -397,48 +394,55 @@ function historyStats(sessions, dir, entryCutoffMin) {
     let kk = -1;
     for (let k = n; k <= Math.min(lastEntry, FULL_BARS - 1); k++) { if (long ? D[k].c > oh : D[k].c < ol) { kk = k; break; } }
     if (kk < 0) return;
-    const e = Math.round(D[kk].c * 100) / 100;
-    const mid = (oh + ol) / 2;
-    const st = centsAway(mid, long);
-    const risk = long ? e - st : st - e;
-    if (risk <= 0) return;
-    const tg = Math.round((long ? e + 2 * risk : e - 2 * risk) * 100) / 100;
-    let oc = "close";
-    for (let k = kk + 1; k < FULL_BARS; k++) {
-      const b = D[k];
-      if (long ? b.l <= st : b.h >= st) { oc = "stop"; break; }
-      if (long ? b.h >= tg : b.l <= tg) { oc = "target"; break; }
-    }
+    const e = D[kk].c;
+    let lo = Infinity, hi = -Infinity;
+    for (let k = kk + 1; k < FULL_BARS; k++) { lo = Math.min(lo, D[k].l); hi = Math.max(hi, D[k].h); }
+    if (!isFinite(lo)) return; // la señal fue en la última vela
     const cl = D[FULL_BARS - 1].c;
-    const R = oc === "target" ? (long ? tg - e : e - tg) / risk : oc === "stop" ? -1 : (long ? cl - e : e - cl) / risk;
-    trades.push({ date: S.date, outcome: oc, R: R });
+    trades.push({
+      date: S.date,
+      closePct: (long ? cl / e - 1 : 1 - cl / e) * 100,          // resultado al cierre, a favor positivo
+      adversePct: Math.max(0, (long ? 1 - lo / e : hi / e - 1) * 100),   // lo máximo que fue en contra
+      favorablePct: Math.max(0, (long ? hi / e - 1 : 1 - lo / e) * 100)  // lo máximo que fue a favor
+    });
   });
-  const cnt = function (o) { return trades.filter(function (x) { return x.outcome === o; }).length; };
+  const n2 = trades.length;
+  const avg = function (k) { return n2 ? trades.reduce(function (a, x) { return a + x[k]; }, 0) / n2 : null; };
   return {
-    sessions: sessions.length, triggered: trades.length, target: cnt("target"), stop: cnt("stop"), close: cnt("close"),
-    green: trades.filter(function (x) { return x.R > 0; }).length,
-    avgR: trades.length ? trades.reduce(function (a, x) { return a + x.R; }, 0) / trades.length : null,
+    sessions: sessions.length, triggered: n2,
+    favor: trades.filter(function (x) { return x.closePct > 0; }).length,
+    avgClose: avg("closePct"), avgAdverse: avg("adversePct"), avgFavorable: avg("favorablePct"),
+    worstAdverse: n2 ? Math.max.apply(null, trades.map(function (x) { return x.adversePct; })) : null,
     from: sessions.length ? sessions[0].date : null, to: sessions.length ? sessions[sessions.length - 1].date : null
   };
 }
 
-// Veredicto como el de la skill: con objetivo 2R, para no perder hace falta que 1 de cada 3 de las que tocan
-// un lado llegue primero al objetivo.
+function fp(x, d) { return (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x).toFixed(d == null ? 1 : d).replace(".", ",") + "%"; }
+function ap(x, d) { return Math.abs(x).toFixed(d == null ? 1 : d).replace(".", ",") + "%"; }
+
 function historyVerdict(h) {
-  const sides = h.target + h.stop;
-  if (h.triggered < 8 || sides < 5) return "Pasó muy pocas veces para sacar conclusiones.";
-  const diff = (h.target / sides - 1 / 3) * 100;
-  if (Math.abs(diff) < 5) return "Está cerca del punto de equilibrio.";
-  if (Math.abs(diff) < 15) return diff > 0 ? "Se inclina hacia el objetivo." : "Se inclina hacia el stop.";
-  return diff > 0 ? "Claramente hacia el objetivo." : "Claramente hacia el stop.";
+  if (!h || h.triggered < 8) return "Pasó muy pocas veces para sacar conclusiones.";
+  const share = h.favor / h.triggered;
+  if (h.avgClose > 0.3 && share >= 0.55) return "Viene funcionando en esta acción.";
+  if (h.avgClose < -0.3 && share <= 0.45) return "Viene fallando en esta acción.";
+  return "Resultado mixto.";
 }
 
-function historyLine(h, ticker, dir) {
+// Con margen aislado, la liquidación queda aproximadamente a 100/x % de la entrada (un poco antes por el margen
+// de mantenimiento). lev: el apalancamiento guardado con /apalancamiento.
+function levLine(h, lev) {
+  if (!h || !h.triggered || !(lev > 1)) return "";
+  const liq = 100 / lev;
+  if (h.worstAdverse >= liq * 0.8) return " ⚠️ Con tu x" + lev + " la liquidación queda a ~" + ap(liq) + ": en el peor caso de este historial te habría liquidado.";
+  if (h.avgAdverse >= liq * 0.4) return " Con tu x" + lev + " la liquidación queda a ~" + ap(liq) + ", cerca de lo que suele ir en contra.";
+  return " Con tu x" + lev + " la liquidación queda a ~" + ap(liq) + ", más lejos que el peor caso.";
+}
+
+function historyLine(h, ticker, dir, lev) {
   if (!h || h.error) return "Historial: no lo pude calcular" + (h && h.error ? " (" + h.error + ")" : "") + ".";
   if (!h.sessions) return "Historial: no hay ruedas completas para revisar.";
   if (!h.triggered) return "Historial: en las últimas " + h.sessions + " ruedas completas, " + ticker + " nunca dio esta señal " + (dir === "largo" ? "en largo" : "en corto") + ".";
-  const avg = (h.avgR >= 0 ? "+" : "") + h.avgR.toFixed(2).replace(".", ",") + "R";
-  return "Historial de " + ticker + " en las últimas " + h.sessions + " ruedas completas: la misma señal " + (dir === "largo" ? "en largo" : "en corto") + " se dio " + h.triggered + (h.triggered === 1 ? " vez" : " veces") + "; " + h.target + " llegaron primero al objetivo, " + h.stop + " al stop y " + h.close + " cerraron la rueda sin tocar ninguno. Promedio: " + avg + " por operación. " + historyVerdict(h) + " Es lo que pasó, no una predicción.";
+  return "Historial de " + ticker + " en las últimas " + h.sessions + " ruedas: la misma señal " + (dir === "largo" ? "en largo" : "en corto") + " se dio " + h.triggered + (h.triggered === 1 ? " vez" : " veces") + " y " + h.favor + " terminaron la rueda a favor. Promedio al cierre: " + fp(h.avgClose) + ". En contra llegó a ir " + ap(h.avgAdverse) + " en promedio y " + ap(h.worstAdverse) + " en el peor caso. " + historyVerdict(h) + levLine(h, lev) + " Es lo que pasó, no una predicción.";
 }
 
 const histCache = {};
@@ -455,16 +459,17 @@ async function orbHistory(ticker, dir, nowMs) {
 // ---------- Marca por historial y registro para el diario ----------
 const MARK_ORDER = { buena: 0, "-": 1, mala: 2 };
 function histMark(h) {
-  if (!h || h.error || h.triggered < 8 || h.avgR == null) return null;
-  return h.avgR > 0 ? "buena" : h.avgR < 0 ? "mala" : null;
+  if (!h || h.error || h.triggered < 8 || h.avgClose == null) return null;
+  // Con un margen de 0,2% para no marcar como buena o mala una regla que da casi cero.
+  return h.avgClose > 0.2 ? "buena" : h.avgClose < -0.2 ? "mala" : null;
 }
 function journalRecord(x, date, sent) {
   const s = x.sig;
   return {
     id: x.key, date: date, ticker: x.ticker, name: x.name || x.ticker, dir: s.dir, at: s.at, endMs: s.endMs,
-    entry: Math.round(s.price * 100) / 100, stop: s.stop, target: s.target, high: x.high, low: x.low, source: x.source || "Yahoo",
-    hist: x.hist && !x.hist.error ? { triggered: x.hist.triggered, avgR: x.hist.avgR == null ? null : Math.round(x.hist.avgR * 100) / 100 } : null,
-    mark: x.mark || null, sent: sent, outcome: null, R: null,
+    entry: Math.round(s.price * 100) / 100, high: x.high, low: x.low, source: x.source || "Yahoo",
+    hist: x.hist && !x.hist.error ? { triggered: x.hist.triggered, avgClose: x.hist.avgClose == null ? null : Math.round(x.hist.avgClose * 100) / 100 } : null,
+    mark: x.mark || null, sent: sent, outcome: null, closePct: null,
     // Solo los setups diarios que van en la misma dirección que la señal.
     tags: (x.tags || []).filter(function (k) { return SETUPS[k] && SETUPS[k].dir === (s.dir === "largo" ? "alza" : "baja"); })
   };
@@ -488,17 +493,16 @@ function freshOrb(scan, nowMs, setupHits) {
   return out;
 }
 
-function orbMessage(list) {
+function orbMessage(list, lev) {
   const lines = list.map(function (x) {
     const s = x.sig, up = s.dir === "largo";
     let t = (x.mark === "buena" ? "⭐ " : x.mark === "mala" ? "⚠️ " : "") + (up ? "▲ " : "▼ ") + x.ticker + (x.name && x.name !== x.ticker ? " (" + x.name + ")" : "") + ": la vela que cerró a las " + s.at + " de Nueva York (" + fmtAR(s.endMs) + " de Argentina) terminó en " + fmtPx(s.price) + ", " + (s.pctOver >= 0 ? "+" : "") + s.pctOver.toFixed(2).replace(".", ",") + "%" + (up ? " arriba del máximo" : " debajo del mínimo") + " del rango de apertura (" + fmtPx(x.low) + " a " + fmtPx(x.high) + ").";
-    t += "\nPara " + (up ? "un largo" : "un corto") + ": stop de referencia en la mitad del rango, " + fmtPx(s.stop) + " (" + s.riskPct.toFixed(1).replace(".", ",") + "% de riesgo); objetivo 2R en " + fmtPx(s.target) + ".";
-    if (s.relVol !== null) t += " Volumen de la vela: " + String(s.relVol).replace(".", ",") + " veces el promedio de la mañana" + (s.relVol < 1 ? " (flojo)" : "") + ".";
+    if (s.relVol !== null) t += "\nVolumen de la vela: " + String(s.relVol).replace(".", ",") + " veces el promedio de la mañana" + (s.relVol < 1 ? " (flojo)" : "") + ".";
     const conf = x.tags.filter(function (k) { return SETUPS[k] && SETUPS[k].dir === (up ? "alza" : "baja"); });
     if (conf.length) t += " Además venía con setup: " + conf.map(function (k) { return SETUPS[k].text; }).join("; ") + ".";
     if (x.source === "BingX") t += " (Yahoo no respondió: calculado con las velas del perpetuo de BingX.)";
     if (x.held) t += "\n📌 Ya tenés una posición abierta en " + x.ticker + ".";
-    if (x.hist) t += "\n" + historyLine(x.hist, x.ticker, s.dir);
+    if (x.hist) t += "\n" + historyLine(x.hist, x.ticker, s.dir, lev);
     return t;
   });
   const f = list[0];
@@ -749,14 +753,12 @@ async function run(opts) {
     const send = fresh.filter(function (x) { return !(filter && x.mark === "mala"); });
     const skipped = fresh.filter(function (x) { return filter && x.mark === "mala"; });
     // Botones: calcular la posición y dejar un aviso en el objetivo (llegan a /api/telegram).
+    // Botón para calcular la posición con tu margen y apalancamiento (llega a /api/telegram).
     const buttons = send.slice(0, 4).map(function (x) {
-      const s2 = x.sig, px = function (v) { return String(Math.round(v * 100) / 100); };
-      return [
-        { text: "🧮 Calcular " + x.ticker, callback_data: ("c|" + x.ticker + "|" + px(s2.price) + "|" + px(s2.stop) + "|" + px(s2.target)).slice(0, 64) },
-        { text: "🔔 Avisar en " + px(s2.target), callback_data: ("n|" + x.ticker + "|" + (s2.dir === "largo" ? "a" : "b") + "|" + px(s2.target)).slice(0, 64) }
-      ];
+      return [{ text: "🧮 Calcular " + x.ticker + (x.sig.dir === "largo" ? " (largo)" : " (corto)"), callback_data: ("c|" + x.ticker + "|" + (x.sig.dir === "largo" ? "L" : "S") + "|" + String(Math.round(x.sig.price * 100) / 100)).slice(0, 64) }];
     });
-    if (send.length) out.messages.push(Object.assign(orbMessage(send), { keys: send.map(function (x) { return x.key; }), ttl: 24 * 3600000, high: true, buttons: buttons, records: send.map(function (x) { return journalRecord(x, now.date, true); }) }));
+    const lev = opts.settings && opts.settings.lev;
+    if (send.length) out.messages.push(Object.assign(orbMessage(send, lev), { keys: send.map(function (x) { return x.key; }), ttl: 24 * 3600000, high: true, buttons: buttons, records: send.map(function (x) { return journalRecord(x, now.date, true); }) }));
     if (skipped.length) out.journalOnly = { keys: skipped.map(function (x) { return x.key; }), ttl: 24 * 3600000, records: skipped.map(function (x) { return journalRecord(x, now.date, false); }) };
   }
   if (out.levels) {
@@ -773,5 +775,5 @@ async function run(opts) {
 module.exports = {
   run: run, markSent: markSent, sessionBars: sessionBars, yahooChart: yahooChart, bingx5m: bingx5m, closeMin: closeMin, nyToUtc: nyToUtc, histMark: histMark, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels, mergeLevels: mergeLevels,
   SETUPS: SETUPS, isTradingDay: isTradingDay, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse,
-  _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
+  _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levLine: levLine, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };
