@@ -1,0 +1,5 @@
+{
+  "ayuda": "Niveles de precio para avisar por Telegram. Cada nivel lleva ticker y above (avisa cuando pasa hacia arriba) y/o below (avisa cuando pierde hacia abajo). Opcional: note (texto que va en el aviso) y until (AAAA-MM-DD, deja de vigilarlo después de esa fecha). Si la acción tiene perpetuo en BingX se mira el perpetuo, las 24 horas; si no, Yahoo Finance (por ejemplo GGAL.BA o YPFD.BA en pesos). Ejemplo: {\"ticker\": \"TSLA\", \"above\": 400, \"below\": 350, \"note\": \"máximo y soporte\", \"until\": \"2026-12-31\"}",
+  "updated": "2026-12-05",
+  "levels": []
+}

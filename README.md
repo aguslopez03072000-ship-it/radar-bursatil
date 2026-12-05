@@ -9,3 +9,12 @@ Revisión diaria del mercado argentino y de los CEDEARs, con cotizaciones en viv
 
 No es asesoramiento financiero.
 - `api/rapid.js`: avisos de movimientos rápidos (8% o más en 4 minutos) y de movimientos fuertes (15% en la rueda, 10% fuera de horario contra el último cierre, bitcoin 10% en 24 horas) en los futuros perpetuos de acciones de BingX. Fuera de la rueda revisa, además de una lista fija, todas las acciones con perpetuo en BingX que se movieron 6% o más en 24 horas, y avisa las que están 10% o más arriba o abajo de su último cierre. La llama cron-job.org cada minuto y manda la notificación al celular por ntfy y/o Telegram. Necesita en Vercel `NTFY_TOPIC` o `TELEGRAM_TOKEN` y `TELEGRAM_CHAT_ID` (y opcionalmente `RAPID_KEY`). `/api/rapid?dry=1` muestra el resultado sin avisar y `/api/rapid?test=1` manda un aviso de prueba.
+- `api/_signals.js`: señales técnicas adaptadas de la skill [day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill) (licencia MIT), solo para acciones con perpetuo en BingX. Las manda por Telegram `/api/rapid`, en el mismo cron de cada minuto:
+  - 🔎 Setups del día, a las 9:00 de Nueva York, con los cierres diarios: ruptura del máximo de 20 ruedas, bandera alcista, recupera la media de 20, sobreventa y rebote, y sus espejos bajistas (pierde el mínimo de 20, pierde la media de 20, sobrecompra).
+  - 🎯 Ruptura del rango de apertura (primeros 15 minutos): la primera vela de 5 minutos que CIERRA arriba del máximo (largo) o debajo del mínimo (corto), de 9:50 a 15:30 de Nueva York, con stop de referencia en la mitad del rango y objetivo 2R.
+  - 🔔 Niveles de precio de `levels.json`: avisa cuando el precio cruza el nivel (perpetuo de BingX las 24 horas; si la acción no tiene perpetuo, Yahoo Finance). Para no repetir, el mismo nivel no vuelve a avisar en 6 horas.
+  - 🏛️ Presentaciones 8-K ante la SEC de tus acciones con un punto importante (resultados, cambio de ejecutivos, quiebra, deslistado, balances que dejan de ser confiables...). Conviene poner en Vercel `SEC_USER_AGENT` con "Nombre Apellido tu@email.com", como pide la SEC. `SEC_OFF=1` lo apaga.
+- `api/signals.js`: lo mismo para la sección "Señales técnicas" de la página, sin mandar avisos.
+- `levels.json`: los niveles a vigilar. Ejemplo: `{"ticker": "TSLA", "above": 400, "below": 350, "note": "máximo y soporte", "until": "2026-12-31"}`.
+
+Las señales dicen que un gráfico cumplió una regla; no son recomendaciones de compra o venta.

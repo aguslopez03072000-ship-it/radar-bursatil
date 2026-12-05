@@ -24,6 +24,7 @@
 
 const futures = require("./_futures");
 const tg = require("./_telegram");
+const signals = require("./_signals");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 // Acciones con perpetuo confirmado en BingX (noviembre de 2026).
@@ -331,6 +332,13 @@ function fmtAR(ms) {
   return new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms));
 }
 
+// Niveles de precio que Agus quiere vigilar (levels.json de la propia página).
+async function loadLevels(site, nowMs) {
+  if (!site) return null;
+  const base = site.replace(/#.*$/, "").replace(/\/$/, "");
+  return getJson(base + "/levels.json?t=" + Math.floor(nowMs / 60000));
+}
+
 async function loadWatchlist(site, nowMs) {
   if (!site) return [];
   const base = site.replace(/#.*$/, "").replace(/\/$/, "");
@@ -441,6 +449,7 @@ module.exports = async function handler(req, res) {
   const outside = session !== "rueda";
   const nCandles = outside ? STRONG_LOOKBACK : w + 3;
 
+  const levelsP = loadLevels(site, nowMs).catch(function () { return null; });
   const [maps, refs0, wl] = await Promise.all([futures.futuresMaps(), pool(fixed, 10, cachedRef), loadWatchlist(site, nowMs).catch(function () { return null; })]);
   // Fuera de la rueda se suman las acciones de BingX que se están moviendo, aunque no estén en la lista fija.
   const scanned = outside ? bingxStockCandidates(maps.bingx, fixed) : [];
@@ -458,6 +467,12 @@ module.exports = async function handler(req, res) {
     if (!bx) { plan.push({ ticker: t, error: maps.bingx ? "Sin perpetuo en BingX" : "BingX no respondió" }); return; }
     plan.push({ ticker: t, name: NAMES[t] || ref.name || t, where: "BingX", bx: bx, ref: ref.price });
   });
+
+  // Señales técnicas, niveles y presentaciones ante la SEC (ver _signals.js). Corren en paralelo con lo demás.
+  const perpTickers = plan.filter(function (p) { return !p.error; }).map(function (p) { return p.ticker; });
+  const sigP = levelsP.then(function (levelsDoc) {
+    return signals.run({ nowMs: nowMs, maps: maps, perpTickers: perpTickers, watchTickers: (wl || []).map(function (w) { return w.ticker; }), levelsDoc: levelsDoc });
+  }).catch(function (e) { return { messages: [], errors: [String(e && e.message || e)] }; });
 
   const strongP = Promise.all([
     outside ? Promise.resolve([]) : regularStrong(maps, nowMs).catch(function () { return []; }),
@@ -549,6 +564,15 @@ module.exports = async function handler(req, res) {
     Array.prototype.push.apply(errsAll, errs);
     sent = true;
   }
+  const sig = await sigP;
+  const sigSite = site ? site.replace(/#.*$/, "") + "#senales" : null;
+  for (const m of sig.messages) {
+    if (dry) break;
+    const errs = await notify(ch, m.kind, m.title, m.text, !!m.high, sigSite);
+    if (errs.length < nChannels) signals.markSent(m.keys, nowMs, m.ttl);
+    Array.prototype.push.apply(errsAll, errs);
+    sent = true;
+  }
   if (errsAll.length) sendError = errsAll.join("; ");
 
   res.status(200).json({
@@ -558,8 +582,17 @@ module.exports = async function handler(req, res) {
     bingxOk: !!maps.bingx, bitgetOk: !!maps.bitget, bingxError: maps.bingxError, bitgetError: maps.bitgetError,
     alerts: alerts, strong: strong, sent: sent, sendError: sendError,
     regularCandidates: regular, bitcoin: btc, reminders: reminders, earningsWindows: earnWin, earnings: earn, scanned: scanned,
-    items: results
+    items: results,
+    signals: {
+      messages: sig.messages.map(function (m) { return { kind: m.kind, title: m.title, text: m.text }; }),
+      errors: sig.errors,
+      setups: sig.setups || null,
+      orb: sig.orb ? { active: sig.orb.active, reason: sig.orb.reason, triggered: (sig.orb.items || []).filter(function (r) { return r && (r.long || r.short); }).map(function (r) { return { ticker: r.ticker, high: r.high, low: r.low, long: r.long, short: r.short }; }), fresh: sig.orbFresh } : null,
+      levels: sig.levels || null,
+      sec: sig.sec ? { watched: sig.sec.watched, feed: sig.sec.feed, filings: sig.sec.filings } : null
+    }
   });
 };
 
 module.exports._test = { bingxStockCandidates: bingxStockCandidates, earningsWindows: earningsWindows, nyToUtc: nyToUtc, reportReminders: reportReminders, moveAt: moveAt, evaluate: evaluate, level: level, strongLevel: strongLevel, freshLevel: freshLevel, evaluateStrongPerp: evaluateStrongPerp, nySession: nySession, seenCut: seenCut, alreadySent: alreadySent, markSent: markSent };
+module.exports.TICKERS = TICKERS;

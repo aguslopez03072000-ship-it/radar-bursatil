@@ -146,6 +146,8 @@ tr:last-child td { border-bottom: 0; }
 .mvlist td.why { color: var(--muted); font-size: 0.88rem; min-width: 240px; }
 .empty { color: var(--muted); font-size: 0.92rem; padding: 10px 0; }
 .mv .src2 { font-size: 0.76rem; color: var(--muted); }
+.mv.flat { border-left-color: var(--line); }
+.mv .tag { font-size: 0.78rem; line-height: 1.35; }
 .mv.ext { border-left-color: var(--warn); }
 .extrow { font-size: 0.84rem; background: var(--warn-soft); border-radius: 8px; padding: 6px 10px; }
 .extrow.big { background: var(--down-soft); }
@@ -218,6 +220,7 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
   <a href="#top">Inicio</a>
   <a href="#termometro">Termómetro del mercado</a>
   <a href="#movimientos">Movimientos de 15% o más</a>
+  <a href="#senales">Señales técnicas</a>
   <a href="#reportes">Reportes de tu lista</a>
   <a href="#oportunidades">Oportunidades</a>
   <a href="#agenda-sec">Qué mirar en los próximos días</a>
@@ -249,6 +252,21 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
     <div class="subhead">Esta semana, con la explicación</div>
     <p class="sub" id="mv-note"></p>
     <div class="mvlist"><table><thead><tr><th>Día</th><th>Acción</th><th>Variación</th><th>Por qué</th></tr></thead><tbody id="mv-body"></tbody></table></div>
+  </section>
+
+  <section id="senales" aria-labelledby="h-sig">
+    <div class="section-head">
+      <h2 id="h-sig">Señales técnicas (con perpetuo en BingX)</h2>
+      <p>Reglas del gráfico, no recomendaciones. Los avisos llegan por Telegram</p>
+    </div>
+    <div class="subhead">Rupturas del rango de apertura de hoy <span id="sig-orb-time" class="sub"></span></div>
+    <p class="sub">La primera vela de 5 minutos que cierra arriba del máximo (o debajo del mínimo) de los primeros 15 minutos de la rueda. Stop de referencia en la mitad del rango y objetivo 2R.</p>
+    <div class="movers-live" id="sig-orb"><p class="empty">Buscando rupturas…</p></div>
+    <div class="subhead">Setups del día <span id="sig-set-time" class="sub"></span></div>
+    <div class="movers-live" id="sig-set"><p class="empty">Revisando los gráficos diarios…</p></div>
+    <div class="subhead">Tus niveles de precio</div>
+    <p class="sub">Se cargan en levels.json (pedíselos a Claude). Avisa cuando el precio cruza el nivel.</p>
+    <div class="movers-live" id="sig-lvl"><p class="empty">Cargando niveles…</p></div>
   </section>
 
   <section id="reportes" aria-labelledby="h-rep">
@@ -733,6 +751,77 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
     box.className = "alert show";
   }
 
+  // ---------- Señales técnicas ----------
+  function renderSignals() {
+    var S = state.signals;
+    var orbBox = document.getElementById("sig-orb"), setBox = document.getElementById("sig-set"), lvlBox = document.getElementById("sig-lvl");
+    orbBox.textContent = ""; setBox.textContent = ""; lvlBox.textContent = "";
+    if (!S) {
+      [orbBox, setBox, lvlBox].forEach(function (b) { b.appendChild(el("p", "empty", "Las señales no están disponibles ahora.")); });
+      return;
+    }
+    var mine = watchSet();
+    document.getElementById("sig-orb-time").textContent = "· actualizado " + hhmm(S.updated);
+    var O = S.orb || {};
+    if (O.error) orbBox.appendChild(el("p", "empty", "No pude revisar las rupturas: " + O.error));
+    else if (!O.active) orbBox.appendChild(el("p", "empty", O.reason || "Se activa con la rueda de Nueva York."));
+    else if (!O.breaks.length) orbBox.appendChild(el("p", "empty", "Ninguna de las " + O.checked + " acciones rompió su rango de apertura todavía."));
+    (O.breaks || []).forEach(function (b) {
+      var up = b.dir === "largo";
+      var c = el("div", "mv" + (up ? "" : " neg"));
+      var top = el("div", "top");
+      var tk = el("span", "ticker", b.ticker); tk.style.fontSize = "1rem"; top.appendChild(tk);
+      top.appendChild(el("span", "pct " + (up ? "good" : "bad"), (up ? "▲ largo " : "▼ corto ") + b.at));
+      c.appendChild(top);
+      if (b.name) c.appendChild(el("span", "nm", b.name));
+      c.appendChild(el("span", "sub", "Cerró en " + money(b.price, "USD") + " (" + signed(b.pctOver, 2) + (up ? " sobre el máximo" : " bajo el mínimo") + ")"));
+      c.appendChild(el("span", "src2", "Rango " + money(b.low, "USD") + " a " + money(b.high, "USD") + " · stop " + money(b.stop, "USD") + " · objetivo 2R " + money(b.target, "USD")));
+      if (b.relVol != null) c.appendChild(el("span", "src2", "Volumen " + nf(1).format(b.relVol) + "× el promedio de la mañana"));
+      if (mine[b.ticker]) c.appendChild(el("span", "mine", "En tu lista"));
+      orbBox.appendChild(c);
+    });
+
+    var T = S.setups || {};
+    document.getElementById("sig-set-time").textContent = T.asOf ? "· cierres hasta el " + T.asOf.split("-").reverse().slice(0, 2).join("/") : "";
+    if (T.error) setBox.appendChild(el("p", "empty", "No pude revisar los gráficos diarios: " + T.error));
+    else if (!T.hits || !T.hits.length) setBox.appendChild(el("p", "empty", "Ninguna acción con perpetuo cumple hoy una de las reglas."));
+    (T.hits || []).forEach(function (h) {
+      var ups = h.labels.filter(function (l) { return l.dir === "alza"; }).length, downs = h.labels.length - ups;
+      var c = el("div", "mv" + (downs && !ups ? " neg" : ups && downs ? " flat" : ""));
+      var top = el("div", "top");
+      var tk = el("span", "ticker", h.ticker); tk.style.fontSize = "1rem"; top.appendChild(tk);
+      top.appendChild(el("span", "pct", money(h.close, "USD")));
+      c.appendChild(top);
+      if (h.name) c.appendChild(el("span", "nm", h.name));
+      h.labels.forEach(function (l) { c.appendChild(el("span", "tag " + (l.dir === "alza" ? "good" : "bad"), (l.dir === "alza" ? "▲ " : "▼ ") + l.text)); });
+      c.appendChild(el("span", "src2", "RSI " + (h.rsi == null ? "-" : nf(0).format(h.rsi)) + " · media 20 " + money(h.ma20, "USD")));
+      if (mine[h.ticker]) c.appendChild(el("span", "mine", "En tu lista"));
+      setBox.appendChild(c);
+    });
+
+    var L = (S.levels && S.levels.items) || [];
+    if (!L.length) lvlBox.appendChild(el("p", "empty", "Todavía no cargaste niveles. Pedile a Claude, por ejemplo: \"avisame si TSLA pasa 400\"."));
+    L.forEach(function (l) {
+      var up = l.dir === "above";
+      var c = el("div", "mv flat");
+      var top = el("div", "top");
+      var tk = el("span", "ticker", l.ticker); tk.style.fontSize = "1rem"; top.appendChild(tk);
+      top.appendChild(el("span", "pct", (up ? "▲ pasa " : "▼ pierde ") + money(l.level, l.currency)));
+      c.appendChild(top);
+      if (l.error) c.appendChild(el("span", "sub", "Sin precio ahora: " + l.error));
+      else c.appendChild(el("span", "sub", "Ahora " + money(l.now, l.currency) + (l.distPct != null ? " (" + signed(l.distPct, 1) + " del nivel)" : "")));
+      if (l.note) c.appendChild(el("span", "src2", l.note));
+      if (l.source) c.appendChild(el("span", "src2", l.source));
+      lvlBox.appendChild(c);
+    });
+  }
+  function loadSignals() {
+    fetch("/api/signals", { cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (S) { state.signals = S; renderSignals(); })
+      .catch(function () { if (!state.signals) renderSignals(); });
+  }
+
   function loadMovers() {
     fetch("/api/movers?min=15", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
@@ -776,8 +865,8 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
   }
 
   setInterval(function () { if (document.visibilityState === "visible") loadLive(); }, 60000);
-  setInterval(function () { if (document.visibilityState === "visible") { loadMovers(); loadExtended(); } }, 120000);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { loadLive(); loadMovers(); loadExtended(); } });
+  setInterval(function () { if (document.visibilityState === "visible") { loadMovers(); loadExtended(); loadSignals(); } }, 120000);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { loadLive(); loadMovers(); loadExtended(); loadSignals(); } });
 
   fetch("/data.json", { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
@@ -788,7 +877,7 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
       return Promise.all([getJson("/watchlist.json"), getJson("/movers.json")]).then(function (x) {
         d.watchlist = (x[0] && x[0].items) || d.watchlist || [];
         d.movers = x[1] || d.movers || {};
-        renderAll(); loadLive(); loadMovers(); loadExtended();
+        renderAll(); loadLive(); loadMovers(); loadExtended(); loadSignals();
       });
     })
     .catch(function () {

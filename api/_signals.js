@@ -1,0 +1,526 @@
+// Señales técnicas para el Radar bursátil, adaptadas de la skill "day-trader-skill" (Jake Schincariol, licencia MIT):
+// trader-scanner (setups diarios y ruptura del rango de apertura), trader-entry (la vela que confirma la entrada),
+// trader-exit (stop en la mitad del rango y objetivo 2R), trader-alerts (avisos por nivel de precio)
+// y trader-news (presentaciones 8-K ante la SEC).
+// La llama /api/rapid cada minuto (para mandar los avisos por Telegram) y /api/signals (para la página).
+// El archivo empieza con "_" para que Vercel no lo publique como ruta.
+//
+// Nada de esto es una recomendación: una señal dice que el gráfico cumplió una regla, no que la acción vaya a subir o bajar.
+
+const futures = require("./_futures");
+const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
+const YAHOO = ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"];
+
+async function getJson(url, headers) {
+  const r = await fetch(url, { headers: Object.assign({ "User-Agent": UA, Accept: "application/json" }, headers || {}) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+async function getText(url, headers) {
+  const r = await fetch(url, { headers: Object.assign({ "User-Agent": UA }, headers || {}) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.text();
+}
+
+async function pool(items, size, fn) {
+  const out = new Array(items.length);
+  let i = 0;
+  async function worker() { while (i < items.length) { const k = i++; try { out[k] = await fn(items[k]); } catch (e) { out[k] = { error: String(e && e.message || e) }; } } }
+  await Promise.all(Array.from({ length: Math.min(size, items.length) }, worker));
+  return out;
+}
+
+// ---------- Reloj de Nueva York y calendario de la NYSE ----------
+// Feriados y cierres anticipados (13:00) de nyse.com, los mismos que usa la skill.
+const HOLIDAYS = {
+  "2026-01-01": 1, "2026-01-19": 1, "2026-02-16": 1, "2026-04-03": 1, "2026-05-25": 1, "2026-06-19": 1, "2026-07-03": 1,
+  "2026-09-07": 1, "2026-11-26": 1, "2026-12-25": 1,
+  "2027-01-01": 1, "2027-01-18": 1, "2027-02-15": 1, "2027-03-26": 1, "2027-05-31": 1, "2027-06-18": 1, "2027-07-05": 1,
+  "2027-09-06": 1, "2027-11-25": 1, "2027-12-24": 1
+};
+const EARLY_CLOSE = { "2026-11-27": 1, "2026-12-24": 1, "2027-11-26": 1 };
+const OPEN_MIN = 570; // 9:30
+
+function ny(ms) {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(ms));
+  const g = function (t) { const p = parts.find(function (x) { return x.type === t; }); return p ? p.value : ""; };
+  return { date: g("year") + "-" + g("month") + "-" + g("day"), wd: g("weekday"), mins: (parseInt(g("hour"), 10) % 24) * 60 + parseInt(g("minute"), 10) };
+}
+function isTradingDay(dateIso) {
+  const d = new Date(dateIso + "T12:00:00Z").getUTCDay();
+  return d !== 0 && d !== 6 && !HOLIDAYS[dateIso];
+}
+function closeMin(dateIso) { return EARLY_CLOSE[dateIso] ? 780 : 960; }
+function nyToUtc(dateIso, hhmm) {
+  const [y, m, d] = dateIso.split("-").map(Number), [h, mi] = hhmm.split(":").map(Number);
+  let guess = Date.UTC(y, m - 1, d, h + 5, mi);
+  for (let i = 0; i < 2; i++) { const p = ny(guess); guess += ((h * 60 + mi) - p.mins) * 60000; }
+  return guess;
+}
+function hm(mins) { return Math.floor(mins / 60) + ":" + String(mins % 60).padStart(2, "0"); }
+function fmtAR(ms) { return new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms)); }
+function fmtPx(x) { return "US$" + (x >= 100 ? x.toFixed(2) : x >= 1 ? x.toFixed(2) : x.toPrecision(3)).replace(".", ","); }
+function fmtPct(x) { return (x >= 0 ? "+" : "") + x.toFixed(1).replace(".", ",") + "%"; }
+function normTicker(t) { return String(t || "").toUpperCase().replace(/[.\-]/g, ""); }
+
+// ---------- Memoria de avisos mandados (mientras la función siga activa) ----------
+const sent = {};
+function wasSent(key, nowMs) { const s = sent[key]; return !!(s && nowMs < s.until); }
+function markSent(keys, nowMs, ttl) {
+  (keys || []).forEach(function (k) { sent[k] = { until: nowMs + (ttl || 24 * 3600000) }; });
+  Object.keys(sent).forEach(function (k) { if (sent[k].until < nowMs) delete sent[k]; });
+}
+
+// ---------- Yahoo ----------
+async function yahooChart(sym, range, interval) {
+  let lastErr;
+  for (const host of YAHOO) {
+    try {
+      const j = await getJson(host + "/v8/finance/chart/" + encodeURIComponent(sym) + "?range=" + range + "&interval=" + interval + "&includePrePost=false");
+      return parseChart(j);
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+function parseChart(j) {
+  const res = j && j.chart && j.chart.result && j.chart.result[0];
+  if (!res) throw new Error("Sin datos");
+  const q = (res.indicators && res.indicators.quote && res.indicators.quote[0]) || {};
+  const t = res.timestamp || [];
+  return { meta: res.meta || {}, t: t, o: q.open || [], h: q.high || [], l: q.low || [], c: q.close || [], v: q.volume || [] };
+}
+
+// ================= 1. Setups diarios (trader-scanner "daily") =================
+// Reglas sobre cierres diarios completos (sin la vela de hoy hasta que cierra la rueda).
+// A las alcistas de la skill se suman sus espejos bajistas, porque Agus opera perpetuos en las dos direcciones.
+const SETUPS = {
+  breakout_20d: { dir: "alza", text: "cerró arriba de todos los cierres de las 20 ruedas anteriores" },
+  bull_flag: { dir: "alza", text: "bandera alcista: subió más de 10% y consolida en un rango de menos de 5%" },
+  reclaim_ma20: { dir: "alza", text: "recuperó la media de 20 ruedas" },
+  oversold: { dir: "alza", text: "sobrevendida (RSI 14 debajo de 30)" },
+  oversold_bounce: { dir: "alza", text: "rebote desde sobreventa (el RSI 14 estaba debajo de 30 y el último cierre fue en suba)" },
+  breakdown_20d: { dir: "baja", text: "cerró debajo de todos los cierres de las 20 ruedas anteriores" },
+  lost_ma20: { dir: "baja", text: "perdió la media de 20 ruedas" },
+  overbought: { dir: "baja", text: "sobrecomprada (RSI 14 arriba de 70)" }
+};
+
+function rsi(closes, n) {
+  n = n || 14;
+  if (closes.length < n + 1) return null;
+  const g = [], lo = [];
+  for (let i = 1; i < closes.length; i++) { g.push(Math.max(0, closes[i] - closes[i - 1])); lo.push(Math.max(0, closes[i - 1] - closes[i])); }
+  let ag = g.slice(0, n).reduce(function (a, b) { return a + b; }, 0) / n;
+  let al = lo.slice(0, n).reduce(function (a, b) { return a + b; }, 0) / n;
+  for (let i = n; i < g.length; i++) { ag = (ag * (n - 1) + g[i]) / n; al = (al * (n - 1) + lo[i]) / n; }
+  return al ? 100 - 100 / (1 + ag / al) : 100;
+}
+
+// closes: de la más vieja a la más nueva, al menos 30.
+function findSetups(c) {
+  if (!c || c.length < 30) return null;
+  const n = c.length, last = c[n - 1];
+  const prev20 = c.slice(n - 21, n - 1);
+  const hi20 = Math.max.apply(null, prev20), lo20 = Math.min.apply(null, prev20);
+  const avg = function (a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; };
+  const ma20 = avg(c.slice(n - 20)), ma20Prev = avg(prev20);
+  const run = c[n - 6] / c[n - 16] - 1;
+  const last5 = c.slice(n - 5);
+  const rng5 = (Math.max.apply(null, last5) - Math.min.apply(null, last5)) / last;
+  const r = rsi(c), rPrev = rsi(c.slice(0, -1));
+  const tags = [];
+  if (last > hi20) tags.push("breakout_20d");
+  if (run > 0.10 && rng5 < 0.05) tags.push("bull_flag");
+  if (c[n - 2] < ma20Prev && last > ma20) tags.push("reclaim_ma20");
+  if (r !== null && r < 30) tags.push("oversold");
+  if (rPrev !== null && rPrev < 30 && last > c[n - 2]) tags.push("oversold_bounce");
+  if (last < lo20) tags.push("breakdown_20d");
+  if (c[n - 2] > ma20Prev && last < ma20) tags.push("lost_ma20");
+  if (r !== null && r > 70) tags.push("overbought");
+  return { tags: tags, close: last, rsi: r, high20: hi20, low20: lo20, ma20: ma20, runPct: run * 100, range5Pct: rng5 * 100 };
+}
+
+// Cierres diarios completos: deja afuera la vela de hoy mientras la rueda sigue abierta.
+function dailyCloses(series, nowMs) {
+  const now = ny(nowMs);
+  const todayDone = !isTradingDay(now.date) || now.mins >= closeMin(now.date);
+  const byDate = {};
+  for (let i = 0; i < series.t.length; i++) {
+    const c = series.c[i];
+    if (typeof c !== "number") continue;
+    const d = ny(series.t[i] * 1000).date;
+    if (d > now.date || (d === now.date && !todayDone)) continue;
+    byDate[d] = c;
+  }
+  const dates = Object.keys(byDate).sort();
+  return { dates: dates, closes: dates.map(function (d) { return byDate[d]; }) };
+}
+
+const setupCache = {};
+async function dailySetups(tickers, nowMs) {
+  const now = ny(nowMs);
+  const key = now.date + "|" + (now.mins >= closeMin(now.date) ? "post" : "pre") + "|" + tickers.slice().sort().join(",");
+  const c = setupCache[key];
+  if (c && nowMs - c.at < 6 * 3600000) return c.v;
+  const rows = await pool(tickers, 6, async function (t) {
+    const s = await yahooChart(t, "3mo", "1d");
+    const d = dailyCloses(s, nowMs);
+    const f = findSetups(d.closes);
+    if (!f) return { ticker: t, error: "Pocas ruedas" };
+    return Object.assign({ ticker: t, name: s.meta.shortName || s.meta.longName || t, asOf: d.dates[d.dates.length - 1] }, f);
+  });
+  const ok = rows.filter(function (r) { return r && !r.error; });
+  const v = {
+    asOf: ok.length ? ok.map(function (r) { return r.asOf; }).sort().pop() : null,
+    scanned: tickers.length, fetched: ok.length,
+    hits: ok.filter(function (r) { return r.tags.length; }).map(function (r) {
+      return { ticker: r.ticker, name: r.name, close: r.close, rsi: r.rsi === null ? null : Math.round(r.rsi * 10) / 10, high20: r.high20, low20: r.low20, ma20: Math.round(r.ma20 * 100) / 100, tags: r.tags, asOf: r.asOf };
+    }),
+    errors: rows.filter(function (r) { return r && r.error; }).map(function (r) { return (r.ticker || "?") + ": " + r.error; })
+  };
+  Object.keys(setupCache).forEach(function (k) { if (nowMs - setupCache[k].at > 24 * 3600000) delete setupCache[k]; });
+  setupCache[key] = { at: nowMs, v: v };
+  return v;
+}
+
+function setupsMessage(S, nowMs) {
+  const up = [], down = [];
+  S.hits.forEach(function (h) {
+    const ups = h.tags.filter(function (t) { return SETUPS[t].dir === "alza"; }).map(function (t) { return SETUPS[t].text; });
+    const downs = h.tags.filter(function (t) { return SETUPS[t].dir === "baja"; }).map(function (t) { return SETUPS[t].text; });
+    if (ups.length) up.push("• " + h.ticker + " (" + fmtPx(h.close) + "): " + ups.join("; ") + ".");
+    if (downs.length) down.push("• " + h.ticker + " (" + fmtPx(h.close) + "): " + downs.join("; ") + ".");
+  });
+  const asOf = S.asOf ? S.asOf.split("-").reverse().slice(0, 2).map(Number).join("/") : "-";
+  let body = "Revisé " + S.fetched + " acciones con perpetuo en BingX, con cierres hasta el " + asOf + ".";
+  if (up.length) body += "\n\nCon sesgo alcista:\n" + up.join("\n");
+  if (down.length) body += "\n\nCon sesgo bajista:\n" + down.join("\n");
+  const first = nowMs ? fmtAR(nyToUtc(ny(nowMs).date, "09:50")) : "las 9:50 de Nueva York";
+  body += "\n\nCumplen una regla del gráfico, no son recomendaciones. Desde las " + first + " te aviso si alguna rompe su rango de apertura.";
+  return { kind: "setups", title: S.hits.length + (S.hits.length === 1 ? " acción" : " acciones") + " con setup para hoy", text: body };
+}
+
+// ================= 2. Ruptura del rango de apertura (trader-scanner "orb" + trader-entry + trader-exit) =================
+// Rango de apertura: los primeros 15 minutos (velas de 5 minutos de 9:30, 9:35 y 9:40 de Nueva York).
+// Señal: la primera vela de 5 minutos COMPLETA que cierra arriba del máximo del rango (largo) o debajo del mínimo
+// (corto, el espejo que se suma para los perpetuos). Una mecha no alcanza: tiene que cerrar afuera.
+// Se aceptan señales hasta las 15:30. Stop de referencia: la mitad del rango; objetivo: 2 veces el riesgo (2R).
+const BAR = 5, OR_MIN = 15, NO_ENTRY_AFTER = 15 * 60 + 30;
+
+function sessionBars(s, dateIso, nowMs) {
+  const close = closeMin(dateIso);
+  const out = {};
+  for (let i = 0; i < s.t.length; i++) {
+    const c = s.c[i];
+    if (typeof c !== "number") continue;
+    const ms = s.t[i] * 1000, p = ny(ms);
+    if (p.date !== dateIso || (s.t[i] % 60) || p.mins % BAR) continue; // otro día, o el precio en vivo fuera de la grilla
+    if (p.mins < OPEN_MIN || p.mins >= close) continue;
+    if (ms + BAR * 60000 > nowMs) continue; // vela todavía abierta
+    out[p.mins] = { start: p.mins, endMs: ms + BAR * 60000, c: c, h: typeof s.h[i] === "number" ? s.h[i] : null, l: typeof s.l[i] === "number" ? s.l[i] : null, v: s.v[i] || 0 };
+  }
+  return Object.keys(out).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return out[k]; });
+}
+
+function orbState(bars) {
+  const nRange = OR_MIN / BAR;
+  const rng = bars.filter(function (b) { return b.start < OPEN_MIN + OR_MIN; });
+  if (rng.length !== nRange || rng.some(function (b) { return b.h === null || b.l === null; })) return { status: "sin rango" };
+  const hi = Math.max.apply(null, rng.map(function (b) { return b.h; }));
+  const lo = Math.min.apply(null, rng.map(function (b) { return b.l; }));
+  const mid = (hi + lo) / 2;
+  const after = bars.filter(function (b) { return b.start >= OPEN_MIN + OR_MIN && b.start + BAR <= NO_ENTRY_AFTER; });
+  function trigger(dir) {
+    for (let k = 0; k < after.length; k++) {
+      const b = after[k];
+      if (dir === "largo" ? b.c > hi : b.c < lo) {
+        const prior = bars.filter(function (x) { return x.start < b.start; });
+        const avgV = prior.length ? prior.reduce(function (a, x) { return a + x.v; }, 0) / prior.length : 0;
+        const stop = dir === "largo" ? Math.floor(mid * 100) / 100 : Math.ceil(mid * 100) / 100;
+        const risk = dir === "largo" ? b.c - stop : stop - b.c;
+        const target = Math.round((dir === "largo" ? b.c + 2 * risk : b.c - 2 * risk) * 100) / 100;
+        return {
+          dir: dir, at: hm(b.start + BAR), endMs: b.endMs, price: b.c,
+          pctOver: dir === "largo" ? (b.c / hi - 1) * 100 : (b.c / lo - 1) * 100,
+          relVol: avgV > 0 ? Math.round(b.v / avgV * 10) / 10 : null,
+          stop: stop, target: target, riskPct: risk / b.c * 100
+        };
+      }
+    }
+    return null;
+  }
+  const last = bars[bars.length - 1];
+  return { status: "ok", high: hi, low: lo, mid: mid, last: last ? last.c : null, long: trigger("largo"), short: trigger("corto") };
+}
+
+async function orbScan(tickers, nowMs) {
+  const now = ny(nowMs);
+  if (!isTradingDay(now.date)) return { active: false, reason: "La bolsa de Nueva York está cerrada hoy" };
+  if (now.mins < OPEN_MIN + OR_MIN + BAR) return { active: false, reason: "El rango de apertura se completa a las 9:45 de Nueva York; la primera señal posible es a las 9:50" };
+  const rows = await pool(tickers, 6, async function (t) {
+    const s = await yahooChart(t, "1d", "5m");
+    const st = orbState(sessionBars(s, now.date, nowMs));
+    return Object.assign({ ticker: t, name: s.meta.shortName || s.meta.longName || t }, st);
+  });
+  return { active: true, date: now.date, expired: now.mins > NO_ENTRY_AFTER, items: rows.map(function (r, i) { return r && r.error ? { ticker: tickers[i], error: r.error } : r; }) };
+}
+
+// Señales recién confirmadas: la vela que confirma cerró hace 4 minutos o menos.
+function freshOrb(scan, nowMs, setupHits) {
+  if (!scan || !scan.active) return [];
+  const tags = {};
+  ((setupHits && setupHits.hits) || []).forEach(function (h) { tags[h.ticker] = h.tags; });
+  const out = [];
+  (scan.items || []).forEach(function (r) {
+    if (!r || r.status !== "ok") return;
+    [r.long, r.short].forEach(function (s) {
+      if (!s || nowMs - s.endMs > 4 * 60000 || nowMs < s.endMs) return;
+      const key = "ORB|" + r.ticker + "|" + scan.date + "|" + s.dir;
+      if (wasSent(key, nowMs)) return;
+      out.push({ ticker: r.ticker, name: r.name, sig: s, high: r.high, low: r.low, tags: tags[r.ticker] || [], key: key });
+    });
+  });
+  return out;
+}
+
+function orbMessage(list) {
+  const lines = list.map(function (x) {
+    const s = x.sig, up = s.dir === "largo";
+    let t = (up ? "▲ " : "▼ ") + x.ticker + (x.name && x.name !== x.ticker ? " (" + x.name + ")" : "") + ": la vela que cerró a las " + s.at + " de Nueva York (" + fmtAR(s.endMs) + " de Argentina) terminó en " + fmtPx(s.price) + ", " + (s.pctOver >= 0 ? "+" : "") + s.pctOver.toFixed(2).replace(".", ",") + "%" + (up ? " arriba del máximo" : " debajo del mínimo") + " del rango de apertura (" + fmtPx(x.low) + " a " + fmtPx(x.high) + ").";
+    t += "\nPara " + (up ? "un largo" : "un corto") + ": stop de referencia en la mitad del rango, " + fmtPx(s.stop) + " (" + s.riskPct.toFixed(1).replace(".", ",") + "% de riesgo); objetivo 2R en " + fmtPx(s.target) + ".";
+    if (s.relVol !== null) t += " Volumen de la vela: " + String(s.relVol).replace(".", ",") + " veces el promedio de la mañana" + (s.relVol < 1 ? " (flojo)" : "") + ".";
+    const conf = x.tags.filter(function (k) { return SETUPS[k] && SETUPS[k].dir === (up ? "alza" : "baja"); });
+    if (conf.length) t += " Además venía con setup: " + conf.map(function (k) { return SETUPS[k].text; }).join("; ") + ".";
+    return t;
+  });
+  const f = list[0];
+  const title = list.length === 1 ? f.ticker + (f.sig.dir === "largo" ? " rompió su rango hacia arriba" : " rompió su rango hacia abajo") : list.length + " acciones rompieron su rango de apertura";
+  return { kind: "senal", title: title, text: lines.join("\n\n") + "\n\nEs una regla del gráfico, no una recomendación. El precio es de Yahoo y puede llegar con demora; mirá el perpetuo en BingX antes de entrar." };
+}
+
+// ================= 3. Avisos por nivel de precio (trader-alerts) =================
+// Los niveles se cargan en levels.json. Si la acción tiene perpetuo en BingX, se mira el perpetuo (24/7);
+// si no (por ejemplo, acciones argentinas o CEDEARs), las velas de 1 minuto de Yahoo en el horario de su mercado.
+// Avisa cuando el precio CRUZA el nivel. Después espera 6 horas antes de volver a avisar el mismo nivel,
+// para no repetir si el precio va y viene alrededor.
+const LEVEL_TTL = 6 * 3600000;
+const SEEN_GAP = 2 * 60000;
+
+function cleanLevels(doc, nowMs) {
+  const today = ny(nowMs).date;
+  const out = [];
+  ((doc && doc.levels) || []).forEach(function (l) {
+    if (!l || !/^[A-Z0-9.\-^=]{1,15}$/i.test(String(l.ticker || ""))) return;
+    if (l.until && String(l.until) < today) return;
+    ["above", "below"].forEach(function (dir) {
+      const p = parseFloat(l[dir]);
+      if (!(p > 0)) return;
+      out.push({ ticker: String(l.ticker).toUpperCase(), dir: dir, price: p, note: l.note || "", id: "LVL|" + String(l.ticker).toUpperCase() + "|" + dir + "|" + p });
+    });
+  });
+  return out;
+}
+
+async function bingxCloses(symbol, n) {
+  const j = await getJson("https://open-api.bingx.com/openApi/swap/v3/quote/klines?symbol=" + encodeURIComponent(symbol) + "&interval=1m&limit=" + n);
+  if (!j || !Array.isArray(j.data)) throw new Error((j && j.msg) || "Sin velas");
+  return j.data.map(function (k) {
+    if (Array.isArray(k)) return { t: +k[0], c: +k[4] };
+    return { t: +(k.time != null ? k.time : k.openTime), c: +k.close };
+  }).filter(function (k) { return isFinite(k.t) && k.c > 0; }).sort(function (a, b) { return a.t - b.t; });
+}
+
+// ¿Cruzó el nivel desde la revisión anterior? La revisión anterior veía hasta la vela que empezó antes de "cut".
+function crossed(candles, lv, nowMs) {
+  if (!candles || candles.length < 2) return { price: candles && candles.length ? candles[candles.length - 1].c : null, alert: false };
+  const last = candles[candles.length - 1];
+  const cut = Math.floor(nowMs / 60000) * 60000 - SEEN_GAP;
+  let pi = candles.length - 2;
+  while (pi >= 0 && candles[pi].t >= cut) pi--;
+  const fresh = nowMs - last.t <= 5 * 60000;
+  if (pi < 0 || !fresh) return { price: last.c, alert: false };
+  const before = candles[pi].c;
+  const since = candles.slice(pi + 1).map(function (k) { return k.c; });
+  const hit = lv.dir === "above" ? before < lv.price && Math.max.apply(null, since) >= lv.price : before > lv.price && Math.min.apply(null, since) <= lv.price;
+  return { price: last.c, before: before, alert: hit };
+}
+
+const refCache = {};
+async function levelScan(levels, maps, nowMs) {
+  const byTicker = {};
+  levels.forEach(function (l) { (byTicker[l.ticker] = byTicker[l.ticker] || []).push(l); });
+  const tickers = Object.keys(byTicker);
+  const rows = await pool(tickers, 6, async function (t) {
+    let ref = refCache[t];
+    let ychart = null;
+    if (!ref || nowMs - ref.at > 10 * 60000) {
+      ychart = await yahooChart(t, "1d", "1m");
+      const m = ychart.meta;
+      ref = { at: nowMs, price: m.regularMarketPrice || m.chartPreviousClose, name: m.shortName || m.longName || t, currency: m.currency || "USD" };
+      refCache[t] = ref;
+    }
+    const bx = maps && maps.bingx && /^[A-Z.\-]{1,6}$/.test(t) ? futures.match(maps.bingx, t, ref.price) : null;
+    let candles, source;
+    if (bx) { candles = await bingxCloses(bx.symbol, 8); source = "perpetuo de BingX " + bx.symbol; }
+    else {
+      if (!ychart) ychart = await yahooChart(t, "1d", "1m");
+      candles = [];
+      for (let i = 0; i < ychart.t.length; i++) if (typeof ychart.c[i] === "number") candles.push({ t: ychart.t[i] * 1000, c: ychart.c[i] });
+      source = "Yahoo Finance";
+    }
+    return byTicker[t].map(function (lv) {
+      const x = crossed(candles, lv, nowMs);
+      // level: el nivel cargado; now: el precio actual.
+      return Object.assign({}, lv, { level: lv.price, now: x.price, name: ref.name, currency: bx ? "USD" : ref.currency, source: source, distPct: x.price ? (x.price / lv.price - 1) * 100 : null, alert: x.alert && !wasSent(lv.id, nowMs) });
+    });
+  });
+  const items = [], errors = [];
+  rows.forEach(function (r, i) {
+    if (r && r.error) { errors.push(tickers[i] + ": " + r.error); byTicker[tickers[i]].forEach(function (lv) { items.push(Object.assign({}, lv, { error: r.error })); }); }
+    else if (r) Array.prototype.push.apply(items, r);
+  });
+  return { items: items, errors: errors };
+}
+
+function money(x, cur) {
+  if (x == null) return "-";
+  const s = (x >= 1 ? x.toFixed(2) : x.toPrecision(3)).replace(".", ",");
+  return (cur === "ARS" ? "$" : "US$") + s;
+}
+
+function levelMessage(list) {
+  const lines = list.map(function (l) {
+    return (l.dir === "above" ? "▲ " : "▼ ") + l.ticker + (l.name && l.name !== l.ticker ? " (" + l.name + ")" : "") + (l.dir === "above" ? " pasó " : " perdió ") + money(l.level, l.currency) + ": ahora está en " + money(l.now, l.currency) + " (" + l.source + ")." + (l.note ? " Nota: " + l.note : "");
+  });
+  const f = list[0];
+  const title = list.length === 1 ? f.ticker + (f.dir === "above" ? " pasó " : " perdió ") + money(f.level, f.currency) : list.length + " niveles alcanzados";
+  return { kind: "nivel", title: title, text: lines.join("\n") };
+}
+
+// ================= 4. Presentaciones 8-K ante la SEC (trader-news) =================
+// Lee la lista de las últimas 8-K de EDGAR (una sola consulta para todo el mercado) y avisa las de tus acciones
+// que traen un punto importante. La SEC pide identificarse: conviene poner SEC_USER_AGENT en Vercel
+// con "Nombre Apellido tu@email.com".
+const SEC_ITEMS = {
+  "1.01": "firmó un acuerdo importante", "1.02": "terminó un acuerdo importante", "1.03": "quiebra o concurso de acreedores",
+  "1.05": "incidente de ciberseguridad", "2.01": "completó una compra o venta de activos", "2.02": "resultados del trimestre",
+  "2.03": "tomó deuda nueva", "2.04": "le aceleraron una deuda", "2.05": "costos de reestructuración o despidos",
+  "2.06": "desvalorización de activos", "3.01": "aviso de deslistado o de incumplir las reglas de la bolsa",
+  "3.02": "vendió acciones no registradas", "3.03": "cambios en los derechos de los accionistas", "4.01": "cambio de auditor",
+  "4.02": "los balances anteriores dejan de ser confiables", "5.01": "cambio de control", "5.02": "cambio de directores o ejecutivos",
+  "5.03": "cambio de estatutos o del año fiscal", "5.07": "votación de accionistas", "7.01": "comunicación al mercado",
+  "8.01": "otros hechos", "9.01": "estados financieros y anexos"
+};
+// Los mismos puntos importantes que marca la skill.
+const SEC_IMPORTANT = { "1.03": 1, "1.05": 1, "2.02": 1, "2.04": 1, "2.06": 1, "3.01": 1, "4.02": 1, "5.01": 1, "5.02": 1 };
+const SEC_FRESH = 6 * 60000;
+
+function secUA() { return process.env.SEC_USER_AGENT || "Radar bursatil radar-bursatil.vercel.app"; }
+
+let cikCache = null;
+async function cikMap() {
+  if (cikCache && Date.now() - cikCache.at < 24 * 3600000) return cikCache.map;
+  const j = await getJson("https://www.sec.gov/files/company_tickers.json", { "User-Agent": secUA() });
+  const map = {};
+  Object.keys(j || {}).forEach(function (k) { const r = j[k]; if (r && r.ticker) map[normTicker(r.ticker)] = { cik: String(r.cik_str).padStart(10, "0"), title: r.title }; });
+  cikCache = { at: Date.now(), map: map };
+  return map;
+}
+
+function decode(s) { return String(s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&#39;/g, "'").replace(/&amp;/g, "&"); }
+
+function parseCurrentFeed(xml) {
+  const out = [], seen = {};
+  const re = /<entry>([\s\S]*?)<\/entry>/g;
+  let m;
+  while ((m = re.exec(xml))) {
+    const e = m[1];
+    const title = decode((/<title>([\s\S]*?)<\/title>/.exec(e) || [])[1] || "");
+    const cik = (/\((\d{10})\)/.exec(title) || [])[1];
+    const form = (/^\s*([^\s]+)\s+-/.exec(title) || [])[1] || "";
+    const link = (/<link[^>]*href="([^"]+)"/.exec(e) || [])[1] || null;
+    const updated = (/<updated>([^<]+)<\/updated>/.exec(e) || [])[1];
+    const summary = decode((/<summary[^>]*>([\s\S]*?)<\/summary>/.exec(e) || [])[1] || "");
+    const acc = (/accession-number=([\d-]+)/.exec(e) || /AccNo:<\/b>\s*([\d-]+)/.exec(summary) || [])[1] || link;
+    if (!cik || !acc || seen[acc + cik]) continue;
+    seen[acc + cik] = true;
+    const items = [];
+    const ir = /Item\s+(\d\.\d\d)/g;
+    let k;
+    while ((k = ir.exec(summary))) if (items.indexOf(k[1]) === -1) items.push(k[1]);
+    const name = title.replace(/^\s*[^\s]+\s+-\s+/, "").replace(/\s*\(\d{10}\).*$/, "").trim();
+    out.push({ form: form, cik: cik, name: name, link: link ? decode(link) : null, updated: updated ? Date.parse(updated) : null, accession: acc, items: items });
+  }
+  return out;
+}
+
+async function secScan(tickers, nowMs) {
+  const map = await cikMap();
+  const want = {};
+  tickers.forEach(function (t) { const r = map[normTicker(t)]; if (r) (want[r.cik] = want[r.cik] || []).push(t); });
+  const xml = await getText("https://www.sec.gov/cgi-bin/browse-edgar?action=getcurrent&type=8-K&company=&dateb=&owner=include&start=0&count=100&output=atom", { "User-Agent": secUA(), Accept: "application/atom+xml" });
+  const all = parseCurrentFeed(xml);
+  const mine = all.filter(function (f) { return want[f.cik] && /^8-K/.test(f.form); }).map(function (f) {
+    const important = f.items.filter(function (i) { return SEC_IMPORTANT[i]; });
+    return Object.assign(f, { tickers: want[f.cik], important: important, key: "SEC|" + f.accession });
+  });
+  return {
+    watched: Object.keys(want).length, feed: all.length, filings: mine,
+    fresh: mine.filter(function (f) { return f.important.length && f.updated && nowMs - f.updated <= SEC_FRESH && !wasSent(f.key, nowMs); })
+  };
+}
+
+function secMessage(list) {
+  const lines = list.map(function (f) {
+    const what = f.items.filter(function (i) { return i !== "9.01"; }).map(function (i) { return SEC_ITEMS[i] || "punto " + i; });
+    return f.tickers.join("/") + " (" + f.name + ") presentó un " + f.form + " a las " + fmtAR(f.updated) + " de Argentina: " + what.join("; ") + "." + (f.link ? "\n" + f.link : "");
+  });
+  const f = list[0];
+  const title = list.length === 1 ? f.tickers[0] + ": " + (SEC_ITEMS[f.important[0]] || "presentación importante") : list.length + " presentaciones importantes ante la SEC";
+  return { kind: "sec", title: title, text: lines.join("\n\n") + "\n\nEs el aviso oficial de la empresa; leelo antes de operar. Puede mover el precio en segundos." };
+}
+
+// ================= Todo junto, para /api/rapid =================
+// opts: { nowMs, maps, perpTickers, watchTickers, levelsDoc }
+// Devuelve el detalle y los mensajes para mandar; /api/rapid manda cada mensaje y, si salió, llama a markSent(msg.keys).
+async function run(opts) {
+  const nowMs = opts.nowMs, now = ny(nowMs);
+  const trading = isTradingDay(now.date);
+  const out = { messages: [], errors: [] };
+  const perp = opts.perpTickers || [];
+
+  // Setups del día: se mandan una vez, a las 9:00 de Nueva York (antes de la apertura).
+  const wantSetups = trading && now.mins >= 540 && now.mins < 543;
+  // Rupturas del rango: se revisan 1 y 2 minutos después de que cierra cada vela de 5 minutos.
+  const wantOrb = trading && now.mins >= OPEN_MIN + OR_MIN + BAR && now.mins <= NO_ENTRY_AFTER + 3 && (now.mins % BAR === 1 || now.mins % BAR === 2);
+
+  const tasks = [];
+  if (wantSetups || wantOrb) tasks.push(dailySetups(perp, nowMs).then(function (v) { out.setups = v; }, function (e) { out.errors.push("setups: " + e.message); }));
+  if (wantOrb) tasks.push(orbScan(perp, nowMs).then(function (v) { out.orb = v; }, function (e) { out.errors.push("rango de apertura: " + e.message); }));
+  const levels = cleanLevels(opts.levelsDoc, nowMs);
+  if (levels.length) tasks.push(levelScan(levels, opts.maps, nowMs).then(function (v) { out.levels = v; }, function (e) { out.errors.push("niveles: " + e.message); }));
+  const secTickers = Array.from(new Set(perp.concat(opts.watchTickers || []).concat(levels.map(function (l) { return l.ticker; }))));
+  if (process.env.SEC_OFF !== "1" && secTickers.length) tasks.push(secScan(secTickers, nowMs).then(function (v) { out.sec = v; }, function (e) { out.errors.push("SEC: " + e.message); }));
+  await Promise.all(tasks);
+
+  if (wantSetups && out.setups && out.setups.hits.length) {
+    const key = "SETUPS|" + now.date;
+    if (!wasSent(key, nowMs)) out.messages.push(Object.assign(setupsMessage(out.setups, nowMs), { keys: [key], ttl: 24 * 3600000 }));
+  }
+  if (out.orb) {
+    const fresh = freshOrb(out.orb, nowMs, out.setups);
+    out.orbFresh = fresh.map(function (x) { return x.key; });
+    if (fresh.length) out.messages.push(Object.assign(orbMessage(fresh), { keys: fresh.map(function (x) { return x.key; }), ttl: 24 * 3600000, high: true }));
+  }
+  if (out.levels) {
+    const hits = out.levels.items.filter(function (l) { return l.alert; });
+    if (hits.length) out.messages.push(Object.assign(levelMessage(hits), { keys: hits.map(function (l) { return l.id; }), ttl: LEVEL_TTL, high: true }));
+  }
+  if (out.sec && out.sec.fresh.length) out.messages.push(Object.assign(secMessage(out.sec.fresh), { keys: out.sec.fresh.map(function (f) { return f.key; }), ttl: 3 * 24 * 3600000, high: true }));
+  return out;
+}
+
+module.exports = {
+  run: run, markSent: markSent, dailySetups: dailySetups, orbScan: orbScan, levelScan: levelScan, cleanLevels: cleanLevels,
+  SETUPS: SETUPS, isTradingDay: isTradingDay, ny: ny,
+  _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
+};

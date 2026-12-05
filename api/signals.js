@@ -1,0 +1,51 @@
+// Señales técnicas para la página del Radar bursátil (sección "Señales técnicas").
+// GET /api/signals
+// Devuelve los setups del día, las rupturas del rango de apertura de hoy y cómo están los niveles de levels.json,
+// solo de acciones con perpetuo en BingX (los niveles pueden ser de cualquier acción). No manda avisos:
+// los avisos por Telegram los manda /api/rapid.
+
+const signals = require("./_signals");
+const futures = require("./_futures");
+const rapid = require("./rapid");
+
+module.exports = async function handler(req, res) {
+  const nowMs = Date.now();
+  const host = req.headers && (req.headers["x-forwarded-host"] || req.headers.host);
+  const base = host ? "https://" + host : null;
+  const extra = String(process.env.RAPID_EXTRA || "").split(",").map(function (s) { return s.trim().toUpperCase(); }).filter(function (s) { return /^[A-Z0-9.\-]{1,10}$/.test(s); });
+  const tickers = Array.from(new Set(rapid.TICKERS.concat(extra)));
+
+  const [maps, levelsDoc] = await Promise.all([
+    futures.futuresMaps().catch(function () { return {}; }),
+    base ? fetch(base + "/levels.json?t=" + Math.floor(nowMs / 60000)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : null
+  ]);
+  const levels = signals.cleanLevels(levelsDoc, nowMs);
+  const [setups, orb, lv] = await Promise.all([
+    signals.dailySetups(tickers, nowMs).catch(function (e) { return { error: String(e && e.message || e) }; }),
+    signals.orbScan(tickers, nowMs).catch(function (e) { return { error: String(e && e.message || e) }; }),
+    levels.length ? signals.levelScan(levels, maps, nowMs).catch(function (e) { return { error: String(e && e.message || e), items: [] }; }) : Promise.resolve({ items: [] })
+  ]);
+
+  function perp(t, px) { return maps.bingx ? futures.match(maps.bingx, t, px) : null; }
+  const hits = (setups.hits || []).map(function (h) {
+    const bx = perp(h.ticker, h.close);
+    return bx ? Object.assign({}, h, { futures: bx.symbol, labels: h.tags.map(function (k) { return { key: k, dir: signals.SETUPS[k].dir, text: signals.SETUPS[k].text }; }) }) : null;
+  }).filter(Boolean);
+  const breaks = [];
+  ((orb && orb.items) || []).forEach(function (r) {
+    if (!r || r.status !== "ok" || !perp(r.ticker, r.last || r.high)) return;
+    [r.long, r.short].forEach(function (s) {
+      if (s) breaks.push({ ticker: r.ticker, name: r.name, high: r.high, low: r.low, last: r.last, dir: s.dir, at: s.at, price: s.price, pctOver: s.pctOver, relVol: s.relVol, stop: s.stop, target: s.target });
+    });
+  });
+  breaks.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+
+  res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
+  res.status(200).json({
+    updated: new Date(nowMs).toISOString(),
+    bingxOk: !!maps.bingx,
+    setups: { asOf: setups.asOf || null, fetched: setups.fetched || 0, scanned: setups.scanned || tickers.length, hits: hits, error: setups.error || null },
+    orb: { active: !!(orb && orb.active), reason: (orb && orb.reason) || null, expired: !!(orb && orb.expired), error: (orb && orb.error) || null, checked: ((orb && orb.items) || []).filter(function (r) { return r && r.status === "ok"; }).length, breaks: breaks },
+    levels: { items: (lv.items || []).map(function (l) { return { ticker: l.ticker, name: l.name || null, dir: l.dir, level: l.price, now: l.now != null ? l.now : null, distPct: l.distPct != null ? l.distPct : null, currency: l.currency || "USD", source: l.source || null, note: l.note || "", error: l.error || null }; }), error: lv.error || null }
+  });
+};

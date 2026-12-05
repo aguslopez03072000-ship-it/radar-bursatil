@@ -11,6 +11,10 @@ const HEADERS = {
   error: "⚠️ RADAR: ALGO FALLÓ",
   previa: "⏰ REPORTA EN 1 HORA",
   post: "📣 MOVIMIENTO TRAS EL REPORTE",
+  senal: "🎯 SEÑAL: RUPTURA DEL RANGO DE APERTURA",
+  setups: "🔎 SETUPS DEL DÍA",
+  nivel: "🔔 NIVEL ALCANZADO",
+  sec: "🏛️ PRESENTACIÓN ANTE LA SEC",
   prueba: "✅ PRUEBA"
 };
 
