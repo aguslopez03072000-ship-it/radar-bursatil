@@ -223,6 +223,13 @@
       "kind": "motivo",
       "title": "BTC",
       "text": "BTC −14,4% a US$45.956 en 24 horas, después del cierre de Wall Street (perpetuo en BingX): perforó los US$49.000 por primera vez en más de dos años por liquidaciones de cerca de US$1.000 millones en posiciones apalancadas, salidas de los fondos de bitcoin y temor por la computación cuántica. Llegó a tocar US$44.995."
+    },
+    {
+      "id": "bitcoin-2026-12-05",
+      "at": "2026-12-05T08:30:00-03:00",
+      "kind": "bitcoin",
+      "title": "Bitcoin −14% en 24 horas, a US$44.315",
+      "text": "Siguen las ventas forzadas en futuros: más de US$3.600 millones liquidados en 24 horas y un piso cerca de US$42.000, con temor por la computación cuántica tras la advertencia de agencias de EE.UU., la caída de Nasdaq y Nvidia y un dato de empleo flojo. Metaplanet dijo que podría vender unos 6.600 BTC."
     }
   ]
 }

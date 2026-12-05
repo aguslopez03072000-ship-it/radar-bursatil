@@ -4,6 +4,20 @@
   "note": "Viernes 4/12, cierre: con perpetuo en BingX, SentinelOne terminó +20% por su balance y su recompra, y Cerebras −17,7% en la venta de acciones de IA por el informe de que OpenAI no llega a su meta de ingresos; Freedom Holding se desplomó cerca de 29% en la rueda por la demanda por fraude de la SEC. Después del cierre ninguna acción con perpetuo en BingX se movió 10% o más: lo más fuerte fue Strategy (MSTR), −5,8% a US$60,69, arrastrada por bitcoin, que cayó 14,4% a unos US$45.956.",
   "items": [
     {
+      "date": "2026-12-05",
+      "label": "Sáb 5/12",
+      "ticker": "BTC",
+      "name": "Bitcoin",
+      "change": -14.0,
+      "price": "US$44.315",
+      "session": "24 horas",
+      "reason": "Siguió la ola de ventas forzadas en futuros: se liquidaron más de US$3.600 millones en posiciones apalancadas en 24 horas (unos US$2.080 millones en bitcoin) y llegó a tocar cerca de US$42.000. Pesan el temor a que la computación cuántica debilite la criptografía tras la advertencia de agencias de EE.UU. del 2/12, la caída del Nasdaq y de Nvidia, el dato de empleo flojo de noviembre y que Metaplanet dijo que podría vender unos 6.600 BTC.",
+      "source": {
+        "name": "Bitcoin Foundation / CoinCodex (5/12)",
+        "url": "https://bitcoinfoundation.org/news/bitcoin/futures-selling-fuels-bitcoins-14-drop-as-flash-crash-breaks-42k/"
+      }
+    },
+    {
       "date": "2026-12-04",
       "label": "Vie 4/12",
       "ticker": "BTC",

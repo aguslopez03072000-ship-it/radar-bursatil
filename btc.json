@@ -1,7 +1,12 @@
 {
-  "updated": null,
+  "updated": "2026-12-05T08:30:00-03:00",
   "threshold": 10,
-  "price": null,
-  "change24h": null,
-  "lastAlert": null
+  "price": 44315,
+  "change24h": -14.0,
+  "lastAlert": {
+    "time": "2026-12-05T08:30:00-03:00",
+    "change": -14.0,
+    "price": 44315,
+    "reason": "Siguió la ola de ventas forzadas en futuros: se liquidaron más de US$3.600 millones en posiciones apalancadas en 24 horas (unos US$2.080 millones en bitcoin) y llegó a tocar cerca de US$42.000. Pesan el temor a que la computación cuántica debilite la criptografía tras la advertencia de agencias de EE.UU. del 2/12, la caída del Nasdaq y de Nvidia, el dato de empleo flojo de noviembre y que Metaplanet dijo que podría vender unos 6.600 BTC."
+  }
 }
