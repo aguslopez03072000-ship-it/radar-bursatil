@@ -55,3 +55,6 @@ Agus opera los perpetuos sin stop loss ni take profit y con margen aislado, así
 ## Ficha de cada acción y setups ordenados
 - Tocar una acción en cualquier pestaña abre su ficha (`api/ticker.js`): precio y gráfico de Yahoo (hoy, 5 días o 1 mes), perpetuo de BingX, máximos y mínimos, lo que marcó el Radar hoy, el historial de la ruptura del rango de apertura en largo y en corto, y botones para calcular la posición, crear un aviso en el bot (copia `/nivel TICKER`) y ver el gráfico en TradingView. En el celular sube desde abajo y se cierra también con "atrás".
 - Setups del día con puntaje (fuerza de la regla más volumen en dólares): la página muestra las 10 más claras, primero las de tu lista, y el resto detrás de un botón; el mensaje de las 9:00 trae las 10 más claras en una sola lista ordenada.
+
+## Clave para la revisión de cada minuto
+- `/api/rapid` puede exigir una clave para que solo cron-job.org la llame. Se crea desde el bot con /clave (o con la variable `RAPID_KEY` en Vercel). La clave queda en espera hasta que llega la primera llamada con `?key=`, y recién ahí se activa: el Radar no se corta mientras se cambia la dirección en cron-job.org. /clave nueva la cambia (la anterior vale hasta que se use la nueva). /estado dice si está protegida.

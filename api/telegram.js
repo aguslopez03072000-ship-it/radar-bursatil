@@ -28,6 +28,7 @@ const COMMANDS = [
   ["filtro", "Recibir solo las rupturas sin historial en contra (activar o desactivar)"],
   ["silencio", "Pausar los avisos: /silencio 2h, /silencio 30m o /silencio no"],
   ["diario", "Cómo vienen las señales"],
+  ["clave", "Proteger la revisión de cada minuto con una clave"],
   ["estado", "Cómo está el Radar"],
   ["ayuda", "Lista de comandos"]
 ];
@@ -84,7 +85,7 @@ async function command(text, site) {
   const parts = text.trim().split(/\s+/);
   const cmd = parts[0].replace(/^\//, "").replace(/@.*$/, "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const args = parts.slice(1);
-  const needs = ["sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc"];
+  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc"];
   if (needs.indexOf(cmd) !== -1 && !store.enabled()) return { text: NEED_STORE };
 
   if (cmd === "start" || cmd === "ayuda" || cmd === "help") return { text: HELP };
@@ -133,6 +134,20 @@ async function command(text, site) {
     if (!/\S+@\S+\.\S+/.test(txt) || txt.length > 120) return { text: "Necesito tu nombre y un email, por ejemplo: /sec Agus Lopez tu@email.com" };
     await saveSettings({ secUA: txt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "") });
     return { text: "Guardado. Desde la próxima revisión, el Radar consulta a la SEC con ese nombre y email. En un par de minutos mirá /estado: el error de la SEC tendría que desaparecer." };
+  }
+
+  if (cmd === "clave") {
+    const rk = await store.getJSON("radar:rapidkey");
+    const base = site ? site + "api/rapid" : "https://radar-bursatil.vercel.app/api/rapid";
+    const steps = function (k) {
+      return "En cron-job.org, editá la tarea que llama al Radar cada minuto y cambiá la dirección por esta:\n\n<code>" + esc(base + "?key=" + k) + "</code>\n\n" +
+        "Guardá. Apenas cron-job.org la use, la clave queda activa y cualquier llamada sin ella se rechaza. Hasta entonces, el Radar sigue funcionando igual que antes, así que no se corta nada.";
+    };
+    if (rk && rk.key && rk.active && !/^nueva$/i.test(args[0] || "")) return { text: "🔒 La revisión de cada minuto ya está protegida con clave desde " + fmtAR(rk.since || Date.now()) + ". Si necesitás cambiarla, mandá /clave nueva." };
+    if (rk && rk.key && !rk.active && !/^nueva$/i.test(args[0] || "")) return { text: "La clave todavía no se activó: cron-job.org aún no la usó.\n\n" + steps(rk.key) };
+    const key = require("crypto").randomBytes(12).toString("base64url");
+    await store.setJSON("radar:rapidkey", { key: key, old: rk && rk.key ? rk.key : null, active: false, created: Date.now() });
+    return { text: "Generé una clave nueva." + (rk && rk.key ? " La anterior sigue valiendo hasta que se active esta." : "") + "\n\n" + steps(key) };
   }
 
   if (cmd === "posiciones") {
@@ -214,6 +229,8 @@ async function command(text, site) {
       const [last, s, lv] = await Promise.all([store.getJSON("radar:lastRun"), settings(), botLevels()]);
       if (last) lines.push("Última revisión: " + fmtAR(last.at) + " (hace " + Math.round((Date.now() - last.at) / 60000) + " min)" + (last.problems && last.problems.length ? ". Problemas: " + esc(last.problems.join("; ")) : ", sin problemas") + ".");
       else lines.push("Todavía no hay revisiones guardadas.");
+      const rk = await store.getJSON("radar:rapidkey").catch(function () { return null; });
+      lines.push(process.env.RAPID_KEY || (rk && rk.active) ? "Revisión de cada minuto: protegida con clave." : rk && rk.key ? "Revisión de cada minuto: clave creada, falta que cron-job.org la use (/clave)." : "Revisión de cada minuto: sin clave (/clave para protegerla).");
       lines.push("Filtro por historial: " + (s.filter ? "activado" : "desactivado") + ".");
       lines.push(s.muteUntil > Date.now() ? "Avisos en silencio hasta " + fmtAR(s.muteUntil) + "." : "Avisos activos.");
       lines.push("Niveles cargados desde Telegram: " + lv.length + ".");
