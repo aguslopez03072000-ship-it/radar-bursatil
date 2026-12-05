@@ -50,7 +50,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 /* ---------- Barra de arriba ---------- */
 .topbar { position: fixed; top: 0; left: 0; right: 0; z-index: 60; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--line); padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
 .topbar-in { max-width: 1080px; margin: 0 auto; height: var(--bar-h); display: flex; align-items: center; gap: 10px; }
-.bar-brand { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.08rem; letter-spacing: -0.01em; white-space: nowrap; }
+.bar-brand { color: var(--ink); text-decoration: none; border-radius: 10px; display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 1.08rem; letter-spacing: -0.01em; white-space: nowrap; }
 .bar-brand svg { flex: none; }
 .bar-status { margin-left: auto; display: flex; gap: 6px; align-items: center; min-width: 0; }
 .pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
@@ -171,7 +171,7 @@ tr:last-child td { border-bottom: 0; }
 
 /* ---------- Tarjetas de movimientos y señales ---------- */
 .movers-live { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
-.mv { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-item); padding: 12px 14px 12px 17px; display: grid; gap: 2px; overflow: hidden; }
+.mv { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-item); padding: 12px 14px 12px 17px; display: grid; gap: 2px; align-content: start; overflow: hidden; }
 .mv::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--up); }
 .mv.neg::before { background: var(--down); }
 .mv.ext::before { background: var(--warn); }
@@ -269,6 +269,28 @@ details.more-info > div { display: grid; gap: 10px; }
 .logo { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; object-fit: contain; padding: 2px; box-shadow: 0 0 0 1px var(--line); }
 .tk .logo { width: 18px; height: 18px; padding: 1px; }
 .card .logo, .wcard .logo { width: 34px; height: 34px; padding: 3px; }
+/* Al pasar el mouse en la computadora: la tarjeta se levanta un poco y se marca con el celeste. */
+@media (hover: hover) and (pointer: fine) {
+  .mv, .card, .wcard, .tile, .dg, .diary-stats div, details.fold, .agenda .ag { transition: transform .2s cubic-bezier(.2,.8,.2,1), box-shadow .2s ease, border-color .2s ease, background-color .2s ease; }
+  .mv:hover, .card:hover, .wcard:hover, .tile:hover, .dg:hover, .diary-stats div:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); box-shadow: 0 14px 30px -16px rgba(0, 0, 0, .55), 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .logo { transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .mv:hover .logo, .card:hover .logo, .wcard:hover .logo { transform: scale(1.12) rotate(-4deg); }
+  details.fold:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  details.fold > summary:hover, details.more-info > summary:hover, details.info summary:hover, .more:hover { color: var(--ink); }
+  .agenda .ag:hover, .mvlist tbody tr:hover, .hist tbody tr:hover { background: var(--surface-2); }
+  .tab { transition: background-color .15s ease, color .15s ease; }
+  .tab:hover { color: var(--ink); background: var(--surface-2); }
+  .tab[aria-selected="true"]:hover { color: var(--accent); background: var(--accent-soft); }
+  .btn, .filters button, .seg button { transition: transform .12s ease, filter .15s ease, background-color .15s ease; }
+  .btn:hover, .filters button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+  .btn:active, .filters button:active { transform: translateY(0); }
+  .bar-brand svg { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .bar-brand:hover svg { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+  .mv:hover, .card:hover, .wcard:hover, .tile:hover, .dg:hover { transform: none !important; }
+}
 .logo.on-dark { background: #1b2b45; box-shadow: 0 0 0 1px #2b3f5e; }
 .logo.mono { display: inline-grid; place-items: center; padding: 0; background: var(--accent-soft); color: var(--accent); font-size: 0.72rem; font-weight: 800; letter-spacing: -0.02em; box-shadow: none; }
 .tk .logo.mono { font-size: 0.56rem; }
@@ -298,7 +320,7 @@ details.more-info > div { display: grid; gap: 10px; }
 </head>
 <body>
 <header class="topbar"><div class="topbar-in">
-  <span class="bar-brand"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.6" opacity=".45"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--accent)" stroke-width="1.6" opacity=".7"/><path d="M12 12 L19.8 7.5 A10 10 0 0 1 22 12 Z" fill="var(--accent)" opacity=".9"/><circle cx="12" cy="12" r="1.8" fill="var(--accent)"/></svg>Radar</span>
+  <a class="bar-brand" href="#hoy" id="brand" aria-label="Radar: ir a Hoy"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.6" opacity=".45"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--accent)" stroke-width="1.6" opacity=".7"/><path d="M12 12 L19.8 7.5 A10 10 0 0 1 22 12 Z" fill="var(--accent)" opacity=".9"/><circle cx="12" cy="12" r="1.8" fill="var(--accent)"/></svg>Radar</a>
   <span class="bar-status"><span id="mood" class="pill">Cargando</span><span id="live" class="pill live-off">Conectando</span></span>
 </div></header>
 
@@ -1174,6 +1196,7 @@ details.more-info > div { display: grid; gap: 10px; }
     window.scrollTo(0, 0);
   }
   window.showView = showView;
+  document.getElementById("brand").addEventListener("click", function (e) { e.preventDefault(); showView("hoy"); });
   document.querySelectorAll(".tab").forEach(function (t) { t.addEventListener("click", function () { showView(t.getAttribute("data-view")); }); });
   document.getElementById("seg-op").addEventListener("click", function () { showIdeas("op"); });
   document.getElementById("seg-rep").addEventListener("click", function () { showIdeas("rep"); });
