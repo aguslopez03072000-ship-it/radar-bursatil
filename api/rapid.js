@@ -27,6 +27,7 @@ const tg = require("./_telegram");
 const signals = require("./_signals");
 const store = require("./_store");
 const journal = require("./_journal");
+const positions = require("./_positions");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 // Acciones con perpetuo confirmado en BingX (noviembre de 2026).
@@ -503,11 +504,16 @@ module.exports = async function handler(req, res) {
   plan.forEach(function (p) { if (!p.error) perpSymbols[p.ticker] = p.bx.symbol; });
   // Ajustes que se cambian desde Telegram (por ejemplo /filtro). Sin la memoria fija, los de fábrica.
   const settingsP = store.enabled() ? store.getJSON("radar:settings").catch(function () { return null; }) : Promise.resolve(null);
+  // Tus posiciones en BingX (solo si cargaste la clave de solo lectura). Las que reportan hoy, de watchlist.json.
+  const todayNYpos = nyDate(nowMs);
+  const reportsToday = (wl || []).filter(function (w) { return w.next && w.next.date === todayNYpos; }).map(function (w) { return normTicker(w.ticker); });
+  const posP = positions.check(nowMs, signals.sent, reportsToday).catch(function (e) { return { enabled: true, error: String(e && e.message || e), messages: [], held: [] }; });
   const botLevelsP = store.enabled() ? store.hgetall("radar:levels").catch(function () { return {}; }) : Promise.resolve({});
-  const sigP = Promise.all([levelsP, settingsP, botLevelsP]).then(function (x) {
+  const sigP = Promise.all([levelsP, settingsP, botLevelsP, posP]).then(function (x) {
     muteUntil = (x[1] && x[1].muteUntil) || 0;
     const levelsDoc = signals.mergeLevels(x[0], x[2]);
-    return signals.run({ nowMs: nowMs, maps: maps, perpTickers: perpTickers, perpSymbols: perpSymbols, settings: x[1] || {}, watchTickers: (wl || []).map(function (w) { return w.ticker; }), levelsDoc: levelsDoc });
+    const held = (x[3] && x[3].held) || [];
+    return signals.run({ nowMs: nowMs, maps: maps, perpTickers: perpTickers, perpSymbols: perpSymbols, settings: x[1] || {}, held: held, watchTickers: (wl || []).map(function (w) { return w.ticker; }), levelsDoc: levelsDoc });
   }).catch(function (e) { return { messages: [], errors: [String(e && e.message || e)] }; });
 
   const strongP = Promise.all([
@@ -613,6 +619,15 @@ module.exports = async function handler(req, res) {
     Array.prototype.push.apply(errsAll, errs);
     sent = true;
   }
+  // Avisos sobre tus posiciones abiertas.
+  const pos = await posP;
+  for (const m of pos.messages || []) {
+    if (dry) break;
+    const errs = await notify(ch, m.kind, m.title, m.text, !!m.high, null);
+    if (errs.length < nChannels) m.keys.forEach(function (k, i) { signals.markSent([k], nowMs, m.ttls[i]); });
+    Array.prototype.push.apply(errsAll, errs);
+    sent = true;
+  }
   // Señales filtradas por historial en contra: no se mandan, pero se anotan en el diario.
   if (sig.journalOnly && !dry) {
     signals.markSent(sig.journalOnly.keys, nowMs, sig.journalOnly.ttl);
@@ -639,6 +654,7 @@ module.exports = async function handler(req, res) {
   if (refErr > base.length / 2) problems.push("Yahoo no dio precio para " + refErr + " de " + base.length + " acciones (los movimientos rápidos siguen con el perpetuo)");
   (sig.errors || []).forEach(function (e) { problems.push(e); });
   journalErrs.forEach(function (e) { problems.push("Diario: " + e); });
+  if (pos.error) problems.push("Posiciones de BingX: " + pos.error);
   if (sendError) problems.push("Telegram: " + sendError);
   if (storeInfo && storeInfo.error) problems.push("Memoria: " + storeInfo.error);
   if (store.enabled()) {
@@ -659,7 +675,7 @@ module.exports = async function handler(req, res) {
     alerts: alerts, strong: strong, sent: sent, sendError: sendError,
     regularCandidates: regular, bitcoin: btc, reminders: reminders, earningsWindows: earnWin, earnings: earn, scanned: scanned,
     items: results,
-    problems: problems, store: storeInfo, journal: { evaluated: jt.evaluated || 0, messages: jt.messages.map(function (m) { return m.title; }) },
+    problems: problems, store: storeInfo, positions: pos.enabled ? { count: (pos.positions || []).length, error: pos.error || null, messages: (pos.messages || []).map(function (m) { return m.text; }) } : { enabled: false }, journal: { evaluated: jt.evaluated || 0, messages: jt.messages.map(function (m) { return m.title; }) },
     signals: {
       messages: sig.messages.map(function (m) { return { kind: m.kind, title: m.title, text: m.text }; }),
       errors: sig.errors,

@@ -36,3 +36,8 @@ Las señales dicen que un gráfico cumplió una regla; no son recomendaciones de
 - Comandos: /nivel TSLA 400 (o >400, <350, con nota), /niveles, /borrar, /calc TSLA entrada stop objetivo, /capital, /riesgo, /apalancamiento, /comision, /filtro, /silencio 2h, /diario, /estado, /ayuda. Los niveles y ajustes se guardan en la memoria fija.
 - Las rupturas traen botones: 🧮 Calcular (tamaño de posición con tu capital y riesgo guardados) y 🔔 Avisar en el objetivo.
 - `api/_calc.js`: la cuenta del tamaño de posición, la misma que la calculadora de la página.
+
+## Tus posiciones en BingX (solo lectura)
+- `api/_positions.js`: con `BINGX_API_KEY` y `BINGX_API_SECRET` en Vercel (una clave de API de BingX con permiso de SOLO LECTURA), revisa cada minuto tus posiciones abiertas en los perpetuos y avisa (📌): liquidación a menos de 5%, 3% o 1,5%; posición sin stop después de 5 minutos; financiamiento de 0,1% o más por período que pagás vos; y si la empresa reporta hoy. Las rupturas y las presentaciones ante la SEC de acciones donde tenés posición se marcan con 📌.
+- Bot: /posiciones (resumen de cada posición) y /comision auto (trae tu comisión real de BingX para la calculadora).
+- Firma de las consultas según la documentación oficial de BingX (HMAC SHA256 sobre los parámetros ordenados). La clave no puede operar ni retirar: usá solo el permiso de lectura.

@@ -497,6 +497,7 @@ function orbMessage(list) {
     const conf = x.tags.filter(function (k) { return SETUPS[k] && SETUPS[k].dir === (up ? "alza" : "baja"); });
     if (conf.length) t += " Además venía con setup: " + conf.map(function (k) { return SETUPS[k].text; }).join("; ") + ".";
     if (x.source === "BingX") t += " (Yahoo no respondió: calculado con las velas del perpetuo de BingX.)";
+    if (x.held) t += "\n📌 Ya tenés una posición abierta en " + x.ticker + ".";
     if (x.hist) t += "\n" + historyLine(x.hist, x.ticker, s.dir);
     return t;
   });
@@ -693,7 +694,7 @@ async function secScan(tickers, nowMs) {
 function secMessage(list) {
   const lines = list.map(function (f) {
     const what = f.items.filter(function (i) { return i !== "9.01"; }).map(function (i) { return SEC_ITEMS[i] || "punto " + i; });
-    return f.tickers.join("/") + " (" + f.name + ") presentó un " + f.form + " a las " + fmtAR(f.updated) + " de Argentina: " + what.join("; ") + "." + (f.link ? "\n" + f.link : "");
+    return (f.held ? "📌 " : "") + f.tickers.join("/") + " (" + f.name + ") presentó un " + f.form + " a las " + fmtAR(f.updated) + " de Argentina: " + what.join("; ") + "." + (f.link ? "\n" + f.link : "");
   });
   const f = list[0];
   const title = list.length === 1 ? f.tickers[0] + ": " + (SEC_ITEMS[f.important[0]] || "presentación importante") : list.length + " presentaciones importantes ante la SEC";
@@ -737,7 +738,7 @@ async function run(opts) {
     // Marca según el historial de la regla en esa acción (con al menos 8 casos): ⭐ si viene dando positivo,
     // ⚠️ si viene dando negativo. Con el filtro activado (/filtro en Telegram), las ⚠️ no se mandan, pero se anotan
     // igual en el diario para poder comparar.
-    fresh.forEach(function (x) { x.mark = histMark(x.hist); });
+    fresh.forEach(function (x) { x.mark = histMark(x.hist); x.held = (opts.held || []).some(function (t) { return normTicker(t) === normTicker(x.ticker); }); });
     fresh.sort(function (a, b) { return MARK_ORDER[a.mark || "-"] - MARK_ORDER[b.mark || "-"]; });
     const filter = !!(opts.settings && opts.settings.filter);
     const send = fresh.filter(function (x) { return !(filter && x.mark === "mala"); });
@@ -757,6 +758,9 @@ async function run(opts) {
     const hits = out.levels.items.filter(function (l) { return l.alert; });
     if (hits.length) out.messages.push(Object.assign(levelMessage(hits), { keys: hits.map(function (l) { return l.id; }), ttl: LEVEL_TTL, high: true }));
   }
+  const heldSet = {};
+  (opts.held || []).forEach(function (t) { heldSet[normTicker(t)] = true; });
+  if (out.sec) out.sec.fresh.forEach(function (f) { f.held = f.tickers.some(function (t) { return heldSet[normTicker(t)]; }); });
   if (out.sec && out.sec.fresh.length) out.messages.push(Object.assign(secMessage(out.sec.fresh), { keys: out.sec.fresh.map(function (f) { return f.key; }), ttl: 3 * 24 * 3600000, high: true }));
   return out;
 }

@@ -16,6 +16,7 @@ const HEADERS = {
   nivel: "🔔 NIVEL ALCANZADO",
   sec: "🏛️ PRESENTACIÓN ANTE LA SEC",
   diario: "📒 DIARIO DE SEÑALES",
+  posicion: "📌 TU POSICIÓN",
   prueba: "✅ PRUEBA"
 };
 

@@ -10,6 +10,7 @@ const signals = require("./_signals");
 const futures = require("./_futures");
 const journal = require("./_journal");
 const calc = require("./_calc");
+const positions = require("./_positions");
 
 const SETTINGS = "radar:settings", LEVELS = "radar:levels";
 const DEFAULTS = { filter: false, muteUntil: 0, capital: null, risk: 1, lev: 5, fee: 0.05 };
@@ -22,6 +23,7 @@ const COMMANDS = [
   ["riesgo", "Riesgo por operación en %: /riesgo 1"],
   ["apalancamiento", "Apalancamiento para los cálculos: /apalancamiento 5"],
   ["comision", "Comisión por lado en %: /comision 0,05"],
+  ["posiciones", "Tus posiciones abiertas en BingX"],
   ["filtro", "Recibir solo las rupturas sin historial en contra (activar o desactivar)"],
   ["silencio", "Pausar los avisos: /silencio 2h, /silencio 30m o /silencio no"],
   ["diario", "Cómo vienen las señales"],
@@ -110,6 +112,19 @@ async function command(text, site) {
     if (!del.length) return { text: "No encontré ese nivel. Mirá la lista con /niveles y borrá con /borrar 1, /borrar TSLA o /borrar todos." };
     await store.cmd(["HDEL", LEVELS].concat(del.map(function (l) { return l.id; })));
     return { text: "Borré " + del.length + (del.length === 1 ? " nivel." : " niveles.") };
+  }
+
+  if (cmd === "posiciones") {
+    if (!positions.enabled()) return { text: "Para ver tus posiciones necesito una clave de API de BingX de solo lectura: cargala en Vercel como BINGX_API_KEY y BINGX_API_SECRET y hacé Redeploy." };
+    return { text: esc(positions.describe(await positions.snapshot())) };
+  }
+
+  if (cmd === "comision" && /^auto/i.test(args[0] || "")) {
+    if (!positions.enabled()) return { text: "Para traer tu comisión de BingX necesito la clave de solo lectura (BINGX_API_KEY y BINGX_API_SECRET en Vercel)." };
+    const f = await positions.takerFee();
+    if (!(f >= 0)) return { text: "BingX no me dio la comisión. Cargala a mano: /comision 0,05" };
+    await saveSettings({ fee: f * 100 });
+    return { text: "Tu comisión en BingX (taker) es " + n2(f * 100, 3) + "% por lado. La guardé para los cálculos." };
   }
 
   if (cmd === "capital" || cmd === "riesgo" || cmd === "apalancamiento" || cmd === "comision") {
