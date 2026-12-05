@@ -452,6 +452,24 @@ async function orbHistory(ticker, dir, nowMs) {
   return h;
 }
 
+// ---------- Marca por historial y registro para el diario ----------
+const MARK_ORDER = { buena: 0, "-": 1, mala: 2 };
+function histMark(h) {
+  if (!h || h.error || h.triggered < 8 || h.avgR == null) return null;
+  return h.avgR > 0 ? "buena" : h.avgR < 0 ? "mala" : null;
+}
+function journalRecord(x, date, sent) {
+  const s = x.sig;
+  return {
+    id: x.key, date: date, ticker: x.ticker, name: x.name || x.ticker, dir: s.dir, at: s.at, endMs: s.endMs,
+    entry: Math.round(s.price * 100) / 100, stop: s.stop, target: s.target, high: x.high, low: x.low, source: x.source || "Yahoo",
+    hist: x.hist && !x.hist.error ? { triggered: x.hist.triggered, avgR: x.hist.avgR == null ? null : Math.round(x.hist.avgR * 100) / 100 } : null,
+    mark: x.mark || null, sent: sent, outcome: null, R: null,
+    // Solo los setups diarios que van en la misma dirección que la señal.
+    tags: (x.tags || []).filter(function (k) { return SETUPS[k] && SETUPS[k].dir === (s.dir === "largo" ? "alza" : "baja"); })
+  };
+}
+
 // Señales recién confirmadas: la vela que confirma cerró hace 4 minutos o menos.
 function freshOrb(scan, nowMs, setupHits) {
   if (!scan || !scan.active) return [];
@@ -473,7 +491,7 @@ function freshOrb(scan, nowMs, setupHits) {
 function orbMessage(list) {
   const lines = list.map(function (x) {
     const s = x.sig, up = s.dir === "largo";
-    let t = (up ? "▲ " : "▼ ") + x.ticker + (x.name && x.name !== x.ticker ? " (" + x.name + ")" : "") + ": la vela que cerró a las " + s.at + " de Nueva York (" + fmtAR(s.endMs) + " de Argentina) terminó en " + fmtPx(s.price) + ", " + (s.pctOver >= 0 ? "+" : "") + s.pctOver.toFixed(2).replace(".", ",") + "%" + (up ? " arriba del máximo" : " debajo del mínimo") + " del rango de apertura (" + fmtPx(x.low) + " a " + fmtPx(x.high) + ").";
+    let t = (x.mark === "buena" ? "⭐ " : x.mark === "mala" ? "⚠️ " : "") + (up ? "▲ " : "▼ ") + x.ticker + (x.name && x.name !== x.ticker ? " (" + x.name + ")" : "") + ": la vela que cerró a las " + s.at + " de Nueva York (" + fmtAR(s.endMs) + " de Argentina) terminó en " + fmtPx(s.price) + ", " + (s.pctOver >= 0 ? "+" : "") + s.pctOver.toFixed(2).replace(".", ",") + "%" + (up ? " arriba del máximo" : " debajo del mínimo") + " del rango de apertura (" + fmtPx(x.low) + " a " + fmtPx(x.high) + ").";
     t += "\nPara " + (up ? "un largo" : "un corto") + ": stop de referencia en la mitad del rango, " + fmtPx(s.stop) + " (" + s.riskPct.toFixed(1).replace(".", ",") + "% de riesgo); objetivo 2R en " + fmtPx(s.target) + ".";
     if (s.relVol !== null) t += " Volumen de la vela: " + String(s.relVol).replace(".", ",") + " veces el promedio de la mañana" + (s.relVol < 1 ? " (flojo)" : "") + ".";
     const conf = x.tags.filter(function (k) { return SETUPS[k] && SETUPS[k].dir === (up ? "alza" : "baja"); });
@@ -483,7 +501,7 @@ function orbMessage(list) {
     return t;
   });
   const f = list[0];
-  const title = list.length === 1 ? f.ticker + (f.sig.dir === "largo" ? " rompió su rango hacia arriba" : " rompió su rango hacia abajo") : list.length + " acciones rompieron su rango de apertura";
+  const title = (list.length === 1 && f.mark === "buena" ? "⭐ " : "") + (list.length === 1 ? f.ticker + (f.sig.dir === "largo" ? " rompió su rango hacia arriba" : " rompió su rango hacia abajo") : list.length + " acciones rompieron su rango de apertura");
   return { kind: "senal", title: title, text: lines.join("\n\n") + "\n\nEs una regla del gráfico, no una recomendación. El precio es de Yahoo y puede llegar con demora; mirá el perpetuo en BingX antes de entrar." };
 }
 
@@ -709,7 +727,16 @@ async function run(opts) {
     await pool(fresh, 3, async function (x) {
       try { x.hist = await orbHistory(x.ticker, x.sig.dir, nowMs); } catch (e) { x.hist = { error: String(e && e.message || e) }; }
     });
-    if (fresh.length) out.messages.push(Object.assign(orbMessage(fresh), { keys: fresh.map(function (x) { return x.key; }), ttl: 24 * 3600000, high: true }));
+    // Marca según el historial de la regla en esa acción (con al menos 8 casos): ⭐ si viene dando positivo,
+    // ⚠️ si viene dando negativo. Con el filtro activado (/filtro en Telegram), las ⚠️ no se mandan, pero se anotan
+    // igual en el diario para poder comparar.
+    fresh.forEach(function (x) { x.mark = histMark(x.hist); });
+    fresh.sort(function (a, b) { return MARK_ORDER[a.mark || "-"] - MARK_ORDER[b.mark || "-"]; });
+    const filter = !!(opts.settings && opts.settings.filter);
+    const send = fresh.filter(function (x) { return !(filter && x.mark === "mala"); });
+    const skipped = fresh.filter(function (x) { return filter && x.mark === "mala"; });
+    if (send.length) out.messages.push(Object.assign(orbMessage(send), { keys: send.map(function (x) { return x.key; }), ttl: 24 * 3600000, high: true, records: send.map(function (x) { return journalRecord(x, now.date, true); }) }));
+    if (skipped.length) out.journalOnly = { keys: skipped.map(function (x) { return x.key; }), ttl: 24 * 3600000, records: skipped.map(function (x) { return journalRecord(x, now.date, false); }) };
   }
   if (out.levels) {
     const hits = out.levels.items.filter(function (l) { return l.alert; });
@@ -720,7 +747,7 @@ async function run(opts) {
 }
 
 module.exports = {
-  run: run, markSent: markSent, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels,
+  run: run, markSent: markSent, sessionBars: sessionBars, yahooChart: yahooChart, bingx5m: bingx5m, closeMin: closeMin, nyToUtc: nyToUtc, histMark: histMark, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels,
   SETUPS: SETUPS, isTradingDay: isTradingDay, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse,
   _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };

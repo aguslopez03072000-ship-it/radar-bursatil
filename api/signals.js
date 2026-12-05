@@ -7,6 +7,7 @@
 const signals = require("./_signals");
 const futures = require("./_futures");
 const rapid = require("./rapid");
+const journal = require("./_journal");
 
 module.exports = async function handler(req, res) {
   const nowMs = Date.now();
@@ -27,6 +28,7 @@ module.exports = async function handler(req, res) {
   const perps = {};
   tickers.forEach(function (t) { const d = signals.directPerp(maps.bingx, t); if (d) perps[t] = d.symbol; });
   const levels = signals.cleanLevels(levelsDoc, nowMs);
+  const journalP = journal.summary(nowMs).catch(function (e) { return { enabled: true, error: String(e && e.message || e) }; });
   const [setups, orb, lv] = await Promise.all([
     signals.dailySetups(tickers, nowMs).catch(function (e) { return { error: String(e && e.message || e) }; }),
     signals.orbScan(tickers, nowMs, { perps: perps }).catch(function (e) { return { error: String(e && e.message || e) }; }),
@@ -53,12 +55,14 @@ module.exports = async function handler(req, res) {
     }, function () { x.history = null; });
   }));
 
+  const diary = await journalP;
   res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
   res.status(200).json({
     updated: new Date(nowMs).toISOString(),
     bingxOk: !!maps.bingx,
     setups: { asOf: setups.asOf || null, fetched: setups.fetched || 0, scanned: setups.scanned || tickers.length, hits: hits, error: setups.error || null },
     orb: { active: !!(orb && orb.active), reason: (orb && orb.reason) || null, expired: !!(orb && orb.expired), error: (orb && orb.error) || null, checked: (orb && orb.checked) || 0, breaks: breaks },
+    journal: diary,
     levels: { items: (lv.items || []).map(function (l) { return { ticker: l.ticker, name: l.name || null, dir: l.dir, level: l.price, now: l.now != null ? l.now : null, distPct: l.distPct != null ? l.distPct : null, currency: l.currency || "USD", source: l.source || null, note: l.note || "", error: l.error || null }; }), error: lv.error || null }
   });
 };

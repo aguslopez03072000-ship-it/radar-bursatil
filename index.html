@@ -150,6 +150,11 @@ tr:last-child td { border-bottom: 0; }
 .mv .tag { font-size: 0.78rem; line-height: 1.35; }
 .mv .hist { font-size: 0.78rem; line-height: 1.35; background: var(--accent-soft); border-radius: 6px; padding: 5px 8px; margin-top: 4px; }
 .mv .use { justify-self: start; margin-top: 6px; font-size: 0.8rem; padding: 4px 10px; }
+.diary-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.diary-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; gap: 2px; }
+.diary-stats .k { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 700; }
+.diary-stats .v { font-family: var(--font-num); font-size: 1.05rem; }
+.diary-stats .src2 { font-size: 0.74rem; color: var(--muted); line-height: 1.3; }
 .calc { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 14px; }
 .calc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .calc label { display: grid; gap: 4px; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
@@ -283,6 +288,9 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
     <div class="movers-live" id="sig-orb"><p class="empty">Buscando rupturas…</p></div>
     <div class="subhead">Setups del día <span id="sig-set-time" class="sub"></span></div>
     <div class="movers-live" id="sig-set"><p class="empty">Revisando los gráficos diarios…</p></div>
+    <div class="subhead">Diario de señales</div>
+    <p class="sub">Cada ruptura que te llega se anota y se evalúa al cierre de la rueda: si llegó primero al objetivo, al stop o cerró sin tocar ninguno. Sin comisiones.</p>
+    <div id="sig-diary"><p class="empty">Cargando el diario…</p></div>
     <div class="subhead">Tus niveles de precio</div>
     <p class="sub">Se cargan en levels.json (pedíselos a Claude). Avisa cuando el precio cruza el nivel.</p>
     <div class="movers-live" id="sig-lvl"><p class="empty">Cargando niveles…</p></div>
@@ -851,6 +859,36 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
       if (mine[h.ticker]) c.appendChild(el("span", "mine", "En tu lista"));
       setBox.appendChild(c);
     });
+
+    var dBox = document.getElementById("sig-diary"); dBox.textContent = "";
+    var J = S.journal || {};
+    function fR(r) { return r == null ? "-" : (r > 0 ? "+" : "") + nf(1).format(r) + "R"; }
+    if (!J.enabled) dBox.appendChild(el("p", "empty", "El diario necesita la memoria fija (Upstash) conectada en Vercel."));
+    else if (J.error) dBox.appendChild(el("p", "empty", "No pude leer el diario: " + J.error));
+    else if (!J.recent || !J.recent.length) dBox.appendChild(el("p", "empty", "Todavía no hay señales anotadas. La primera llega con la próxima ruptura."));
+    else {
+      var st = el("div", "diary-stats");
+      [["Semana", J.week], ["30 días", J.month], ["Total", J.all]].forEach(function (p) {
+        var d = el("div"); d.appendChild(el("span", "k", p[0]));
+        d.appendChild(el("span", "v " + (p[1].sumR > 0 ? "good" : p[1].sumR < 0 ? "bad" : ""), p[1].n ? fR(p[1].sumR) : "-"));
+        d.appendChild(el("span", "src2", p[1].n ? p[1].n + " señales · " + p[1].target + " obj. · " + p[1].stop + " stop" : "sin señales"));
+        st.appendChild(d);
+      });
+      dBox.appendChild(st);
+      var tw = el("div", "mvlist"), tb = el("table"), th = el("thead"), tr = el("tr");
+      ["Día", "Señal", "Resultado"].forEach(function (h) { tr.appendChild(el("th", null, h)); });
+      th.appendChild(tr); tb.appendChild(th);
+      var body = el("tbody");
+      J.recent.forEach(function (r) {
+        var row = el("tr");
+        row.appendChild(el("td", null, r.date.split("-").reverse().slice(0, 2).map(Number).join("/") + " " + r.at));
+        row.appendChild(el("td", null, (r.mark === "buena" ? "⭐ " : r.mark === "mala" ? "⚠️ " : "") + (r.dir === "largo" ? "▲ " : "▼ ") + r.ticker + (r.sent ? "" : " (filtrada)")));
+        var res = r.outcome === "target" ? "Objetivo " : r.outcome === "stop" ? "Stop " : r.outcome === "close" ? "Al cierre " : "En curso";
+        row.appendChild(el("td", r.R > 0 ? "good" : r.R < 0 ? "bad" : null, res + (r.outcome ? fR(r.R) : "")));
+        body.appendChild(row);
+      });
+      tb.appendChild(body); tw.appendChild(tb); dBox.appendChild(tw);
+    }
 
     var L = (S.levels && S.levels.items) || [];
     if (!L.length) lvlBox.appendChild(el("p", "empty", "Todavía no cargaste niveles. Pedile a Claude, por ejemplo: \"avisame si TSLA pasa 400\"."));

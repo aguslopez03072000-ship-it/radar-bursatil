@@ -25,3 +25,8 @@ Las señales dicen que un gráfico cumplió una regla; no son recomendaciones de
 - `api/health.js` + `.github/workflows/health.yml`: cada 15 minutos revisa que el Radar esté corriendo. Avisa por Telegram si no revisa el mercado hace más de 8 minutos o si las últimas 10 revisiones tuvieron errores (repite cada 2 horas mientras siga), y avisa cuando vuelve a funcionar. `/api/health?dry=1` muestra el estado sin avisar.
 - Lista automática: además de la lista fija de `api/rapid.js`, el Radar vigila todas las acciones que tienen perpetuo en BingX ese día (contratos `NCSK<TICKER>2USD`), hasta 150.
 - Menos dependencia de Yahoo: los setups diarios y la primera etapa de las rupturas piden los precios en lote (20 acciones por consulta, como la skill) y solo se piden los gráficos completos de las candidatas. Si Yahoo no responde, los movimientos rápidos, las rupturas y los niveles siguen con las velas del perpetuo de BingX.
+
+## Diario de señales
+- `api/_journal.js` (necesita la memoria fija): anota cada ruptura del rango de apertura que se manda (y las filtradas), la evalúa al cierre con la misma regla del historial (primero el stop, después el objetivo; si no toca ninguno, el cierre en R) y manda por Telegram el resumen del día (📒) y, el último día hábil de la semana, el resumen semanal por tipo de señal.
+- Cada ruptura lleva ⭐ si en esa acción la regla viene dando positivo en los últimos 60 días (con al menos 8 casos) y ⚠️ si viene dando negativo. Con el filtro activado (`radar:settings` → `{"filter": true}`, que se va a poder cambiar desde Telegram con /filtro), las ⚠️ no se mandan pero se anotan igual.
+- En la página, la sección "Diario de señales" muestra el resultado de la semana, del mes y total, y las últimas 20 señales.

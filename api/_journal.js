@@ -1,0 +1,190 @@
+// Diario de señales del Radar bursátil: anota cada ruptura del rango de apertura, la evalúa al cierre de la rueda
+// (¿llegó primero al objetivo, al stop, o cerró la rueda sin tocar ninguno?) y arma el resumen diario y el semanal.
+// Necesita la memoria fija (Upstash). Sin ella no anota nada.
+// Usa la misma regla que el historial: por vela, primero el stop y después el objetivo; si toca los dos, cuenta el stop.
+// El archivo empieza con "_" para que Vercel no lo publique como ruta.
+
+const store = require("./_store");
+const S = require("./_signals");
+
+const KEY = "radar:journal";
+const KEEP_DAYS = 120;
+
+function fmtPx(x) { return "US$" + (x >= 1 ? x.toFixed(2) : x.toPrecision(3)).replace(".", ","); }
+function fmtR(r) { return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toFixed(1).replace(".", ",") + "R"; }
+function daysAgo(dateIso, n) { const d = new Date(dateIso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - n); return d.toISOString().slice(0, 10); }
+
+async function all() {
+  if (!store.enabled()) return [];
+  const h = await store.hgetall(KEY);
+  return Object.keys(h).map(function (k) { return store.parse(h[k]); }).filter(Boolean)
+    .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.endMs || 0) - (b.endMs || 0); });
+}
+
+async function record(recs, nowMs) {
+  if (!store.enabled() || !recs || !recs.length) return 0;
+  const args = ["HSET", KEY];
+  recs.forEach(function (r) { args.push(r.id, JSON.stringify(r)); });
+  const ops = [args];
+  // Limpieza de vez en cuando: lo de más de 120 días se borra.
+  if (Math.random() < 0.2) {
+    const cut = daysAgo(S.ny(nowMs).date, KEEP_DAYS);
+    const old = (await all()).filter(function (r) { return r.date < cut; }).map(function (r) { return r.id; });
+    if (old.length) ops.push(["HDEL", KEY].concat(old));
+  }
+  await store.pipeline(ops);
+  return recs.length;
+}
+
+// Resultado de una señal con las velas del día: desde la vela siguiente a la de entrada hasta el cierre.
+function evaluate(rec, bars) {
+  const long = rec.dir === "largo";
+  const idx = bars.findIndex(function (b) { return Math.abs(b.endMs - rec.endMs) < 1000; });
+  if (idx < 0) return null;
+  const risk = long ? rec.entry - rec.stop : rec.stop - rec.entry;
+  if (!(risk > 0)) return null;
+  for (let k = idx + 1; k < bars.length; k++) {
+    const b = bars[k];
+    const lo = b.l == null ? b.c : b.l, hi = b.h == null ? b.c : b.h;
+    if (long ? lo <= rec.stop : hi >= rec.stop) return { outcome: "stop", R: -1, exit: rec.stop, exitAt: b.start };
+    if (long ? hi >= rec.target : lo <= rec.target) return { outcome: "target", R: Math.round((long ? rec.target - rec.entry : rec.entry - rec.target) / risk * 100) / 100, exit: rec.target, exitAt: b.start };
+  }
+  const cl = bars[bars.length - 1].c;
+  return { outcome: "close", R: Math.round((long ? cl - rec.entry : rec.entry - cl) / risk * 100) / 100, exit: cl, exitAt: bars[bars.length - 1].start };
+}
+
+// Evalúa las señales de un día que todavía no tienen resultado. perps: { TICKER: símbolo de BingX } para el respaldo.
+async function evaluateDay(dateIso, nowMs, perps) {
+  const pend = (await all()).filter(function (r) { return r.date === dateIso && !r.outcome; });
+  if (!pend.length) return { evaluated: [], pending: 0 };
+  const tickers = Array.from(new Set(pend.map(function (r) { return r.ticker; })));
+  const bars = {};
+  await Promise.all(tickers.map(async function (t) {
+    let s = null;
+    try { s = await S.yahooChart(t, "1d", "5m"); } catch (e) { if (perps && perps[t]) { try { s = await S.bingx5m(perps[t], 90); } catch (e2) { s = null; } } }
+    if (s) bars[t] = S.sessionBars(s, dateIso, nowMs);
+  }));
+  const done = [], args = ["HSET", KEY];
+  pend.forEach(function (r) {
+    const b = bars[r.ticker];
+    const ev = b && b.length ? evaluate(r, b) : null;
+    if (!ev) return;
+    Object.assign(r, ev);
+    args.push(r.id, JSON.stringify(r));
+    done.push(r);
+  });
+  if (done.length) await store.cmd(args);
+  return { evaluated: done, pending: pend.length - done.length };
+}
+
+function stats(list) {
+  const n = list.length;
+  const c = function (o) { return list.filter(function (r) { return r.outcome === o; }).length; };
+  const sum = list.reduce(function (a, r) { return a + (r.R || 0); }, 0);
+  return { n: n, target: c("target"), stop: c("stop"), close: c("close"), sumR: sum, avgR: n ? sum / n : null };
+}
+function statLine(st) {
+  if (!st.n) return "sin señales";
+  return st.n + (st.n === 1 ? " señal" : " señales") + ": " + st.target + " al objetivo, " + st.stop + " al stop, " + st.close + " al cierre; total " + fmtR(st.sumR) + " (promedio " + fmtR(st.avgR) + ")";
+}
+
+function outcomeText(r) {
+  if (r.outcome === "target") return "llegó al objetivo (" + fmtR(r.R) + ")";
+  if (r.outcome === "stop") return "tocó el stop (" + fmtR(r.R) + ")";
+  return "cerró la rueda en " + fmtPx(r.exit) + " sin tocar ninguno (" + fmtR(r.R) + ")";
+}
+
+function dailyMessage(dateIso, done, everything) {
+  const lines = done.map(function (r) {
+    return (r.mark === "buena" ? "⭐ " : r.mark === "mala" ? "⚠️ " : "") + (r.dir === "largo" ? "▲ " : "▼ ") + r.ticker + " " + r.dir + " " + r.at + " a " + fmtPx(r.entry) + ": " + outcomeText(r) + "." + (r.sent ? "" : " (Filtrada: no te la mandé.)");
+  });
+  const sentOnes = done.filter(function (r) { return r.sent; });
+  const last30 = everything.filter(function (r) { return r.outcome && r.sent && r.date >= daysAgo(dateIso, 30); });
+  let body = lines.join("\n");
+  body += "\n\nHoy, las que te mandé: " + statLine(stats(sentOnes)) + ".";
+  if (last30.length > sentOnes.length) body += "\nÚltimos 30 días: " + statLine(stats(last30)) + ".";
+  body += "\n\nSin comisiones ni deslizamiento: en la operación real el resultado suele ser algo peor.";
+  return { kind: "diario", title: "Cómo terminaron las señales de hoy", text: body };
+}
+
+function weeklyMessage(dateIso, everything) {
+  const from = daysAgo(dateIso, 6);
+  const week = everything.filter(function (r) { return r.outcome && r.date >= from && r.date <= dateIso; });
+  const month = everything.filter(function (r) { return r.outcome && r.date >= daysAgo(dateIso, 30); });
+  if (!week.length) return null;
+  const sent = week.filter(function (r) { return r.sent; });
+  const parts = [];
+  parts.push("Esta semana (las que te mandé): " + statLine(stats(sent)) + ".");
+  const g = function (label, f) { const st = stats(month.filter(f)); return st.n ? "• " + label + ": " + statLine(st) + "." : null; };
+  const groups = [
+    g("Largos", function (r) { return r.dir === "largo"; }),
+    g("Cortos", function (r) { return r.dir === "corto"; }),
+    g("Con historial a favor (⭐)", function (r) { return r.mark === "buena"; }),
+    g("Con historial en contra (⚠️)", function (r) { return r.mark === "mala"; }),
+    g("Con setup diario a favor", function (r) { return (r.tags || []).length > 0; })
+  ].filter(Boolean);
+  if (groups.length) parts.push("Últimos 30 días, por tipo (incluye las filtradas):\n" + groups.join("\n"));
+  const byT = {};
+  month.forEach(function (r) { (byT[r.ticker] = byT[r.ticker] || []).push(r); });
+  const ranked = Object.keys(byT).filter(function (t) { return byT[t].length >= 3; }).map(function (t) { return { t: t, st: stats(byT[t]) }; }).sort(function (a, b) { return b.st.sumR - a.st.sumR; });
+  if (ranked.length >= 2) parts.push("Mejor acción del mes: " + ranked[0].t + " (" + fmtR(ranked[0].st.sumR) + " en " + ranked[0].st.n + "). Peor: " + ranked[ranked.length - 1].t + " (" + fmtR(ranked[ranked.length - 1].st.sumR) + " en " + ranked[ranked.length - 1].st.n + ").");
+  const good = stats(month.filter(function (r) { return r.mark === "buena"; })), bad = stats(month.filter(function (r) { return r.mark === "mala"; }));
+  if (good.n >= 5 && bad.n >= 5 && Math.abs(good.avgR - bad.avgR) >= 0.2) parts.push(good.avgR > bad.avgR ? "Las ⭐ vienen rindiendo mejor que las ⚠️: si querés recibir solo las que tienen historial a favor, mandale /filtro al bot." : "Por ahora las ⚠️ rinden mejor que las ⭐: el filtro por historial no está ayudando.");
+  parts.push("Resultados sin comisiones ni deslizamiento. Es lo que pasó, no una predicción.");
+  return { kind: "diario", title: "Resumen de la semana", text: parts.join("\n\n") };
+}
+
+// ¿Es el último día hábil de la semana? (para el resumen semanal)
+function lastTradingDayOfWeek(dateIso) {
+  const d = new Date(dateIso + "T12:00:00Z");
+  for (let i = 1; i <= 7; i++) {
+    const n = new Date(d.getTime() + i * 86400000);
+    if (n.getUTCDay() === 1 && i > 0) return true; // llegamos al lunes siguiente sin otro día hábil
+    if (S.isTradingDay(n.toISOString().slice(0, 10))) return false;
+  }
+  return true;
+}
+
+// Lo que corre /api/rapid cada minuto: después del cierre evalúa el día, manda el resumen diario y, el último
+// día hábil de la semana, el semanal. Devuelve los mensajes para mandar.
+async function tick(nowMs, perps) {
+  if (!store.enabled()) return { messages: [] };
+  const now = S.ny(nowMs);
+  if (!S.isTradingDay(now.date)) return { messages: [] };
+  const close = S.closeMin(now.date);
+  const out = { messages: [] };
+  if (now.mins >= close + 5 && now.mins < close + 60) {
+    const already = await store.getJSON("radar:journal:done:" + now.date);
+    if (!already) {
+      const r = await evaluateDay(now.date, nowMs, perps);
+      out.evaluated = r.evaluated.length;
+      if (!r.pending || now.mins >= close + 30) {
+        await store.setJSON("radar:journal:done:" + now.date, { at: nowMs }, 3 * 86400000);
+        const everything = await all();
+        const today = everything.filter(function (x) { return x.date === now.date && x.outcome; });
+        if (today.length) out.messages.push(Object.assign(dailyMessage(now.date, today, everything), { onceKey: "radar:msg:daily:" + now.date }));
+        if (lastTradingDayOfWeek(now.date)) {
+          const w = weeklyMessage(now.date, everything);
+          if (w) out.messages.push(Object.assign(w, { onceKey: "radar:msg:weekly:" + now.date }));
+        }
+      }
+    }
+  }
+  return out;
+}
+
+// Para la página: estadísticas y las últimas señales.
+async function summary(nowMs) {
+  if (!store.enabled()) return { enabled: false };
+  const everything = await all();
+  const today = S.ny(nowMs).date;
+  const done = everything.filter(function (r) { return r.outcome && r.sent; });
+  const pick = function (days) { return stats(done.filter(function (r) { return r.date >= daysAgo(today, days); })); };
+  return {
+    enabled: true,
+    week: pick(6), month: pick(30), all: stats(done),
+    recent: everything.slice(-20).reverse().map(function (r) { return { date: r.date, at: r.at, ticker: r.ticker, dir: r.dir, entry: r.entry, outcome: r.outcome, R: r.R, mark: r.mark, sent: r.sent }; })
+  };
+}
+
+module.exports = { record: record, evaluate: evaluate, evaluateDay: evaluateDay, tick: tick, summary: summary, stats: stats, dailyMessage: dailyMessage, weeklyMessage: weeklyMessage, lastTradingDayOfWeek: lastTradingDayOfWeek, all: all };

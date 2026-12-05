@@ -26,6 +26,7 @@ const futures = require("./_futures");
 const tg = require("./_telegram");
 const signals = require("./_signals");
 const store = require("./_store");
+const journal = require("./_journal");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 // Acciones con perpetuo confirmado en BingX (noviembre de 2026).
@@ -497,8 +498,11 @@ module.exports = async function handler(req, res) {
   const perpTickers = plan.filter(function (p) { return !p.error; }).map(function (p) { return p.ticker; });
   const perpSymbols = {};
   plan.forEach(function (p) { if (!p.error) perpSymbols[p.ticker] = p.bx.symbol; });
-  const sigP = levelsP.then(function (levelsDoc) {
-    return signals.run({ nowMs: nowMs, maps: maps, perpTickers: perpTickers, perpSymbols: perpSymbols, watchTickers: (wl || []).map(function (w) { return w.ticker; }), levelsDoc: levelsDoc });
+  // Ajustes que se cambian desde Telegram (por ejemplo /filtro). Sin la memoria fija, los de fábrica.
+  const settingsP = store.enabled() ? store.getJSON("radar:settings").catch(function () { return null; }) : Promise.resolve(null);
+  const sigP = Promise.all([levelsP, settingsP]).then(function (x) {
+    const levelsDoc = x[0];
+    return signals.run({ nowMs: nowMs, maps: maps, perpTickers: perpTickers, perpSymbols: perpSymbols, settings: x[1] || {}, watchTickers: (wl || []).map(function (w) { return w.ticker; }), levelsDoc: levelsDoc });
   }).catch(function (e) { return { messages: [], errors: [String(e && e.message || e)] }; });
 
   const strongP = Promise.all([
@@ -593,12 +597,33 @@ module.exports = async function handler(req, res) {
   }
   const sig = await sigP;
   const sigSite = site ? site.replace(/#.*$/, "") + "#senales" : null;
+  const journalErrs = [];
   for (const m of sig.messages) {
     if (dry) break;
     const errs = await notify(ch, m.kind, m.title, m.text, !!m.high, sigSite);
-    if (errs.length < nChannels) signals.markSent(m.keys, nowMs, m.ttl);
+    if (errs.length < nChannels) {
+      signals.markSent(m.keys, nowMs, m.ttl);
+      if (m.records) await journal.record(m.records, nowMs).catch(function (e) { journalErrs.push(String(e && e.message || e)); });
+    }
     Array.prototype.push.apply(errsAll, errs);
     sent = true;
+  }
+  // Señales filtradas por historial en contra: no se mandan, pero se anotan en el diario.
+  if (sig.journalOnly && !dry) {
+    signals.markSent(sig.journalOnly.keys, nowMs, sig.journalOnly.ttl);
+    await journal.record(sig.journalOnly.records, nowMs).catch(function (e) { journalErrs.push(String(e && e.message || e)); });
+  }
+  // Diario: después del cierre evalúa las señales del día y manda el resumen (y el semanal, el último día hábil).
+  let jt = { messages: [] };
+  if (!dry) {
+    try { jt = await journal.tick(nowMs, perpSymbols); } catch (e) { journalErrs.push(String(e && e.message || e)); }
+    for (const m of jt.messages) {
+      if (!(await store.once(m.onceKey, 3 * 86400000).catch(function () { return false; }))) continue;
+      const errs = await notify(ch, m.kind, m.title, m.text, false, sigSite);
+      if (errs.length >= nChannels) await store.del(m.onceKey).catch(function () {});
+      Array.prototype.push.apply(errsAll, errs);
+      sent = true;
+    }
   }
   if (errsAll.length) sendError = errsAll.join("; ");
 
@@ -608,6 +633,7 @@ module.exports = async function handler(req, res) {
   const refErr = refs0.filter(function (r) { return !r || r.error; }).length;
   if (refErr > base.length / 2) problems.push("Yahoo no dio precio para " + refErr + " de " + base.length + " acciones (los movimientos rápidos siguen con el perpetuo)");
   (sig.errors || []).forEach(function (e) { problems.push(e); });
+  journalErrs.forEach(function (e) { problems.push("Diario: " + e); });
   if (sendError) problems.push("Telegram: " + sendError);
   if (storeInfo && storeInfo.error) problems.push("Memoria: " + storeInfo.error);
   if (store.enabled()) {
@@ -628,7 +654,7 @@ module.exports = async function handler(req, res) {
     alerts: alerts, strong: strong, sent: sent, sendError: sendError,
     regularCandidates: regular, bitcoin: btc, reminders: reminders, earningsWindows: earnWin, earnings: earn, scanned: scanned,
     items: results,
-    problems: problems, store: storeInfo,
+    problems: problems, store: storeInfo, journal: { evaluated: jt.evaluated || 0, messages: jt.messages.map(function (m) { return m.title; }) },
     signals: {
       messages: sig.messages.map(function (m) { return { kind: m.kind, title: m.title, text: m.text }; }),
       errors: sig.errors,

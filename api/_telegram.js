@@ -15,6 +15,7 @@ const HEADERS = {
   setups: "🔎 SETUPS DEL DÍA",
   nivel: "🔔 NIVEL ALCANZADO",
   sec: "🏛️ PRESENTACIÓN ANTE LA SEC",
+  diario: "📒 DIARIO DE SEÑALES",
   prueba: "✅ PRUEBA"
 };
 
