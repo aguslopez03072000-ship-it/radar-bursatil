@@ -51,3 +51,7 @@ Agus opera los perpetuos sin stop loss ni take profit y con margen aislado, así
 
 ## Noticias del día con foto (computadora)
 - `api/news.js`: arma hasta 3 noticias para el costado del titular, solo en pantallas anchas. Toma los links de `data.json` (primero un campo `news` si la tarea diaria lo agrega: `[{"title", "url", "source"}]`; si no, las fuentes del termómetro, empezando por la del Merval) y de cada nota lee la vista previa que publica el diario (og:title, og:image, og:site_name). La foto se muestra desde el sitio del diario y la tarjeta lleva a la nota.
+
+## Ficha de cada acción y setups ordenados
+- Tocar una acción en cualquier pestaña abre su ficha (`api/ticker.js`): precio y gráfico de Yahoo (hoy, 5 días o 1 mes), perpetuo de BingX, máximos y mínimos, lo que marcó el Radar hoy, el historial de la ruptura del rango de apertura en largo y en corto, y botones para calcular la posición, crear un aviso en el bot (copia `/nivel TICKER`) y ver el gráfico en TradingView. En el celular sube desde abajo y se cierra también con "atrás".
+- Setups del día con puntaje (fuerza de la regla más volumen en dólares): la página muestra las 10 más claras, primero las de tu lista, y el resto detrás de un botón; el mensaje de las 9:00 trae las 10 más claras en una sola lista ordenada.

@@ -136,7 +136,7 @@ function findSetups(c) {
   if (last < lo20) tags.push("breakdown_20d");
   if (c[n - 2] > ma20Prev && last < ma20) tags.push("lost_ma20");
   if (r !== null && r > 70) tags.push("overbought");
-  return { tags: tags, close: last, rsi: r, high20: hi20, low20: lo20, ma20: ma20, runPct: run * 100, range5Pct: rng5 * 100 };
+  return { tags: tags, close: last, rsi: r, rsiPrev: rPrev, high20: hi20, low20: lo20, ma20: ma20, runPct: run * 100, range5Pct: rng5 * 100 };
 }
 
 // Cierres diarios completos: deja afuera la vela de hoy mientras la rueda sigue abierta.
@@ -156,6 +156,27 @@ function dailyCloses(series, nowMs) {
 }
 
 const setupCache = {};
+// Puntaje de un setup: qué tan fuerte cumple cada regla (cuánto pasó el máximo o la media, qué tan extremo está el
+// RSI...) más un extra por volumen en dólares, para que primero aparezcan los más claros y en acciones con liquidez.
+// Si tiene reglas en las dos direcciones, se resta la contraria.
+function setupScore(f, dollarVol) {
+  const pct = function (a, b) { return (a / b - 1) * 100; };
+  const part = {
+    breakout_20d: function () { return 1 + 2 * Math.max(0, pct(f.close, f.high20)); },
+    breakdown_20d: function () { return 1 + 2 * Math.max(0, pct(f.low20, f.close)); },
+    reclaim_ma20: function () { return 0.5 + Math.abs(pct(f.close, f.ma20)); },
+    lost_ma20: function () { return 0.5 + Math.abs(pct(f.close, f.ma20)); },
+    bull_flag: function () { return 1 + f.runPct / 5; },
+    oversold: function () { return 0.5 + (30 - f.rsi) / 3; },
+    overbought: function () { return 0.5 + (f.rsi - 70) / 3; },
+    oversold_bounce: function () { return 1 + Math.max(0, 30 - (f.rsiPrev || 30)) / 3; }
+  };
+  let up = 0, down = 0;
+  f.tags.forEach(function (t) { const v = part[t] ? part[t]() : 1; if (SETUPS[t].dir === "alza") up += v; else down += v; });
+  const liq = dollarVol > 0 ? 0.6 * Math.log10(Math.max(dollarVol, 1e5) / 1e6) : 0;
+  return { score: Math.round((Math.max(up, down) - 0.5 * Math.min(up, down) + liq) * 100) / 100, dir: up >= down ? "alza" : "baja" };
+}
+
 async function dailySetups(tickers, nowMs) {
   const now = ny(nowMs);
   const key = now.date + "|" + (now.mins >= closeMin(now.date) ? "post" : "pre") + "|" + tickers.slice().sort().join(",");
@@ -169,14 +190,17 @@ async function dailySetups(tickers, nowMs) {
     const d = dailyCloses(s, nowMs);
     const f = findSetups(d.closes);
     if (!f) return { ticker: t, error: "Pocas ruedas" };
-    return Object.assign({ ticker: t, name: s.meta.shortName || s.meta.longName || t, asOf: d.dates[d.dates.length - 1] }, f);
+    const vol = s.meta.regularMarketVolume || 0;
+    const sc = f.tags.length ? setupScore(f, vol * f.close) : { score: 0, dir: null };
+    return Object.assign({ ticker: t, name: s.meta.shortName || s.meta.longName || t, asOf: d.dates[d.dates.length - 1], dollarVol: vol * f.close, score: sc.score, bias: sc.dir }, f);
   });
   const ok = rows.filter(function (r) { return r && !r.error; });
   const v = {
     asOf: ok.length ? ok.map(function (r) { return r.asOf; }).sort().pop() : null,
     scanned: tickers.length, fetched: ok.length,
-    hits: ok.filter(function (r) { return r.tags.length; }).map(function (r) {
-      return { ticker: r.ticker, name: r.name, close: r.close, rsi: r.rsi === null ? null : Math.round(r.rsi * 10) / 10, high20: r.high20, low20: r.low20, ma20: Math.round(r.ma20 * 100) / 100, tags: r.tags, asOf: r.asOf };
+    // Ordenados por puntaje: los más claros primero.
+    hits: ok.filter(function (r) { return r.tags.length; }).sort(function (a, b) { return b.score - a.score; }).map(function (r) {
+      return { ticker: r.ticker, name: r.name, close: r.close, rsi: r.rsi === null ? null : Math.round(r.rsi * 10) / 10, high20: r.high20, low20: r.low20, ma20: Math.round(r.ma20 * 100) / 100, tags: r.tags, asOf: r.asOf, score: r.score, bias: r.bias, dollarVol: Math.round(r.dollarVol) };
     }),
     errors: rows.filter(function (r) { return r && r.error; }).map(function (r) { return (r.ticker || "?") + ": " + r.error; })
   };
@@ -185,18 +209,18 @@ async function dailySetups(tickers, nowMs) {
   return v;
 }
 
-function setupsMessage(S, nowMs) {
-  const up = [], down = [];
-  S.hits.forEach(function (h) {
-    const ups = h.tags.filter(function (t) { return SETUPS[t].dir === "alza"; }).map(function (t) { return SETUPS[t].text; });
-    const downs = h.tags.filter(function (t) { return SETUPS[t].dir === "baja"; }).map(function (t) { return SETUPS[t].text; });
-    if (ups.length) up.push("• " + h.ticker + " (" + fmtPx(h.close) + "): " + ups.join("; ") + ".");
-    if (downs.length) down.push("• " + h.ticker + " (" + fmtPx(h.close) + "): " + downs.join("; ") + ".");
+const SETUPS_TOP = 10;
+function setupsMessage(S, nowMs, held) {
+  const isHeld = function (h) { return (held || []).some(function (t) { return normTicker(t) === normTicker(h.ticker); }); };
+  const ordered = S.hits.filter(isHeld).concat(S.hits.filter(function (h) { return !isHeld(h); }));
+  const top = ordered.slice(0, SETUPS_TOP), rest = ordered.length - top.length;
+  const lines = top.map(function (h) {
+    const txt = h.tags.slice().sort(function (a, b) { return (SETUPS[a].dir === h.bias ? 0 : 1) - (SETUPS[b].dir === h.bias ? 0 : 1); }).map(function (t) { return SETUPS[t].text; });
+    return (h.bias === "baja" ? "▼ " : "▲ ") + h.ticker + (isHeld(h) ? " 📌" : "") + " (" + fmtPx(h.close) + "): " + txt.join("; ") + ".";
   });
   const asOf = S.asOf ? S.asOf.split("-").reverse().slice(0, 2).map(Number).join("/") : "-";
-  let body = "Revisé " + S.fetched + " acciones con perpetuo en BingX, con cierres hasta el " + asOf + ".";
-  if (up.length) body += "\n\nCon sesgo alcista:\n" + up.join("\n");
-  if (down.length) body += "\n\nCon sesgo bajista:\n" + down.join("\n");
+  let body = "Revisé " + S.fetched + " acciones con perpetuo en BingX, con cierres hasta el " + asOf + ". Ordenadas de la señal más clara a la menos clara (▲ se inclina al alza, ▼ a la baja):\n\n" + lines.join("\n");
+  if (rest > 0) body += "\n\nSon las " + SETUPS_TOP + " más claras, por fuerza de la señal y volumen. Hay " + rest + " más en la página, en Señales.";
   const first = nowMs ? fmtAR(nyToUtc(ny(nowMs).date, "09:50")) : "las 9:50 de Nueva York";
   body += "\n\nCumplen una regla del gráfico, no son recomendaciones. Desde las " + first + " te aviso si alguna rompe su rango de apertura.";
   return { kind: "setups", title: S.hits.length + (S.hits.length === 1 ? " acción" : " acciones") + " con setup para hoy", text: body };
@@ -735,7 +759,7 @@ async function run(opts) {
 
   if (wantSetups && out.setups && out.setups.hits.length) {
     const key = "SETUPS|" + now.date;
-    if (!wasSent(key, nowMs)) out.messages.push(Object.assign(setupsMessage(out.setups, nowMs), { keys: [key], ttl: 24 * 3600000 }));
+    if (!wasSent(key, nowMs)) out.messages.push(Object.assign(setupsMessage(out.setups, nowMs, opts.held), { keys: [key], ttl: 24 * 3600000 }));
   }
   if (out.orb) {
     const fresh = freshOrb(out.orb, nowMs, out.setups);
@@ -775,5 +799,5 @@ async function run(opts) {
 module.exports = {
   run: run, markSent: markSent, sessionBars: sessionBars, yahooChart: yahooChart, bingx5m: bingx5m, closeMin: closeMin, nyToUtc: nyToUtc, histMark: histMark, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels, mergeLevels: mergeLevels,
   SETUPS: SETUPS, isTradingDay: isTradingDay, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse,
-  _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levLine: levLine, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
+  _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levLine: levLine, setupScore: setupScore, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };
