@@ -120,7 +120,7 @@ async function command(text, site) {
     const s0 = await settings();
     if (!txt) return { text: s0.secUA ? "Te identificás ante la SEC como: " + esc(s0.secUA) + ". Para cambiarlo: /sec Nombre Apellido tu@email.com" : "La SEC pide un nombre y un email de contacto para dejar consultar su base. Mandame: /sec Nombre Apellido tu@email.com" };
     if (!/\S+@\S+\.\S+/.test(txt) || txt.length > 120) return { text: "Necesito tu nombre y un email, por ejemplo: /sec Agus Lopez tu@email.com" };
-    await saveSettings({ secUA: txt.replace(/[^\x20-\x7E]/g, "") });
+    await saveSettings({ secUA: txt.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\x20-\x7E]/g, "") });
     return { text: "Guardado. Desde la próxima revisión, el Radar consulta a la SEC con ese nombre y email. En un par de minutos mirá /estado: el error de la SEC tendría que desaparecer." };
   }
 
