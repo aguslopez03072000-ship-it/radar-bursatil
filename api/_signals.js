@@ -206,6 +206,9 @@ function setupsMessage(S, nowMs) {
 // Se aceptan señales hasta las 15:30. Stop de referencia: la mitad del rango; objetivo: 2 veces el riesgo (2R).
 const BAR = 5, OR_MIN = 15, NO_ENTRY_AFTER = 15 * 60 + 30;
 
+// Redondea un stop al centavo, alejándolo de la entrada (para abajo en un largo, para arriba en un corto).
+function centsAway(x, long) { const c = Math.round(x * 1e6) / 1e4; return (long ? Math.floor(c) : Math.ceil(c)) / 100; }
+
 function sessionBars(s, dateIso, nowMs) {
   const close = closeMin(dateIso);
   const out = {};
@@ -235,7 +238,7 @@ function orbState(bars) {
       if (dir === "largo" ? b.c > hi : b.c < lo) {
         const prior = bars.filter(function (x) { return x.start < b.start; });
         const avgV = prior.length ? prior.reduce(function (a, x) { return a + x.v; }, 0) / prior.length : 0;
-        const stop = dir === "largo" ? Math.floor(mid * 100) / 100 : Math.ceil(mid * 100) / 100;
+        const stop = centsAway(mid, dir === "largo");
         const risk = dir === "largo" ? b.c - stop : stop - b.c;
         const target = Math.round((dir === "largo" ? b.c + 2 * risk : b.c - 2 * risk) * 100) / 100;
         return {
@@ -264,6 +267,91 @@ async function orbScan(tickers, nowMs) {
   return { active: true, date: now.date, expired: now.mins > NO_ENTRY_AFTER, items: rows.map(function (r, i) { return r && r.error ? { ticker: tickers[i], error: r.error } : r; }) };
 }
 
+// ---------- Historial de la regla (la parte "history" del Time Machine de la skill) ----------
+// La misma regla (ruptura del rango, stop en la mitad, objetivo 2R) sobre cada rueda completa de los últimos 60 días
+// de la acción: lo que pasó de verdad, no una simulación. Por vela, primero se mira el stop y después el objetivo;
+// una vela que toca los dos cuenta como stop. Si no toca ninguno, cuenta el cierre de la rueda en R.
+const FULL_BARS = (960 - OPEN_MIN) / BAR; // 78 velas de 5 minutos, de 9:30 a 16:00
+
+function fullSessions(s, beforeDate) {
+  const days = {};
+  for (let i = 0; i < s.t.length; i++) {
+    const c = s.c[i], h = s.h[i], l = s.l[i];
+    if (typeof c !== "number" || typeof h !== "number" || typeof l !== "number" || (s.t[i] % 60)) continue;
+    const p = ny(s.t[i] * 1000);
+    if (p.date >= beforeDate || p.mins < OPEN_MIN || p.mins >= 960 || p.mins % BAR) continue;
+    (days[p.date] = days[p.date] || {})[(p.mins - OPEN_MIN) / BAR] = { c: c, h: h, l: l };
+  }
+  return Object.keys(days).sort().filter(function (d) { return Object.keys(days[d]).length === FULL_BARS; })
+    .map(function (d) { const D = []; for (let k = 0; k < FULL_BARS; k++) D.push(days[d][k]); return { date: d, bars: D }; });
+}
+
+function historyStats(sessions, dir, entryCutoffMin) {
+  const long = dir === "largo", n = OR_MIN / BAR;
+  const lastEntry = ((entryCutoffMin || NO_ENTRY_AFTER) - OPEN_MIN) / BAR - 1; // última vela que puede dar la entrada
+  const trades = [];
+  sessions.forEach(function (S) {
+    const D = S.bars;
+    let oh = -Infinity, ol = Infinity;
+    for (let k = 0; k < n; k++) { oh = Math.max(oh, D[k].h); ol = Math.min(ol, D[k].l); }
+    let kk = -1;
+    for (let k = n; k <= Math.min(lastEntry, FULL_BARS - 1); k++) { if (long ? D[k].c > oh : D[k].c < ol) { kk = k; break; } }
+    if (kk < 0) return;
+    const e = Math.round(D[kk].c * 100) / 100;
+    const mid = (oh + ol) / 2;
+    const st = centsAway(mid, long);
+    const risk = long ? e - st : st - e;
+    if (risk <= 0) return;
+    const tg = Math.round((long ? e + 2 * risk : e - 2 * risk) * 100) / 100;
+    let oc = "close";
+    for (let k = kk + 1; k < FULL_BARS; k++) {
+      const b = D[k];
+      if (long ? b.l <= st : b.h >= st) { oc = "stop"; break; }
+      if (long ? b.h >= tg : b.l <= tg) { oc = "target"; break; }
+    }
+    const cl = D[FULL_BARS - 1].c;
+    const R = oc === "target" ? (long ? tg - e : e - tg) / risk : oc === "stop" ? -1 : (long ? cl - e : e - cl) / risk;
+    trades.push({ date: S.date, outcome: oc, R: R });
+  });
+  const cnt = function (o) { return trades.filter(function (x) { return x.outcome === o; }).length; };
+  return {
+    sessions: sessions.length, triggered: trades.length, target: cnt("target"), stop: cnt("stop"), close: cnt("close"),
+    green: trades.filter(function (x) { return x.R > 0; }).length,
+    avgR: trades.length ? trades.reduce(function (a, x) { return a + x.R; }, 0) / trades.length : null,
+    from: sessions.length ? sessions[0].date : null, to: sessions.length ? sessions[sessions.length - 1].date : null
+  };
+}
+
+// Veredicto como el de la skill: con objetivo 2R, para no perder hace falta que 1 de cada 3 de las que tocan
+// un lado llegue primero al objetivo.
+function historyVerdict(h) {
+  const sides = h.target + h.stop;
+  if (h.triggered < 8 || sides < 5) return "Pasó muy pocas veces para sacar conclusiones.";
+  const diff = (h.target / sides - 1 / 3) * 100;
+  if (Math.abs(diff) < 5) return "Está cerca del punto de equilibrio.";
+  if (Math.abs(diff) < 15) return diff > 0 ? "Se inclina hacia el objetivo." : "Se inclina hacia el stop.";
+  return diff > 0 ? "Claramente hacia el objetivo." : "Claramente hacia el stop.";
+}
+
+function historyLine(h, ticker, dir) {
+  if (!h || h.error) return "Historial: no lo pude calcular" + (h && h.error ? " (" + h.error + ")" : "") + ".";
+  if (!h.sessions) return "Historial: no hay ruedas completas para revisar.";
+  if (!h.triggered) return "Historial: en las últimas " + h.sessions + " ruedas completas, " + ticker + " nunca dio esta señal " + (dir === "largo" ? "en largo" : "en corto") + ".";
+  const avg = (h.avgR >= 0 ? "+" : "") + h.avgR.toFixed(2).replace(".", ",") + "R";
+  return "Historial de " + ticker + " en las últimas " + h.sessions + " ruedas completas: la misma señal " + (dir === "largo" ? "en largo" : "en corto") + " se dio " + h.triggered + (h.triggered === 1 ? " vez" : " veces") + "; " + h.target + " llegaron primero al objetivo, " + h.stop + " al stop y " + h.close + " cerraron la rueda sin tocar ninguno. Promedio: " + avg + " por operación. " + historyVerdict(h) + " Es lo que pasó, no una predicción.";
+}
+
+const histCache = {};
+async function orbHistory(ticker, dir, nowMs) {
+  const today = ny(nowMs).date, key = ticker + "|" + today + "|" + dir;
+  if (histCache[key]) return histCache[key];
+  const s = await yahooChart(ticker, "60d", "5m");
+  const h = historyStats(fullSessions(s, today), dir);
+  Object.keys(histCache).forEach(function (k) { if (k.split("|")[1] !== today) delete histCache[k]; });
+  histCache[key] = h;
+  return h;
+}
+
 // Señales recién confirmadas: la vela que confirma cerró hace 4 minutos o menos.
 function freshOrb(scan, nowMs, setupHits) {
   if (!scan || !scan.active) return [];
@@ -290,6 +378,7 @@ function orbMessage(list) {
     if (s.relVol !== null) t += " Volumen de la vela: " + String(s.relVol).replace(".", ",") + " veces el promedio de la mañana" + (s.relVol < 1 ? " (flojo)" : "") + ".";
     const conf = x.tags.filter(function (k) { return SETUPS[k] && SETUPS[k].dir === (up ? "alza" : "baja"); });
     if (conf.length) t += " Además venía con setup: " + conf.map(function (k) { return SETUPS[k].text; }).join("; ") + ".";
+    if (x.hist) t += "\n" + historyLine(x.hist, x.ticker, s.dir);
     return t;
   });
   const f = list[0];
@@ -509,6 +598,10 @@ async function run(opts) {
   if (out.orb) {
     const fresh = freshOrb(out.orb, nowMs, out.setups);
     out.orbFresh = fresh.map(function (x) { return x.key; });
+    // Historial de la misma regla en cada acción que dio señal (una consulta de 60 días por acción).
+    await pool(fresh, 3, async function (x) {
+      try { x.hist = await orbHistory(x.ticker, x.sig.dir, nowMs); } catch (e) { x.hist = { error: String(e && e.message || e) }; }
+    });
     if (fresh.length) out.messages.push(Object.assign(orbMessage(fresh), { keys: fresh.map(function (x) { return x.key; }), ttl: 24 * 3600000, high: true }));
   }
   if (out.levels) {
@@ -520,7 +613,7 @@ async function run(opts) {
 }
 
 module.exports = {
-  run: run, markSent: markSent, dailySetups: dailySetups, orbScan: orbScan, levelScan: levelScan, cleanLevels: cleanLevels,
+  run: run, markSent: markSent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels,
   SETUPS: SETUPS, isTradingDay: isTradingDay, ny: ny,
-  _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
+  _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };

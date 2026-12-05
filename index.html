@@ -148,6 +148,24 @@ tr:last-child td { border-bottom: 0; }
 .mv .src2 { font-size: 0.76rem; color: var(--muted); }
 .mv.flat { border-left-color: var(--line); }
 .mv .tag { font-size: 0.78rem; line-height: 1.35; }
+.mv .hist { font-size: 0.78rem; line-height: 1.35; background: var(--accent-soft); border-radius: 6px; padding: 5px 8px; margin-top: 4px; }
+.mv .use { justify-self: start; margin-top: 6px; font-size: 0.8rem; padding: 4px 10px; }
+.calc { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: grid; gap: 14px; }
+.calc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.calc label { display: grid; gap: 4px; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+.calc input { font: inherit; font-size: 16px; font-family: var(--font-num); padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); width: 100%; box-sizing: border-box; }
+.calc input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { font: inherit; font-size: 0.9rem; font-weight: 600; padding: 7px 16px; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
+.seg button[aria-pressed="true"].lg { background: var(--up); color: #fff; }
+.seg button[aria-pressed="true"].sh { background: var(--down); color: #fff; }
+.calc-out { display: grid; gap: 6px; }
+.calc-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.92rem; border-bottom: 1px dashed var(--line); padding-bottom: 5px; }
+.calc-row span:last-child { font-family: var(--font-num); text-align: right; }
+.calc-row.big span:last-child { font-size: 1.1rem; font-weight: 700; }
+.calc-msg { font-size: 0.86rem; border-radius: 8px; padding: 8px 10px; background: var(--warn-soft); }
+.calc-msg.bad { background: var(--down-soft); }
+.calc-msg.ok { background: var(--up-soft); }
 .mv.ext { border-left-color: var(--warn); }
 .extrow { font-size: 0.84rem; background: var(--warn-soft); border-radius: 8px; padding: 6px 10px; }
 .extrow.big { background: var(--down-soft); }
@@ -221,6 +239,7 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
   <a href="#termometro">Termómetro del mercado</a>
   <a href="#movimientos">Movimientos de 15% o más</a>
   <a href="#senales">Señales técnicas</a>
+  <a href="#calculadora">Calculadora de posición</a>
   <a href="#reportes">Reportes de tu lista</a>
   <a href="#oportunidades">Oportunidades</a>
   <a href="#agenda-sec">Qué mirar en los próximos días</a>
@@ -267,6 +286,30 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
     <div class="subhead">Tus niveles de precio</div>
     <p class="sub">Se cargan en levels.json (pedíselos a Claude). Avisa cuando el precio cruza el nivel.</p>
     <div class="movers-live" id="sig-lvl"><p class="empty">Cargando niveles…</p></div>
+  </section>
+
+  <section id="calculadora" aria-labelledby="h-calc">
+    <div class="section-head">
+      <h2 id="h-calc">Calculadora de posición</h2>
+      <p>Cuánto abrir en el perpetuo para no perder más de lo que elegiste si salta el stop</p>
+    </div>
+    <div class="calc">
+      <div class="seg" role="group" aria-label="Dirección">
+        <button type="button" class="lg" id="c-long" aria-pressed="true">Largo</button>
+        <button type="button" class="sh" id="c-short" aria-pressed="false">Corto</button>
+      </div>
+      <div class="calc-grid">
+        <label>Capital en BingX (USDT)<input id="c-cap" inputmode="decimal" autocomplete="off" placeholder="1000"></label>
+        <label>Riesgo por operación (%)<input id="c-risk" inputmode="decimal" autocomplete="off" value="1"></label>
+        <label>Entrada (US$)<input id="c-entry" inputmode="decimal" autocomplete="off" placeholder="364,18"></label>
+        <label>Stop (US$)<input id="c-stop" inputmode="decimal" autocomplete="off" placeholder="358,32"></label>
+        <label>Objetivo (US$, opcional)<input id="c-target" inputmode="decimal" autocomplete="off" placeholder="375,89"></label>
+        <label>Apalancamiento (x)<input id="c-lev" inputmode="decimal" autocomplete="off" value="5"></label>
+        <label>Comisión por lado (%)<input id="c-fee" inputmode="decimal" autocomplete="off" value="0,05"></label>
+      </div>
+      <div class="calc-out" id="c-out" aria-live="polite"><p class="empty">Completá capital, entrada y stop. Desde una señal de ruptura podés tocar "Usar en la calculadora".</p></div>
+      <p class="sub">La comisión depende de tu cuenta: revisala en BingX. La liquidación es aproximada (margen aislado, sin el margen de mantenimiento, que la acerca un poco más). Un stop es una orden, no una garantía: en un salto brusco se puede ejecutar peor.</p>
+    </div>
   </section>
 
   <section id="reportes" aria-labelledby="h-rep">
@@ -777,7 +820,17 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
       c.appendChild(el("span", "sub", "Cerró en " + money(b.price, "USD") + " (" + signed(b.pctOver, 2) + (up ? " sobre el máximo" : " bajo el mínimo") + ")"));
       c.appendChild(el("span", "src2", "Rango " + money(b.low, "USD") + " a " + money(b.high, "USD") + " · stop " + money(b.stop, "USD") + " · objetivo 2R " + money(b.target, "USD")));
       if (b.relVol != null) c.appendChild(el("span", "src2", "Volumen " + nf(1).format(b.relVol) + "× el promedio de la mañana"));
+      var H = b.history;
+      if (H && H.sessions) {
+        var ht = H.triggered
+          ? "Últimas " + H.sessions + " ruedas: la misma señal salió " + H.triggered + " veces · " + H.target + " al objetivo · " + H.stop + " al stop · " + H.close + " al cierre · promedio " + (H.avgR >= 0 ? "+" : "") + nf(2).format(H.avgR) + "R. " + H.verdict
+          : "En las últimas " + H.sessions + " ruedas no había dado esta señal.";
+        c.appendChild(el("span", "hist", ht));
+      }
       if (mine[b.ticker]) c.appendChild(el("span", "mine", "En tu lista"));
+      var use = el("button", "btn ghost use", "Usar en la calculadora"); use.type = "button";
+      use.addEventListener("click", function () { calcFill({ dir: b.dir, entry: b.price, stop: b.stop, target: b.target }); });
+      c.appendChild(use);
       orbBox.appendChild(c);
     });
 
@@ -815,6 +868,72 @@ section, header.top { scroll-margin-top: calc(var(--bar-h) + env(safe-area-inset
       lvlBox.appendChild(c);
     });
   }
+  // ---------- Calculadora de posición (adaptada de trader-budget y trader-risk) ----------
+  var CALC_KEY = "radar-calc";
+  var calcDir = "largo";
+  function cv(id) { var v = (document.getElementById(id).value || "").trim().replace(/\s/g, ""); if (!v) return null; if (v.indexOf(",") !== -1) v = v.replace(/\./g, "").replace(",", "."); var n = parseFloat(v); return isFinite(n) ? n : NaN; }
+  function cset(id, x) { document.getElementById(id).value = x == null ? "" : nf(2).format(x).replace(/\./g, ""); }
+  function calcRow(box, k, v, big) { var r = el("div", "calc-row" + (big ? " big" : "")); r.appendChild(el("span", null, k)); r.appendChild(el("span", null, v)); box.appendChild(r); }
+  function usd(x) { return "US$" + nf(2).format(x); }
+  function calcSave() { try { localStorage.setItem(CALC_KEY, JSON.stringify({ cap: document.getElementById("c-cap").value, risk: document.getElementById("c-risk").value, lev: document.getElementById("c-lev").value, fee: document.getElementById("c-fee").value })); } catch (e) {} }
+  function calcLoad() { try { var s = JSON.parse(localStorage.getItem(CALC_KEY) || "null"); if (s) ["cap", "risk", "lev", "fee"].forEach(function (k) { if (s[k]) document.getElementById("c-" + k).value = s[k]; }); } catch (e) {} }
+  function calcSetDir(d) {
+    calcDir = d;
+    document.getElementById("c-long").setAttribute("aria-pressed", d === "largo" ? "true" : "false");
+    document.getElementById("c-short").setAttribute("aria-pressed", d === "corto" ? "true" : "false");
+  }
+  function calcFill(p) {
+    calcSetDir(p.dir); cset("c-entry", p.entry); cset("c-stop", p.stop); cset("c-target", p.target);
+    calc();
+    document.getElementById("calculadora").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function calc() {
+    var box = document.getElementById("c-out"); box.textContent = "";
+    var cap = cv("c-cap"), risk = cv("c-risk"), e = cv("c-entry"), s = cv("c-stop"), t = cv("c-target"), lev = cv("c-lev"), fee = cv("c-fee");
+    var long = calcDir === "largo";
+    function msg(cls, text) { box.appendChild(el("p", "calc-msg " + cls, text)); }
+    if (!cap || !e || !s) { box.appendChild(el("p", "empty", "Completá capital, entrada y stop.")); return; }
+    if ([cap, risk, e, s, lev, fee].some(function (x) { return x !== null && (isNaN(x) || x < 0); }) || (t !== null && isNaN(t))) { msg("bad", "Hay un número que no entiendo. Usá coma o punto para los decimales."); return; }
+    if (!risk) { msg("bad", "Poné cuánto querés arriesgar por operación, en % del capital."); return; }
+    if (long ? s >= e : s <= e) { msg("bad", long ? "En un largo el stop tiene que estar debajo de la entrada." : "En un corto el stop tiene que estar arriba de la entrada."); return; }
+    if (t !== null && t > 0 && (long ? t <= e : t >= e)) { msg("bad", long ? "En un largo el objetivo tiene que estar arriba de la entrada." : "En un corto el objetivo tiene que estar debajo de la entrada."); return; }
+    lev = lev || 1; fee = (fee || 0) / 100;
+    var maxLoss = cap * risk / 100;
+    var dist = Math.abs(e - s), distPct = dist / e;
+    var perUnit = dist + fee * (e + s); // lo que se pierde por unidad si salta el stop, con la comisión de entrada y de salida
+    var units = Math.floor(maxLoss / perUnit * 1000) / 1000;
+    var capUnits = Math.floor(cap * lev / e * 1000) / 1000; // lo máximo que permite el margen con ese apalancamiento
+    var limited = capUnits < units;
+    if (limited) units = capUnits;
+    var notional = units * e, loss = units * perUnit;
+    calcRow(box, "Tamaño de la posición", nf(3).format(units) + " acciones", true);
+    calcRow(box, "Valor de la posición", usd(notional));
+    calcRow(box, "Margen que usa con x" + nf(0).format(lev), usd(notional / lev));
+    calcRow(box, "Distancia al stop", nf(2).format(distPct * 100) + "%");
+    calcRow(box, "Pérdida si salta el stop (con comisiones)", usd(loss) + " (" + nf(2).format(loss / cap * 100) + "%)");
+    if (t !== null && t > 0) {
+      var gain = units * (Math.abs(t - e) - fee * (e + t));
+      calcRow(box, "Ganancia si llega al objetivo (con comisiones)", usd(gain) + " (" + nf(1).format(loss > 0 ? gain / loss : 0) + "R)");
+    }
+    calcRow(box, "Exposición", nf(2).format(notional / cap) + " veces tu capital");
+    var liq = long ? e * (1 - 1 / lev) : e * (1 + 1 / lev);
+    calcRow(box, "Liquidación aproximada", lev > 1 ? usd(liq) : "sin liquidación con x1");
+    var safeLev = Math.max(1, Math.floor(1 / (2 * distPct)));
+    if (limited) msg("bad", "Con x" + nf(0).format(lev) + " tu capital no alcanza para arriesgar el " + nf(2).format(risk) + "%: la posición queda limitada por el margen. Para el tamaño completo haría falta x" + nf(1).format(maxLoss / perUnit * e / cap) + ", pero mirá antes la liquidación.");
+    if (lev > 1 && 1 / lev <= distPct) msg("bad", "Te liquidan antes de que salte el stop. Con este stop, no pases de x" + safeLev + ".");
+    else if (lev > 1 && 1 / lev < 2 * distPct) msg("", "La liquidación queda cerca del stop, y el margen de mantenimiento la acerca más. Más seguro: x" + safeLev + " o menos.");
+    else if (!limited) msg("ok", "El tamaño lo decide tu pérdida máxima: si salta el stop perdés alrededor de " + usd(loss) + ".");
+  }
+  (function () {
+    calcLoad();
+    document.getElementById("c-long").addEventListener("click", function () { calcSetDir("largo"); calc(); });
+    document.getElementById("c-short").addEventListener("click", function () { calcSetDir("corto"); calc(); });
+    ["c-cap", "c-risk", "c-entry", "c-stop", "c-target", "c-lev", "c-fee"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () { calc(); if (/cap|risk|lev|fee/.test(id)) calcSave(); });
+    });
+    calc();
+  })();
+
   function loadSignals() {
     fetch("/api/signals", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })

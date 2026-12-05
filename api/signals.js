@@ -39,6 +39,12 @@ module.exports = async function handler(req, res) {
     });
   });
   breaks.sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; });
+  // Historial de la regla para las 12 rupturas más recientes (se guarda en memoria el resto del día).
+  await Promise.all(breaks.slice(0, 12).map(function (x) {
+    return signals.orbHistory(x.ticker, x.dir, nowMs).then(function (h) {
+      x.history = { sessions: h.sessions, triggered: h.triggered, target: h.target, stop: h.stop, close: h.close, avgR: h.avgR, verdict: signals.historyVerdict(h) };
+    }, function () { x.history = null; });
+  }));
 
   res.setHeader("Cache-Control", "s-maxage=120, stale-while-revalidate=300");
   res.status(200).json({
