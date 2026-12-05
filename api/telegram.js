@@ -141,7 +141,13 @@ async function command(text, site) {
     const v = num(args[0]);
     const key = { capital: "capital", riesgo: "risk", apalancamiento: "lev", comision: "fee" }[cmd];
     const lim = { capital: [1, 1e9], risk: [0.05, 20], lev: [1, 200], fee: [0, 1] }[key];
-    if (!(v >= lim[0] && v <= lim[1])) { const s = await settings(); return { text: "Valor actual: " + (s[key] == null ? "sin cargar" : n2(s[key])) + ". Para cambiarlo: /" + cmd + " " + { capital: "1000", risk: "1", lev: "5", fee: "0,05" }[key] }; }
+    if (!(v >= lim[0] && v <= lim[1])) {
+      const s = await settings();
+      const now = "Valor actual: " + (s[key] == null ? "sin cargar" : n2(s[key])) + ". ";
+      if (args[0] && key === "risk") return { text: now + "El riesgo es cuánto de tu capital perdés si salta el stop, y acepto hasta 20% por operación. No es cuánto ponés en la posición: eso lo calcula el Radar a partir del stop. Lo habitual es entre 0,5% y 2%. Ejemplo: /riesgo 1" };
+      if (args[0]) return { text: now + "Tiene que estar entre " + n2(lim[0], key === "fee" ? 2 : 0) + " y " + n2(lim[1], 0) + ". Ejemplo: /" + cmd + " " + { capital: "1000", lev: "5", fee: "0,05" }[key] };
+      return { text: now + "Para cambiarlo: /" + cmd + " " + { capital: "1000", risk: "1", lev: "5", fee: "0,05" }[key] };
+    }
     const patch = {}; patch[key] = v;
     await saveSettings(patch);
     return { text: "Guardado: " + { capital: "capital US$" + n2(v), risk: "riesgo " + n2(v) + "% por operación", lev: "apalancamiento x" + n2(v, 0), fee: "comisión " + n2(v) + "% por lado" }[key] + "." };
