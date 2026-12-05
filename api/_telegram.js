@@ -21,19 +21,40 @@ const HEADERS = {
 
 function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
-async function send(token, chatId, kind, title, body, link) {
+// buttons (opcional): filas de botones [[{ text, callback_data }]] que llegan a /api/telegram al tocarlos.
+async function send(token, chatId, kind, title, body, link, buttons) {
   const head = HEADERS[kind] || HEADERS.radar;
   const text = "<b>" + esc(head) + "</b>" + (title ? "\n<b>" + esc(title) + "</b>" : "") + (body ? "\n\n" + esc(body) : "") + (link ? "\n\n" + esc(link) : "");
   const r = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text: text.slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true })
+    body: JSON.stringify(Object.assign({ chat_id: chatId, text: text.slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true }, buttons && buttons.length ? { reply_markup: { inline_keyboard: buttons } } : {}))
   });
   if (!r.ok) throw new Error("Telegram HTTP " + r.status);
 }
+
+// Respuesta simple (sin encabezado), para los comandos del bot.
+async function reply(token, chatId, text, buttons) {
+  const r = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(Object.assign({ chat_id: chatId, text: String(text).slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true }, buttons && buttons.length ? { reply_markup: { inline_keyboard: buttons } } : {}))
+  });
+  if (!r.ok) throw new Error("Telegram HTTP " + r.status);
+}
+
+async function api(token, method, payload) {
+  const r = await fetch("https://api.telegram.org/bot" + token + "/" + method, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}) });
+  const j = await r.json().catch(function () { return null; });
+  if (!r.ok || !j || !j.ok) throw new Error("Telegram " + method + ": " + ((j && j.description) || ("HTTP " + r.status)));
+  return j.result;
+}
+
+// Clave secreta del webhook, derivada del token (Telegram la manda en cada mensaje para probar que es él).
+function webhookSecret(token) { return require("crypto").createHash("sha256").update("radar|" + token).digest("hex").slice(0, 40); }
 
 function config() {
   return { token: process.env.TELEGRAM_TOKEN || "", chat: process.env.TELEGRAM_CHAT_ID || "" };
 }
 
-module.exports = { send: send, config: config, HEADERS: HEADERS };
+module.exports = { send: send, reply: reply, api: api, esc: esc, webhookSecret: webhookSecret, config: config, HEADERS: HEADERS };

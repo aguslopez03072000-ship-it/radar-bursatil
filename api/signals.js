@@ -16,10 +16,13 @@ module.exports = async function handler(req, res) {
   const extra = String(process.env.RAPID_EXTRA || "").split(",").map(function (s) { return s.trim().toUpperCase(); }).filter(function (s) { return /^[A-Z0-9.\-]{1,10}$/.test(s); });
   const fixed = Array.from(new Set(rapid.TICKERS.concat(extra)));
 
-  const [maps, levelsDoc] = await Promise.all([
+  const store = require("./_store");
+  const [maps, levelsFile, botLevels] = await Promise.all([
     futures.futuresMaps().catch(function () { return {}; }),
-    base ? fetch(base + "/levels.json?t=" + Math.floor(nowMs / 60000)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : null
+    base ? fetch(base + "/levels.json?t=" + Math.floor(nowMs / 60000)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : null,
+    store.enabled() ? store.hgetall("radar:levels").catch(function () { return {}; }) : {}
   ]);
+  const levelsDoc = signals.mergeLevels(levelsFile, botLevels);
   // Lista fija + todas las acciones con perpetuo en BingX (como /api/rapid).
   const norm = {};
   fixed.forEach(function (t) { norm[t.replace(/[.\-]/g, "")] = true; });

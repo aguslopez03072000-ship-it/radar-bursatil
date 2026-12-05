@@ -30,3 +30,9 @@ Las señales dicen que un gráfico cumplió una regla; no son recomendaciones de
 - `api/_journal.js` (necesita la memoria fija): anota cada ruptura del rango de apertura que se manda (y las filtradas), la evalúa al cierre con la misma regla del historial (primero el stop, después el objetivo; si no toca ninguno, el cierre en R) y manda por Telegram el resumen del día (📒) y, el último día hábil de la semana, el resumen semanal por tipo de señal.
 - Cada ruptura lleva ⭐ si en esa acción la regla viene dando positivo en los últimos 60 días (con al menos 8 casos) y ⚠️ si viene dando negativo. Con el filtro activado (`radar:settings` → `{"filter": true}`, que se va a poder cambiar desde Telegram con /filtro), las ⚠️ no se mandan pero se anotan igual.
 - En la página, la sección "Diario de señales" muestra el resultado de la semana, del mes y total, y las últimas 20 señales.
+
+## Bot de Telegram en las dos direcciones
+- `api/telegram.js`: recibe los comandos y los botones del bot (solo del chat de `TELEGRAM_CHAT_ID`, con una clave secreta derivada del token). Después de publicar, abrir una vez `https://radar-bursatil.vercel.app/api/telegram?setup=1` para conectar el webhook y cargar la lista de comandos.
+- Comandos: /nivel TSLA 400 (o >400, <350, con nota), /niveles, /borrar, /calc TSLA entrada stop objetivo, /capital, /riesgo, /apalancamiento, /comision, /filtro, /silencio 2h, /diario, /estado, /ayuda. Los niveles y ajustes se guardan en la memoria fija.
+- Las rupturas traen botones: 🧮 Calcular (tamaño de posición con tu capital y riesgo guardados) y 🔔 Avisar en el objetivo.
+- `api/_calc.js`: la cuenta del tamaño de posición, la misma que la calculadora de la página.

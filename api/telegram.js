@@ -1,0 +1,239 @@
+// Bot de Telegram en las dos direcciones: recibe los comandos y los botones de los avisos.
+// POST /api/telegram           lo llama Telegram (webhook) con cada mensaje o botón tocado
+// GET  /api/telegram?setup=1   conecta el webhook y carga la lista de comandos (abrirlo una vez después de publicar)
+// GET  /api/telegram           muestra el estado del webhook
+// Solo responde al chat de TELEGRAM_CHAT_ID. Guarda niveles y ajustes en la memoria fija (Upstash).
+
+const tg = require("./_telegram");
+const store = require("./_store");
+const signals = require("./_signals");
+const futures = require("./_futures");
+const journal = require("./_journal");
+const calc = require("./_calc");
+
+const SETTINGS = "radar:settings", LEVELS = "radar:levels";
+const DEFAULTS = { filter: false, muteUntil: 0, capital: null, risk: 1, lev: 5, fee: 0.05 };
+const COMMANDS = [
+  ["nivel", "Avisame cuando una acción pase un precio: /nivel TSLA 400"],
+  ["niveles", "Ver tus niveles"],
+  ["borrar", "Borrar un nivel: /borrar 2 o /borrar TSLA"],
+  ["calc", "Tamaño de posición: /calc TSLA 364,18 358,32 375,89"],
+  ["capital", "Tu capital en BingX: /capital 1000"],
+  ["riesgo", "Riesgo por operación en %: /riesgo 1"],
+  ["apalancamiento", "Apalancamiento para los cálculos: /apalancamiento 5"],
+  ["comision", "Comisión por lado en %: /comision 0,05"],
+  ["filtro", "Recibir solo las rupturas sin historial en contra (activar o desactivar)"],
+  ["silencio", "Pausar los avisos: /silencio 2h, /silencio 30m o /silencio no"],
+  ["diario", "Cómo vienen las señales"],
+  ["estado", "Cómo está el Radar"],
+  ["ayuda", "Lista de comandos"]
+];
+
+function num(x) { if (x == null) return NaN; let v = String(x).trim().replace(/^[<>]/, "").replace(/\s/g, ""); if (v.indexOf(",") !== -1) v = v.replace(/\./g, "").replace(",", "."); return parseFloat(v); }
+function n2(x, d) { return Number(x).toLocaleString("es-AR", { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }); }
+function fmtAR(ms) { return new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms)); }
+const esc = tg.esc;
+
+async function settings() { return Object.assign({}, DEFAULTS, (await store.getJSON(SETTINGS)) || {}); }
+async function saveSettings(patch) { const s = Object.assign(await settings(), patch); await store.setJSON(SETTINGS, s); return s; }
+
+// Precio actual: Yahoo y, si falla, el perpetuo de BingX.
+async function priceOf(ticker) {
+  try {
+    const s = await signals.yahooChart(ticker, "1d", "1m");
+    const p = s.meta.regularMarketPrice || s.meta.chartPreviousClose;
+    if (p) return { price: p, currency: s.meta.currency || "USD", name: s.meta.shortName || s.meta.longName || ticker };
+  } catch (e) { /* sigue con BingX */ }
+  const maps = await futures.futuresMaps().catch(function () { return {}; });
+  const bx = signals.directPerp(maps.bingx, ticker);
+  return bx ? { price: bx.price, currency: "USD", name: ticker } : null;
+}
+
+async function botLevels() {
+  const h = await store.hgetall(LEVELS);
+  return Object.keys(h).sort().map(function (k) { return Object.assign({ id: k }, store.parse(h[k]) || {}); });
+}
+
+async function addLevel(ticker, dir, price, note) {
+  const id = ticker + "|" + dir + "|" + price;
+  const l = { ticker: ticker }; l[dir] = price;
+  if (note) l.note = note;
+  l.added = new Date().toISOString().slice(0, 10);
+  await store.cmd(["HSET", LEVELS, id, JSON.stringify(l)]);
+  return l;
+}
+
+const HELP = "Comandos del Radar:\n\n" + COMMANDS.map(function (c) { return "/" + c[0] + " — " + c[1]; }).join("\n");
+const NEED_STORE = "Para guardar eso necesito la memoria fija: en Vercel, Storage → Upstash for Redis, conectala al proyecto y hacé Redeploy.";
+
+async function command(text, site) {
+  const parts = text.trim().split(/\s+/);
+  const cmd = parts[0].replace(/^\//, "").replace(/@.*$/, "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  const args = parts.slice(1);
+  const needs = ["nivel", "niveles", "borrar", "capital", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc"];
+  if (needs.indexOf(cmd) !== -1 && !store.enabled()) return { text: NEED_STORE };
+
+  if (cmd === "start" || cmd === "ayuda" || cmd === "help") return { text: HELP };
+
+  if (cmd === "nivel") {
+    const t = (args[0] || "").toUpperCase();
+    if (!/^[A-Z0-9.\-^=]{1,15}$/.test(t) || args.length < 2) return { text: esc("Así: /nivel TSLA 400 (te aviso cuando lo cruce). Con > o < elegís el sentido: /nivel TSLA >400, /nivel TSLA <350. Podés agregar una nota al final.") };
+    const lv = num(args[1]);
+    if (!(lv > 0)) return { text: "No entendí el precio. Ejemplo: /nivel TSLA 400" };
+    let dir = /^>/.test(args[1]) ? "above" : /^</.test(args[1]) ? "below" : null;
+    const p = await priceOf(t);
+    if (!dir) {
+      if (!p) return { text: esc("No encontré el precio de " + t + " para saber si el nivel está arriba o abajo. Indicá el sentido: /nivel " + t + " >" + args[1] + " o /nivel " + t + " <" + args[1]) };
+      dir = lv > p.price ? "above" : "below";
+    }
+    await addLevel(t, dir, lv, args.slice(2).join(" ").slice(0, 120));
+    return { text: "Listo: te aviso cuando " + esc(t) + (dir === "above" ? " pase hacia arriba " : " pierda ") + n2(lv) + "." + (p ? " Ahora está en " + n2(p.price) + " (" + (p.price ? n2((lv / p.price - 1) * 100, 1) : "-") + "% de distancia)." : "") + "\nSi tiene perpetuo en BingX lo miro las 24 horas; si no, en el horario de su mercado." };
+  }
+
+  if (cmd === "niveles") {
+    const mine = await botLevels();
+    let file = [];
+    if (site) { try { const r = await fetch(site + "levels.json?t=" + Date.now()); if (r.ok) file = ((await r.json()).levels) || []; } catch (e) { /* sin archivo */ } }
+    if (!mine.length && !file.length) return { text: "No tenés niveles cargados. Agregá uno con /nivel TSLA 400" };
+    const lines = mine.map(function (l, i) { return (i + 1) + ". " + l.ticker + (l.above ? " pasa " + n2(l.above) : " pierde " + n2(l.below)) + (l.note ? " — " + esc(l.note) : ""); });
+    file.forEach(function (l) { ["above", "below"].forEach(function (d) { if (l[d]) lines.push("• " + l.ticker + (d === "above" ? " pasa " : " pierde ") + n2(+l[d]) + " (de levels.json)"); }); });
+    return { text: "Tus niveles:\n" + lines.join("\n") + (mine.length ? "\n\nPara borrar: /borrar 1 o /borrar " + mine[0].ticker : "") };
+  }
+
+  if (cmd === "borrar") {
+    const mine = await botLevels();
+    const a = (args[0] || "").toUpperCase();
+    let del = [];
+    if (/^\d+$/.test(a)) { const l = mine[parseInt(a, 10) - 1]; if (l) del = [l]; }
+    else if (a === "TODO" || a === "TODOS") del = mine;
+    else if (a) del = mine.filter(function (l) { return l.ticker === a; });
+    if (!del.length) return { text: "No encontré ese nivel. Mirá la lista con /niveles y borrá con /borrar 1, /borrar TSLA o /borrar todos." };
+    await store.cmd(["HDEL", LEVELS].concat(del.map(function (l) { return l.id; })));
+    return { text: "Borré " + del.length + (del.length === 1 ? " nivel." : " niveles.") };
+  }
+
+  if (cmd === "capital" || cmd === "riesgo" || cmd === "apalancamiento" || cmd === "comision") {
+    const v = num(args[0]);
+    const key = { capital: "capital", riesgo: "risk", apalancamiento: "lev", comision: "fee" }[cmd];
+    const lim = { capital: [1, 1e9], risk: [0.05, 20], lev: [1, 200], fee: [0, 1] }[key];
+    if (!(v >= lim[0] && v <= lim[1])) { const s = await settings(); return { text: "Valor actual: " + (s[key] == null ? "sin cargar" : n2(s[key])) + ". Para cambiarlo: /" + cmd + " " + { capital: "1000", risk: "1", lev: "5", fee: "0,05" }[key] }; }
+    const patch = {}; patch[key] = v;
+    await saveSettings(patch);
+    return { text: "Guardado: " + { capital: "capital US$" + n2(v), risk: "riesgo " + n2(v) + "% por operación", lev: "apalancamiento x" + n2(v, 0), fee: "comisión " + n2(v) + "% por lado" }[key] + "." };
+  }
+
+  if (cmd === "calc") {
+    const t = (args[0] || "").toUpperCase();
+    const vals = args.slice(/^[A-Z]/.test(t) ? 1 : 0).map(num);
+    if (vals.length < 2 || !(vals[0] > 0 && vals[1] > 0)) return { text: "Así: /calc TSLA 364,18 358,32 375,89 (entrada, stop y, si querés, objetivo)." };
+    const s = await settings();
+    const r = calc.size({ entry: vals[0], stop: vals[1], target: vals[2] > 0 ? vals[2] : null, capital: s.capital, risk: s.risk, lev: s.lev, fee: s.fee });
+    return { text: (/^[A-Z]/.test(t) ? "<b>" + esc(t) + "</b>\n" : "") + esc(r.text) };
+  }
+
+  if (cmd === "filtro") {
+    const s = await settings();
+    const on = args[0] ? /^(si|sí|on|activar|1)$/i.test(args[0]) : !s.filter;
+    await saveSettings({ filter: on });
+    return { text: on ? "Filtro activado: las rupturas con historial en contra (⚠️) no te llegan, pero se anotan igual en el diario para comparar." : "Filtro desactivado: te llegan todas las rupturas, con ⭐ o ⚠️ según su historial." };
+  }
+
+  if (cmd === "silencio") {
+    const a = (args[0] || "").toLowerCase();
+    if (!a || /^(no|off|fin|0)$/.test(a)) { await saveSettings({ muteUntil: 0 }); return { text: "Avisos activados de nuevo." }; }
+    const m = /^(\d+(?:[.,]\d+)?)\s*(h|hs|horas?|m|min|minutos?)?$/.exec(a);
+    if (!m) return { text: "Así: /silencio 2h, /silencio 30m o /silencio no" };
+    const mins = num(m[1]) * (/^m/.test(m[2] || "h") ? 1 : 60);
+    const until = Date.now() + Math.min(mins, 7 * 24 * 60) * 60000;
+    await saveSettings({ muteUntil: until });
+    return { text: "Silencio hasta las " + fmtAR(until) + ". Los avisos de esos minutos no te van a llegar después. Los avisos de fallas del Radar sí llegan. Para cortarlo: /silencio no" };
+  }
+
+  if (cmd === "diario") {
+    const j = await journal.summary(Date.now());
+    if (!j.recent || !j.recent.length) return { text: "Todavía no hay señales anotadas en el diario." };
+    const line = function (label, st) { return label + ": " + (st.n ? st.n + " señales, " + st.target + " al objetivo, " + st.stop + " al stop, total " + (st.sumR >= 0 ? "+" : "") + n2(st.sumR, 1) + "R" : "sin señales"); };
+    return { text: [line("Semana", j.week), line("30 días", j.month), line("Total", j.all)].join("\n") + "\n\nÚltimas:\n" + j.recent.slice(0, 8).map(function (r) { return r.date.slice(8) + "/" + r.date.slice(5, 7) + " " + (r.dir === "largo" ? "▲ " : "▼ ") + r.ticker + ": " + (r.outcome ? { target: "objetivo", stop: "stop", close: "al cierre" }[r.outcome] + " " + (r.R >= 0 ? "+" : "") + n2(r.R, 1) + "R" : "en curso"); }).join("\n") };
+  }
+
+  if (cmd === "estado") {
+    const lines = [];
+    if (!store.enabled()) lines.push("Memoria fija: no conectada (el diario, los niveles por Telegram y los ajustes no funcionan).");
+    else {
+      const [last, s, lv] = await Promise.all([store.getJSON("radar:lastRun"), settings(), botLevels()]);
+      if (last) lines.push("Última revisión: " + fmtAR(last.at) + " (hace " + Math.round((Date.now() - last.at) / 60000) + " min)" + (last.problems && last.problems.length ? ". Problemas: " + esc(last.problems.join("; ")) : ", sin problemas") + ".");
+      else lines.push("Todavía no hay revisiones guardadas.");
+      lines.push("Filtro por historial: " + (s.filter ? "activado" : "desactivado") + ".");
+      lines.push(s.muteUntil > Date.now() ? "Avisos en silencio hasta " + fmtAR(s.muteUntil) + "." : "Avisos activos.");
+      lines.push("Niveles cargados desde Telegram: " + lv.length + ".");
+      lines.push("Calculadora: capital " + (s.capital ? "US$" + n2(s.capital) : "sin cargar (/capital)") + ", riesgo " + n2(s.risk) + "%, x" + n2(s.lev, 0) + ", comisión " + n2(s.fee) + "%.");
+    }
+    return { text: lines.join("\n") };
+  }
+
+  return { text: "No conozco ese comando. " + HELP };
+}
+
+async function callback(data) {
+  const p = String(data || "").split("|");
+  if (!store.enabled()) return { text: NEED_STORE };
+  if (p[0] === "c") {
+    const s = await settings();
+    const r = calc.size({ entry: +p[2], stop: +p[3], target: +p[4] || null, capital: s.capital, risk: s.risk, lev: s.lev, fee: s.fee });
+    return { text: "<b>" + esc(p[1]) + "</b>\n" + esc(r.text), toast: r.ok ? "Calculado" : "Falta un dato" };
+  }
+  if (p[0] === "n") {
+    const dir = p[2] === "a" ? "above" : "below", lv = +p[3];
+    await addLevel(p[1], dir, lv, "objetivo de la ruptura");
+    return { text: "Listo: te aviso cuando " + esc(p[1]) + (dir === "above" ? " pase " : " pierda ") + n2(lv) + ". Lo borrás con /borrar " + esc(p[1]) + ".", toast: "Aviso cargado" };
+  }
+  return { text: "No entendí ese botón.", toast: "?" };
+}
+
+module.exports = async function handler(req, res) {
+  const cfg = tg.config();
+  const host = req.headers && (req.headers["x-forwarded-host"] || req.headers.host);
+  const site = host ? "https://" + host + "/" : null;
+  res.setHeader("Cache-Control", "no-store");
+  if (!cfg.token) { res.status(500).json({ error: "Falta TELEGRAM_TOKEN" }); return; }
+  const secret = tg.webhookSecret(cfg.token);
+
+  if (req.method !== "POST") {
+    const q = req.query || {};
+    try {
+      if (q.setup === "1") {
+        if (!site) { res.status(400).json({ error: "No sé la dirección de la página" }); return; }
+        await tg.api(cfg.token, "setWebhook", { url: site + "api/telegram", secret_token: secret, allowed_updates: ["message", "callback_query"], drop_pending_updates: true });
+        await tg.api(cfg.token, "setMyCommands", { commands: COMMANDS.map(function (c) { return { command: c[0], description: c[1].slice(0, 256) }; }) });
+        res.status(200).json({ ok: true, webhook: site + "api/telegram", mensaje: "Listo. Mandale /ayuda al bot." });
+        return;
+      }
+      res.status(200).json({ webhook: await tg.api(cfg.token, "getWebhookInfo"), memoriaFija: store.enabled() });
+    } catch (e) { res.status(500).json({ error: String(e && e.message || e) }); }
+    return;
+  }
+
+  if ((req.headers["x-telegram-bot-api-secret-token"] || "") !== secret) { res.status(401).json({ error: "No autorizado" }); return; }
+  const u = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
+  try {
+    if (u.callback_query) {
+      const cq = u.callback_query;
+      const chat = cq.message && cq.message.chat && cq.message.chat.id;
+      if (String(chat) !== String(cfg.chat)) { res.status(200).json({ ok: true, ignored: true }); return; }
+      const r = await callback(cq.data);
+      await tg.api(cfg.token, "answerCallbackQuery", { callback_query_id: cq.id, text: r.toast || "" }).catch(function () {});
+      await tg.reply(cfg.token, chat, r.text);
+    } else if (u.message && u.message.text) {
+      const chat = u.message.chat && u.message.chat.id;
+      if (String(chat) !== String(cfg.chat)) { res.status(200).json({ ok: true, ignored: true }); return; }
+      if (!/^\//.test(u.message.text.trim())) { await tg.reply(cfg.token, chat, "Soy el bot del Radar. " + HELP); res.status(200).json({ ok: true }); return; }
+      const r = await command(u.message.text, site);
+      await tg.reply(cfg.token, chat, r.text);
+    }
+  } catch (e) {
+    try { await tg.reply(cfg.token, cfg.chat, "Algo falló con ese comando: " + esc(String(e && e.message || e))); } catch (e2) { /* nada */ }
+  }
+  res.status(200).json({ ok: true });
+};
+
+module.exports._test = { command: command, callback: callback, num: num };

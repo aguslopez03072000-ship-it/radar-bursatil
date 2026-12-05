@@ -219,10 +219,13 @@ async function telegramChats(token) {
 
 // Manda por todos los canales configurados; devuelve los errores (vacío si salió todo bien).
 // "kind" define el encabezado en Telegram (⚡ rápido, 📊 fuerte...), para distinguir los avisos.
-async function notify(ch, kind, title, message, high, click) {
+// Silencio (/silencio en Telegram): mientras dure, los avisos no se mandan pero cuentan como avisados.
+let muteUntil = 0;
+async function notify(ch, kind, title, message, high, click, buttons) {
   const errors = [];
+  if (muteUntil > Date.now()) return errors;
   if (ch.topic) { try { await ntfy(ch.topic, title, message, high, click); } catch (e) { errors.push(String(e && e.message || e)); } }
-  if (ch.tgToken && ch.tgChat) { try { await tg.send(ch.tgToken, ch.tgChat, kind, title, message, click); } catch (e) { errors.push(String(e && e.message || e)); } }
+  if (ch.tgToken && ch.tgChat) { try { await tg.send(ch.tgToken, ch.tgChat, kind, title, message, click, buttons); } catch (e) { errors.push(String(e && e.message || e)); } }
   return errors;
 }
 
@@ -500,8 +503,10 @@ module.exports = async function handler(req, res) {
   plan.forEach(function (p) { if (!p.error) perpSymbols[p.ticker] = p.bx.symbol; });
   // Ajustes que se cambian desde Telegram (por ejemplo /filtro). Sin la memoria fija, los de fábrica.
   const settingsP = store.enabled() ? store.getJSON("radar:settings").catch(function () { return null; }) : Promise.resolve(null);
-  const sigP = Promise.all([levelsP, settingsP]).then(function (x) {
-    const levelsDoc = x[0];
+  const botLevelsP = store.enabled() ? store.hgetall("radar:levels").catch(function () { return {}; }) : Promise.resolve({});
+  const sigP = Promise.all([levelsP, settingsP, botLevelsP]).then(function (x) {
+    muteUntil = (x[1] && x[1].muteUntil) || 0;
+    const levelsDoc = signals.mergeLevels(x[0], x[2]);
     return signals.run({ nowMs: nowMs, maps: maps, perpTickers: perpTickers, perpSymbols: perpSymbols, settings: x[1] || {}, watchTickers: (wl || []).map(function (w) { return w.ticker; }), levelsDoc: levelsDoc });
   }).catch(function (e) { return { messages: [], errors: [String(e && e.message || e)] }; });
 
@@ -600,7 +605,7 @@ module.exports = async function handler(req, res) {
   const journalErrs = [];
   for (const m of sig.messages) {
     if (dry) break;
-    const errs = await notify(ch, m.kind, m.title, m.text, !!m.high, sigSite);
+    const errs = await notify(ch, m.kind, m.title, m.text, !!m.high, sigSite, m.buttons);
     if (errs.length < nChannels) {
       signals.markSent(m.keys, nowMs, m.ttl);
       if (m.records) await journal.record(m.records, nowMs).catch(function (e) { journalErrs.push(String(e && e.message || e)); });

@@ -513,6 +513,13 @@ function orbMessage(list) {
 const LEVEL_TTL = 6 * 3600000;
 const SEEN_GAP = 2 * 60000;
 
+// Junta los niveles de levels.json con los que se cargan desde Telegram (/nivel), guardados en la memoria fija.
+function mergeLevels(doc, botHash) {
+  const levels = ((doc && doc.levels) || []).slice();
+  Object.keys(botHash || {}).forEach(function (k) { try { const l = JSON.parse(botHash[k]); if (l && l.ticker) levels.push(l); } catch (e) {} });
+  return { levels: levels };
+}
+
 function cleanLevels(doc, nowMs) {
   const today = ny(nowMs).date;
   const out = [];
@@ -735,7 +742,15 @@ async function run(opts) {
     const filter = !!(opts.settings && opts.settings.filter);
     const send = fresh.filter(function (x) { return !(filter && x.mark === "mala"); });
     const skipped = fresh.filter(function (x) { return filter && x.mark === "mala"; });
-    if (send.length) out.messages.push(Object.assign(orbMessage(send), { keys: send.map(function (x) { return x.key; }), ttl: 24 * 3600000, high: true, records: send.map(function (x) { return journalRecord(x, now.date, true); }) }));
+    // Botones: calcular la posición y dejar un aviso en el objetivo (llegan a /api/telegram).
+    const buttons = send.slice(0, 4).map(function (x) {
+      const s2 = x.sig, px = function (v) { return String(Math.round(v * 100) / 100); };
+      return [
+        { text: "🧮 Calcular " + x.ticker, callback_data: ("c|" + x.ticker + "|" + px(s2.price) + "|" + px(s2.stop) + "|" + px(s2.target)).slice(0, 64) },
+        { text: "🔔 Avisar en " + px(s2.target), callback_data: ("n|" + x.ticker + "|" + (s2.dir === "largo" ? "a" : "b") + "|" + px(s2.target)).slice(0, 64) }
+      ];
+    });
+    if (send.length) out.messages.push(Object.assign(orbMessage(send), { keys: send.map(function (x) { return x.key; }), ttl: 24 * 3600000, high: true, buttons: buttons, records: send.map(function (x) { return journalRecord(x, now.date, true); }) }));
     if (skipped.length) out.journalOnly = { keys: skipped.map(function (x) { return x.key; }), ttl: 24 * 3600000, records: skipped.map(function (x) { return journalRecord(x, now.date, false); }) };
   }
   if (out.levels) {
@@ -747,7 +762,7 @@ async function run(opts) {
 }
 
 module.exports = {
-  run: run, markSent: markSent, sessionBars: sessionBars, yahooChart: yahooChart, bingx5m: bingx5m, closeMin: closeMin, nyToUtc: nyToUtc, histMark: histMark, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels,
+  run: run, markSent: markSent, sessionBars: sessionBars, yahooChart: yahooChart, bingx5m: bingx5m, closeMin: closeMin, nyToUtc: nyToUtc, histMark: histMark, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels, mergeLevels: mergeLevels,
   SETUPS: SETUPS, isTradingDay: isTradingDay, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse,
   _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };
