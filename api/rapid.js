@@ -27,6 +27,7 @@ const tg = require("./_telegram");
 const signals = require("./_signals");
 const store = require("./_store");
 const journal = require("./_journal");
+const learn = require("./_learn");
 const positions = require("./_positions");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
@@ -526,11 +527,13 @@ module.exports = async function handler(req, res) {
   const reportsToday = (wl || []).filter(function (w) { return w.next && w.next.date === todayNYpos; }).map(function (w) { return normTicker(w.ticker); });
   const posP = positions.check(nowMs, signals.sent, reportsToday).catch(function (e) { return { enabled: true, error: String(e && e.message || e), messages: [], held: [] }; });
   const botLevelsP = store.enabled() ? store.hgetall("radar:levels").catch(function () { return {}; }) : Promise.resolve({});
-  const sigP = Promise.all([levelsP, settingsP, botLevelsP, posP]).then(function (x) {
+  // Lo que aprendió el Radar de las señales anteriores (ver _learn.js).
+  const learnP = learn.getState();
+  const sigP = Promise.all([levelsP, settingsP, botLevelsP, posP, learnP]).then(function (x) {
     muteUntil = (x[1] && x[1].muteUntil) || 0;
     const levelsDoc = signals.mergeLevels(x[0], x[2]);
     const held = (x[3] && x[3].held) || [];
-    return signals.run({ nowMs: nowMs, maps: maps, perpTickers: perpTickers, perpSymbols: perpSymbols, settings: x[1] || {}, held: held, watchTickers: (wl || []).map(function (w) { return w.ticker; }), levelsDoc: levelsDoc });
+    return signals.run({ nowMs: nowMs, maps: maps, perpTickers: perpTickers, perpSymbols: perpSymbols, settings: x[1] || {}, learn: x[4] || null, held: held, watchTickers: (wl || []).map(function (w) { return w.ticker; }), levelsDoc: levelsDoc });
   }).catch(function (e) { return { messages: [], errors: [String(e && e.message || e)] }; });
 
   const strongP = Promise.all([
@@ -650,11 +653,14 @@ module.exports = async function handler(req, res) {
     signals.markSent(sig.journalOnly.keys, nowMs, sig.journalOnly.ttl);
     await journal.record(sig.journalOnly.records, nowMs).catch(function (e) { journalErrs.push(String(e && e.message || e)); });
   }
+  // Setups del día: se anotan para aprender cuáles funcionan.
+  if (sig.setupRecords && !dry) await learn.recordSetups(sig.setupRecords, nowMs).catch(function (e) { journalErrs.push("Aprendizaje: " + String(e && e.message || e)); });
   // Diario: después del cierre evalúa las señales del día y manda el resumen (y el semanal, el último día hábil).
   let jt = { messages: [] };
   if (!dry) {
     const st = (await settingsP) || {};
-    try { jt = await journal.tick(nowMs, perpSymbols, st.lev || 5); } catch (e) { journalErrs.push(String(e && e.message || e)); }
+    try { jt = await journal.tick(nowMs, perpSymbols, st.lev || 5, { learnOn: st.learn !== false }); } catch (e) { journalErrs.push(String(e && e.message || e)); }
+    if (jt.learnError) journalErrs.push("Aprendizaje: " + jt.learnError);
     for (const m of jt.messages) {
       if (!(await store.once(m.onceKey, 3 * 86400000).catch(function () { return false; }))) continue;
       const errs = await notify(ch, m.kind, m.title, m.text, false, sigSite);

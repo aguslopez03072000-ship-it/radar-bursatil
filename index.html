@@ -268,6 +268,16 @@ td .mine { margin: 0 0 0 4px; }
 .btn { font: inherit; font-size: 0.86rem; font-weight: 700; padding: 8px 14px; border-radius: 999px; border: 0; background: var(--accent); color: var(--accent-ink); cursor: pointer; }
 .btn.ghost { background: var(--accent-soft); color: var(--accent); }
 
+.learn-list { display: grid; gap: 8px; }
+.learn-head { font-size: 0.85rem; color: var(--muted); margin: 0 0 8px; line-height: 1.4; }
+.learn-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-item); padding: 10px 12px; display: grid; gap: 2px; }
+.learn-item .k { font-weight: 700; font-size: 0.92rem; line-height: 1.3; }
+.learn-item .src2 { font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
+.learn-item.gana { border-left: 3px solid var(--up); }
+.learn-item.pierde { border-left: 3px solid var(--down); }
+.learn-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 6px 0 2px; }
+.learn-bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.mv.muted-learn { opacity: .55; }
 .diary-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
 .diary-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-item); padding: 10px 12px; display: grid; gap: 1px; }
 .diary-stats .k { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
@@ -491,6 +501,12 @@ details.more-info > div { display: grid; gap: 10px; }
       <div class="subhead">Diario de señales</div>
       <details class="info"><summary>¿Cómo se mide?</summary><p>Cada ruptura que te llega se anota y se evalúa al cierre de la rueda: cuánto terminó a favor o en contra y cuánto llegó a ir en contra en el camino. Sin apalancamiento, comisiones ni financiamiento.</p></details>
       <div id="sig-diary"><p class="empty">Cargando el diario…</p></div>
+    </div>
+
+    <div class="group">
+      <div class="subhead">Lo que aprendió el Radar</div>
+      <details class="info"><summary>¿Cómo aprende?</summary><p>Mira cómo terminaron las señales de los últimos 45 días, también las que no te mandó, agrupadas por tipo: largo o corto, con o sin setup, hora, volumen, acción y cada setup diario.</p><p>Si un tipo viene perdiendo de forma clara, deja de avisártelo; si viene ganando, lo marca con 🔥. Lo apagás o prendés con /aprendizaje no o /aprendizaje si.</p></details>
+      <div id="sig-learn"><p class="empty">Cargando…</p></div>
     </div>
 
     <div class="group">
@@ -1161,6 +1177,10 @@ details.more-info > div { display: grid; gap: 10px; }
     else if (!T.hits || !T.hits.length) setBox.appendChild(el("p", "empty", "Ninguna acción con perpetuo cumple hoy una de las reglas."));
     // Las más claras primero (puntaje por fuerza de la señal y volumen), con las de tu lista adelante. Se ven 10.
     var hits = (T.hits || []).slice();
+    var LEARN_NAMES = { breakout_20d: "máximo de 20 ruedas", bull_flag: "bandera alcista", reclaim_ma20: "recuperó la media de 20", oversold: "sobrevendida", oversold_bounce: "rebote desde sobreventa", breakdown_20d: "mínimo de 20 ruedas", lost_ma20: "perdió la media de 20", overbought: "sobrecomprada" };
+    // Las de tu lista primero; después las que tienen un setup que viene funcionando; al final, las que dejó afuera el aprendizaje.
+    var lrank = function (h) { var k = h.learn || {}; return k.muted ? 2 : (k.win && k.win.length) ? 0 : 1; };
+    hits = hits.map(function (h, i) { return { h: h, i: i }; }).sort(function (a, b) { return lrank(a.h) - lrank(b.h) || a.i - b.i; }).map(function (x) { return x.h; });
     hits = hits.filter(function (h) { return mine[h.ticker]; }).concat(hits.filter(function (h) { return !mine[h.ticker]; }));
     var cards = [];
     hits.forEach(function (h, idx) {
@@ -1175,6 +1195,10 @@ details.more-info > div { display: grid; gap: 10px; }
       h.labels.slice().sort(function (a, b) { return (a.dir === bias ? 0 : 1) - (b.dir === bias ? 0 : 1); })
         .forEach(function (l) { c.appendChild(el("span", "tag " + (l.dir === "alza" ? "good" : "bad"), (l.dir === "alza" ? "▲ " : "▼ ") + l.text)); });
       c.appendChild(el("span", "src2", "RSI " + (h.rsi == null ? "-" : nf(0).format(h.rsi)) + " · media 20 " + money(h.ma20, "USD") + (h.dollarVol ? " · volumen US$" + nf(0).format(h.dollarVol / 1e6) + " M" : "")));
+      var lk = h.learn || {};
+      if (lk.win && lk.win.length) c.appendChild(el("span", "tag good", "🔥 Viene funcionando: " + lk.win.map(function (t) { return LEARN_NAMES[t] || t; }).join(", ")));
+      if (lk.lose && lk.lose.length) c.appendChild(el("span", "tag bad", "📉 Viene perdiendo: " + lk.lose.map(function (t) { return LEARN_NAMES[t] || t; }).join(", ") + (lk.muted && !mine[h.ticker] ? ". No te la aviso" : "")));
+      if (lk.muted && !mine[h.ticker]) c.classList.add("muted-learn");
       if (mine[h.ticker]) c.appendChild(el("span", "mine", "En tu lista"));
       if (idx >= 10) c.hidden = true;
       cards.push(c); setBox.appendChild(c);
@@ -1209,13 +1233,40 @@ details.more-info > div { display: grid; gap: 10px; }
       J.recent.forEach(function (r) {
         var row = el("tr");
         row.appendChild(el("td", null, r.date.split("-").reverse().slice(0, 2).map(Number).join("/") + " " + r.at));
-        row.appendChild(el("td", null, (r.mark === "buena" ? "⭐ " : r.mark === "mala" ? "⚠️ " : "") + (r.dir === "largo" ? "▲ " : "▼ ") + r.ticker + (r.sent ? "" : " (filtrada)")));
+        row.appendChild(el("td", null, (r.mark === "buena" ? "⭐ " : r.mark === "mala" ? "⚠️ " : "") + (r.dir === "largo" ? "▲ " : "▼ ") + r.ticker + (r.sent ? "" : r.filteredBy === "aprendizaje" ? " (no enviada: tipo que pierde)" : " (filtrada)")));
         var td = el("td", r.closePct > 0 ? "good" : r.closePct < 0 ? "bad" : null, r.outcome ? "Al cierre " + fR(r.closePct) : "En curso");
         if (r.outcome && r.adversePct != null) { td.appendChild(document.createElement("br")); td.appendChild(el("span", "src2", "en contra hasta " + nf(1).format(r.adversePct) + "%")); }
         row.appendChild(td);
         body.appendChild(row);
       });
       tb.appendChild(body); tw.appendChild(tb); dBox.appendChild(tw);
+    }
+
+    var lBox = document.getElementById("sig-learn"); lBox.textContent = "";
+    var LR = S.learn || {};
+    if (!J.enabled) lBox.appendChild(el("p", "empty", "Necesita la memoria fija (Upstash) conectada en Vercel."));
+    else {
+      var head2 = el("p", "learn-head", "Aprendizaje " + (LR.on === false ? "desactivado: te llegan todas las señales" : "activado") + " · " + (LR.orbN || 0) + " rupturas y " + (LR.setN || 0) + " setups evaluados en 45 días.");
+      lBox.appendChild(head2);
+      if (!LR.ready) {
+        var need = el("div", "learn-item");
+        need.appendChild(el("span", "k", "Todavía juntando señales"));
+        var pct = Math.min(100, Math.round(Math.max((LR.orbN || 0) / (LR.minOrb || 20), (LR.setN || 0) / (LR.minSet || 30)) * 100));
+        var bar = el("div", "learn-bar"), fill = el("i"); fill.style.width = pct + "%"; bar.appendChild(fill); need.appendChild(bar);
+        need.appendChild(el("span", "src2", "Empieza a sacar conclusiones con " + (LR.minOrb || 20) + " rupturas o " + (LR.minSet || 30) + " setups evaluados al cierre. Se evalúan solas cada día después del cierre."));
+        lBox.appendChild(need);
+      } else if (!LR.items || !LR.items.length) {
+        lBox.appendChild(el("p", "empty", "Ningún tipo de señal se despega todavía: ni gana ni pierde de forma clara. Por ahora te llegan todas."));
+      } else {
+        var list = el("div", "learn-list");
+        LR.items.forEach(function (it) {
+          var d = el("div", "learn-item " + it.verdict);
+          d.appendChild(el("span", "k", (it.verdict === "gana" ? "🔥 " : "📉 ") + it.label));
+          d.appendChild(el("span", "src2", (it.verdict === "gana" ? "Viene funcionando" : LR.on === false ? "Viene perdiendo" : "Viene perdiendo, no te la aviso") + " · " + fR(it.avg) + " promedio al cierre en " + it.n + " · " + it.favor + " a favor, " + it.contra + " en contra"));
+          list.appendChild(d);
+        });
+        lBox.appendChild(list);
+      }
     }
 
     var L = (S.levels && S.levels.items) || [];

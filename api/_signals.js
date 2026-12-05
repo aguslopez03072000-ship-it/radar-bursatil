@@ -8,6 +8,7 @@
 // Nada de esto es una recomendación: una señal dice que el gráfico cumplió una regla, no que la acción vaya a subir o bajar.
 
 const futures = require("./_futures");
+const learn = require("./_learn");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 const YAHOO = ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"];
 
@@ -210,20 +211,43 @@ async function dailySetups(tickers, nowMs) {
 }
 
 const SETUPS_TOP = 10;
-function setupsMessage(S, nowMs, held) {
+// Lo aprendido sobre cada setup (ver _learn.js): 🔥 si alguno de sus setups viene funcionando; afuera si todos los
+// setups que tiene en su dirección vienen perdiendo (con el aprendizaje activado y si no tenés posición).
+function setupLearn(h, L) {
+  const tags = h.tags.filter(function (t) { return SETUPS[t] && SETUPS[t].dir === h.bias; });
+  const j = learn.judge(learn.setupGroups(tags), L && L.state && L.state.setups);
+  const loseAll = tags.length > 0 && j.lose.length === tags.length;
+  return { win: j.win, lose: j.lose, loseAll: loseAll, muted: !!(L && L.on) && loseAll };
+}
+function setupsMessage(S, nowMs, held, L) {
   const isHeld = function (h) { return (held || []).some(function (t) { return normTicker(t) === normTicker(h.ticker); }); };
-  const ordered = S.hits.filter(isHeld).concat(S.hits.filter(function (h) { return !isHeld(h); }));
+  const info = {};
+  S.hits.forEach(function (h) { info[h.ticker] = setupLearn(h, L); });
+  const hidden = S.hits.filter(function (h) { return info[h.ticker].muted && !isHeld(h); });
+  const shown = S.hits.filter(function (h) { return hidden.indexOf(h) < 0; });
+  // Las de tu lista primero; después, las que tienen un setup que viene funcionando.
+  const hot = function (h) { return info[h.ticker].win.length ? 0 : 1; };
+  const ordered = shown.filter(isHeld).concat(shown.filter(function (h) { return !isHeld(h); }).map(function (h, i) { return { h: h, i: i }; })
+    .sort(function (a, b) { return hot(a.h) - hot(b.h) || a.i - b.i; }).map(function (x) { return x.h; }));
   const top = ordered.slice(0, SETUPS_TOP), rest = ordered.length - top.length;
   const lines = top.map(function (h) {
     const txt = h.tags.slice().sort(function (a, b) { return (SETUPS[a].dir === h.bias ? 0 : 1) - (SETUPS[b].dir === h.bias ? 0 : 1); }).map(function (t) { return SETUPS[t].text; });
-    return (h.bias === "baja" ? "▼ " : "▲ ") + h.ticker + (isHeld(h) ? " 📌" : "") + " (" + fmtPx(h.close) + "): " + txt.join("; ") + ".";
+    const k = info[h.ticker];
+    return (k.win.length ? "🔥 " : k.loseAll ? "📉 " : "") + (h.bias === "baja" ? "▼ " : "▲ ") + h.ticker + (isHeld(h) ? " 📌" : "") + " (" + fmtPx(h.close) + "): " + txt.join("; ") + ".";
   });
   const asOf = S.asOf ? S.asOf.split("-").reverse().slice(0, 2).map(Number).join("/") : "-";
-  let body = "Revisé " + S.fetched + " acciones con perpetuo en BingX, con cierres hasta el " + asOf + ". Ordenadas de la señal más clara a la menos clara (▲ se inclina al alza, ▼ a la baja):\n\n" + lines.join("\n");
+  let body = "Revisé " + S.fetched + (S.fetched === 1 ? " acción" : " acciones") + " con perpetuo en BingX, con cierres hasta el " + asOf + ". Ordenadas de la señal más clara a la menos clara (▲ se inclina al alza, ▼ a la baja):\n\n" + lines.join("\n");
+  if (!lines.length) body = "Revisé " + S.fetched + (S.fetched === 1 ? " acción" : " acciones") + " con perpetuo en BingX, con cierres hasta el " + asOf + ". Hoy no hay setups para mostrarte.";
   if (rest > 0) body += "\n\nSon las " + SETUPS_TOP + " más claras, por fuerza de la señal y volumen. Hay " + rest + " más en la página, en Señales.";
+  const wins = {}, loses = {};
+  S.hits.forEach(function (h) { info[h.ticker].win.forEach(function (a) { wins[a.label] = a; }); info[h.ticker].lose.forEach(function (a) { loses[a.label] = a; }); });
+  const wl = Object.keys(wins), ll = Object.keys(loses);
+  if (wl.length) body += "\n\n🔥 Viene funcionando " + wl.map(function (l) { return l + " (" + learn.statText(wins[l]) + ")"; }).join("; ") + ".";
+  if (hidden.length) body += "\n\n📉 Dejé afuera " + hidden.length + (hidden.length === 1 ? " acción" : " acciones") + " (" + hidden.map(function (h) { return h.ticker; }).slice(0, 8).join(", ") + (hidden.length > 8 ? "…" : "") + ") porque " + (ll.length === 1 ? ll[0] + " viene perdiendo" : "sus setups vienen perdiendo") + ". Detalle: /aprendizaje.";
+  else if (ll.length) body += "\n\n📉 Ojo: viene perdiendo " + ll.map(function (l) { return l + " (" + learn.statText(loses[l]) + ")"; }).join("; ") + ".";
   const first = nowMs ? fmtAR(nyToUtc(ny(nowMs).date, "09:50")) : "las 9:50 de Nueva York";
   body += "\n\nCumplen una regla del gráfico, no son recomendaciones. Desde las " + first + " te aviso si alguna rompe su rango de apertura.";
-  return { kind: "setups", title: S.hits.length + (S.hits.length === 1 ? " acción" : " acciones") + " con setup para hoy", text: body };
+  return { kind: "setups", title: shown.length ? shown.length + (shown.length === 1 ? " acción" : " acciones") + " con setup para hoy" : "Hoy no hay setups para mostrarte", text: body };
 }
 
 // ================= 2. Ruptura del rango de apertura (trader-scanner "orb" + trader-entry + trader-exit) =================
@@ -490,6 +514,7 @@ function histMark(h) {
 function journalRecord(x, date, sent) {
   const s = x.sig;
   return {
+    relVol: s.relVol == null ? null : s.relVol, filteredBy: sent ? null : x.muted ? "aprendizaje" : "historial",
     id: x.key, date: date, ticker: x.ticker, name: x.name || x.ticker, dir: s.dir, at: s.at, endMs: s.endMs,
     entry: Math.round(s.price * 100) / 100, high: x.high, low: x.low, source: x.source || "Yahoo",
     hist: x.hist && !x.hist.error ? { triggered: x.hist.triggered, avgClose: x.hist.avgClose == null ? null : Math.round(x.hist.avgClose * 100) / 100 } : null,
@@ -520,17 +545,19 @@ function freshOrb(scan, nowMs, setupHits) {
 function orbMessage(list, lev) {
   const lines = list.map(function (x) {
     const s = x.sig, up = s.dir === "largo";
-    let t = (x.mark === "buena" ? "⭐ " : x.mark === "mala" ? "⚠️ " : "") + (up ? "▲ " : "▼ ") + x.ticker + (x.name && x.name !== x.ticker ? " (" + x.name + ")" : "") + ": la vela que cerró a las " + s.at + " de Nueva York (" + fmtAR(s.endMs) + " de Argentina) terminó en " + fmtPx(s.price) + ", " + (s.pctOver >= 0 ? "+" : "") + s.pctOver.toFixed(2).replace(".", ",") + "%" + (up ? " arriba del máximo" : " debajo del mínimo") + " del rango de apertura (" + fmtPx(x.low) + " a " + fmtPx(x.high) + ").";
+    let t = (x.learn && x.learn.win.length && !x.learn.lose.length ? "🔥 " : "") + (x.mark === "buena" ? "⭐ " : x.mark === "mala" ? "⚠️ " : "") + (up ? "▲ " : "▼ ") + x.ticker + (x.name && x.name !== x.ticker ? " (" + x.name + ")" : "") + ": la vela que cerró a las " + s.at + " de Nueva York (" + fmtAR(s.endMs) + " de Argentina) terminó en " + fmtPx(s.price) + ", " + (s.pctOver >= 0 ? "+" : "") + s.pctOver.toFixed(2).replace(".", ",") + "%" + (up ? " arriba del máximo" : " debajo del mínimo") + " del rango de apertura (" + fmtPx(x.low) + " a " + fmtPx(x.high) + ").";
     if (s.relVol !== null) t += "\nVolumen de la vela: " + String(s.relVol).replace(".", ",") + " veces el promedio de la mañana" + (s.relVol < 1 ? " (flojo)" : "") + ".";
     const conf = x.tags.filter(function (k) { return SETUPS[k] && SETUPS[k].dir === (up ? "alza" : "baja"); });
     if (conf.length) t += " Además venía con setup: " + conf.map(function (k) { return SETUPS[k].text; }).join("; ") + ".";
     if (x.source === "BingX") t += " (Yahoo no respondió: calculado con las velas del perpetuo de BingX.)";
     if (x.held) t += "\n📌 Ya tenés una posición abierta en " + x.ticker + ".";
+    if (x.learn && x.learn.win.length) t += "\n🔥 Vienen funcionando " + x.learn.win.map(function (a) { return a.label + " (" + learn.statText(a) + ")"; }).join("; ") + ".";
+    if (x.learn && x.learn.lose.length) t += "\n📉 Ojo: vienen perdiendo " + x.learn.lose.map(function (a) { return a.label + " (" + learn.statText(a) + ")"; }).join("; ") + ".";
     if (x.hist) t += "\n" + historyLine(x.hist, x.ticker, s.dir, lev);
     return t;
   });
   const f = list[0];
-  const title = (list.length === 1 && f.mark === "buena" ? "⭐ " : "") + (list.length === 1 ? f.ticker + (f.sig.dir === "largo" ? " rompió su rango hacia arriba" : " rompió su rango hacia abajo") : list.length + " acciones rompieron su rango de apertura");
+  const title = (list.length === 1 && f.learn && f.learn.win.length && !f.learn.lose.length ? "🔥 " : "") + (list.length === 1 && f.mark === "buena" ? "⭐ " : "") + (list.length === 1 ? f.ticker + (f.sig.dir === "largo" ? " rompió su rango hacia arriba" : " rompió su rango hacia abajo") : list.length + " acciones rompieron su rango de apertura");
   return { kind: "senal", title: title, text: lines.join("\n\n") + "\n\nEs una regla del gráfico, no una recomendación. El precio es de Yahoo y puede llegar con demora; mirá el perpetuo en BingX antes de entrar." };
 }
 
@@ -739,6 +766,8 @@ async function run(opts) {
   const trading = isTradingDay(now.date);
   const out = { messages: [], errors: [] };
   const perp = opts.perpTickers || [];
+  // Lo aprendido (ver _learn.js). Activado salvo que lo apagues con /aprendizaje no.
+  const L = { state: opts.learn || null, on: !(opts.settings && opts.settings.learn === false) };
 
   // Setups del día: se mandan una vez, a las 9:00 de Nueva York (antes de la apertura).
   const wantSetups = trading && now.mins >= 540 && now.mins < 543;
@@ -759,8 +788,10 @@ async function run(opts) {
 
   if (wantSetups && out.setups && out.setups.hits.length) {
     const key = "SETUPS|" + now.date;
-    if (!wasSent(key, nowMs)) out.messages.push(Object.assign(setupsMessage(out.setups, nowMs, opts.held), { keys: [key], ttl: 24 * 3600000 }));
+    if (!wasSent(key, nowMs)) out.messages.push(Object.assign(setupsMessage(out.setups, nowMs, opts.held, L), { keys: [key], ttl: 24 * 3600000 }));
   }
+  // Todos los setups del día se anotan para aprender cuáles funcionan (se evalúan al cierre, ver _learn.js).
+  if (wantSetups && out.setups && out.setups.hits.length) out.setupRecords = out.setups.hits.map(function (h) { return learn.setupRecord(h, now.date); });
   if (out.orb) {
     const fresh = freshOrb(out.orb, nowMs, out.setups);
     out.orbFresh = fresh.map(function (x) { return x.key; });
@@ -771,11 +802,18 @@ async function run(opts) {
     // Marca según el historial de la regla en esa acción (con al menos 8 casos): ⭐ si viene dando positivo,
     // ⚠️ si viene dando negativo. Con el filtro activado (/filtro en Telegram), las ⚠️ no se mandan, pero se anotan
     // igual en el diario para poder comparar.
-    fresh.forEach(function (x) { x.mark = histMark(x.hist); x.held = (opts.held || []).some(function (t) { return normTicker(t) === normTicker(x.ticker); }); });
+    fresh.forEach(function (x) {
+      x.mark = histMark(x.hist); x.held = (opts.held || []).some(function (t) { return normTicker(t) === normTicker(x.ticker); });
+      // Aprendizaje: si algún grupo de la señal viene perdiendo y ninguno ganando, no se manda (salvo que tengas posición).
+      const conf = (x.tags || []).filter(function (k) { return SETUPS[k] && SETUPS[k].dir === (x.sig.dir === "largo" ? "alza" : "baja"); });
+      x.learn = learn.judge(learn.orbGroups({ dir: x.sig.dir, at: x.sig.at, tags: conf, relVol: x.sig.relVol, ticker: x.ticker }), L.state && L.state.orb);
+      x.muted = L.on && !x.held && x.learn.lose.length > 0 && x.learn.win.length === 0;
+    });
     fresh.sort(function (a, b) { return MARK_ORDER[a.mark || "-"] - MARK_ORDER[b.mark || "-"]; });
     const filter = !!(opts.settings && opts.settings.filter);
-    const send = fresh.filter(function (x) { return !(filter && x.mark === "mala"); });
-    const skipped = fresh.filter(function (x) { return filter && x.mark === "mala"; });
+    const out1 = function (x) { return (filter && x.mark === "mala") || x.muted; };
+    const send = fresh.filter(function (x) { return !out1(x); });
+    const skipped = fresh.filter(out1);
     // Botones: calcular la posición y dejar un aviso en el objetivo (llegan a /api/telegram).
     // Botón para calcular la posición con tu margen y apalancamiento (llega a /api/telegram).
     const buttons = send.slice(0, 4).map(function (x) {
@@ -798,6 +836,6 @@ async function run(opts) {
 
 module.exports = {
   run: run, markSent: markSent, sessionBars: sessionBars, yahooChart: yahooChart, bingx5m: bingx5m, closeMin: closeMin, nyToUtc: nyToUtc, histMark: histMark, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels, mergeLevels: mergeLevels,
-  SETUPS: SETUPS, isTradingDay: isTradingDay, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse,
+  SETUPS: SETUPS, isTradingDay: isTradingDay, yahooSpark: yahooSpark, setupLearn: setupLearn, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse,
   _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levLine: levLine, setupScore: setupScore, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };

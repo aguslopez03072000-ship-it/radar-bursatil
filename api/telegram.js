@@ -11,9 +11,10 @@ const futures = require("./_futures");
 const journal = require("./_journal");
 const calc = require("./_calc");
 const positions = require("./_positions");
+const learn = require("./_learn");
 
 const SETTINGS = "radar:settings", LEVELS = "radar:levels";
-const DEFAULTS = { filter: false, muteUntil: 0, capital: null, marginPct: 10, lev: 5, fee: 0.05 };
+const DEFAULTS = { learn: true, filter: false, muteUntil: 0, capital: null, marginPct: 10, lev: 5, fee: 0.05 };
 const COMMANDS = [
   ["nivel", "Avisame cuando una acción pase un precio: /nivel TSLA 400"],
   ["niveles", "Ver tus niveles"],
@@ -28,6 +29,7 @@ const COMMANDS = [
   ["filtro", "Recibir solo las rupturas sin historial en contra (activar o desactivar)"],
   ["silencio", "Pausar los avisos: /silencio 2h, /silencio 30m o /silencio no"],
   ["diario", "Cómo vienen las señales"],
+  ["aprendizaje", "Qué tipos de señal vienen funcionando y cuáles dejé de mandarte (/aprendizaje no para apagarlo)"],
   ["clave", "Proteger la revisión de cada minuto con una clave"],
   ["estado", "Cómo está el Radar"],
   ["ayuda", "Lista de comandos"]
@@ -85,7 +87,7 @@ async function command(text, site) {
   const parts = text.trim().split(/\s+/);
   const cmd = parts[0].replace(/^\//, "").replace(/@.*$/, "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const args = parts.slice(1);
-  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc"];
+  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje"];
   if (needs.indexOf(cmd) !== -1 && !store.enabled()) return { text: NEED_STORE };
 
   if (cmd === "start" || cmd === "ayuda" || cmd === "help") return { text: HELP };
@@ -203,6 +205,25 @@ async function command(text, site) {
     return { text: on ? "Filtro activado: las rupturas con historial en contra (⚠️) no te llegan, pero se anotan igual en el diario para comparar." : "Filtro desactivado: te llegan todas las rupturas, con ⭐ o ⚠️ según su historial." };
   }
 
+  if (cmd === "aprendizaje") {
+    const s = await settings();
+    let on = s.learn !== false;
+    const a = (args[0] || "").toLowerCase();
+    let head = "";
+    if (a) {
+      if (/^(si|sí|on|activar|1)$/.test(a)) on = true;
+      else if (/^(no|off|desactivar|0)$/.test(a)) on = false;
+      else return { text: "Así: /aprendizaje para verlo, /aprendizaje no para apagarlo o /aprendizaje si para prenderlo." };
+      await saveSettings({ learn: on });
+      head = (on ? "Aprendizaje activado: las señales de tipos que vienen perdiendo no te llegan (se anotan igual en el diario y vuelven si mejoran)." : "Aprendizaje desactivado: te llegan todas las señales. Las de tipos que vienen perdiendo llegan marcadas con 📉.") + "\n\n";
+    }
+    // Se recalcula con lo último del diario (sin avisar cambios: eso lo hace el resumen de después del cierre).
+    let st = null;
+    try { st = (await learn.refresh(Date.now(), on, { quiet: true })).state; } catch (e) { st = await learn.getState(); }
+    const t = head + learn.describe(st, on);
+    return { text: esc(t.length > 4000 ? t.slice(0, 3990) + "…" : t) };
+  }
+
   if (cmd === "silencio") {
     const a = (args[0] || "").toLowerCase();
     if (!a || /^(no|off|fin|0)$/.test(a)) { await saveSettings({ muteUntil: 0 }); return { text: "Avisos activados de nuevo." }; }
@@ -232,6 +253,9 @@ async function command(text, site) {
       const rk = await store.getJSON("radar:rapidkey").catch(function () { return null; });
       lines.push(process.env.RAPID_KEY || (rk && rk.active) ? "Revisión de cada minuto: protegida con clave." : rk && rk.key ? "Revisión de cada minuto: clave creada, falta que cron-job.org la use (/clave)." : "Revisión de cada minuto: sin clave (/clave para protegerla).");
       lines.push("Filtro por historial: " + (s.filter ? "activado" : "desactivado") + ".");
+      const ls = await learn.getState();
+      const nLose = ls ? [ls.orb || {}, ls.setups || {}].reduce(function (n, t) { return n + Object.keys(t).filter(function (k) { return t[k].verdict === "pierde"; }).length; }, 0) : 0;
+      lines.push("Aprendizaje: " + (s.learn !== false ? "activado" : "desactivado") + (ls ? " (" + (ls.orbN || 0) + " rupturas y " + (ls.setN || 0) + " setups evaluados" + (nLose ? "; " + nLose + (nLose === 1 ? " tipo que viene perdiendo" : " tipos que vienen perdiendo") : "") + ")" : " (todavía sin datos)") + ". Detalle: /aprendizaje.");
       lines.push(s.muteUntil > Date.now() ? "Avisos en silencio hasta " + fmtAR(s.muteUntil) + "." : "Avisos activos.");
       lines.push("Niveles cargados desde Telegram: " + lv.length + ".");
       lines.push("Calculadora: capital " + (s.capital ? "US$" + n2(s.capital) : "sin cargar (/capital)") + ", margen " + n2(s.marginPct, s.marginPct % 1 ? 1 : 0) + "% por operación, x" + n2(s.lev, 0) + ", comisión " + n2(s.fee) + "%, margen aislado.");
@@ -283,6 +307,12 @@ module.exports = async function handler(req, res) {
   }
 
   if ((req.headers["x-telegram-bot-api-secret-token"] || "") !== secret) { res.status(401).json({ error: "No autorizado" }); return; }
+  // Si cambió la lista de comandos, se actualiza el menú del bot una sola vez (sin tener que abrir ?setup=1).
+  if (store.enabled()) {
+    try {
+      if (await store.once("radar:cmds:" + COMMANDS.map(function (c) { return c[0]; }).join(","), 365 * 86400000)) await tg.api(cfg.token, "setMyCommands", { commands: COMMANDS.map(function (c) { return { command: c[0], description: c[1].slice(0, 256) }; }) });
+    } catch (e) { /* el menú es lo de menos */ }
+  }
   const u = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   try {
     if (u.callback_query) {

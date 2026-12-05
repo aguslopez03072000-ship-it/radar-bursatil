@@ -6,6 +6,7 @@
 
 const store = require("./_store");
 const S = require("./_signals");
+const learn = require("./_learn");
 
 const KEY = "radar:journal";
 const KEEP_DAYS = 120;
@@ -105,12 +106,14 @@ function outcomeText(r, lev) {
 
 function dailyMessage(dateIso, done, everything, lev) {
   const lines = done.map(function (r) {
-    return (r.mark === "buena" ? "⭐ " : r.mark === "mala" ? "⚠️ " : "") + (r.dir === "largo" ? "▲ " : "▼ ") + r.ticker + " " + r.dir + " " + r.at + " a " + fmtPx(r.entry) + ": " + outcomeText(r, lev) + "." + (r.sent ? "" : " (Filtrada: no te la mandé.)");
+    return (r.mark === "buena" ? "⭐ " : r.mark === "mala" ? "⚠️ " : "") + (r.dir === "largo" ? "▲ " : "▼ ") + r.ticker + " " + r.dir + " " + r.at + " a " + fmtPx(r.entry) + ": " + outcomeText(r, lev) + "." + (r.sent ? "" : r.filteredBy === "aprendizaje" ? " (No te la mandé: es de un tipo que viene perdiendo.)" : " (Filtrada por historial: no te la mandé.)");
   });
   const sentOnes = done.filter(function (r) { return r.sent; });
   const last30 = everything.filter(function (r) { return r.outcome && r.sent && r.date >= daysAgo(dateIso, 30); });
   let body = lines.join("\n");
   body += "\n\nHoy, las que te mandé: " + statLine(stats(sentOnes)) + ".";
+  const mutedOnes = done.filter(function (r) { return !r.sent && r.filteredBy === "aprendizaje"; });
+  if (mutedOnes.length) body += "\nLas que no te mandé porque su tipo viene perdiendo: " + statLine(stats(mutedOnes)) + ".";
   if (last30.length > sentOnes.length) body += "\nÚltimos 30 días: " + statLine(stats(last30)) + ".";
   body += "\n\nMedido entrando al cierre de la vela de la señal y saliendo al cierre de la rueda, sin comisiones ni financiamiento.";
   return { kind: "diario", title: "Cómo terminaron las señales de hoy", text: body };
@@ -156,7 +159,8 @@ function lastTradingDayOfWeek(dateIso) {
 
 // Lo que corre /api/rapid cada minuto: después del cierre evalúa el día, manda el resumen diario y, el último
 // día hábil de la semana, el semanal. Devuelve los mensajes para mandar.
-async function tick(nowMs, perps, lev) {
+async function tick(nowMs, perps, lev, opts) {
+  opts = opts || {};
   if (!store.enabled()) return { messages: [] };
   const now = S.ny(nowMs);
   if (!S.isTradingDay(now.date)) return { messages: [] };
@@ -167,6 +171,8 @@ async function tick(nowMs, perps, lev) {
     if (!already) {
       const r = await evaluateDay(now.date, nowMs, perps);
       out.evaluated = r.evaluated.length;
+      // Setups del día (para el aprendizaje). Si falla, no frena el resumen.
+      try { out.setupsEvaluated = await learn.evaluateSetupsDay(now.date, nowMs); } catch (e) { out.learnError = "setups: " + String(e && e.message || e); }
       if (!r.pending || now.mins >= close + 30) {
         await store.setJSON("radar:journal:done:" + now.date, { at: nowMs }, 3 * 86400000);
         const everything = await all();
@@ -176,6 +182,11 @@ async function tick(nowMs, perps, lev) {
           const w = weeklyMessage(now.date, everything);
           if (w) out.messages.push(Object.assign(w, { onceKey: "radar:msg:weekly:" + now.date }));
         }
+        // Aprendizaje: se recalcula con lo de hoy y, si cambió qué tipos ganan o pierden, se avisa.
+        try {
+          const lr = await learn.refresh(nowMs, opts.learnOn !== false);
+          if (lr.message) out.messages.push(Object.assign(lr.message, { onceKey: "radar:msg:learn:" + now.date }));
+        } catch (e) { out.learnError = String(e && e.message || e); }
       }
     }
   }
@@ -192,7 +203,7 @@ async function summary(nowMs) {
   return {
     enabled: true,
     week: pick(6), month: pick(30), all: stats(done),
-    recent: everything.slice(-20).reverse().map(function (r) { return { date: r.date, at: r.at, ticker: r.ticker, dir: r.dir, entry: r.entry, outcome: r.outcome, closePct: r.closePct, adversePct: r.adversePct, mark: r.mark, sent: r.sent }; })
+    recent: everything.slice(-20).reverse().map(function (r) { return { date: r.date, at: r.at, ticker: r.ticker, dir: r.dir, entry: r.entry, outcome: r.outcome, closePct: r.closePct, adversePct: r.adversePct, mark: r.mark, sent: r.sent, filteredBy: r.filteredBy || null }; })
   };
 }
 

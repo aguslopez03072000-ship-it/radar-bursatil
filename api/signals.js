@@ -8,6 +8,7 @@ const signals = require("./_signals");
 const futures = require("./_futures");
 const rapid = require("./rapid");
 const journal = require("./_journal");
+const learn = require("./_learn");
 
 module.exports = async function handler(req, res) {
   const nowMs = Date.now();
@@ -31,6 +32,7 @@ module.exports = async function handler(req, res) {
   const perps = {};
   tickers.forEach(function (t) { const d = signals.directPerp(maps.bingx, t); if (d) perps[t] = d.symbol; });
   const levels = signals.cleanLevels(levelsDoc, nowMs);
+  const learnP = Promise.all([learn.getState(), store.enabled() ? store.getJSON("radar:settings").catch(function () { return null; }) : null]);
   const journalP = journal.summary(nowMs).catch(function (e) { return { enabled: true, error: String(e && e.message || e) }; });
   const [setups, orb, lv] = await Promise.all([
     signals.dailySetups(tickers, nowMs).catch(function (e) { return { error: String(e && e.message || e) }; }),
@@ -39,9 +41,12 @@ module.exports = async function handler(req, res) {
   ]);
 
   function perp(t, px) { return maps.bingx ? (futures.match(maps.bingx, t, px) || signals.directPerp(maps.bingx, t)) : null; }
+  const [lState, lSettings] = await learnP;
+  const L = { state: lState, on: !(lSettings && lSettings.learn === false) };
   const hits = (setups.hits || []).map(function (h) {
     const bx = perp(h.ticker, h.close);
-    return bx ? Object.assign({}, h, { futures: bx.symbol, labels: h.tags.map(function (k) { return { key: k, dir: signals.SETUPS[k].dir, text: signals.SETUPS[k].text }; }) }) : null;
+    const k = signals.setupLearn(h, L);
+    return bx ? Object.assign({}, h, { learn: { win: k.win.map(function (a) { return a.id.slice(4); }), lose: k.lose.map(function (a) { return a.id.slice(4); }), muted: k.muted } }, { futures: bx.symbol, labels: h.tags.map(function (k) { return { key: k, dir: signals.SETUPS[k].dir, text: signals.SETUPS[k].text }; }) }) : null;
   }).filter(Boolean);
   const breaks = [];
   ((orb && orb.items) || []).forEach(function (r) {
@@ -66,6 +71,7 @@ module.exports = async function handler(req, res) {
     setups: { asOf: setups.asOf || null, fetched: setups.fetched || 0, scanned: setups.scanned || tickers.length, hits: hits, error: setups.error || null },
     orb: { active: !!(orb && orb.active), reason: (orb && orb.reason) || null, expired: !!(orb && orb.expired), error: (orb && orb.error) || null, checked: (orb && orb.checked) || 0, breaks: breaks },
     journal: diary,
+    learn: learn.forPage(lState, L.on),
     levels: { items: (lv.items || []).map(function (l) { return { ticker: l.ticker, name: l.name || null, dir: l.dir, level: l.price, now: l.now != null ? l.now : null, distPct: l.distPct != null ? l.distPct : null, currency: l.currency || "USD", source: l.source || null, note: l.note || "", error: l.error || null }; }), error: lv.error || null }
   });
 };

@@ -31,9 +31,16 @@ Las señales dicen que un gráfico cumplió una regla; no son recomendaciones de
 - Cada ruptura lleva ⭐ si en esa acción la regla viene dando positivo en los últimos 60 días (con al menos 8 casos) y ⚠️ si viene dando negativo. Con el filtro activado (`radar:settings` → `{"filter": true}`, que se va a poder cambiar desde Telegram con /filtro), las ⚠️ no se mandan pero se anotan igual.
 - En la página, la sección "Diario de señales" muestra el resultado de la semana, del mes y total, y las últimas 20 señales.
 
+## Aprendizaje (api/_learn.js)
+
+- El Radar aprende de su propio diario. Cada ruptura del rango de apertura se agrupa por dirección (largo o corto) y, dentro de cada dirección, por si venía con setup diario a favor, por hora (hasta 10:30, 10:30 a 12, después de las 12 de Nueva York), por volumen de la vela y por acción. Los setups de las 9 de Nueva York se anotan todos (`radar:setupjournal`) y se evalúan al cierre: de los primeros 5 minutos de la rueda al cierre, en la dirección del setup.
+- Con las señales de los últimos 45 días (también las que no se mandaron), un grupo "pierde" o "gana" si tiene al menos 8 casos, el promedio es de 0,15% o más y está a más de 1,5 veces su error de cero. Para salir de esa marca tiene que volver a menos de la mitad (así no va y viene). Hace falta un mínimo de 20 rupturas o 30 setups evaluados para empezar.
+- Con el aprendizaje activado (de fábrica), las rupturas de un tipo que pierde no se mandan si ningún grupo de la señal gana y no tenés posición en esa acción; se anotan igual en el diario y pueden volver. Los setups cuyos setups vienen perdiendo quedan afuera de la lista. Lo que gana se marca con 🔥. Apagado, llega todo y lo que pierde va con 📉.
+- Se recalcula después del cierre, con el resumen diario (`radar:learn`), y si cambió algo llega un aviso "El Radar aprendió algo". En Telegram: /aprendizaje (ver), /aprendizaje no, /aprendizaje si. En la página: Señales → Lo que aprendió el Radar.
+
 ## Bot de Telegram en las dos direcciones
 - `api/telegram.js`: recibe los comandos y los botones del bot (solo del chat de `TELEGRAM_CHAT_ID`, con una clave secreta derivada del token). Después de publicar, abrir una vez `https://radar-bursatil.vercel.app/api/telegram?setup=1` para conectar el webhook y cargar la lista de comandos.
-- Comandos: /nivel TSLA 400 (o >400, <350, con nota), /niveles, /borrar, /calc TSLA entrada stop objetivo, /capital, /riesgo, /apalancamiento, /comision, /filtro, /silencio 2h, /diario, /estado, /ayuda. Los niveles y ajustes se guardan en la memoria fija.
+- Comandos: /nivel TSLA 400 (o >400, <350, con nota), /niveles, /borrar, /calc TSLA entrada stop objetivo, /capital, /riesgo, /apalancamiento, /comision, /filtro, /silencio 2h, /diario, /aprendizaje, /estado, /ayuda. Los niveles y ajustes se guardan en la memoria fija.
 - Las rupturas traen botones: 🧮 Calcular (tamaño de posición con tu capital y riesgo guardados) y 🔔 Avisar en el objetivo.
 - `api/_calc.js`: la cuenta del tamaño de posición, la misma que la calculadora de la página.
 
