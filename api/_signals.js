@@ -721,7 +721,9 @@ async function run(opts) {
   const levels = cleanLevels(opts.levelsDoc, nowMs);
   if (levels.length) tasks.push(levelScan(levels, opts.maps, nowMs).then(function (v) { out.levels = v; }, function (e) { out.errors.push("niveles: " + e.message); }));
   const secTickers = Array.from(new Set(perp.concat(opts.watchTickers || []).concat(levels.map(function (l) { return l.ticker; }))));
-  if (process.env.SEC_OFF !== "1" && secTickers.length) tasks.push(secScan(secTickers, nowMs).then(function (v) { out.sec = v; }, function (e) { out.errors.push("SEC: " + e.message); }));
+  if (process.env.SEC_OFF !== "1" && secTickers.length) tasks.push(secScan(secTickers, nowMs).then(function (v) { out.sec = v; }, function (e) {
+    out.errors.push("SEC: " + e.message + (/403/.test(e.message) && !process.env.SEC_USER_AGENT ? " (falta SEC_USER_AGENT en Vercel con tu nombre y email)" : ""));
+  }));
   await Promise.all(tasks);
 
   if (wantSetups && out.setups && out.setups.hits.length) {

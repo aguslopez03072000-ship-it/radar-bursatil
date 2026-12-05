@@ -47,7 +47,8 @@ module.exports = async function handler(req, res) {
     if (last && last.at) {
       const age = Math.round((nowMs - last.at) / 60000);
       if (age > STALE_MIN) problems.push("El Radar no revisa el mercado desde hace " + age + " minutos (última revisión: " + fmtAR(last.at) + "). Revisá que la tarea de cron-job.org siga activa y que Vercel no muestre errores.");
-      if (streak >= STREAK && last.problems && last.problems.length) problems.push("Las últimas " + streak + " revisiones tuvieron errores. El último: " + last.problems.slice(0, 3).join("; ") + ".");
+      const crit = last.critical || last.problems || [];
+      if (streak >= STREAK && crit.length) problems.push("Las últimas " + streak + " revisiones tuvieron errores. El último: " + crit.slice(0, 3).join("; ") + ".");
     } else if (!problems.length) {
       problems.push("Todavía no hay ninguna revisión guardada. Si conectaste la base recién, esperá un par de minutos.");
     }

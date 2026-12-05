@@ -657,12 +657,15 @@ module.exports = async function handler(req, res) {
   if (pos.error) problems.push("Posiciones de BingX: " + pos.error);
   if (sendError) problems.push("Telegram: " + sendError);
   if (storeInfo && storeInfo.error) problems.push("Memoria: " + storeInfo.error);
+  // Solo las fallas importantes cuentan para el control de fallas. Las de partes extra (SEC, setups, niveles,
+  // diario) se ven en /estado pero no disparan alertas.
+  const critical = problems.filter(function (p) { return !/^(SEC|setups|niveles|rango de apertura|Diario)/i.test(p); });
   if (store.enabled()) {
     try {
       await store.flush(mems);
       await store.pipeline([
-        ["SET", "radar:lastRun", JSON.stringify({ at: nowMs, session: session, problems: problems, sent: sent, dry: dry }), "PX", 7 * 86400000],
-        problems.length ? ["INCR", "radar:errStreak"] : ["DEL", "radar:errStreak"]
+        ["SET", "radar:lastRun", JSON.stringify({ at: nowMs, session: session, problems: problems, critical: critical, sent: sent, dry: dry }), "PX", 7 * 86400000],
+        critical.length ? ["INCR", "radar:errStreak"] : ["DEL", "radar:errStreak"]
       ]);
     } catch (e) { storeInfo = Object.assign({}, storeInfo, { error: String(e && e.message || e) }); }
   }
