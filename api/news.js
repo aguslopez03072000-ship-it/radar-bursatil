@@ -41,7 +41,9 @@ async function preview(link) {
     if (image) { try { image = new URL(image, r.url || link.url).href; } catch (e) { image = null; } }
     if (image && !/^https:\/\//.test(image)) image = null; // la página es https: no se mezclan fotos http
     const title = meta(html, ["og:title", "twitter:title"]) || decode((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1]) || link.title;
-    const site = meta(html, ["og:site_name"]) || link.name || new URL(link.url).hostname.replace(/^www\./, "");
+    // Si el diario pone su dirección como nombre (www.diario.com.ar), se usa el nombre que trae la revisión.
+    let site = meta(html, ["og:site_name"]);
+    if (!site || /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(site)) site = link.name || new URL(link.url).hostname.replace(/^www\./, "");
     if (!title) return null;
     return { title: title.slice(0, 220), url: r.url || link.url, image: image, site: site, about: link.about || null };
   } catch (e) { return null; }
