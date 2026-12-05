@@ -28,7 +28,7 @@ function size(p) {
   const lines = [
     (long ? "Largo" : "Corto") + (p.ticker ? " en " + p.ticker : "") + " a " + usd(e) + ", margen aislado.",
     "Margen: " + usd(margin) + " (" + n2(mPct, mPct % 1 ? 1 : 0) + "% de tu capital) con x" + n2(lev, 0) + " → posición de " + usd(notional) + " (" + n2(units, 3) + " acciones).",
-    lev > 1 ? "Liquidación aproximada: " + usd(liq) + ", a " + n2(liqPct, 1) + "% en contra. Con eso perdés el margen entero (" + usd(margin) + "), no el resto de tu capital." : "Con x1 no hay liquidación.",
+    lev > 1 ? "Liquidación: " + usd(liq) + ", a " + n2(liqPct, 1) + "% en contra. Con eso perdés el margen entero (" + usd(margin) + ")" + (mPct < 100 ? ", no el resto de tu capital." : ".") : "Con x1 no hay liquidación.",
     "Si la acción se mueve 5% en contra " + (5 >= liqPct ? "te liquida y perdés el margen (" + usd(margin) + ")" : "perdés " + usd(move(5)) + " (" + n2(5 / liqPct * 100, 0) + "% del margen)") + "; 10% en contra, " + (10 >= liqPct ? (5 >= liqPct ? "lo mismo" : "te liquida (" + usd(margin) + ")") : usd(move(10))) + ".",
     "Si se mueve 5% a favor ganás " + usd(move(5)) + " (" + n2(5 * lev, 0) + "% sobre el margen).",
     "Comisiones de entrada y salida: unos " + usd(fees) + "."
