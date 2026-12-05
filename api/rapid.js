@@ -63,6 +63,8 @@ function bingxStockCandidates(map, skip) {
   return out.sort(function (a, b) { return b.ch - a.ch; }).slice(0, SCAN_MAX).map(function (x) { return x.ticker; });
 }
 const CANDLE_MIN = 1;
+const MAX_TICKERS = 150; // tope de acciones vigiladas (lista fija + automática)
+const YAHOO_ALIAS = { BRKB: "BRK-B", BRKA: "BRK-A", BFB: "BF-B" };
 const REF_TTL = 10 * 60 * 1000;
 const refCache = {};
 const SYMBOL_OK = /^[A-Z0-9.\-]{1,10}$/;
@@ -463,28 +465,40 @@ module.exports = async function handler(req, res) {
   const nCandles = outside ? STRONG_LOOKBACK : w + 3;
 
   const levelsP = loadLevels(site, nowMs).catch(function () { return null; });
-  const [maps, refs0, wl] = await Promise.all([futures.futuresMaps(), pool(fixed, 10, cachedRef), loadWatchlist(site, nowMs).catch(function () { return null; })]);
-  // Fuera de la rueda se suman las acciones de BingX que se están moviendo, aunque no estén en la lista fija.
-  const scanned = outside ? bingxStockCandidates(maps.bingx, fixed) : [];
+  const wlP = loadWatchlist(site, nowMs).catch(function () { return null; });
+  const maps = await futures.futuresMaps();
+  // Lista automática: además de la lista fija, todas las acciones que tienen perpetuo en BingX hoy
+  // (contratos NCSK<TICKER>2USD). Así la lista no queda vieja cuando BingX suma acciones nuevas.
+  const fixedNorm = {};
+  fixed.forEach(function (t) { fixedNorm[normTicker(t)] = true; });
+  const auto = signals.stockUniverse(maps.bingx).filter(function (t) { return !fixedNorm[t]; }).map(function (t) { return YAHOO_ALIAS[t] || t; }).slice(0, Math.max(0, MAX_TICKERS - fixed.length));
+  const base = fixed.concat(auto);
+  const [refs0, wl] = await Promise.all([pool(base, 10, cachedRef), wlP]);
+  // Fuera de la rueda se suman las acciones de BingX que se están moviendo, aunque no estén en la lista.
+  const scanned = outside ? bingxStockCandidates(maps.bingx, base) : [];
   const refsScan = scanned.length ? await pool(scanned, 10, cachedRef) : [];
-  const tickers = fixed.concat(scanned);
+  const tickers = base.concat(scanned);
   const refs = refs0.concat(refsScan);
   const earnWin = outside ? earningsWindows(wl, nowMs) : {};
 
   const plan = [];
   tickers.forEach(function (t, i) {
     const ref = refs[i];
-    if (!ref || ref.error) { plan.push({ ticker: t, error: "Sin precio de la acción" }); return; }
+    const okRef = ref && !ref.error;
     // Agus solo opera en BingX: se vigilan únicamente las acciones con perpetuo en BingX.
-    const bx = futures.match(maps.bingx, t, ref.price);
-    if (!bx) { plan.push({ ticker: t, error: maps.bingx ? "Sin perpetuo en BingX" : "BingX no respondió" }); return; }
-    plan.push({ ticker: t, name: NAMES[t] || ref.name || t, where: "BingX", bx: bx, ref: ref.price });
+    // Si Yahoo no da el precio, se usa igual el contrato NCSK<TICKER>2USD por su nombre: los movimientos rápidos
+    // se miden en el propio perpetuo y no necesitan a Yahoo (los fuertes contra el cierre sí, y se saltean).
+    const bx = (okRef ? futures.match(maps.bingx, t, ref.price) : null) || signals.directPerp(maps.bingx, t);
+    if (!bx) { plan.push({ ticker: t, error: !maps.bingx ? "BingX no respondió" : okRef ? "Sin perpetuo en BingX" : "Sin precio de la acción" }); return; }
+    plan.push({ ticker: t, name: NAMES[t] || (okRef && ref.name) || t, where: "BingX", bx: bx, ref: okRef ? ref.price : null, noYahoo: !okRef });
   });
 
   // Señales técnicas, niveles y presentaciones ante la SEC (ver _signals.js). Corren en paralelo con lo demás.
   const perpTickers = plan.filter(function (p) { return !p.error; }).map(function (p) { return p.ticker; });
+  const perpSymbols = {};
+  plan.forEach(function (p) { if (!p.error) perpSymbols[p.ticker] = p.bx.symbol; });
   const sigP = levelsP.then(function (levelsDoc) {
-    return signals.run({ nowMs: nowMs, maps: maps, perpTickers: perpTickers, watchTickers: (wl || []).map(function (w) { return w.ticker; }), levelsDoc: levelsDoc });
+    return signals.run({ nowMs: nowMs, maps: maps, perpTickers: perpTickers, perpSymbols: perpSymbols, watchTickers: (wl || []).map(function (w) { return w.ticker; }), levelsDoc: levelsDoc });
   }).catch(function (e) { return { messages: [], errors: [String(e && e.message || e)] }; });
 
   const strongP = Promise.all([
@@ -592,7 +606,7 @@ module.exports = async function handler(req, res) {
   const problems = [];
   if (!maps.bingx) problems.push("BingX no respondió" + (maps.bingxError ? " (" + maps.bingxError + ")" : ""));
   const refErr = refs0.filter(function (r) { return !r || r.error; }).length;
-  if (refErr > fixed.length / 2) problems.push("Yahoo no dio precio para " + refErr + " de " + fixed.length + " acciones");
+  if (refErr > base.length / 2) problems.push("Yahoo no dio precio para " + refErr + " de " + base.length + " acciones (los movimientos rápidos siguen con el perpetuo)");
   (sig.errors || []).forEach(function (e) { problems.push(e); });
   if (sendError) problems.push("Telegram: " + sendError);
   if (storeInfo && storeInfo.error) problems.push("Memoria: " + storeInfo.error);

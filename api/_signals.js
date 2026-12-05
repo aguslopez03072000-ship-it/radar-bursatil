@@ -161,8 +161,11 @@ async function dailySetups(tickers, nowMs) {
   const key = now.date + "|" + (now.mins >= closeMin(now.date) ? "post" : "pre") + "|" + tickers.slice().sort().join(",");
   const c = setupCache[key];
   if (c && nowMs - c.at < 6 * 3600000) return c.v;
-  const rows = await pool(tickers, 6, async function (t) {
-    const s = await yahooChart(t, "3mo", "1d");
+  // Cierres diarios en lote (20 acciones por consulta), como la etapa "daily" del escáner de la skill.
+  const sp = await yahooSpark(tickers.map(function (t) { return t.replace(".", "-"); }), "3mo", "1d");
+  const rows = tickers.map(function (t) {
+    const s = sp[t.replace(".", "-").toUpperCase()];
+    if (!s) return { ticker: t, error: "Sin datos" };
     const d = dailyCloses(s, nowMs);
     const f = findSetups(d.closes);
     if (!f) return { ticker: t, error: "Pocas ruedas" };
@@ -255,16 +258,113 @@ function orbState(bars) {
   return { status: "ok", high: hi, low: lo, mid: mid, last: last ? last.c : null, long: trigger("largo"), short: trigger("corto") };
 }
 
-async function orbScan(tickers, nowMs) {
+// ---------- Precios en lote y respaldo con BingX ----------
+// Yahoo "spark": cierres de hasta 20 acciones por consulta (como la etapa 1 del escáner de la skill).
+async function yahooSpark(symbols, range, interval) {
+  const out = {};
+  const batches = [];
+  for (let i = 0; i < symbols.length; i += 20) batches.push(symbols.slice(i, i + 20));
+  await pool(batches, 3, async function (b) {
+    let lastErr;
+    for (const host of YAHOO) {
+      try {
+        const j = await getJson(host + "/v7/finance/spark?symbols=" + encodeURIComponent(b.join(",")) + "&range=" + range + "&interval=" + interval);
+        Object.assign(out, parseSpark(j));
+        return;
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr;
+  });
+  return out;
+}
+function parseSpark(j) {
+  const out = {};
+  const res = (j && j.spark && j.spark.result) || [];
+  res.forEach(function (it) {
+    const r = it && it.response && it.response[0];
+    if (!r) return;
+    const q = (r.indicators && r.indicators.quote && r.indicators.quote[0]) || {};
+    out[String(it.symbol || (r.meta && r.meta.symbol) || "").toUpperCase()] = { meta: r.meta || {}, t: r.timestamp || [], c: q.close || [], h: [], l: [], o: [], v: [] };
+  });
+  return out;
+}
+
+// Contrato perpetuo de BingX de una acción por su nombre (NCSK<TICKER>2USD), sin necesitar el precio de Yahoo.
+function directPerp(map, ticker) {
+  if (!map) return null;
+  const t = normTicker(ticker);
+  const re = new RegExp("^NCSK" + t + "\\d?USD$");
+  const k = Object.keys(map).find(function (x) { return re.test(x); });
+  return k ? map[k] : null;
+}
+// Todas las acciones con perpetuo en BingX (contratos NCSK<TICKER>2USD).
+function stockUniverse(map) {
+  if (!map) return [];
+  const out = [];
+  Object.keys(map).forEach(function (k) { const m = /^NCSK([A-Z]{1,6})\d?USD$/.exec(k); if (m && out.indexOf(m[1]) === -1) out.push(m[1]); });
+  return out.sort();
+}
+
+// Velas de 5 minutos del perpetuo de BingX, con el mismo formato que Yahoo (segundos).
+async function bingx5m(symbol, n) {
+  const j = await getJson("https://open-api.bingx.com/openApi/swap/v3/quote/klines?symbol=" + encodeURIComponent(symbol) + "&interval=5m&limit=" + (n || 90));
+  if (!j || !Array.isArray(j.data)) throw new Error((j && j.msg) || "Sin velas");
+  const rows = j.data.map(function (k) {
+    if (Array.isArray(k)) return { t: +k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5] };
+    return { t: +(k.time != null ? k.time : k.openTime), o: +k.open, h: +k.high, l: +k.low, c: +k.close, v: +k.volume };
+  }).filter(function (k) { return isFinite(k.t) && k.c > 0; }).sort(function (a, b) { return a.t - b.t; });
+  return { meta: {}, t: rows.map(function (k) { return Math.round(k.t / 1000); }), o: rows.map(function (k) { return k.o; }), h: rows.map(function (k) { return k.h; }), l: rows.map(function (k) { return k.l; }), c: rows.map(function (k) { return k.c; }), v: rows.map(function (k) { return k.v || 0; }) };
+}
+
+// ¿Puede haber ruptura? Con cierres solamente (etapa 1): alguna vela después del rango cerró arriba del mayor cierre
+// del rango o debajo del menor. Es condición necesaria (el máximo del rango es mayor o igual que cualquier cierre),
+// así que no se pierde ninguna. Con freshOnly mira solo la última vela completa, cerrada hace 4 minutos o menos.
+function sparkCandidate(bars, nowMs, freshOnly) {
+  const rng = bars.filter(function (b) { return b.start < OPEN_MIN + OR_MIN; });
+  if (rng.length !== OR_MIN / BAR) return false;
+  const top = Math.max.apply(null, rng.map(function (b) { return b.c; })), bot = Math.min.apply(null, rng.map(function (b) { return b.c; }));
+  const post = bars.filter(function (b) { return b.start >= OPEN_MIN + OR_MIN && b.start + BAR <= NO_ENTRY_AFTER; });
+  if (!post.length) return false;
+  if (freshOnly) { const b = post[post.length - 1]; return nowMs - b.endMs <= 4 * 60000 && (b.c >= top || b.c <= bot); }
+  return post.some(function (b) { return b.c >= top || b.c <= bot; });
+}
+
+// opts: { freshOnly: solo rupturas recién confirmadas, perps: { TICKER: "símbolo de BingX" } para el respaldo }
+async function orbScan(tickers, nowMs, opts) {
+  opts = opts || {};
   const now = ny(nowMs);
   if (!isTradingDay(now.date)) return { active: false, reason: "La bolsa de Nueva York está cerrada hoy" };
   if (now.mins < OPEN_MIN + OR_MIN + BAR) return { active: false, reason: "El rango de apertura se completa a las 9:45 de Nueva York; la primera señal posible es a las 9:50" };
-  const rows = await pool(tickers, 6, async function (t) {
-    const s = await yahooChart(t, "1d", "5m");
-    const st = orbState(sessionBars(s, now.date, nowMs));
-    return Object.assign({ ticker: t, name: s.meta.shortName || s.meta.longName || t }, st);
+  const perps = opts.perps || {};
+  // Etapa 1: cierres en lote.
+  let spark = {}, sparkError = null;
+  try { spark = await yahooSpark(tickers.map(function (t) { return t.replace(".", "-"); }), "1d", "5m"); }
+  catch (e) { sparkError = String(e && e.message || e); }
+  const cands = [], fallback = [];
+  let checked = 0;
+  tickers.forEach(function (t) {
+    const sp = spark[t.replace(".", "-").toUpperCase()];
+    if (!sp) { if (perps[t]) fallback.push(t); return; }
+    checked++;
+    if (sparkCandidate(sessionBars(sp, now.date, nowMs), nowMs, opts.freshOnly)) cands.push(t);
   });
-  return { active: true, date: now.date, expired: now.mins > NO_ENTRY_AFTER, items: rows.map(function (r, i) { return r && r.error ? { ticker: tickers[i], error: r.error } : r; }) };
+  // Etapa 2: máximos y mínimos reales de las candidatas (Yahoo y, si falla, el perpetuo de BingX).
+  // Las que Yahoo no devolvió en la etapa 1 se revisan directo con las velas del perpetuo.
+  const work = cands.map(function (t) { return { t: t, src: "yahoo" }; }).concat(fallback.map(function (t) { return { t: t, src: "bingx" }; }));
+  const rows = await pool(work, 6, async function (w) {
+    let s, source = "Yahoo";
+    if (w.src === "yahoo") {
+      try { s = await yahooChart(w.t, "1d", "5m"); }
+      catch (e) { if (!perps[w.t]) throw e; s = await bingx5m(perps[w.t]); source = "BingX"; }
+    } else { s = await bingx5m(perps[w.t]); source = "BingX"; }
+    const st = orbState(sessionBars(s, now.date, nowMs));
+    if (w.src === "bingx") checked++;
+    return Object.assign({ ticker: w.t, name: s.meta.shortName || s.meta.longName || w.t, source: source }, st);
+  });
+  return {
+    active: true, date: now.date, expired: now.mins > NO_ENTRY_AFTER, checked: checked, candidates: cands.length, fallback: fallback.length, sparkError: sparkError,
+    items: rows.map(function (r, i) { return r && r.error ? { ticker: work[i].t, error: r.error } : r; })
+  };
 }
 
 // ---------- Historial de la regla (la parte "history" del Time Machine de la skill) ----------
@@ -364,7 +464,7 @@ function freshOrb(scan, nowMs, setupHits) {
       if (!s || nowMs - s.endMs > 4 * 60000 || nowMs < s.endMs) return;
       const key = "ORB|" + r.ticker + "|" + scan.date + "|" + s.dir;
       if (wasSent(key, nowMs)) return;
-      out.push({ ticker: r.ticker, name: r.name, sig: s, high: r.high, low: r.low, tags: tags[r.ticker] || [], key: key });
+      out.push({ ticker: r.ticker, name: r.name, sig: s, high: r.high, low: r.low, tags: tags[r.ticker] || [], key: key, source: r.source || "Yahoo" });
     });
   });
   return out;
@@ -378,6 +478,7 @@ function orbMessage(list) {
     if (s.relVol !== null) t += " Volumen de la vela: " + String(s.relVol).replace(".", ",") + " veces el promedio de la mañana" + (s.relVol < 1 ? " (flojo)" : "") + ".";
     const conf = x.tags.filter(function (k) { return SETUPS[k] && SETUPS[k].dir === (up ? "alza" : "baja"); });
     if (conf.length) t += " Además venía con setup: " + conf.map(function (k) { return SETUPS[k].text; }).join("; ") + ".";
+    if (x.source === "BingX") t += " (Yahoo no respondió: calculado con las velas del perpetuo de BingX.)";
     if (x.hist) t += "\n" + historyLine(x.hist, x.ticker, s.dir);
     return t;
   });
@@ -442,12 +543,18 @@ async function levelScan(levels, maps, nowMs) {
     let ref = refCache[t];
     let ychart = null;
     if (!ref || nowMs - ref.at > 10 * 60000) {
-      ychart = await yahooChart(t, "1d", "1m");
-      const m = ychart.meta;
-      ref = { at: nowMs, price: m.regularMarketPrice || m.chartPreviousClose, name: m.shortName || m.longName || t, currency: m.currency || "USD" };
-      refCache[t] = ref;
+      try {
+        ychart = await yahooChart(t, "1d", "1m");
+        const m = ychart.meta;
+        ref = { at: nowMs, price: m.regularMarketPrice || m.chartPreviousClose, name: m.shortName || m.longName || t, currency: m.currency || "USD" };
+        refCache[t] = ref;
+      } catch (e) {
+        // Si Yahoo no responde y la acción tiene perpetuo NCSK en BingX, se sigue con el perpetuo.
+        if (!directPerp(maps && maps.bingx, t)) throw e;
+        ref = { at: 0, price: null, name: t, currency: "USD" };
+      }
     }
-    const bx = maps && maps.bingx && /^[A-Z.\-]{1,6}$/.test(t) ? futures.match(maps.bingx, t, ref.price) : null;
+    const bx = maps && maps.bingx && /^[A-Z.\-]{1,6}$/.test(t) ? ((ref.price ? futures.match(maps.bingx, t, ref.price) : null) || directPerp(maps.bingx, t)) : null;
     let candles, source;
     if (bx) { candles = await bingxCloses(bx.symbol, 8); source = "perpetuo de BingX " + bx.symbol; }
     else {
@@ -584,7 +691,7 @@ async function run(opts) {
 
   const tasks = [];
   if (wantSetups || wantOrb) tasks.push(dailySetups(perp, nowMs).then(function (v) { out.setups = v; }, function (e) { out.errors.push("setups: " + e.message); }));
-  if (wantOrb) tasks.push(orbScan(perp, nowMs).then(function (v) { out.orb = v; }, function (e) { out.errors.push("rango de apertura: " + e.message); }));
+  if (wantOrb) tasks.push(orbScan(perp, nowMs, { freshOnly: true, perps: opts.perpSymbols || {} }).then(function (v) { out.orb = v; }, function (e) { out.errors.push("rango de apertura: " + e.message); }));
   const levels = cleanLevels(opts.levelsDoc, nowMs);
   if (levels.length) tasks.push(levelScan(levels, opts.maps, nowMs).then(function (v) { out.levels = v; }, function (e) { out.errors.push("niveles: " + e.message); }));
   const secTickers = Array.from(new Set(perp.concat(opts.watchTickers || []).concat(levels.map(function (l) { return l.ticker; }))));
@@ -614,6 +721,6 @@ async function run(opts) {
 
 module.exports = {
   run: run, markSent: markSent, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels,
-  SETUPS: SETUPS, isTradingDay: isTradingDay, ny: ny,
-  _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
+  SETUPS: SETUPS, isTradingDay: isTradingDay, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse,
+  _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };

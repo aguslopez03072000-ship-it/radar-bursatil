@@ -13,20 +13,27 @@ module.exports = async function handler(req, res) {
   const host = req.headers && (req.headers["x-forwarded-host"] || req.headers.host);
   const base = host ? "https://" + host : null;
   const extra = String(process.env.RAPID_EXTRA || "").split(",").map(function (s) { return s.trim().toUpperCase(); }).filter(function (s) { return /^[A-Z0-9.\-]{1,10}$/.test(s); });
-  const tickers = Array.from(new Set(rapid.TICKERS.concat(extra)));
+  const fixed = Array.from(new Set(rapid.TICKERS.concat(extra)));
 
   const [maps, levelsDoc] = await Promise.all([
     futures.futuresMaps().catch(function () { return {}; }),
     base ? fetch(base + "/levels.json?t=" + Math.floor(nowMs / 60000)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }) : null
   ]);
+  // Lista fija + todas las acciones con perpetuo en BingX (como /api/rapid).
+  const norm = {};
+  fixed.forEach(function (t) { norm[t.replace(/[.\-]/g, "")] = true; });
+  const ALIAS = { BRKB: "BRK-B", BRKA: "BRK-A", BFB: "BF-B" };
+  const tickers = fixed.concat(signals.stockUniverse(maps.bingx).filter(function (t) { return !norm[t]; }).map(function (t) { return ALIAS[t] || t; })).slice(0, 150);
+  const perps = {};
+  tickers.forEach(function (t) { const d = signals.directPerp(maps.bingx, t); if (d) perps[t] = d.symbol; });
   const levels = signals.cleanLevels(levelsDoc, nowMs);
   const [setups, orb, lv] = await Promise.all([
     signals.dailySetups(tickers, nowMs).catch(function (e) { return { error: String(e && e.message || e) }; }),
-    signals.orbScan(tickers, nowMs).catch(function (e) { return { error: String(e && e.message || e) }; }),
+    signals.orbScan(tickers, nowMs, { perps: perps }).catch(function (e) { return { error: String(e && e.message || e) }; }),
     levels.length ? signals.levelScan(levels, maps, nowMs).catch(function (e) { return { error: String(e && e.message || e), items: [] }; }) : Promise.resolve({ items: [] })
   ]);
 
-  function perp(t, px) { return maps.bingx ? futures.match(maps.bingx, t, px) : null; }
+  function perp(t, px) { return maps.bingx ? (futures.match(maps.bingx, t, px) || signals.directPerp(maps.bingx, t)) : null; }
   const hits = (setups.hits || []).map(function (h) {
     const bx = perp(h.ticker, h.close);
     return bx ? Object.assign({}, h, { futures: bx.symbol, labels: h.tags.map(function (k) { return { key: k, dir: signals.SETUPS[k].dir, text: signals.SETUPS[k].text }; }) }) : null;
@@ -51,7 +58,7 @@ module.exports = async function handler(req, res) {
     updated: new Date(nowMs).toISOString(),
     bingxOk: !!maps.bingx,
     setups: { asOf: setups.asOf || null, fetched: setups.fetched || 0, scanned: setups.scanned || tickers.length, hits: hits, error: setups.error || null },
-    orb: { active: !!(orb && orb.active), reason: (orb && orb.reason) || null, expired: !!(orb && orb.expired), error: (orb && orb.error) || null, checked: ((orb && orb.items) || []).filter(function (r) { return r && r.status === "ok"; }).length, breaks: breaks },
+    orb: { active: !!(orb && orb.active), reason: (orb && orb.reason) || null, expired: !!(orb && orb.expired), error: (orb && orb.error) || null, checked: (orb && orb.checked) || 0, breaks: breaks },
     levels: { items: (lv.items || []).map(function (l) { return { ticker: l.ticker, name: l.name || null, dir: l.dir, level: l.price, now: l.now != null ? l.now : null, distPct: l.distPct != null ? l.distPct : null, currency: l.currency || "USD", source: l.source || null, note: l.note || "", error: l.error || null }; }), error: lv.error || null }
   });
 };
