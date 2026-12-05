@@ -106,6 +106,31 @@ details.info p { margin: 0 0 6px; max-width: 64ch; }
 .summary { margin: 0; color: var(--ink); opacity: .86; max-width: 68ch; font-size: 0.98rem; }
 .summary.clamp { cursor: pointer; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .more { font: inherit; font-size: 0.86rem; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; justify-self: start; }
+/* Noticias del día con foto, al costado del titular (solo en pantallas anchas) */
+.news { display: none; }
+@media (min-width: 900px) {
+  .hero-wrap { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .news:not([hidden]) { display: grid; gap: 10px; align-content: start; }
+}
+.news-main { position: relative; display: block; border-radius: var(--r-panel); overflow: hidden; aspect-ratio: 16 / 10; background: var(--surface-2); color: #fff; text-decoration: none; isolation: isolate; }
+.news-main img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.news-main::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(5, 12, 24, 0) 30%, rgba(5, 12, 24, .88) 100%); }
+.news-main.noimg { background: linear-gradient(135deg, var(--accent-soft), var(--surface-2)); color: var(--ink); }
+.news-main.noimg::after { display: none; }
+.news-cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 18px; display: grid; gap: 5px; }
+.news-src { font-size: 0.78rem; font-weight: 700; opacity: .85; display: flex; gap: 6px; align-items: center; }
+.news-src::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.news-title { font-size: 1.12rem; font-weight: 800; line-height: 1.22; letter-spacing: -0.01em; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.news-small { display: grid; grid-template-columns: 88px 1fr; gap: 12px; align-items: center; padding: 8px; border-radius: var(--r-item); background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.news-small .ph { width: 88px; height: 62px; border-radius: var(--r-small); object-fit: cover; background: var(--surface-2); display: block; }
+.news-small .t { font-size: 0.88rem; font-weight: 700; line-height: 1.28; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.news-small .s { font-size: 0.74rem; color: var(--muted); }
+@media (hover: hover) and (pointer: fine) {
+  .news-main img { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+  .news-main:hover img { transform: scale(1.05); }
+  .news-small { transition: transform .2s cubic-bezier(.2,.8,.2,1), border-color .2s ease; }
+  .news-small:hover { transform: translateX(3px); border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+}
 .alert { display: none; gap: 4px 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border-radius: var(--r-item); background: var(--warn-soft); color: var(--ink); font-size: 0.92rem; }
 .alert.show { display: flex; }
 .alert strong { color: var(--warn); }
@@ -341,12 +366,15 @@ details.more-info > div { display: grid; gap: 10px; }
 
   <!-- ===================== HOY ===================== -->
   <section class="view" id="view-hoy" role="tabpanel" aria-labelledby="tab-hoy">
+    <div class="hero-wrap">
     <div class="hero" id="top">
       <div class="meta"><span id="session"></span></div>
       <h1 id="headline">Cargando la revisión del día…</h1>
       <p class="summary clamp" id="summary"></p>
       <button type="button" class="more" id="summary-more" hidden>Leer todo</button>
       <div class="alert" id="alert" role="status" hidden></div>
+    </div>
+    <aside class="news" id="news" aria-label="Noticias del día" hidden></aside>
     </div>
 
     <div class="group">
@@ -1221,6 +1249,32 @@ details.more-info > div { display: grid; gap: 10px; }
   window.addEventListener("hashchange", fromHash);
   if (!fromHash()) { var last = null; try { last = localStorage.getItem("radar-view"); } catch (e) {} showView(last || "hoy", null, true); }
 
+  // ---------- Noticias del día (computadora) ----------
+  var WIDE = window.matchMedia("(min-width: 900px)"), newsLoaded = false;
+  function loadNews() {
+    if (newsLoaded || !WIDE.matches) return;
+    newsLoaded = true;
+    fetch("/api/news").then(function (r) { return r.ok ? r.json() : null; }).then(function (N) {
+      var box = document.getElementById("news"), items = (N && N.items) || [];
+      box.textContent = "";
+      if (!items.length) { box.hidden = true; return; }
+      items.forEach(function (n, i) {
+        var a = el("a", i === 0 ? "news-main" + (n.image ? "" : " noimg") : "news-small");
+        a.href = n.url; a.target = "_blank"; a.rel = "noopener";
+        if (i === 0) {
+          if (n.image) { var im = el("img"); im.src = n.image; im.alt = ""; im.referrerPolicy = "no-referrer"; im.onerror = function () { im.remove(); a.classList.add("noimg"); }; a.appendChild(im); }
+          var cap = el("div", "news-cap"); cap.appendChild(el("span", "news-src", n.site + (n.about ? " · " + n.about : ""))); cap.appendChild(el("span", "news-title", n.title)); a.appendChild(cap);
+        } else {
+          if (n.image) { var ph = el("img", "ph"); ph.src = n.image; ph.alt = ""; ph.referrerPolicy = "no-referrer"; ph.onerror = function () { ph.style.visibility = "hidden"; }; a.appendChild(ph); } else a.appendChild(el("span", "ph"));
+          var tx = el("div"); tx.appendChild(el("div", "t", n.title)); tx.appendChild(el("div", "s", n.site)); a.appendChild(tx);
+        }
+        box.appendChild(a);
+      });
+      box.hidden = false;
+    }).catch(function () { newsLoaded = false; });
+  }
+  if (WIDE.addEventListener) WIDE.addEventListener("change", loadNews);
+
   // ---------- Lo importante ahora ----------
   function renderDigest() {
     var box = document.getElementById("digest"); if (!box) return;
@@ -1326,7 +1380,7 @@ details.more-info > div { display: grid; gap: 10px; }
       return Promise.all([getJson("/watchlist.json"), getJson("/movers.json")]).then(function (x) {
         d.watchlist = (x[0] && x[0].items) || d.watchlist || [];
         d.movers = x[1] || d.movers || {};
-        renderAll(); loadLive(); loadMovers(); loadExtended(); loadSignals();
+        renderAll(); loadLive(); loadMovers(); loadExtended(); loadSignals(); loadNews();
       });
     })
     .catch(function () {

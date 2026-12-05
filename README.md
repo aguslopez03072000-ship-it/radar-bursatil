@@ -48,3 +48,6 @@ Agus opera los perpetuos sin stop loss ni take profit y con margen aislado, así
 - El diario mide cada señal al cierre de la rueda (en %) y cuánto fue en contra y a favor en el camino.
 - La calculadora (página, /calc y el botón 🧮) va por margen: % del capital como margen y apalancamiento → posición, liquidación aproximada, pérdida si va 5% o 10% en contra y cuánto se mueve la acción en un día normal. En el bot: /capital, /margen, /apalancamiento, /comision.
 - Avisos de posiciones: liquidación a menos de 10%, 5%, 3% y 1,5%; ya no avisa por posiciones sin stop.
+
+## Noticias del día con foto (computadora)
+- `api/news.js`: arma hasta 3 noticias para el costado del titular, solo en pantallas anchas. Toma los links de `data.json` (primero un campo `news` si la tarea diaria lo agrega: `[{"title", "url", "source"}]`; si no, las fuentes del termómetro, empezando por la del Merval) y de cada nota lee la vista previa que publica el diario (og:title, og:image, og:site_name). La foto se muestra desde el sitio del diario y la tarjeta lleva a la nota.
