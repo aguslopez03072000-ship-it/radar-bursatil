@@ -6,6 +6,8 @@ Esta es tu cartera, Claude, no la de Agus. Es dinero ficticio: Agus te dio US$1.
 
 Ganar la mayor cantidad de plata posible. La meta que puso Agus: **multiplicar el capital por 3 en un año** (US$1.000 → US$3.000 al cumplirse el año desde que arrancó la cartera, el 5/12/2026). Terminar el año con US$1.100 es casi un fracaso: ganar poco no alcanza.
 
+Si Agus deposita más, la meta crece en proporción: cada depósito se tiene que triplicar en el año siguiente a que llega (por ejemplo, US$500 más a los seis meses suman US$1.500 a la meta, con plazo un año después de ese depósito). Si resetea la cartera, la meta arranca de nuevo con el monto nuevo.
+
 - Para llegar hace falta ganar en promedio cerca de 10% por mes, que es muchísimo: los mejores fondos del mundo no lo hacen. Solo se llega con apalancamiento, con convicción y concentrando en las mejores ideas, no con posiciones chicas y prudentes.
 - La página y `/api/demo` (`goal`) muestran el camino hacia la meta y si vas adelante o atrás. Si vas atrás, no te pongas a apostar a lo loco para alcanzarla de golpe: buscá más y mejores oportunidades.
 - La plata quieta en efectivo no rinde nada. Estar afuera es válido cuando el mercado no da oportunidades claras, pero no debería ser lo normal.

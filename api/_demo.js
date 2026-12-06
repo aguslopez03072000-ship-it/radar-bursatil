@@ -364,7 +364,7 @@ async function drainInbox(st, nowMs, out) {
       st.positions.slice().forEach(function (p) { closePos(st, p, 1, p.last || p.entry, nowMs, "reseteo", "Agus reseteó la cartera"); });
       const diff = it.usd - st.cash;
       st.cash = it.usd; day.dep += diff; benchFlow(st, diff);
-      st.deposits.push({ at: it.at || nowMs, date: arDate(nowMs), usd: r2(diff), note: "reseteo a " + usd(it.usd) + " (antes valía " + usd(before) + ")" });
+      st.deposits.push({ at: it.at || nowMs, date: arDate(nowMs), usd: r2(diff), resetTo: it.usd, note: "reseteo a " + usd(it.usd) + " (antes valía " + usd(before) + ")" });
       st.resets = (st.resets || []).concat([{ at: nowMs, usd: it.usd, before: r2(before) }]);
       st.broke = false;
       out.messages.push({ kind: "demo", title: "Agus reseteó mi cartera a " + usd(it.usd), text: "Antes valía " + usd(before) + ". Cerré todo lo que tenía abierto y arranco de nuevo con " + usd(it.usd) + ". Voy a tener en cuenta lo que salió mal." });
@@ -474,28 +474,42 @@ function benchValues(st) {
 }
 
 // ---------- Meta: x3 en un año ----------
-// La plata puesta (depósitos y reseteos) tendría que crecer a ritmo parejo hasta triplicarse al año de empezar.
+// Cada peso que pone Agus se tiene que triplicar en el año siguiente a que llega: si deposita más, la meta crece en
+// proporción (x3 de lo depositado) y ese depósito tiene su propio año. Un reseteo arranca la meta de cero con el
+// monto nuevo.
+const YEAR = 365 * 86400000;
+function tranches(st) {
+  let tr = [];
+  st.deposits.forEach(function (d) {
+    if (d.resetTo != null || /^reseteo/.test(d.note || "")) {
+      const amt = d.resetTo != null ? d.resetTo : ((st.resets || []).filter(function (r) { return Math.abs(r.at - d.at) < 120000; })[0] || {}).usd;
+      tr = amt > 0 ? [{ at: d.at, usd: amt }] : [];
+    } else if (d.usd > 0) tr.push({ at: d.at, usd: d.usd });
+  });
+  return tr;
+}
+function goalAt(tr, t) {
+  return tr.reduce(function (a, x) { return t < x.at ? a : a + x.usd * Math.pow(GOAL_X, Math.min(1, (t - x.at) / YEAR)); }, 0);
+}
 function goalOf(st, nowMs) {
-  const start = st.created, end = start + 365 * 86400000;
-  const base = st.deposits.reduce(function (a, d) { return a + d.usd; }, 0);
-  const frac = Math.max(0, Math.min(1, (nowMs - start) / (end - start)));
-  const expected = base * Math.pow(GOAL_X, frac);
+  const tr = tranches(st);
+  if (!tr.length) return null;
+  const start = tr[0].at, end = Math.max.apply(null, tr.map(function (x) { return x.at; })) + YEAR;
+  const base = tr.reduce(function (a, x) { return a + x.usd; }, 0);
+  const expected = goalAt(tr, nowMs), target = base * GOAL_X;
   const eq = equity(st);
   const monthsLeft = Math.max(0.5, (end - nowMs) / (30.44 * 86400000));
   return {
-    multiple: GOAL_X, start: start, end: end, base: r2(base), target: r2(base * GOAL_X), expected: r2(expected),
-    vsPct: expected > 0 ? r2((eq / expected - 1) * 100) : null, progress: r2(frac * 100),
-    needMonthly: eq > 0 ? r2((Math.pow(base * GOAL_X / eq, 1 / monthsLeft) - 1) * 100) : null
+    multiple: GOAL_X, start: start, end: end, base: r2(base), target: r2(target), expected: r2(expected),
+    deposits: tr.map(function (x) { return { at: x.at, usd: r2(x.usd), by: x.at + YEAR }; }),
+    vsPct: expected > 0 ? r2((eq / expected - 1) * 100) : null, progress: r2(Math.max(0, Math.min(1, (nowMs - start) / (end - start))) * 100),
+    needMonthly: eq > 0 ? r2((Math.pow(target / eq, 1 / monthsLeft) - 1) * 100) : null
   };
 }
-// Camino de la meta para cada día del gráfico (con la plata puesta hasta ese día).
+// Camino de la meta para cada día del gráfico (al final de cada día, hora de Argentina).
 function goalPath(st, days) {
-  let dep = 0;
-  return days.map(function (d) {
-    dep += d.dep;
-    const t = (Date.parse(d.date + "T23:59:00-03:00") - st.created) / (365 * 86400000);
-    return r2(dep * Math.pow(GOAL_X, Math.max(0, Math.min(1, t))));
-  });
+  const tr = tranches(st);
+  return days.map(function (d) { return tr.length ? r2(goalAt(tr, Date.parse(d.date + "T23:59:00-03:00"))) : null; });
 }
 
 // ---------- Boletín de la semana (domingos a la noche, hora de Argentina) ----------
@@ -549,7 +563,7 @@ function weekly(st, nowMs, lessons) {
   }
   L.push("Caída más grande desde un máximo: " + n2(drawdown(all), 1) + "% desde el comienzo; " + n2(drawdown(wk), 1) + "% esta semana." + (st.fundingTotal ? " Financiamiento neto pagado desde el comienzo: " + usd(st.fundingTotal) + "." : ""));
   const g = goalOf(st, nowMs);
-  L.push("Meta x" + GOAL_X + " (" + usd(g.target) + " al " + new Date(g.end).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" }) + "): a esta altura tendría que valer " + usd(g.expected) + "; voy " + (g.vsPct >= 0 ? n2(g.vsPct, 1) + "% adelante" : n2(-g.vsPct, 1) + "% atrás") + ". Para llegar necesito " + n2(g.needMonthly, 1) + "% por mes desde ahora.");
+  if (g) L.push("Meta x" + GOAL_X + " (" + usd(g.target) + " al " + new Date(g.end).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" }) + "): a esta altura tendría que valer " + usd(g.expected) + "; voy " + (g.vsPct >= 0 ? n2(g.vsPct, 1) + "% adelante" : n2(-g.vsPct, 1) + "% atrás") + ". Para llegar necesito " + n2(g.needMonthly, 1) + "% por mes desde ahora.");
   const lines = String(lessons || "").split("\n").filter(function (x) { const m = /^\s*-\s*(\d{4}-\d{2}-\d{2})/.exec(x); return m && m[1] >= from && m[1] <= today; }).map(function (x) { return x.replace(/^\s*-\s*/, "• "); });
   if (lines.length) L.push("Lo que aprendí:\n" + lines.slice(-6).join("\n"));
   return { kind: "demo", title: "Mi semana: " + sgnUsd(pnl) + (base > 0 ? " (" + pct(pnl / base * 100) + ")" : ""), text: L.join("\n\n") };

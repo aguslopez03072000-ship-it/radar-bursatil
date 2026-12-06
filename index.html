@@ -1777,7 +1777,7 @@ details.more-info > div { display: grid; gap: 10px; }
     if (D.goal) {
       var G = D.goal, gl = el("div", "dm-goal");
       var gh = el("div", "gh");
-      gh.appendChild(el("b", null, "Meta: x" + G.multiple + " en un año"));
+      gh.appendChild(el("b", null, "Meta: x" + G.multiple + " de lo que pusiste"));
       gh.appendChild(el("span", null, dmUsd(G.target) + " al " + new Date(G.end).toLocaleDateString("es-AR", { day: "numeric", month: "numeric", year: "numeric" })));
       gl.appendChild(gh);
       var bar = el("div", "bar"), fill = el("i"), mark = el("em");
@@ -1787,6 +1787,7 @@ details.more-info > div { display: grid; gap: 10px; }
       mark.title = "Dónde tendría que estar hoy";
       bar.appendChild(fill); bar.appendChild(mark); gl.appendChild(bar);
       var behind = G.vsPct < -0.05, ahead = G.vsPct > 0.05;
+      if (G.deposits && G.deposits.length > 1) gl.appendChild(el("span", "gt", "Cada depósito se tiene que triplicar en el año siguiente a que llegó: " + G.deposits.map(function (x) { return dmUsd(x.usd) + " → " + dmUsd(x.usd * G.multiple) + " al " + new Date(x.by).toLocaleDateString("es-AR", { day: "numeric", month: "numeric", year: "2-digit" }); }).join(" · ") + "."));
       gl.appendChild(el("span", "gt", "Hoy tendría que valer " + dmUsd(G.expected) + ": voy " + (ahead ? nf(1).format(G.vsPct) + "% adelante" : behind ? nf(1).format(-G.vsPct) + "% atrás" : "en camino") + ". Para llegar necesito " + nf(1).format(G.needMonthly) + "% por mes."));
       hero.appendChild(gl);
     }
