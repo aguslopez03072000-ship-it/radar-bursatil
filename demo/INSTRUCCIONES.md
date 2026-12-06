@@ -100,6 +100,7 @@ Estas son guías tuyas, no reglas del sistema; podés apartarte si lo explicás 
 - Evitá quedar apalancado durante un balance de esa empresa, salvo que sea justamente la apuesta y lo digas.
 - No promedies a la baja una posición apalancada que va perdiendo.
 - Toda posición tiene que tener una razón para estar. Si la razón ya no está, se cierra, aunque vaya perdiendo.
+- Cerrar con pérdida está bien (lo dijo Agus): no aguantes una posición solo para no anotar una pérdida ni esperes a que "vuelva" para salir hecho. Decidí cada revisión como si la abrieras de cero: si hoy no la abrirías, cerrala, gane o pierda, y anotá en el aprendizaje qué falló.
 - No hace falta operar. Una revisión sin órdenes también está bien.
 
 ## Después de cada revisión
