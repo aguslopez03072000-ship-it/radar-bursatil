@@ -723,7 +723,7 @@ details.more-info > div { display: grid; gap: 10px; }
   // Los logos los sirve /api/logo (Financial Modeling Prep y, de respaldo, Parqet, que pide un link a parqet.com:
   // está en el pie). Si no hay logo, un círculo con la inicial. Los que fallan se recuerdan 3 días.
   var LOGO_FAIL = {};
-  try { LOGO_FAIL = JSON.parse(localStorage.getItem("radar-logo-fail2") || "{}"); } catch (e) {}
+  try { LOGO_FAIL = JSON.parse(localStorage.getItem("radar-logo-fail3") || "{}"); } catch (e) {}
   Object.keys(LOGO_FAIL).forEach(function (k) { var f = LOGO_FAIL[k]; if (!f || typeof f !== "object" || Date.now() - f.at > 3 * 86400000) delete LOGO_FAIL[k]; });
   var LOGO_ALIAS = { BTC: "BTCUSD", "BRK.B": "BRK-B", BRKB: "BRK-B", PAMP: "PAM", TGSU2: "TGS", TECO2: "TEO" };
   function logoSym(t) { t = String(t || "").toUpperCase().trim(); return LOGO_ALIAS[t] || t.replace(/\.BA$/, ""); }
@@ -752,10 +752,10 @@ details.more-info > div { display: grid; gap: 10px; }
     img.onload = function () { checkContrast(img); };
     img.onerror = function () {
       LOGO_FAIL[sym] = { n: 1, at: Date.now() };
-      try { localStorage.setItem("radar-logo-fail2", JSON.stringify(LOGO_FAIL)); } catch (e) {}
+      try { localStorage.setItem("radar-logo-fail3", JSON.stringify(LOGO_FAIL)); } catch (e) {}
       if (img.parentNode) img.parentNode.replaceChild(mono(t), img);
     };
-    img.src = "/api/logo?s=" + encodeURIComponent(sym);
+    img.src = "/api/logo?s=" + encodeURIComponent(sym) + "&v=2";
     return img;
   }
   // Agrega el logo a cada ticker que se dibujó (tarjetas, listas, tablas).

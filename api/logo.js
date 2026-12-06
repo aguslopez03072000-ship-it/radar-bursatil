@@ -7,13 +7,20 @@
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
-async function tryGet(url) {
+// Acciones cuyo logo en Financial Modeling Prep es viejo o de otra empresa con la misma sigla (empresas que cambiaron
+// de nombre, fusiones, salidas a bolsa nuevas). Para estas se usa el ícono del sitio de la empresa.
+const DOMAINS = {
+  HUT: "hut8.com", NBIS: "nebius.com", IREN: "iren.com", CRCL: "circle.com", GLXY: "galaxy.com", CRWV: "coreweave.com",
+  SNDK: "sandisk.com", ALAB: "asteralabs.com", MSTR: "strategy.com", FISV: "fiserv.com", ANT: "anthropic.com", ANTHROPIC: "anthropic.com"
+};
+
+async function tryGet(url, minBytes) {
   try {
     const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "image/*" }, signal: AbortSignal.timeout(6000) });
     const type = r.headers.get("content-type") || "";
     if (!r.ok || !/^image\//.test(type)) return null;
     const buf = Buffer.from(await r.arrayBuffer());
-    if (buf.length < 120) return null; // imágenes vacías
+    if (buf.length < (minBytes || 120)) return null; // imágenes vacías (o el globo genérico de Google)
     return { buf: buf, type: type };
   } catch (e) { return null; }
 }
@@ -24,9 +31,10 @@ module.exports = async function handler(req, res) {
   const sources = [
     "https://financialmodelingprep.com/image-stock/" + encodeURIComponent(s) + ".png",
     "https://assets.parqet.com/logos/symbol/" + encodeURIComponent(s.replace(/USD$/, "")) + "?format=png"
-  ];
+  ].map(function (u) { return { url: u, min: 120 }; });
+  if (DOMAINS[s]) sources.unshift({ url: "https://www.google.com/s2/favicons?domain=" + DOMAINS[s] + "&sz=128", min: 1200 });
   for (const src of sources) {
-    const got = await tryGet(src);
+    const got = await tryGet(src.url, src.min);
     if (got) {
       res.setHeader("Content-Type", got.type);
       res.setHeader("Cache-Control", "public, max-age=604800, s-maxage=2592000, stale-while-revalidate=604800");
