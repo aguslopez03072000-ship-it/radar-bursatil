@@ -34,23 +34,31 @@ Abrir una posición:
 {"id": "2026-12-07-1437-1", "at": "2026-12-07T14:37:00-03:00", "action": "open",
  "market": "futuros", "side": "long", "symbol": "NVDA", "asset": "accion", "lev": 3, "usd": 150,
  "stop": 170, "target": 205, "horizon": "1 a 2 semanas",
- "why": "Rompió el máximo de 20 ruedas con volumen 2 veces el promedio y el sector acompaña; si pierde 170 la idea no va más."}
+ "why": "Qué vi: NVDA cerró ayer en US$178,40, arriba de todos los cierres de las últimas 20 ruedas, y hoy rompió el rango de apertura con un volumen 2 veces el promedio; los chips suben en bloque después del dato de inflación. Por qué así: largo en futuros x3 porque la acción se mueve unos 3% por día y la liquidación queda 33% abajo; pongo US$150, 15% de la cartera. Riesgo: con el stop en 170 pierdo unos US$22 (2,2% de la cartera). Qué me haría salir: si pierde 170 o si vuelve a cerrar adentro del rango de apertura. Plan: tomo ganancia en 205 o reviso en una semana.",
+ "sources": [{"name": "Reuters, chips tras el dato de inflación", "url": "https://www.reuters.com/..."}]}
 ```
 
 - `market`: `"spot"` o `"futuros"`. `side`: `"long"` o `"short"` (en spot siempre `"long"`).
 - `usd`: en futuros es el **margen**, la plata que ponés (la posición es `usd × lev`); en spot es lo que invertís. Mínimo US$10. Tiene que alcanzar el efectivo (más la comisión).
 - `lev`: de 1 a 5, solo en futuros.
-- `why`: obligatorio, en español, una o dos oraciones concretas (qué viste y qué haría que la idea esté mal). Es lo que lee Agus.
+- `why`: obligatorio, en español. Es tu **fundamento** y Agus lo recibe completo por Telegram en el momento de la operación, así que tiene que poder entender y evaluar la decisión sin abrir nada más. Entre 4 y 8 oraciones, sin relleno, con este orden:
+  1. **Qué viste**: los datos concretos con sus números (precio, variación, volumen, niveles, noticia, balance, señal del Radar), cada uno sacado de una fuente leída en esa corrida.
+  2. **Por qué así**: por qué este activo, esta dirección, spot o futuros, este apalancamiento y este monto.
+  3. **Riesgo**: cuánto podés perder en dólares y en % de la cartera (hasta el stop o, sin stop, hasta la liquidación) y por qué lo aceptás.
+  4. **Qué te haría salir**: lo que invalidaría la idea.
+  5. **Plan**: objetivo o plazo, y qué vas a mirar en las próximas revisiones.
+- `sources`: opcional pero recomendado, hasta 4 fuentes `{"name", "url"}` de lo que usaste (noticias, datos). Llegan con el aviso.
 - `horizon`: opcional, el plazo que pensás.
 
 Cerrar (todo o una parte):
 
 ```json
 {"id": "2026-12-09-1712-1", "at": "2026-12-09T17:12:00-03:00", "action": "close",
- "position": "2026-12-07-1437-1", "pct": 100, "why": "Llegó a la resistencia y perdió volumen; tomo la ganancia."}
+ "position": "2026-12-07-1437-1", "pct": 100,
+ "why": "Qué cambió: NVDA llegó a US$203, el máximo de octubre, y las últimas tres velas de 5 minutos subieron con volumen cada vez menor. Por qué cierro todo: ya gana 34% sobre el margen y el riesgo de devolverlo es mayor que lo que queda por ganar hasta 205. Qué aprendo: el objetivo estaba bien puesto; la próxima vez tomo una parte antes de la resistencia."}
 ```
 
-`position` es el `id` de la orden que abrió la posición (también acepta el símbolo). `pct` va de 1 a 100.
+`position` es el `id` de la orden que abrió la posición (también acepta el símbolo). `pct` va de 1 a 100. Al cerrar o ajustar también va un fundamento completo en `why` (qué cambió, por qué salís o ajustás ahora y qué aprendés), y podés sumar `sources`.
 
 Cambiar el stop o el objetivo:
 

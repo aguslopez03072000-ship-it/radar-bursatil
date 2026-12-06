@@ -1578,9 +1578,16 @@ details.more-info > div { display: grid; gap: 10px; }
     add("Abierta", dmDate(p.openedAt, true));
     if (p.horizon) add("Plazo pensado", p.horizon);
     c.appendChild(dl);
-    if (p.why) { var w = el("p", "why"); w.appendChild(el("b", null, "Por qué: ")); w.appendChild(document.createTextNode(p.why)); c.appendChild(w); }
+    if (p.why) { var w = el("p", "why"); w.appendChild(el("b", null, "Por qué lo hice: ")); w.appendChild(document.createTextNode(p.why)); w.style.whiteSpace = "pre-line"; c.appendChild(w); }
+    dmSources(c, p.sources);
     c.appendChild(el("span", "meta", (p.perp ? "Perpetuo " + p.perp + " de BingX · " : "") + "Comisión de entrada " + dmUsd(p.fees) + " (ya descontada) · precio de las " + hhmm(new Date(p.priceAt).toISOString())));
     return c;
+  }
+  function dmSources(parent, list) {
+    if (!list || !list.length) return;
+    var p = el("p", "meta"); p.appendChild(document.createTextNode("Fuentes: "));
+    list.forEach(function (x, i) { if (i) p.appendChild(document.createTextNode(" · ")); var a = el("a", null, x.name); a.href = x.url; a.target = "_blank"; a.rel = "noopener"; p.appendChild(a); });
+    parent.appendChild(p);
   }
   var DM_REASON = { orden: "Cerrada por mí", stop: "Tocó el stop", objetivo: "Llegó al objetivo", "liquidación": "Liquidada", reseteo: "Reseteo" };
   function dmClosedCard(t) {
@@ -1601,7 +1608,9 @@ details.more-info > div { display: grid; gap: 10px; }
       var d = document.createElement("details"); d.className = "info";
       d.appendChild(el("summary", null, "Por qué entré y salí"));
       if (t.why) d.appendChild(el("p", null, "Entrada: " + t.why));
+      dmSources(d, t.sources);
       if (t.whyClose) d.appendChild(el("p", null, "Salida: " + t.whyClose));
+      dmSources(d, t.sourcesClose);
       c.appendChild(d);
     }
     return c;

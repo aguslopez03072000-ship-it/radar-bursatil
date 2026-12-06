@@ -687,11 +687,21 @@ module.exports = async function handler(req, res) {
       const orders = await loadOrders(site, nowMs).catch(function () { return null; });
       dm = await demo.step({ nowMs: nowMs, maps: maps, orders: orders });
       const demoSite = site ? site.replace(/#.*$/, "") + "#claude" : null;
-      for (const m of dm.messages) {
-        const errs = await notify(ch, m.kind, m.title, m.text, false, demoSite);
+      // Cada operación tiene que llegar: si Telegram falla, o si los avisos están en silencio (/silencio), el aviso
+      // queda en una cola y sale en la próxima revisión que pueda mandarlo (se descarta tras 30 intentos fallidos).
+      const OUT = "radar:demo:outbox";
+      let queued = [];
+      try { const r = await store.pipeline([["LRANGE", OUT, "0", "-1"], ["DEL", OUT]]); queued = ((r && r[0]) || []).map(store.parse).filter(Boolean); } catch (e) { queued = []; }
+      const keep = [];
+      for (const m of queued.concat(dm.messages)) {
+        if (muteUntil > Date.now()) { keep.push(m); continue; }
+        const late = m.queuedAt && Date.now() - m.queuedAt > 3 * 60000 ? "\n\n(Aviso demorado: la operación fue a las " + fmtAR(m.queuedAt) + ".)" : "";
+        const errs = await notify(ch, m.kind, m.title, m.text + late, false, demoSite);
+        if (errs.length >= nChannels) { m.tries = (m.tries || 0) + 1; if (m.tries < 30) keep.push(m); }
         Array.prototype.push.apply(errsAll, errs);
         sent = true;
       }
+      if (keep.length) await store.cmd(["RPUSH", OUT].concat(keep.map(function (m) { if (!m.queuedAt) m.queuedAt = nowMs; return JSON.stringify(m); }))).catch(function () {});
     } catch (e) { journalErrs.push("Cartera de Claude: " + String(e && e.message || e)); }
   }
   if (errsAll.length) sendError = errsAll.join("; ");

@@ -36,7 +36,12 @@ function usd(x) { return (x < 0 ? "−" : "") + "US$" + n2(Math.abs(x)); }
 function px(x) { return "US$" + (x >= 1 ? n2(x) : Number(x).toPrecision(4).replace(".", ",")); }
 function sgnUsd(x) { return (x > 0 ? "+" : "") + usd(x); }
 function pct(x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + n2(Math.abs(x), 1) + "%"; }
-function clean(s) { return String(s == null ? "" : s).replace(/\s+/g, " ").trim().slice(0, 600); }
+function clean(s, max) { return String(s == null ? "" : s).replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, max || 2000); }
+// Fuentes que respaldan la decisión: hasta 4, con nombre y dirección.
+function cleanSources(list) {
+  return (Array.isArray(list) ? list : []).map(function (x) { return x && /^https?:\/\//.test(String(x.url || "")) ? { name: clean(x.name || x.url, 80), url: String(x.url).slice(0, 300) } : null; }).filter(Boolean).slice(0, 4);
+}
+function sourcesText(src) { return src && src.length ? "Fuentes: " + src.map(function (x) { return x.name + " (" + x.url + ")"; }).join("; ") : ""; }
 
 function fresh(nowMs) {
   const d = arDate(nowMs);
@@ -151,7 +156,7 @@ function closePos(st, p, frac, price, nowMs, reason, why) {
   const rec = {
     id: p.id + (frac < 1 ? "#" + (st.seq = (st.seq || 0) + 1) : ""), posId: p.id, market: p.market, side: p.side, symbol: p.symbol, name: p.name, asset: p.asset, perp: p.perp || null,
     lev: p.lev, qty: r6(qty), entry: p.entry, exit: price, invested: r2(inv), fees: r2(fee + entryFee), pnl: r2(pnl), pnlPct: inv ? r2(pnl / inv * 100) : 0,
-    openedAt: p.openedAt, closedAt: nowMs, reason: reason, why: p.why, whyClose: why || "", partial: frac < 1
+    openedAt: p.openedAt, closedAt: nowMs, reason: reason, why: p.why, whyClose: why || "", partial: frac < 1, sources: p.sources || []
   };
   st.closed.unshift(rec);
   (st.newClosed = st.newClosed || []).push(rec);
@@ -172,7 +177,9 @@ function closeText(rec, st) {
   else lines.push("Entré a " + px(rec.entry) + " y salí a " + px(rec.exit) + ". Resultado: " + sgnUsd(rec.pnl) + " (" + pct(rec.pnlPct) + " sobre " + usd(rec.invested) + (rec.market === "spot" ? " invertidos" : " de margen") + "), comisiones incluidas.");
   if (rec.reason === "stop") lines.push("Tocó el stop que había puesto.");
   if (rec.reason === "objetivo") lines.push("Llegó al objetivo que había puesto.");
-  if (rec.whyClose) lines.push("Por qué: " + rec.whyClose);
+  if (rec.whyClose) lines.push("Por qué lo hice: " + rec.whyClose);
+  if (rec.sourcesClose && rec.sourcesClose.length) lines.push(sourcesText(rec.sourcesClose));
+  if (rec.reason !== "orden" && rec.why) lines.push("Por qué había entrado: " + rec.why);
   lines.push("Efectivo: " + usd(st.cash) + ". La cartera vale " + usd(equity(st)) + ".");
   return { kind: "demo", title: title, text: lines.join("\n\n") };
 }
@@ -217,7 +224,7 @@ async function execOpen(st, o, nowMs, maps) {
   const p = {
     id: String(o.id), market: market, side: side, symbol: sym, name: name, asset: asset, perp: perp, perpKey: perpKey, lev: lev,
     qty: notional / price, entry: price, entryFee: fee, openedAt: nowMs, last: price, lastAt: nowMs,
-    stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, why: clean(o.why), horizon: clean(o.horizon).slice(0, 60)
+    stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, why: clean(o.why), horizon: clean(o.horizon, 60), sources: cleanSources(o.sources)
   };
   if (market === "spot") p.cost = amount; else { p.margin = amount; p.liq = calc.liqPrice(price, lev, side === "long"); }
   st.positions.push(p);
@@ -226,7 +233,8 @@ async function execOpen(st, o, nowMs, maps) {
   else lines.push("Abrí un " + (side === "short" ? "corto" : "largo") + " x" + lev + " en el perpetuo " + perp + " de BingX a " + px(price) + ". Margen " + usd(amount) + " → posición de " + usd(notional) + ". Margen aislado; liquidación en " + px(p.liq) + " (" + n2(Math.abs(p.liq / price - 1) * 100, 1) + "% en contra).");
   if (p.stop || p.target) lines.push((p.stop ? "Stop: " + px(p.stop) + ". " : "Sin stop. ") + (p.target ? "Objetivo: " + px(p.target) + "." : "Sin objetivo."));
   if (p.horizon) lines.push("Plazo pensado: " + p.horizon + ".");
-  if (p.why) lines.push("Por qué: " + p.why);
+  if (p.why) lines.push("Por qué lo hice: " + p.why);
+  if (p.sources.length) lines.push(sourcesText(p.sources));
   lines.push("Efectivo que me queda: " + usd(st.cash) + ". La cartera vale " + usd(equity(st)) + ".");
   const title = market === "spot" ? "Compré " + sym + " (spot)" : "Abrí un " + (side === "short" ? "corto" : "largo") + " x" + lev + " en " + sym;
   return { message: { kind: "demo", title: title, text: lines.join("\n\n") } };
@@ -255,6 +263,7 @@ async function execClose(st, o, nowMs, maps) {
   }
   p.last = price; p.lastAt = nowMs;
   const rec = closePos(st, p, frac, price, nowMs, "orden", clean(o.why));
+  rec.sourcesClose = cleanSources(o.sources);
   return { message: closeText(rec, st) };
 }
 
@@ -263,7 +272,7 @@ function execAdjust(st, o) {
   if (!p) return { reject: "no tengo esa posición abierta (" + (o.position || o.symbol || "?") + ")" };
   if ("stop" in o) p.stop = +o.stop > 0 ? +o.stop : null;
   if ("target" in o) p.target = +o.target > 0 ? +o.target : null;
-  return { message: { kind: "demo", title: "Ajusté " + label(p), text: (p.stop ? "Stop: " + px(p.stop) + ". " : "Sin stop. ") + (p.target ? "Objetivo: " + px(p.target) + "." : "Sin objetivo.") + (o.why ? "\n\nPor qué: " + clean(o.why) : "") } };
+  return { message: { kind: "demo", title: "Ajusté " + label(p), text: (p.stop ? "Stop: " + px(p.stop) + ". " : "Sin stop. ") + (p.target ? "Objetivo: " + px(p.target) + "." : "Sin objetivo.") + (o.why ? "\n\nPor qué lo hice: " + clean(o.why) : "") + (cleanSources(o.sources).length ? "\n\n" + sourcesText(cleanSources(o.sources)) : "") } };
 }
 
 async function processOrders(st, doc, nowMs, maps, out) {
@@ -397,7 +406,7 @@ function view(st, nowMs) {
       id: p.id, market: p.market, side: p.side, symbol: p.symbol, name: p.name, asset: p.asset, perp: p.perp, lev: p.lev,
       qty: r6(p.qty), entry: p.entry, price: price, priceAt: p.lastAt, invested: r2(inv), notional: r2(p.qty * price), value: r2(posValue(p, price)),
       pnl: r2(u), pnlPct: inv ? r2(u / inv * 100) : 0, liq: p.liq ? r2(p.liq) : null, liqDistPct: p.liq ? r2(Math.abs(p.liq / price - 1) * 100) : null,
-      stop: p.stop, target: p.target, openedAt: p.openedAt, why: p.why, horizon: p.horizon || "", fees: r2(p.entryFee)
+      stop: p.stop, target: p.target, openedAt: p.openedAt, why: p.why, sources: p.sources || [], horizon: p.horizon || "", fees: r2(p.entryFee)
     };
   });
   const closed = st.closed.filter(function (c) { return c.reason !== "reseteo"; });
