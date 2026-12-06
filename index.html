@@ -1899,11 +1899,25 @@ details.more-info > div { display: grid; gap: 10px; }
     var ys = pts.map(function (p) { return p[1]; }); if (D.prevClose) ys.push(D.prevClose);
     var mn = Math.min.apply(null, ys), mx = Math.max.apply(null, ys), span = mx - mn || mx * 0.01 || 1;
     var t0 = pts[0][0], t1 = pts[pts.length - 1][0];
-    function X(t) { return P + (W - 2 * P) * (t1 === t0 ? 0 : (t - t0) / (t1 - t0)); }
+    // Los puntos van igual de separados (como en TradingView): las noches y los fines de semana no dejan huecos
+    // ni tramos planos en los gráficos de varios días.
+    var pos = {}; pts.forEach(function (p, i) { pos[p[0]] = i; });
+    function X(t) { return P + (W - 2 * P) * (pts.length < 2 ? 0 : (pos[t] != null ? pos[t] : 0) / (pts.length - 1)); }
     function Y(v) { return P + (H - 2 * P) * (1 - (v - mn) / span); }
     var up = D.changePct == null ? pts[pts.length - 1][1] >= pts[0][1] : D.changePct >= 0;
     var col = up ? "var(--up)" : "var(--down)";
     var line = pts.map(function (p, i) { return (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join(" ");
+    // En 5 días: una línea finita donde empieza cada rueda.
+    function daySeps() {
+      if (D.range !== "5d") return "";
+      var out = "", prevDay = null;
+      pts.forEach(function (p) {
+        var d = new Date(p[0]).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+        if (prevDay && d !== prevDay) out += '<line x1="' + X(p[0]).toFixed(1) + '" x2="' + X(p[0]).toFixed(1) + '" y1="0" y2="' + H + '" stroke="var(--line)" stroke-width="1" vector-effect="non-scaling-stroke"/>';
+        prevDay = d;
+      });
+      return out;
+    }
     var ns = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("preserveAspectRatio", "none");
     svg.setAttribute("role", "img"); svg.setAttribute("aria-label", "Gráfico de " + D.symbol);
@@ -1912,6 +1926,7 @@ details.more-info > div { display: grid; gap: 10px; }
       '<path d="' + line + ' L' + X(t1).toFixed(1) + ' ' + H + ' L' + X(t0).toFixed(1) + ' ' + H + ' Z" fill="url(#' + gid + ')"/>' +
       (D.prevClose && D.range === "1d" ? '<line x1="0" x2="' + W + '" y1="' + Y(D.prevClose).toFixed(1) + '" y2="' + Y(D.prevClose).toFixed(1) + '" stroke="var(--muted)" stroke-dasharray="4 5" stroke-width="1" vector-effect="non-scaling-stroke" opacity=".7"/>' : "") +
       '<path d="' + line + '" fill="none" stroke="' + col + '" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>' +
+      daySeps() +
       '<line class="cross" x1="0" x2="0" y1="0" y2="' + H + '" stroke="var(--muted)" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0"/>' +
       '<circle class="dot" r="4" fill="' + col + '" cx="' + X(t1).toFixed(1) + '" cy="' + Y(pts[pts.length - 1][1]).toFixed(1) + '"/>';
     wrap.appendChild(svg);
