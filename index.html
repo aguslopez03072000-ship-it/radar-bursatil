@@ -34,6 +34,20 @@
     color-scheme: dark;
   }
 }
+/* Modo elegido a mano con el botón de la barra (se guarda en el navegador): gana sobre el del sistema. */
+:root[data-theme="dark"] {
+  --bg: #0d1726; --surface: #15233a; --surface-2: #1b2b45; --ink: #e9f0f8; --muted: #93a4bb; --line: #24364f;
+  --accent: #7cb8ec; --accent-ink: #0d1726; --accent-soft: #1d3352;
+  --up: #39d08a; --down: #ff7a6b; --warn: #f3bb4f; --up-soft: #133628; --down-soft: #3d1f22; --warn-soft: #3a2e14;
+  color-scheme: dark;
+}
+.theme-btn { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; padding: 0; transition: background .15s ease; }
+.theme-btn:hover { background: var(--surface-2); }
+.theme-btn svg { width: 17px; height: 17px; }
+@media (max-width: 420px) {
+  .bar-status { gap: 4px; } .bar-status .pill { padding: 3px 7px; font-size: 0.72rem; gap: 4px; } .bar-status .pill::before { width: 6px; height: 6px; }
+  .topbar-in { gap: 6px; } .bar-brand { font-size: 1rem; gap: 7px; } .theme-btn { width: 30px; height: 30px; } .theme-btn svg { width: 15px; height: 15px; }
+}
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; }
@@ -524,11 +538,15 @@ details.more-info > div { display: grid; gap: 10px; }
   .dm-list.two .dpos dl { grid-template-columns: repeat(3, 1fr); }
 }
 </style>
+<script>
+  // Modo claro u oscuro elegido a mano: se aplica antes de pintar la página, para que no parpadee.
+  try { var _t = localStorage.getItem("radar-theme"); if (_t === "dark" || _t === "light") document.documentElement.setAttribute("data-theme", _t); } catch (e) {}
+</script>
 </head>
 <body>
 <header class="topbar"><div class="topbar-in">
   <a class="bar-brand" href="#hoy" id="brand" aria-label="Radar: ir a Hoy"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--accent)" stroke-width="1.6" opacity=".45"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="var(--accent)" stroke-width="1.6" opacity=".7"/><path d="M12 12 L19.8 7.5 A10 10 0 0 1 22 12 Z" fill="var(--accent)" opacity=".9"/><circle cx="12" cy="12" r="1.8" fill="var(--accent)"/></svg>Radar</a>
-  <span class="bar-status"><span id="mood" class="pill">Cargando</span><span id="live" class="pill live-off">Conectando</span></span>
+  <span class="bar-status"><span id="mood" class="pill">Cargando</span><span id="live" class="pill live-off">Conectando</span><button type="button" class="theme-btn" id="theme-btn" aria-label="Cambiar entre modo claro y oscuro"></button></span>
 </div></header>
 
 <nav class="tabs" aria-label="Secciones"><div class="tabs-in six" role="tablist">
@@ -1854,6 +1872,37 @@ details.more-info > div { display: grid; gap: 10px; }
     root.appendChild(wrap);
     addLogos(root);
   }
+
+  // ---------- Modo claro / oscuro ----------
+  // El botón alterna entre automático (el del sistema), oscuro y claro. Se guarda en este navegador.
+  (function () {
+    var btn = document.getElementById("theme-btn"); if (!btn) return;
+    var ICON = {
+      auto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg>',
+      dark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>',
+      light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>'
+    };
+    var NAME = { auto: "automático (como el sistema)", dark: "oscuro", light: "claro" };
+    var NEXT = { auto: "dark", dark: "light", light: "auto" };
+    var mode = "auto";
+    try { mode = localStorage.getItem("radar-theme") || "auto"; } catch (e) {}
+    if (!ICON[mode]) mode = "auto";
+    function paint() {
+      if (mode === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", mode);
+      btn.innerHTML = ICON[mode];
+      btn.title = "Modo " + NAME[mode] + ". Tocá para pasar a " + NAME[NEXT[mode]] + ".";
+      btn.setAttribute("aria-label", btn.title);
+      // Color de la barra del navegador en el celular.
+      var dark = mode === "dark" || (mode === "auto" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.setAttribute("content", dark ? "#0d1726" : "#edf2f8"); });
+    }
+    btn.addEventListener("click", function () {
+      mode = NEXT[mode];
+      try { if (mode === "auto") localStorage.removeItem("radar-theme"); else localStorage.setItem("radar-theme", mode); } catch (e) {}
+      paint();
+    });
+    paint();
+  })();
 
   // ---------- Pestañas ----------
   var VIEWS = ["hoy", "movimientos", "senales", "ideas", "calc", "claude"];
