@@ -1779,7 +1779,7 @@ details.more-info > div { display: grid; gap: 10px; }
     // Posiciones abiertas
     var g1 = el("div", "group");
     var h1 = el("div", "subhead", "Posiciones abiertas"); h1.appendChild(el("span", "sub", D.positions.length ? "· " + D.positions.length : "")); g1.appendChild(h1);
-    if (!D.positions.length) g1.appendChild(el("p", "empty", D.trades.closed ? "Ahora no tengo nada abierto: estoy todo en efectivo." : "Todavía no hice ninguna operación. Reviso el mercado los días hábiles y opero cuando algo me convence; te aviso cada operación por Telegram."));
+    if (!D.positions.length) g1.appendChild(el("p", "empty", D.trades.closed ? "Ahora no tengo nada abierto: estoy todo en efectivo." : "Todavía no hice ninguna operación. Reviso el mercado todos los días, también sábados, domingos y feriados (14:37 y 17:37), y opero cuando algo me convence; te aviso cada operación por Telegram."));
     else { var l1 = el("div", "dm-list" + (D.positions.length > 1 ? " two" : "")); D.positions.forEach(function (p) { l1.appendChild(dmPosCard(p)); }); g1.appendChild(l1); }
     wrap.appendChild(g1);
 
