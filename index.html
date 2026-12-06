@@ -107,7 +107,31 @@ details.info p { margin: 0 0 6px; max-width: 64ch; }
 .summary.clamp { cursor: pointer; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .more { font: inherit; font-size: 0.86rem; font-weight: 600; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; justify-self: start; }
 /* ---------- Ficha de una acción ---------- */
-.mv, .card, .wcard, .mvlist tbody tr { cursor: pointer; }
+.mv, .card, .wcard, .mvlist tbody tr, .mvw-item { cursor: pointer; }
+/* Esta semana, con el motivo: tarjetas agrupadas por día */
+.mvw { display: grid; gap: 10px; }
+.mvw-day { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin: 8px 0 0; }
+.mvw-day:first-child { margin-top: 0; }
+.mvw-item { display: grid; grid-template-columns: 1fr auto; gap: 8px 14px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--down); border-radius: var(--r-item); }
+.mvw-item.up { border-left-color: var(--up); }
+.mvw-item .who { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.mvw-item .who .row1 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mvw-item .who .tk { margin: 0; font-size: 0.95rem; }
+.mvw-item .who .mine { margin: 0; }
+.mvw-item .meta { font-size: 0.8rem; color: var(--muted); line-height: 1.35; }
+.mvw-item .chg { text-align: right; display: grid; gap: 2px; align-content: start; }
+.mvw-item .chg .p { font-size: 1.15rem; font-weight: 800; white-space: nowrap; }
+.mvw-item .chg .px { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.mvw-item .why { grid-column: 1 / -1; font-size: 0.9rem; line-height: 1.5; color: var(--ink); opacity: 0.88; -webkit-line-clamp: 3; }
+.mvw-item .why a { white-space: nowrap; }
+.mvw-more { justify-self: start; }
+@media (min-width: 900px) {
+  .mvw-item { grid-template-columns: 210px 110px 1fr; align-items: start; }
+  .mvw-item .chg { text-align: left; grid-column: 2; grid-row: 1; }
+  .mvw-item .who { grid-column: 1; grid-row: 1; }
+  .mvw-item .why { grid-column: 3; grid-row: 1; -webkit-line-clamp: 4; }
+  .mvw-item:hover { background: var(--surface-2); }
+}
 .sheet-back { position: fixed; inset: 0; z-index: 80; background: rgba(5, 10, 20, .55); opacity: 0; transition: opacity .22s ease; }
 .sheet-back.open { opacity: 1; }
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 81; max-height: 90vh; overflow-y: auto; overscroll-behavior: none; -webkit-overflow-scrolling: touch; background: var(--surface); border-radius: 22px 22px 0 0; padding: 8px 18px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, .35); transform: translateY(100%); transition: transform .28s cubic-bezier(.2,.8,.2,1); }
@@ -128,7 +152,9 @@ details.info p { margin: 0 0 6px; max-width: 64ch; }
 .sh-chart { position: relative; margin: 8px 0 4px; }
 .sh-chart svg { display: block; width: 100%; height: 190px; touch-action: pan-y; }
 .sh-tip { position: absolute; top: 0; padding: 3px 8px; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: 0.76rem; font-weight: 700; pointer-events: none; white-space: nowrap; transform: translateX(-50%); }
-.sh-ranges { display: flex; gap: 6px; margin-bottom: 12px; }
+.sh-ranges { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.sh-ranges::-webkit-scrollbar { display: none; }
+.sh-ranges button { flex: none; }
 .sh-ranges button { font: inherit; font-size: 0.82rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
 .sh-ranges button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .sh-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
@@ -567,7 +593,7 @@ details.more-info > div { display: grid; gap: 10px; }
       <summary>Esta semana, con el motivo</summary>
       <div class="fold-body">
         <p class="sub" id="mv-note"></p>
-        <div class="mvlist"><table><thead><tr><th>Día</th><th>Acción</th><th>Variación</th><th>Por qué</th></tr></thead><tbody id="mv-body"></tbody></table></div>
+        <div class="mvw" id="mv-body"></div>
       </div>
     </details>
   </section>
@@ -1080,36 +1106,44 @@ details.more-info > div { display: grid; gap: 10px; }
       var others = g.slice(1).sort(function (a, b) { return (CHRONO[a.session] == null ? 9 : CHRONO[a.session]) - (CHRONO[b.session] == null ? 9 : CHRONO[b.session]); });
       return Object.assign({}, g[0], { others: others });
     }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : Math.abs(b.change) - Math.abs(a.change); });
-    if (!items.length) { var tr0 = el("tr"); var td0 = el("td", "empty", "Esta semana todavía no hubo movimientos de 15% o más de acciones con perpetuo en BingX."); td0.colSpan = 4; tr0.appendChild(td0); tb.appendChild(tr0); return; }
-    items.forEach(function (m) {
-      var tr = el("tr");
-      tr.appendChild(el("td", "num", m.label || m.date));
-      var tdA = el("td"); var tk = el("span", "tk", m.ticker); tdA.appendChild(tk);
-      if (mine[m.ticker]) tdA.appendChild(el("span", "mine", "En tu lista"));
-      tdA.appendChild(el("div", "sub", m.name + (m.session && m.session !== "cierre" ? " · " + m.session : "") + (m.futures ? " · futuro en " + m.futures : "")));
-      tr.appendChild(tdA);
-      var tdP = el("td", "pct " + (m.change > 0 ? "good" : "bad"), (m.change > 0 ? "▲ " : "▼ ") + signed(m.change, 2));
-      if (m.price) { tdP.appendChild(el("div", "sub", m.price)); }
-      if (m.others && m.others.length) {
-        tdA.appendChild(el("div", "sub", "También " + m.others.map(function (o) { return (SESS_TXT[o.session] || o.session || "en el día") + " " + signed(o.change, 1); }).join(" · ")));
-      }
-      tr.appendChild(tdP);
-      var tdW = el("td", "why");
-      var wt = el("div", "clampable", m.reason || ""); wt.title = "Tocá para leer todo";
+    if (!items.length) { tb.appendChild(el("p", "empty", "Esta semana todavía no hubo movimientos de 15% o más de acciones con perpetuo en BingX.")); return; }
+    var DAYN = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+    var dayTitle = function (iso, label) {
+      var d = new Date(iso + "T12:00:00Z");
+      return isNaN(d) ? (label || iso) : DAYN[d.getUTCDay()] + " " + d.getUTCDate() + "/" + (d.getUTCMonth() + 1);
+    };
+    var cards = [], lastDay = null;
+    items.forEach(function (m, idx) {
+      if (m.date !== lastDay) { lastDay = m.date; var h = el("div", "mvw-day", dayTitle(m.date, m.label)); h.dataset.idx = idx; tb.appendChild(h); cards.push(h); }
+      var c = el("div", "mvw-item" + (m.change > 0 ? " up" : ""));
+      var who = el("div", "who"), r1 = el("div", "row1");
+      r1.appendChild(el("span", "tk", m.ticker));
+      if (mine[m.ticker]) r1.appendChild(el("span", "mine", "En tu lista"));
+      who.appendChild(r1);
+      var where = m.session && m.session !== "cierre" ? (SESS_TXT[m.session] || m.session) : "al cierre";
+      who.appendChild(el("span", "meta", (m.name || "") + " · " + where));
+      if (m.others && m.others.length) who.appendChild(el("span", "meta", "También " + m.others.map(function (o) { return (SESS_TXT[o.session] || o.session || "en el día") + " " + signed(o.change, 1); }).join(" · ")));
+      c.appendChild(who);
+      var chg = el("div", "chg");
+      chg.appendChild(el("span", "p " + (m.change > 0 ? "good" : "bad"), (m.change > 0 ? "▲ " : "▼ ") + signed(m.change, 2)));
+      if (m.price) chg.appendChild(el("span", "px", m.price));
+      c.appendChild(chg);
+      var wt = el("div", "why clampable", m.reason || ""); wt.title = "Tocá para leer todo";
       if (m.source) { wt.appendChild(document.createTextNode(" ")); var a = el("a", null, m.source.name); a.href = m.source.url; a.target = "_blank"; a.rel = "noopener"; wt.appendChild(a); }
-      wt.addEventListener("click", function (e) { if (e.target.tagName !== "A") wt.classList.toggle("open"); });
-      tdW.appendChild(wt);
-      tr.appendChild(tdW);
-      tb.appendChild(tr);
+      wt.addEventListener("click", function (e) { e.stopPropagation(); if (e.target.tagName !== "A") wt.classList.toggle("open"); });
+      c.appendChild(wt);
+      tb.appendChild(c); cards.push(c);
     });
     // Se muestran los 6 más recientes; el resto, a pedido.
-    var rows = tb.querySelectorAll("tr");
-    if (rows.length > 6) {
-      for (var i = 6; i < rows.length; i++) rows[i].hidden = true;
-      var trm = el("tr"), tdm = el("td"); tdm.colSpan = 4;
-      var bm = el("button", "btn ghost", "Ver los otros " + (rows.length - 6)); bm.type = "button";
-      bm.addEventListener("click", function () { for (var j = 6; j < rows.length; j++) rows[j].hidden = false; trm.remove(); });
-      tdm.appendChild(bm); trm.appendChild(tdm); tb.appendChild(trm);
+    var itemsEls = cards.filter(function (x) { return x.classList.contains("mvw-item"); });
+    if (itemsEls.length > 6) {
+      // Se oculta desde la séptima tarjeta; si esa tarjeta es la primera de su día, también el título del día.
+      var ci = cards.indexOf(itemsEls[6]);
+      if (ci > 0 && cards[ci - 1].classList.contains("mvw-day")) ci--;
+      cards.forEach(function (x, k) { if (k >= ci) x.hidden = true; });
+      var bm = el("button", "btn ghost mvw-more", "Ver los otros " + (itemsEls.length - 6)); bm.type = "button";
+      bm.addEventListener("click", function () { cards.forEach(function (x) { x.hidden = false; }); bm.remove(); addLogos(tb); });
+      tb.appendChild(bm);
     }
   }
 
@@ -1844,6 +1878,19 @@ details.more-info > div { display: grid; gap: 10px; }
   }
   var sheetT = null, sheetData = null;
   function fmtP(x, cur) { return x == null ? "—" : money(x, cur); }
+  // Dirección de TradingView para cualquier símbolo de Yahoo (acciones, cripto, índices, futuros, monedas, BYMA).
+  function tvUrl(sym) {
+    sym = String(sym || "").toUpperCase();
+    var IDX = { "^GSPC": "SP:SPX", "^IXIC": "NASDAQ:IXIC", "^NDX": "NASDAQ:NDX", "^DJI": "DJ:DJI", "^RUT": "TVC:RUT", "^VIX": "CBOE:VIX", "^MERV": "BCBA:IMV", "^TNX": "TVC:US10Y" };
+    var t;
+    if (IDX[sym]) t = IDX[sym];
+    else if (/-USDT?$/.test(sym)) t = "CRYPTO:" + sym.replace(/-USDT?$/, "") + "USD";
+    else if (/\.BA$/.test(sym)) t = "BCBA:" + sym.replace(/\.BA$/, "");
+    else if (/=X$/.test(sym)) t = "FX_IDC:" + sym.replace(/=X$/, "");
+    else if (/=F$/.test(sym)) t = sym.replace(/=F$/, "") + "1!";
+    else t = sym.replace(/-/g, ".");
+    return "https://www.tradingview.com/chart/?symbol=" + encodeURIComponent(t);
+  }
   function chartSvg(D) {
     var pts = D.points || [];
     var wrap = el("div", "sh-chart");
@@ -1876,7 +1923,8 @@ details.more-info > div { display: grid; gap: 10px; }
       var p = pts[best], px = X(p[0]);
       cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("opacity", ".6");
       dot.setAttribute("cx", px); dot.setAttribute("cy", Y(p[1]));
-      var dt = new Date(p[0]), when = D.range === "1mo" ? dt.toLocaleDateString("es-AR", { day: "numeric", month: "numeric" }) : dt.toLocaleString("es-AR", { hour: "2-digit", minute: "2-digit", day: D.range === "5d" ? "numeric" : undefined, month: D.range === "5d" ? "numeric" : undefined });
+      var longR = ["1mo", "3mo", "6mo", "1y", "5y"].indexOf(D.range) >= 0;
+      var dt = new Date(p[0]), when = longR ? dt.toLocaleDateString("es-AR", D.range === "1y" || D.range === "5y" ? { day: "numeric", month: "numeric", year: "2-digit" } : { day: "numeric", month: "numeric" }) : dt.toLocaleString("es-AR", { hour: "2-digit", minute: "2-digit", day: D.range === "5d" ? "numeric" : undefined, month: D.range === "5d" ? "numeric" : undefined });
       tip.textContent = fmtP(p[1], D.currency) + " · " + when; tip.hidden = false;
       tip.style.left = Math.min(Math.max(px / W * r.width, 60), r.width - 60) + "px";
     }
@@ -1891,12 +1939,12 @@ details.more-info > div { display: grid; gap: 10px; }
     document.getElementById("sh-name").textContent = D.name + (D.exchange ? " · " + D.exchange : "");
     var pr = el("div", "sh-price");
     pr.appendChild(el("span", "p", fmtP(D.price, D.currency)));
-    if (D.changePct != null) pr.appendChild(el("span", "c " + (D.changePct >= 0 ? "good" : "bad"), (D.changePct >= 0 ? "▲ " : "▼ ") + signed(D.changePct, 2) + (D.range === "1d" ? " hoy" : D.range === "5d" ? " en 5 días" : " en el mes")));
+    if (D.changePct != null) pr.appendChild(el("span", "c " + (D.changePct >= 0 ? "good" : "bad"), (D.changePct >= 0 ? "▲ " : "▼ ") + signed(D.changePct, 2) + ({ "1d": " hoy", "5d": " en 5 días", "1mo": " en el mes", "3mo": " en 3 meses", "6mo": " en 6 meses", "1y": " en el año", "5y": " en 5 años" }[D.range] || "")));
     if (D.marketTime) pr.appendChild(el("span", "t", "Precio de Yahoo Finance, " + new Date(D.marketTime).toLocaleString("es-AR", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })));
     body.appendChild(pr);
     body.appendChild(chartSvg(D));
     var rg = el("div", "sh-ranges");
-    [["1d", "Hoy"], ["5d", "5 días"], ["1mo", "1 mes"]].forEach(function (r) {
+    [["1d", "Hoy"], ["5d", "5 días"], ["1mo", "1 mes"], ["3mo", "3 meses"], ["6mo", "6 meses"], ["1y", "1 año"], ["5y", "5 años"]].forEach(function (r) {
       var b = el("button", null, r[1]); b.type = "button"; b.setAttribute("aria-pressed", D.range === r[0] ? "true" : "false");
       b.addEventListener("click", function () { loadSheet(sheetT, r[0]); });
       rg.appendChild(b);
@@ -1950,8 +1998,7 @@ details.more-info > div { display: grid; gap: 10px; }
       ba.addEventListener("click", function () { try { navigator.clipboard.writeText(cmd); } catch (e) {} });
       act.appendChild(ba);
     }
-    var tv = el("a", "btn ghost", "Ver en TradingView"); tv.href = "https://www.tradingview.com/symbols/" + encodeURIComponent(D.symbol.replace("-", ".").replace(/\.BA$/, "")) + "/"; tv.target = "_blank"; tv.rel = "noopener";
-    if (/\.BA$/.test(D.symbol)) tv.href = "https://www.tradingview.com/symbols/BCBA-" + encodeURIComponent(D.symbol.replace(/\.BA$/, "")) + "/";
+    var tv = el("a", "btn ghost", "Ver en TradingView"); tv.href = tvUrl(D.symbol); tv.target = "_blank"; tv.rel = "noopener";
     act.appendChild(tv);
     body.appendChild(act);
     if (D.bot) body.appendChild(el("p", "sh-note", "\"Crear aviso\" copia /nivel " + sym + " para que lo pegues en el bot y completes el precio."));
@@ -2040,7 +2087,7 @@ details.more-info > div { display: grid; gap: 10px; }
   document.getElementById("app").addEventListener("click", function (e) {
     if (e.target.closest("a, button, summary, input, label, .sheet, .calc, .clampable")) return;
     var tk = e.target.closest("[data-ticker]");
-    if (!tk) { var host = e.target.closest(".mv, .card, .wcard, .mvlist tbody tr"); if (host) tk = host.querySelector("[data-ticker]"); }
+    if (!tk) { var host = e.target.closest(".mv, .card, .wcard, .mvlist tbody tr, .mvw-item"); if (host) tk = host.querySelector("[data-ticker]"); }
     if (!tk) return;
     var t = tk.getAttribute("data-ticker");
     if (t) openSheet(t);

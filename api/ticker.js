@@ -7,7 +7,7 @@ const signals = require("./_signals");
 const futures = require("./_futures");
 const store = require("./_store");
 
-const RANGES = { "1d": "5m", "5d": "30m", "1mo": "1d" };
+const RANGES = { "1d": "5m", "5d": "30m", "1mo": "1d", "3mo": "1d", "6mo": "1d", "1y": "1d", "5y": "1wk" };
 let botName = null;
 
 async function botUser() {
