@@ -685,7 +685,7 @@ module.exports = async function handler(req, res) {
   if (!dry && store.enabled()) {
     try {
       const orders = await loadOrders(site, nowMs).catch(function () { return null; });
-      dm = await demo.step({ nowMs: nowMs, maps: maps, orders: orders });
+      dm = await demo.step({ nowMs: nowMs, maps: maps, orders: orders, lessonsUrl: site ? site.replace(/#.*$/, "").replace(/\/$/, "") + "/demo/aprendizaje.md?t=" + Math.floor(nowMs / 60000) : null });
       const demoSite = site ? site.replace(/#.*$/, "") + "#claude" : null;
       // Cada operación tiene que llegar: si Telegram falla, o si los avisos están en silencio (/silencio), el aviso
       // queda en una cola y sale en la próxima revisión que pueda mandarlo (se descarta tras 30 intentos fallidos).

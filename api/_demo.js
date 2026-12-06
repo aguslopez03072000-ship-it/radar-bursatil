@@ -9,8 +9,12 @@
 //     Las acciones se compran y venden solo con el mercado abierto; las cripto (BTC-USD...) siempre.
 //   - Futuros: perpetuos de BingX (acciones NCSK... o cripto), largo o corto, apalancamiento de 1 a 5,
 //     margen aislado (se pierde como máximo el margen de esa posición). Liquidación como en BingX (0,4% de
-//     mantenimiento). Se revisa con el último precio cada minuto (no con las mechas).
-//   - Comisión: 0,05% por lado en futuros y 0,1% por lado en spot. El financiamiento de los perpetuos no se cuenta.
+//     mantenimiento).
+//   - Comisión: 0,05% por lado en futuros y 0,1% por lado en spot.
+//   - Financiamiento de los perpetuos: se cobra o se paga con la tasa de BingX cada vez que vence (sale del margen de
+//     la posición, así que acerca o aleja la liquidación).
+//   - Liquidación, stop y objetivo se revisan con el máximo y el mínimo de las velas desde la revisión anterior
+//     (velas de 1 minuto de BingX en futuros, de 5 minutos de Yahoo en spot): una mecha también liquida.
 // El archivo empieza con "_" para que Vercel no lo publique como ruta.
 
 const store = require("./_store");
@@ -77,7 +81,38 @@ async function spotQuote(sym) {
   if (!(price > 0)) throw new Error("Yahoo no tiene precio de " + sym);
   const t = (m.regularMarketTime || 0) * 1000;
   const crypto = /-USD$/i.test(sym) || m.instrumentType === "CRYPTOCURRENCY";
-  return { price: price, at: t || Date.now(), live: crypto || (t && Date.now() - t < 20 * 60000), currency: (m.currency || "USD").toUpperCase(), name: m.shortName || m.longName || sym };
+  const bars = [];
+  for (let i = 0; i < c.t.length; i++) if (c.c[i] > 0) bars.push({ t: c.t[i] * 1000, h: c.h[i] > 0 ? c.h[i] : c.c[i], l: c.l[i] > 0 ? c.l[i] : c.c[i] });
+  return { price: price, at: t || Date.now(), live: crypto || (t && Date.now() - t < 20 * 60000), currency: (m.currency || "USD").toUpperCase(), name: m.shortName || m.longName || sym, bars: bars };
+}
+// Máximo y mínimo de las velas que empezaron después de abrir la posición (minStart) y terminaron después de la
+// revisión anterior (since), para las mechas. bars: [{t (inicio), h, l}], len en ms.
+function range(bars, since, len, minStart) {
+  let hi = -Infinity, lo = Infinity;
+  (bars || []).forEach(function (b) { if (b.t >= (minStart || 0) && b.t + len > since) { hi = Math.max(hi, b.h); lo = Math.min(lo, b.l); } });
+  return isFinite(hi) ? { hi: hi, lo: lo } : null;
+}
+function getJson(url) {
+  return fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" }, signal: AbortSignal.timeout(6000) }).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+}
+// Velas de 1 minuto del perpetuo de BingX.
+async function perpBars(symbol, n) {
+  const j = await getJson("https://open-api.bingx.com/openApi/swap/v3/quote/klines?symbol=" + encodeURIComponent(symbol) + "&interval=1m&limit=" + n);
+  return ((j && j.data) || []).map(function (k) {
+    return Array.isArray(k) ? { t: +k[0], h: +k[2], l: +k[3] } : { t: +(k.time != null ? k.time : k.openTime), h: +k.high, l: +k.low };
+  }).filter(function (b) { return isFinite(b.t) && b.h > 0 && b.l > 0; });
+}
+// Tasa de financiamiento vigente y cuándo vence.
+async function funding(symbol) {
+  const j = await getJson("https://open-api.bingx.com/openApi/swap/v2/quote/premiumIndex?symbol=" + encodeURIComponent(symbol));
+  const d = Array.isArray(j && j.data) ? j.data[0] : j && j.data;
+  const rate = parseFloat(d && d.lastFundingRate), next = +(d && d.nextFundingTime);
+  return isFinite(rate) && next > 0 ? { rate: rate, next: next } : null;
+}
+// Liquidación de una posición en futuros según su margen actual (el financiamiento la mueve).
+function liqOf(p) {
+  const q = p.qty, e = p.entry;
+  return p.side === "short" ? (e * q + p.margin) / (q * (1 + calc.MMR)) : Math.max(0, (e * q - p.margin) / (q * (1 - calc.MMR)));
 }
 // Futuros: el perpetuo de BingX. Acción: contrato NCSK<TICKER>2USD (o el que coincida con el precio de Yahoo).
 // Cripto: el contrato <SIGLA>-USDT.
@@ -110,7 +145,7 @@ function posValue(p, price) {
   if (p.market === "spot") return p.qty * price;
   return Math.max(0, p.margin + upnl(p, price));
 }
-function invested(p) { return p.market === "spot" ? p.cost : p.margin; }
+function invested(p) { return p.market === "spot" ? p.cost : (p.margin0 != null ? p.margin0 : p.margin); }
 function equity(st) {
   return st.cash + st.positions.reduce(function (a, p) { return a + posValue(p, p.last || p.entry); }, 0);
 }
@@ -150,12 +185,13 @@ function closePos(st, p, frac, price, nowMs, reason, why) {
     back = Math.max(0, p.margin * frac + gross) - fee;
   }
   const entryFee = p.entryFee * frac;
+  const fund = (p.funding || 0) * frac;
   const inv = invested(p) * frac;
-  const pnl = gross - fee - entryFee;
+  const pnl = gross - fee - entryFee - fund;
   st.cash += back;
   const rec = {
     id: p.id + (frac < 1 ? "#" + (st.seq = (st.seq || 0) + 1) : ""), posId: p.id, market: p.market, side: p.side, symbol: p.symbol, name: p.name, asset: p.asset, perp: p.perp || null,
-    lev: p.lev, qty: r6(qty), entry: p.entry, exit: price, invested: r2(inv), fees: r2(fee + entryFee), pnl: r2(pnl), pnlPct: inv ? r2(pnl / inv * 100) : 0,
+    lev: p.lev, qty: r6(qty), entry: p.entry, exit: price, invested: r2(inv), fees: r2(fee + entryFee), funding: r2(fund), pnl: r2(pnl), pnlPct: inv ? r2(pnl / inv * 100) : 0,
     openedAt: p.openedAt, closedAt: nowMs, risk: p.risk || null, reason: reason, why: p.why, whyClose: why || "", partial: frac < 1, sources: p.sources || []
   };
   st.closed.unshift(rec);
@@ -164,7 +200,8 @@ function closePos(st, p, frac, price, nowMs, reason, why) {
   if (frac >= 0.999) st.positions = st.positions.filter(function (x) { return x !== p; });
   else {
     p.qty *= 1 - frac; p.entryFee *= 1 - frac;
-    if (p.market === "spot") p.cost *= 1 - frac; else p.margin *= 1 - frac;
+    if (p.market === "spot") p.cost *= 1 - frac;
+    else { p.margin *= 1 - frac; if (p.margin0 != null) p.margin0 *= 1 - frac; p.funding = (p.funding || 0) * (1 - frac); }
   }
   return rec;
 }
@@ -174,7 +211,7 @@ function closeText(rec, st) {
   const title = (rec.reason === "liquidación" ? "💥 Me liquidaron: " : rec.reason === "stop" ? "🛑 Stop: " : rec.reason === "objetivo" ? "🎯 Objetivo: " : "") + what + " " + sgnUsd(rec.pnl);
   const lines = [];
   if (rec.reason === "liquidación") lines.push("El precio llegó a " + px(rec.exit) + ", mi precio de liquidación. Perdí el margen de esa posición: " + usd(rec.invested) + ".");
-  else lines.push("Entré a " + px(rec.entry) + " y salí a " + px(rec.exit) + ". Resultado: " + sgnUsd(rec.pnl) + " (" + pct(rec.pnlPct) + " sobre " + usd(rec.invested) + (rec.market === "spot" ? " invertidos" : " de margen") + "), comisiones incluidas.");
+  else lines.push("Entré a " + px(rec.entry) + " y salí a " + px(rec.exit) + ". Resultado: " + sgnUsd(rec.pnl) + " (" + pct(rec.pnlPct) + " sobre " + usd(rec.invested) + (rec.market === "spot" ? " invertidos" : " de margen") + "), comisiones incluidas" + (rec.funding ? " (y " + sgnUsd(-rec.funding) + " de financiamiento)" : "") + ".");
   if (rec.reason === "stop") lines.push("Tocó el stop que había puesto.");
   if (rec.reason === "objetivo") lines.push("Llegó al objetivo que había puesto.");
   if (rec.whyClose) lines.push("Por qué lo hice: " + rec.whyClose);
@@ -226,7 +263,8 @@ async function execOpen(st, o, nowMs, maps) {
     qty: notional / price, entry: price, entryFee: fee, openedAt: nowMs, last: price, lastAt: nowMs,
     stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, why: clean(o.why), horizon: clean(o.horizon, 60), sources: cleanSources(o.sources), risk: /^(bajo|medio|alto)$/.test(o.risk) ? o.risk : null
   };
-  if (market === "spot") p.cost = amount; else { p.margin = amount; p.liq = calc.liqPrice(price, lev, side === "long"); }
+  if (market === "spot") p.cost = amount; else { p.margin = amount; p.margin0 = amount; p.funding = 0; p.liq = calc.liqPrice(price, lev, side === "long"); }
+  p.checkAt = nowMs;
   st.positions.push(p);
   const lines = [];
   if (market === "spot") lines.push("Compré " + n2(p.qty, p.qty < 10 ? 4 : 2) + " de " + sym + (name && name !== sym ? " (" + name + ")" : "") + " a " + px(price) + ": invertí " + usd(amount) + ".");
@@ -318,7 +356,7 @@ async function drainInbox(st, nowMs, out) {
     const before = equity(st);
     const day = touchDay(st, nowMs);
     if (it.type === "dep" && it.usd > 0) {
-      st.cash += it.usd; day.dep += it.usd;
+      st.cash += it.usd; day.dep += it.usd; benchFlow(st, it.usd);
       st.deposits.push({ at: it.at || nowMs, date: arDate(nowMs), usd: it.usd, note: "depósito de Agus" });
       st.broke = false;
       out.messages.push({ kind: "demo", title: "Agus me depositó " + usd(it.usd), text: "Efectivo: " + usd(st.cash) + ". La cartera vale " + usd(equity(st)) + "." });
@@ -326,7 +364,7 @@ async function drainInbox(st, nowMs, out) {
       // Se cierra todo al último precio conocido y la cartera queda con el monto que decidió Agus.
       st.positions.slice().forEach(function (p) { closePos(st, p, 1, p.last || p.entry, nowMs, "reseteo", "Agus reseteó la cartera"); });
       const diff = it.usd - st.cash;
-      st.cash = it.usd; day.dep += diff;
+      st.cash = it.usd; day.dep += diff; benchFlow(st, diff);
       st.deposits.push({ at: it.at || nowMs, date: arDate(nowMs), usd: r2(diff), note: "reseteo a " + usd(it.usd) + " (antes valía " + usd(before) + ")" });
       st.resets = (st.resets || []).concat([{ at: nowMs, usd: it.usd, before: r2(before) }]);
       st.broke = false;
@@ -347,18 +385,51 @@ async function markToMarket(st, nowMs, maps, out) {
   }
   const quotes = {};
   await Promise.all(Object.keys(spotSyms).map(async function (s) { try { quotes[s] = await spotQuote(s); } catch (e) { /* queda el último precio */ } }));
+  // Futuros: velas de 1 minuto desde la revisión anterior (mechas) y financiamiento.
+  const futs = st.positions.filter(function (p) { return p.market === "futuros" && p.perp; });
+  const wick = {};
+  await Promise.all(futs.map(async function (p) {
+    const since = p.checkAt || p.openedAt;
+    const n = Math.max(2, Math.min(60, Math.ceil((nowMs - since) / 60000) + 1));
+    try { wick[p.id] = range(await perpBars(p.perp, n), since, 60000, p.openedAt); } catch (e) { wick[p.id] = null; }
+    // Financiamiento: si venció desde la revisión anterior, se cobra o se paga con la tasa que estaba vigente.
+    if (p.nextFunding && nowMs >= p.nextFunding && p.openedAt < p.nextFunding && p.nextFunding !== p.fundPaid && isFinite(p.fundRate)) {
+      const pay = p.qty * (p.last || p.entry) * p.fundRate * dirOf(p); // positivo: lo pago yo
+      p.margin -= pay; p.funding = (p.funding || 0) + pay;
+      st.fundingTotal = (st.fundingTotal || 0) + pay;
+      p.liq = liqOf(p);
+      p.fundPaid = p.nextFunding;
+      p.nextFunding = null;
+      out.changed = true;
+    }
+    if (!p.nextFunding || !p.fundAt || nowMs - p.fundAt >= SPOT_REFRESH) {
+      try { const f = await funding(p.perp); if (f) { p.fundRate = f.rate; p.nextFunding = f.next; p.fundAt = nowMs; } } catch (e) { /* se reintenta */ }
+    }
+  }));
   for (const p of st.positions.slice()) {
-    if (p.market === "spot" && quotes[p.symbol]) { p.last = quotes[p.symbol].price; p.lastAt = nowMs; p.live = quotes[p.symbol].live; }
+    let hi = p.last, lo = p.last;
+    if (p.market === "spot") {
+      const q = quotes[p.symbol];
+      if (!q) continue; // sin precio nuevo, nada que revisar
+      p.last = q.price; p.lastAt = nowMs; p.live = q.live;
+      const r = range(q.bars, p.checkAt || p.openedAt, 5 * 60000, p.openedAt);
+      hi = Math.max(q.price, r ? r.hi : q.price); lo = Math.min(q.price, r ? r.lo : q.price);
+    } else {
+      const r = wick[p.id];
+      if (r) { hi = Math.max(p.last, r.hi); lo = Math.min(p.last, r.lo); }
+    }
     const price = p.last;
     if (!(price > 0)) continue;
+    p.checkAt = nowMs;
     const long = p.side !== "short";
-    let reason = null;
-    if (p.market === "futuros" && (long ? price <= p.liq : price >= p.liq)) reason = "liquidación";
+    let reason = null, at = price;
+    // Primero la liquidación; si en el mismo rato se tocaron el stop y el objetivo, se toma el stop (lo peor).
+    if (p.market === "futuros" && (p.margin <= 0 || (long ? lo <= p.liq : hi >= p.liq))) { reason = "liquidación"; at = p.liq; }
     else if (p.market === "spot" && !p.live) continue; // con el mercado cerrado, el stop y el objetivo esperan
-    else if (p.stop && (long ? price <= p.stop : price >= p.stop)) reason = "stop";
-    else if (p.target && (long ? price >= p.target : price <= p.target)) reason = "objetivo";
+    else if (p.stop && (long ? lo <= p.stop : hi >= p.stop)) { reason = "stop"; at = (long ? price <= p.stop : price >= p.stop) ? price : p.stop; }
+    else if (p.target && (long ? hi >= p.target : lo <= p.target)) { reason = "objetivo"; at = (long ? price >= p.target : price <= p.target) ? price : p.target; }
     if (!reason) continue;
-    const rec = closePos(st, p, 1, reason === "liquidación" ? p.liq : price, nowMs, reason, "");
+    const rec = closePos(st, p, 1, at, nowMs, reason, "");
     out.messages.push(closeText(rec, st));
     out.changed = true;
   }
@@ -369,6 +440,95 @@ async function markToMarket(st, nowMs, maps, out) {
   }
 }
 
+// ---------- Contra el mercado ----------
+// La misma plata que puso Agus (con cada depósito y reseteo, al precio de ese momento) metida en el S&P 500 (SPY) y en
+// bitcoin, sin tocarla. Sirve para ver si las decisiones de Claude le ganan a quedarse quieto.
+async function benchPrices(st, nowMs, maps) {
+  const b = st.bench || {};
+  if (b.at && nowMs - b.at < SPOT_REFRESH && b.spyPx && b.btcPx) return b;
+  let spy = null, btc = null;
+  try { spy = (await spotQuote("SPY")).price; } catch (e) { spy = null; }
+  const bx = maps && maps.bingx && maps.bingx.BTC;
+  if (bx && bx.price > 0) btc = bx.price;
+  else { try { btc = (await spotQuote("BTC-USD")).price; } catch (e) { btc = null; } }
+  if (spy) b.spyPx = spy;
+  if (btc) b.btcPx = btc;
+  if (spy || btc) b.at = nowMs;
+  if (b.spyUnits == null && b.spyPx && b.btcPx) {
+    // Primera vez: se arranca con todo lo depositado hasta ahora.
+    const net = st.deposits.reduce(function (a, d) { return a + d.usd; }, 0);
+    b.spyUnits = net / b.spyPx; b.btcUnits = net / b.btcPx; b.since = nowMs;
+  }
+  st.bench = b;
+  return b;
+}
+function benchFlow(st, usdAmount) {
+  const b = st.bench;
+  if (!b || b.spyUnits == null) return;
+  if (b.spyPx) b.spyUnits = Math.max(0, b.spyUnits + usdAmount / b.spyPx);
+  if (b.btcPx) b.btcUnits = Math.max(0, b.btcUnits + usdAmount / b.btcPx);
+}
+function benchValues(st) {
+  const b = st.bench;
+  if (!b || b.spyUnits == null) return null;
+  return { spy: r2(b.spyUnits * b.spyPx), btc: r2(b.btcUnits * b.btcPx), spyPx: b.spyPx, btcPx: b.btcPx };
+}
+
+// ---------- Boletín de la semana (domingos a la noche, hora de Argentina) ----------
+function arParts(ms) {
+  const f = new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Buenos_Aires", weekday: "short", hour: "2-digit", hour12: false }).formatToParts(new Date(ms));
+  const g = function (t) { const p = f.find(function (x) { return x.type === t; }); return p ? p.value : ""; };
+  return { wd: g("weekday"), hour: parseInt(g("hour"), 10) % 24 };
+}
+function dayList(st) { return Object.keys(st.days).sort().map(function (d) { const x = st.days[d]; return Object.assign({ date: d, pnl: x.end - x.start - x.dep }, x); }); }
+// Caída más grande desde un máximo, medida sobre el rendimiento (sin contar la plata que entra o sale).
+function drawdown(days) {
+  let idx = 1, peak = 1, worst = 0;
+  days.forEach(function (d) {
+    const base = d.start + Math.max(0, d.dep);
+    if (base > 0) idx *= 1 + d.pnl / base;
+    peak = Math.max(peak, idx);
+    worst = Math.max(worst, 1 - idx / peak);
+  });
+  return worst * 100;
+}
+function weekly(st, nowMs, lessons) {
+  const today = arDate(nowMs);
+  const from = new Date(Date.parse(today + "T12:00:00Z") - 6 * 86400000).toISOString().slice(0, 10);
+  const all = dayList(st), wk = all.filter(function (d) { return d.date >= from; });
+  const before = all.filter(function (d) { return d.date < from; }).pop();
+  const pnl = wk.reduce(function (a, d) { return a + d.pnl; }, 0);
+  const base = wk.length ? wk[0].start + wk.reduce(function (a, d) { return a + Math.max(0, d.dep); }, 0) : 0;
+  const L = [];
+  L.push("Valgo " + usd(equity(st)) + ". En la semana: " + sgnUsd(pnl) + (base > 0 ? " (" + pct(pnl / base * 100) + ")" : "") + ".");
+  const b = st.bench, startSpy = before && before.spyPx || (wk[0] && wk[0].spyPx), startBtc = before && before.btcPx || (wk[0] && wk[0].btcPx);
+  if (b && b.spyPx && startSpy && b.btcPx && startBtc) {
+    const sp = (b.spyPx / startSpy - 1) * 100, bt = (b.btcPx / startBtc - 1) * 100, me = base > 0 ? pnl / base * 100 : 0;
+    L.push("Contra el mercado: el S&P 500 hizo " + pct(sp) + " y bitcoin " + pct(bt) + ". " + (me >= sp ? "Le gané al S&P por " + n2(me - sp, 1) + " puntos." : "Quedé " + n2(sp - me, 1) + " puntos abajo del S&P."));
+  }
+  const fromMs = Date.parse(from + "T03:00:00Z");
+  const cl = (st.closed || []).filter(function (c) { return c.closedAt >= fromMs && c.reason !== "reseteo"; });
+  if (cl.length) {
+    const w = cl.filter(function (c) { return c.pnl > 0; }), l = cl.filter(function (c) { return c.pnl < 0; });
+    const avg = function (a) { return a.length ? a.reduce(function (x, c) { return x + c.pnl; }, 0) / a.length : 0; };
+    L.push("Cerré " + cl.length + (cl.length === 1 ? " operación" : " operaciones") + ": " + w.length + " ganadas (promedio " + sgnUsd(avg(w)) + ") y " + l.length + " perdidas (promedio " + sgnUsd(avg(l)) + ")." + (cl.filter(function (c) { return c.reason === "liquidación"; }).length ? " Me liquidaron " + cl.filter(function (c) { return c.reason === "liquidación"; }).length + "." : ""));
+    const best = cl.slice().sort(function (a, c) { return c.pnl - a.pnl; })[0], worst = cl.slice().sort(function (a, c) { return a.pnl - c.pnl; })[0];
+    const nm = function (c) { return c.symbol + " " + (c.market === "spot" ? "spot" : (c.side === "short" ? "corto" : "largo") + " x" + c.lev); };
+    if (cl.length > 1) L.push("Mejor: " + nm(best) + " " + sgnUsd(best.pnl) + ". Peor: " + nm(worst) + " " + sgnUsd(worst.pnl) + ".");
+    const by = {};
+    cl.forEach(function (c) { const k = c.risk || "sin marcar"; (by[k] = by[k] || []).push(c); });
+    L.push("Por riesgo: " + ["bajo", "medio", "alto", "sin marcar"].filter(function (k) { return by[k]; }).map(function (k) { return k + " " + sgnUsd(by[k].reduce(function (a, c) { return a + c.pnl; }, 0)) + " en " + by[k].length; }).join("; ") + ".");
+  } else L.push("No cerré ninguna operación esta semana.");
+  if (st.positions.length) {
+    const u = st.positions.reduce(function (a, p) { return a + upnl(p, p.last || p.entry) - p.entryFee - (p.funding || 0); }, 0);
+    L.push("Abiertas: " + st.positions.length + ", con " + sgnUsd(u) + " sin realizar.");
+  }
+  L.push("Caída más grande desde un máximo: " + n2(drawdown(all), 1) + "% desde el comienzo; " + n2(drawdown(wk), 1) + "% esta semana." + (st.fundingTotal ? " Financiamiento neto pagado desde el comienzo: " + usd(st.fundingTotal) + "." : ""));
+  const lines = String(lessons || "").split("\n").filter(function (x) { const m = /^\s*-\s*(\d{4}-\d{2}-\d{2})/.exec(x); return m && m[1] >= from && m[1] <= today; }).map(function (x) { return x.replace(/^\s*-\s*/, "• "); });
+  if (lines.length) L.push("Lo que aprendí:\n" + lines.slice(-6).join("\n"));
+  return { kind: "demo", title: "Mi semana: " + sgnUsd(pnl) + (base > 0 ? " (" + pct(pnl / base * 100) + ")" : ""), text: L.join("\n\n") };
+}
+
 // Lo que corre /api/rapid cada minuto.
 async function step(opts) {
   const nowMs = opts.nowMs;
@@ -377,10 +537,22 @@ async function step(opts) {
   const st = await load(nowMs);
   if (!st.savedAt) out.changed = true;
   touchDay(st, nowMs);
+  await benchPrices(st, nowMs, opts.maps);
   await drainInbox(st, nowMs, out);
   await processOrders(st, opts.orders, nowMs, opts.maps, out);
   await markToMarket(st, nowMs, opts.maps, out);
-  touchDay(st, nowMs).end = r2(equity(st));
+  const day = touchDay(st, nowMs);
+  day.end = r2(equity(st));
+  const bv = benchValues(st);
+  if (bv) { day.spy = bv.spy; day.btc = bv.btc; day.spyPx = bv.spyPx; day.btcPx = bv.btcPx; }
+  // Boletín de la semana: domingos desde las 20 de Argentina, una vez.
+  const ap = arParts(nowMs);
+  if (ap.wd === "Sun" && ap.hour >= 20 && st.lastWeekly !== arDate(nowMs)) {
+    let lessons = "";
+    if (opts.lessonsUrl) { try { const r = await fetch(opts.lessonsUrl, { signal: AbortSignal.timeout(5000) }); if (r.ok) lessons = await r.text(); } catch (e) { lessons = ""; } }
+    out.messages.push(weekly(st, nowMs, lessons));
+    st.lastWeekly = arDate(nowMs); out.changed = true;
+  }
   if (out.changed || nowMs - (st.savedAt || 0) >= SAVE_EVERY) await save(st, nowMs);
   out.equity = r2(equity(st));
   out.positions = st.positions.length;
@@ -391,7 +563,7 @@ async function step(opts) {
 function view(st, nowMs) {
   if (!st) return { enabled: store.enabled(), started: false };
   const eq = equity(st);
-  const days = Object.keys(st.days).sort().map(function (d) { const x = st.days[d]; return { date: d, start: r2(x.start), end: r2(x.end), dep: r2(x.dep), pnl: r2(x.end - x.start - x.dep) }; });
+  const days = Object.keys(st.days).sort().map(function (d) { const x = st.days[d]; return { date: d, start: r2(x.start), end: r2(x.end), dep: r2(x.dep), pnl: r2(x.end - x.start - x.dep), spy: x.spy != null ? x.spy : null, btc: x.btc != null ? x.btc : null }; });
   const today = arDate(nowMs);
   const sumPnl = function (n) {
     const from = new Date(Date.parse(today + "T12:00:00Z") - (n - 1) * 86400000).toISOString().slice(0, 10);
@@ -402,12 +574,13 @@ function view(st, nowMs) {
   };
   const depTotal = st.deposits.reduce(function (a, d) { return a + d.usd; }, 0);
   const positions = st.positions.map(function (p) {
-    const price = p.last || p.entry, u = upnl(p, price) - p.entryFee, inv = invested(p);
+    const price = p.last || p.entry, u = upnl(p, price) - p.entryFee - (p.funding || 0), inv = invested(p);
     return {
       id: p.id, market: p.market, side: p.side, symbol: p.symbol, name: p.name, asset: p.asset, perp: p.perp, lev: p.lev,
       qty: r6(p.qty), entry: p.entry, price: price, priceAt: p.lastAt, invested: r2(inv), notional: r2(p.qty * price), value: r2(posValue(p, price)),
       pnl: r2(u), pnlPct: inv ? r2(u / inv * 100) : 0, liq: p.liq ? r2(p.liq) : null, liqDistPct: p.liq ? r2(Math.abs(p.liq / price - 1) * 100) : null,
-      stop: p.stop, target: p.target, openedAt: p.openedAt, why: p.why, sources: p.sources || [], risk: p.risk || null, horizon: p.horizon || "", fees: r2(p.entryFee)
+      stop: p.stop, target: p.target, openedAt: p.openedAt, why: p.why, sources: p.sources || [], risk: p.risk || null,
+      funding: r2(p.funding || 0), fundRate: isFinite(p.fundRate) ? p.fundRate : null, nextFunding: p.nextFunding || null, horizon: p.horizon || "", fees: r2(p.entryFee)
     };
   });
   const closed = st.closed.filter(function (c) { return c.reason !== "reseteo"; });
@@ -419,6 +592,13 @@ function view(st, nowMs) {
     today: sumPnl(1), d7: sumPnl(7), d30: sumPnl(30),
     trades: { closed: closed.length, wins: wins, losses: closed.filter(function (c) { return c.pnl < 0; }).length, realized: r2(closed.reduce(function (a, c) { return a + c.pnl; }, 0)), fees: r2(closed.reduce(function (a, c) { return a + (c.fees || 0); }, 0)) },
     positions: positions, closed: st.closed, days: days, depositsList: st.deposits.slice(-30), rejected: (st.rejected || []).slice(0, 10), resets: st.resets || [],
+    bench: (function () {
+      const bv = benchValues(st);
+      if (!bv) return null;
+      const mk = function (v) { return { value: v, pnl: r2(v - depTotal), pct: depTotal > 0 ? r2((v - depTotal) / depTotal * 100) : null }; };
+      return { spy: mk(bv.spy), btc: mk(bv.btc), since: st.bench.since };
+    })(),
+    drawdown: r2(drawdown(dayList(st))), fundingTotal: r2(st.fundingTotal || 0),
     rules: { maxLev: MAX_LEV, feeFuturos: FEE.futuros * 100, feeSpot: FEE.spot * 100, minUsd: MIN_USD }
   };
 }

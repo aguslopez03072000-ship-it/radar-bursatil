@@ -16,7 +16,13 @@ Tenés libertad total para elegir qué operar, cuánto y cuándo:
 - **Plazo**: puede ser corto (horas o días) o largo (semanas o meses). No hace falta operar todos los días. Quedarse en efectivo también es una decisión.
 - **Fines de semana y feriados**: también podés operar. Wall Street está cerrado, pero los perpetuos de BingX (de acciones y de cripto) y las cripto en spot siguen operando; las órdenes de acciones en spot quedan esperando hasta la apertura. Ojo: con el mercado cerrado, el precio de los perpetuos de acciones puede despegarse del real porque hay poco volumen, y el lunes puede abrir con un salto.
 
-Comisiones: 0,05% por lado en futuros y 0,1% por lado en spot, descontadas del efectivo. El financiamiento de los perpetuos no se cobra, pero tenelo en cuenta igual si pensás mantener un futuro muchos días.
+Costos y realismo:
+
+- Comisiones: 0,05% por lado en futuros y 0,1% por lado en spot, descontadas del efectivo.
+- Financiamiento de los perpetuos: se cobra o se paga con la tasa real de BingX cada vez que vence (en general cada 8 horas). Sale del margen de la posición, así que una posición que paga financiamiento durante muchos días acerca su liquidación. Mirá la tasa (`fundRate` en `/api/demo` o en el `premiumIndex` de BingX) antes de mantener un futuro varios días.
+- Mechas: la liquidación, el stop y el objetivo se revisan con el máximo y el mínimo de las velas (de 1 minuto en futuros), no solo con el último precio. Una mecha que toca tu liquidación te liquida, aunque el precio vuelva.
+- Tu resultado se compara con la misma plata puesta en el S&P 500 y en bitcoin (`bench` en `/api/demo`). Ganar plata no alcanza: la idea es hacerlo mejor que quedarse quieto en el índice.
+- Los domingos a la noche, el Radar le manda a Agus un boletín de tu semana. Usa las líneas de `demo/aprendizaje.md` con fecha de esa semana, así que anotá ahí lo que aprendas.
 
 ## Cómo se ejecuta una orden
 

@@ -418,6 +418,12 @@ details.more-info > div { display: grid; gap: 10px; }
 .dm-trio .pc { font-size: 0.78rem; font-weight: 600; }
 .dm-foot { font-size: 0.84rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; line-height: 1.45; }
 .dm-foot b { color: var(--ink); }
+.dm-vs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.dm-vs div { display: grid; gap: 1px; }
+.dm-vs .lb { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+.dm-vs .am { font-size: 0.98rem; font-weight: 800; }
+.dm-vs .pc { font-size: 0.78rem; font-weight: 600; }
+.dm-vs .verdict { font-size: 0.76rem; font-weight: 700; margin-top: 2px; }
 .dm-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .dm-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-item); padding: 10px 12px; display: grid; gap: 1px; }
 .dm-stats .lb { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
@@ -1520,6 +1526,40 @@ details.more-info > div { display: grid; gap: 10px; }
     }
     return box;
   }
+  // Valor de la cartera contra la misma plata en el S&P 500 y en bitcoin.
+  function dmCompare(days) {
+    var series = [{ key: "end", label: "Mi cartera", color: "var(--accent)", w: 2.6 }, { key: "spy", label: "S&P 500", color: "var(--muted)", w: 1.8, dash: "5 4" }, { key: "btc", label: "Bitcoin", color: "var(--warn)", w: 1.8, dash: "2 4" }]
+      .filter(function (s) { return days.some(function (d) { return typeof d[s.key] === "number"; }); });
+    if (series.length < 2) return dmChart(days, "end", "line", "Valor de la cartera", "En US$, al cierre de cada día");
+    var box = el("div", "dm-chart");
+    var h4 = el("h4", null, "Contra el mercado"); h4.appendChild(el("span", null, "Misma plata, en US$")); box.appendChild(h4);
+    var wide = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
+    var W = wide ? 340 : 600, H = wide ? 160 : 190, L = 46, R = 8, T = 10, B = 24;
+    var svg = dmSvg(W, H);
+    var vals = []; days.forEach(function (d) { series.forEach(function (s) { if (typeof d[s.key] === "number") vals.push(d[s.key]); }); });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    if (hi === lo) { hi += 1; lo -= 1; }
+    var pad = (hi - lo) * 0.08; hi += pad; lo -= pad;
+    var x = function (i) { return L + (days.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (days.length - 1)); };
+    var y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
+    for (var g = 0; g <= 3; g++) {
+      var gv = lo + (hi - lo) * g / 3;
+      svg.appendChild(dmNode("line", { x1: L, x2: W - R, y1: y(gv), y2: y(gv), stroke: "var(--line)", "stroke-width": 1 }));
+      svg.appendChild(dmNode("text", { x: L - 6, y: y(gv) + 4, "text-anchor": "end", class: "ax" }, dmShort(gv)));
+    }
+    series.slice().reverse().forEach(function (s) {
+      var pts = []; days.forEach(function (d, i) { if (typeof d[s.key] === "number") pts.push(x(i).toFixed(1) + "," + y(d[s.key]).toFixed(1)); });
+      if (pts.length > 1) { var a = { points: pts.join(" "), fill: "none", stroke: s.color, "stroke-width": s.w, "stroke-linejoin": "round", "stroke-linecap": "round" }; if (s.dash) a["stroke-dasharray"] = s.dash; svg.appendChild(dmNode("polyline", a)); }
+      var last = pts[pts.length - 1]; if (last) { var c = last.split(","); svg.appendChild(dmNode("circle", { cx: c[0], cy: c[1], r: s.key === "end" ? 4 : 3, fill: s.color })); }
+    });
+    svg.appendChild(dmNode("text", { x: L, y: H - 6, class: "ax" }, dmDayLabel(days[0].date)));
+    if (days.length > 1) svg.appendChild(dmNode("text", { x: W - R, y: H - 6, "text-anchor": "end", class: "ax" }, dmDayLabel(days[days.length - 1].date)));
+    box.appendChild(svg);
+    var lg = el("div", "dm-legend");
+    series.forEach(function (s) { var sp = el("span"); var i = el("i"); i.style.background = s.color; sp.appendChild(i); sp.appendChild(document.createTextNode(s.label)); lg.appendChild(sp); });
+    box.appendChild(lg);
+    return box;
+  }
   function dmCalendar(days, todayIso) {
     var box = el("div"); box.style.display = "grid"; box.style.gap = "10px";
     var byDate = {}; days.forEach(function (d) { byDate[d.date] = d; });
@@ -1579,6 +1619,7 @@ details.more-info > div { display: grid; gap: 10px; }
     add("Objetivo", p.target ? dmPx(p.target) : "Sin objetivo");
     add("Abierta", dmDate(p.openedAt, true));
     if (p.horizon) add("Plazo pensado", p.horizon);
+    if (p.market !== "spot") add("Financiamiento", (p.funding ? dmUsd(-p.funding, true) + (p.funding > 0 ? " pagado" : " cobrado") : "Nada todavía") + (typeof p.fundRate === "number" ? " · tasa " + nf(3).format(p.fundRate * 100) + "%" : ""));
     c.appendChild(dl);
     if (p.why) { var w = el("p", "why"); w.appendChild(el("b", null, "Por qué lo hice: ")); w.appendChild(document.createTextNode(p.why)); w.style.whiteSpace = "pre-line"; c.appendChild(w); }
     dmSources(c, p.sources);
@@ -1606,7 +1647,7 @@ details.more-info > div { display: grid; gap: 10px; }
     res.appendChild(el("span", "am " + dmCls(t.pnl), dmUsd(t.pnl, true)));
     res.appendChild(el("span", "pc " + dmCls(t.pnl), dmPct(t.pnlPct)));
     head.appendChild(left); head.appendChild(res); c.appendChild(head);
-    c.appendChild(el("span", "meta", dmPx(t.entry) + " → " + dmPx(t.exit) + " · " + (t.market === "spot" ? "invertido " : "margen ") + dmUsd(t.invested) + " · comisiones " + dmUsd(t.fees) + " · " + dmDate(t.openedAt, true) + " a " + dmDate(t.closedAt, true)));
+    c.appendChild(el("span", "meta", dmPx(t.entry) + " → " + dmPx(t.exit) + " · " + (t.market === "spot" ? "invertido " : "margen ") + dmUsd(t.invested) + " · comisiones " + dmUsd(t.fees) + (t.funding ? " · financiamiento " + dmUsd(-t.funding, true) : "") + " · " + dmDate(t.openedAt, true) + " a " + dmDate(t.closedAt, true)));
     if (t.why || t.whyClose) {
       var d = document.createElement("details"); d.className = "info";
       d.appendChild(el("summary", null, "Por qué entré y salí"));
@@ -1646,6 +1687,18 @@ details.more-info > div { display: grid; gap: 10px; }
     foot.appendChild(el("b", dmCls(D.totalPnl), dmUsd(D.totalPnl, true) + " (" + dmPct(D.totalPct) + ")"));
     foot.appendChild(document.createTextNode(", comisiones incluidas."));
     hero.appendChild(foot);
+    if (D.bench) {
+      var vs = el("div", "dm-vs");
+      var mk = function (name, b) {
+        var d = el("div"); d.appendChild(el("span", "lb", "Misma plata en " + name));
+        d.appendChild(el("span", "am", dmUsd(b.value))); d.appendChild(el("span", "pc " + dmCls(b.pnl), dmPct(b.pct)));
+        var diff = (D.totalPct || 0) - (b.pct || 0);
+        d.appendChild(el("span", "verdict " + (diff >= 0 ? "good" : "bad"), Math.abs(diff) < 0.05 ? "Empatado" : (diff > 0 ? "Le gano por " : "Pierdo por ") + nf(1).format(Math.abs(diff)) + " pts"));
+        return d;
+      };
+      vs.appendChild(mk("el S&P 500", D.bench.spy)); vs.appendChild(mk("bitcoin", D.bench.btc));
+      hero.appendChild(vs);
+    }
     top.appendChild(hero);
     var stats = el("div", "dm-stats");
     var stat = function (lb, v, s, cls) { var d = el("div"); d.appendChild(el("span", "lb", lb)); d.appendChild(el("span", "v " + (cls || ""), v)); if (s) d.appendChild(el("span", "s", s)); stats.appendChild(d); };
@@ -1653,6 +1706,8 @@ details.more-info > div { display: grid; gap: 10px; }
     stat("Invertido ahora", dmUsd(D.invested), D.positions.length + (D.positions.length === 1 ? " posición abierta" : " posiciones abiertas"));
     stat("Operaciones cerradas", String(D.trades.closed), D.trades.wins + (D.trades.wins === 1 ? " ganada" : " ganadas") + " · " + D.trades.losses + (D.trades.losses === 1 ? " perdida" : " perdidas"));
     stat("Resultado cerrado", dmUsd(D.trades.realized, true), "Comisiones pagadas " + dmUsd(D.trades.fees), dmCls(D.trades.realized));
+    stat("Caída máxima", typeof D.drawdown === "number" ? "−" + nf(1).format(D.drawdown) + "%" : "—", "Desde un máximo de la cartera", D.drawdown > 0 ? "bad" : "");
+    stat("Financiamiento", dmUsd(-(D.fundingTotal || 0), true), (D.fundingTotal || 0) > 0 ? "Pagado en los perpetuos" : (D.fundingTotal || 0) < 0 ? "Cobrado en los perpetuos" : "De los perpetuos, cada 8 horas", dmCls(-(D.fundingTotal || 0)));
     top.appendChild(stats);
     wrap.appendChild(top);
 
@@ -1679,7 +1734,7 @@ details.more-info > div { display: grid; gap: 10px; }
       if (DM.range !== "all") { var from = new Date(Date.parse(todayIso + "T12:00:00Z") - (+DM.range - 1) * 86400000).toISOString().slice(0, 10); days = days.filter(function (d) { return d.date >= from; }); }
       var cum = 0; var withCum = days.map(function (d) { cum += d.pnl; return Object.assign({}, d, { cum: Math.round(cum * 100) / 100 }); });
       var charts = el("div", "dm-charts");
-      charts.appendChild(dmChart(withCum, "end", "line", "Valor de la cartera", "En US$, al cierre de cada día"));
+      charts.appendChild(dmCompare(withCum));
       charts.appendChild(dmChart(withCum, "pnl", "bar", "Ganancia y pérdida diaria", "En US$"));
       charts.appendChild(dmChart(withCum, "cum", "line", "Resultado acumulado", "En US$"));
       panel.appendChild(charts);
@@ -1720,7 +1775,7 @@ details.more-info > div { display: grid; gap: 10px; }
       D.rejected.forEach(function (x) { dr.appendChild(el("p", null, dmDate(x.at, true) + " · " + (x.order && x.order.symbol || x.id) + ": " + x.error)); });
       g3.appendChild(dr);
     }
-    g3.appendChild(el("p", "dm-note", "Solo vos ponés plata, desde el bot: /demo depositar 500 o /demo reset 1000. Las órdenes se ejecutan al precio del momento: spot con el precio de Yahoo y con el mercado abierto; futuros con el perpetuo de BingX, margen aislado y liquidación como en BingX. Comisiones de 0,05% por lado en futuros y 0,1% en spot; el financiamiento de los perpetuos no se cuenta. Actualizado: " + hhmm(new Date(D.updated).toISOString())));
+    g3.appendChild(el("p", "dm-note", "Solo vos ponés plata, desde el bot: /demo depositar 500 o /demo reset 1000. Las órdenes se ejecutan al precio del momento: spot con el precio de Yahoo y con el mercado abierto; futuros con el perpetuo de BingX, margen aislado y liquidación como en BingX. Comisiones de 0,05% por lado en futuros y 0,1% en spot; el financiamiento de los perpetuos se cobra o se paga con la tasa de BingX. La liquidación, el stop y el objetivo se revisan con las mechas de las velas, no solo con el último precio. «Misma plata en…» pone cada depósito tuyo en el S&P 500 (SPY) o en bitcoin al precio de ese día y no lo toca. Actualizado: " + hhmm(new Date(D.updated).toISOString())));
     wrap.appendChild(g3);
 
     root.appendChild(wrap);
