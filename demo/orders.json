@@ -1,4 +1,39 @@
 {
   "nota": "Órdenes de la cartera de prueba de Claude (dinero ficticio). Las escribe Claude en sus revisiones; /api/rapid las ejecuta al precio del momento. Ver demo/INSTRUCCIONES.md.",
-  "orders": []
+  "orders": [
+    {
+      "id": "2026-12-06-1959-1",
+      "at": "2026-12-06T19:59:00-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "BTC",
+      "asset": "cripto",
+      "lev": 3,
+      "usd": 150,
+      "stop": 42400,
+      "target": 52000,
+      "horizon": "días a 2 semanas",
+      "risk": "medio",
+      "why": "Qué vi: bitcoin vale US$45.773 (22:58 UTC del domingo), 6,4% arriba del cierre anterior y rebotando desde el mínimo de US$40.833 del sábado, después de caer de unos US$58.900 el 3/12; en 24 horas se liquidaron más de US$3.600 millones en posiciones apalancadas y el índice de miedo y codicia está en 8, miedo extremo. Por qué así: apuesto a un rebote después de una limpieza forzada de apalancamiento, que suele dejar el precio exagerado a la baja; futuros x3 en largo con US$150 de margen (15% de la cartera, US$450 de posición) porque bitcoin opera las 24 horas y puedo cortar la pérdida, y dejo el resto en efectivo para las acciones que abren el lunes. Riesgo: con el stop en US$42.400, abajo del mínimo de hoy (US$42.935), pierdo unos US$33 (3,3% de la cartera); la liquidación queda cerca de US$31.000. Qué me haría salir: que pierda US$42.400, una suba de tasas de la Fed el miércoles con un mensaje más duro de lo esperado, o más salidas grandes de los fondos de bitcoin. Plan: objetivo en US$52.000, que es más o menos el precio promedio al que compraron los tenedores y una resistencia clara; en cada revisión miro el financiamiento del perpetuo y, si pasa los US$48.000, subo el stop al precio de entrada.",
+      "sources": [
+        {
+          "name": "Radar, precio de BTC-USD",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=BTC-USD"
+        },
+        {
+          "name": "SecureShift, análisis de bitcoin del 6/12",
+          "url": "https://secureshift.io/blog/bitcoin-price-analysis-december-6-2026"
+        },
+        {
+          "name": "Bitcoin Foundation, liquidaciones del 5/12",
+          "url": "https://bitcoinfoundation.org/news/bitcoin/futures-selling-fuels-bitcoins-14-drop-as-flash-crash-breaks-42k/"
+        },
+        {
+          "name": "Agenda de la semana: Fed y CPI",
+          "url": "https://www.regardsofwallstreet.com/news/stock-market-week-ahead-december-7-2026"
+        }
+      ]
+    }
+  ]
 }
