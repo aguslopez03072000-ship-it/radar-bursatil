@@ -420,23 +420,26 @@ function earningsWindows(items, nowMs) {
 module.exports = async function handler(req, res) {
   const q = req.query || {};
   res.setHeader("Cache-Control", "no-store");
-  if (process.env.RAPID_KEY && q.key !== process.env.RAPID_KEY) { res.status(401).json({ error: "Falta la clave" }); return; }
-  // Clave creada desde el bot (/clave), guardada en la memoria fija: { key, old, active }.
-  // Mientras no está activa se acepta sin clave (y con la anterior); se activa la primera vez que llega con ?key= correcta,
-  // así cron-job.org nunca queda afuera mientras se cambia la dirección.
-  if (!process.env.RAPID_KEY && store.enabled()) {
+  // Clave de la revisión de cada minuto. Vale cualquiera de estas dos:
+  //   - la de la variable RAPID_KEY de Vercel (si existe);
+  //   - la creada desde el bot con /clave, guardada en la memoria fija: { key, old, active }. Mientras no está activa
+  //     se acepta sin clave (y con la anterior); se activa la primera vez que llega con ?key= correcta, así cron-job.org
+  //     nunca queda afuera mientras se cambia la dirección.
+  {
+    const given = String(q.key || "");
+    const envKey = process.env.RAPID_KEY || "";
     let rk = null;
-    try { rk = await store.getJSON("radar:rapidkey"); } catch (e) { rk = null; }
-    if (rk && rk.key) {
-      const given = String(q.key || "");
-      if (given === rk.key) {
-        if (!rk.active) { try { await store.setJSON("radar:rapidkey", { key: rk.key, active: true, since: Date.now() }); } catch (e) { /* se reintenta en la próxima */ } }
-      } else if (rk.active || (rk.old ? given !== rk.old : !!given)) {
-        // Activa: solo con la clave. Cambiando de clave: con la anterior hasta que llegue la nueva.
-        // Primera vez: sin clave (como hasta ahora) hasta que llegue la nueva.
-        res.status(401).json({ error: "Falta la clave" }); return;
-      }
-    }
+    if (store.enabled()) { try { rk = await store.getJSON("radar:rapidkey"); } catch (e) { rk = null; } }
+    let allowed;
+    if (rk && rk.key && given === rk.key) {
+      allowed = true;
+      if (!rk.active) { try { await store.setJSON("radar:rapidkey", { key: rk.key, active: true, since: Date.now() }); } catch (e) { /* se reintenta en la próxima */ } }
+    } else if (envKey && given === envKey) allowed = true;
+    else if (rk && rk.key && !rk.active && rk.old && given === rk.old) allowed = true;
+    else if (envKey) allowed = false;
+    else if (rk && rk.key) allowed = !rk.active && !rk.old && !given;
+    else allowed = true;
+    if (!allowed) { res.status(401).json({ error: "Falta la clave" }); return; }
   }
   const topic = process.env.NTFY_TOPIC || "";
   const host = req.headers && (req.headers["x-forwarded-host"] || req.headers.host);
