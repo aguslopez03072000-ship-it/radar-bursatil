@@ -458,6 +458,7 @@ details.more-info > div { display: grid; gap: 10px; }
 .chip { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
 .chip.long { background: var(--up-soft); color: var(--up); border-color: transparent; }
 .chip.short { background: var(--down-soft); color: var(--down); border-color: transparent; }
+.chip.risk-alto { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
 .chip.spot { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 .dpos .res { text-align: right; display: grid; gap: 1px; }
 .dpos .res .am { font-size: 1.15rem; font-weight: 800; }
@@ -1559,6 +1560,7 @@ details.more-info > div { display: grid; gap: 10px; }
     if (p.market === "spot") kind.appendChild(el("span", "chip spot", "Spot"));
     else { kind.appendChild(el("span", "chip", "Futuros")); kind.appendChild(el("span", "chip " + (p.side === "short" ? "short" : "long"), (p.side === "short" ? "Corto" : "Largo") + " x" + p.lev)); }
     if (p.asset === "cripto") kind.appendChild(el("span", "chip", "Cripto"));
+    if (p.risk) kind.appendChild(el("span", "chip risk-" + p.risk, "Riesgo " + p.risk));
     left.appendChild(kind);
     var res = el("div", "res");
     res.appendChild(el("span", "am " + dmCls(p.pnl), dmUsd(p.pnl, true)));
@@ -1597,6 +1599,7 @@ details.more-info > div { display: grid; gap: 10px; }
     var kind = el("div", "kind");
     if (t.market === "spot") kind.appendChild(el("span", "chip spot", "Spot"));
     else kind.appendChild(el("span", "chip " + (t.side === "short" ? "short" : "long"), "Futuros · " + (t.side === "short" ? "Corto" : "Largo") + " x" + t.lev));
+    if (t.risk) kind.appendChild(el("span", "chip risk-" + t.risk, "Riesgo " + t.risk));
     kind.appendChild(el("span", "chip", (DM_REASON[t.reason] || t.reason) + (t.partial ? " (parte)" : "")));
     left.appendChild(kind);
     var res = el("div", "res");

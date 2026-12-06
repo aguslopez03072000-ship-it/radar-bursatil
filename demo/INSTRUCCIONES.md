@@ -11,7 +11,8 @@ Tenés libertad total para elegir qué operar, cuánto y cuándo:
   - Acciones: los contratos `NCSK<TICKER>2USD`. Usá el ticker de la acción en `symbol` y `"asset": "accion"`.
   - Cripto: usá la sigla (`BTC`, `ETH`, `SOL`...) y `"asset": "cripto"`.
   - La liquidación se calcula como en BingX (margen de mantenimiento de 0,4%) y se revisa cada minuto con el último precio.
-- **Stop y objetivo**: son opcionales. Si los ponés, el Radar cierra solo la posición cuando el precio los toca.
+- **Stop y objetivo**: son opcionales. Si los ponés, el Radar cierra solo la posición cuando el precio los toca. **No todas las operaciones llevan stop** (lo pidió Agus): así opera él, sin stop y con margen aislado, aguantando los movimientos en contra.
+- **Perfil de riesgo** (`risk`): cada operación se marca como `"bajo"`, `"medio"` o `"alto"`. Agus quiere ver de todo: algunas operaciones tienen que ser bastante más riesgosas que otras.
 - **Plazo**: puede ser corto (horas o días) o largo (semanas o meses). No hace falta operar todos los días. Quedarse en efectivo también es una decisión.
 - **Fines de semana y feriados**: también podés operar. Wall Street está cerrado, pero los perpetuos de BingX (de acciones y de cripto) y las cripto en spot siguen operando; las órdenes de acciones en spot quedan esperando hasta la apertura. Ojo: con el mercado cerrado, el precio de los perpetuos de acciones puede despegarse del real porque hay poco volumen, y el lunes puede abrir con un salto.
 
@@ -33,7 +34,7 @@ Abrir una posición:
 ```json
 {"id": "2026-12-07-1437-1", "at": "2026-12-07T14:37:00-03:00", "action": "open",
  "market": "futuros", "side": "long", "symbol": "NVDA", "asset": "accion", "lev": 3, "usd": 150,
- "stop": 170, "target": 205, "horizon": "1 a 2 semanas",
+ "stop": 170, "target": 205, "horizon": "1 a 2 semanas", "risk": "medio",
  "why": "Qué vi: NVDA cerró ayer en US$178,40, arriba de todos los cierres de las últimas 20 ruedas, y hoy rompió el rango de apertura con un volumen 2 veces el promedio; los chips suben en bloque después del dato de inflación. Por qué así: largo en futuros x3 porque la acción se mueve unos 3% por día y la liquidación queda 33% abajo; pongo US$150, 15% de la cartera. Riesgo: con el stop en 170 pierdo unos US$22 (2,2% de la cartera). Qué me haría salir: si pierde 170 o si vuelve a cerrar adentro del rango de apertura. Plan: tomo ganancia en 205 o reviso en una semana.",
  "sources": [{"name": "Reuters, chips tras el dato de inflación", "url": "https://www.reuters.com/..."}]}
 ```
@@ -80,11 +81,21 @@ Para sacar el stop o el objetivo, mandalo en 0.
   - Noticias con WebSearch, con la fecha de hoy en la búsqueda.
 - Si WebFetch rechaza una dirección fija, buscala primero con WebSearch y leé la página que devuelva la búsqueda.
 
+## Mezcla de riesgo
+
+Agus pidió explícitamente que no todas las operaciones sean prudentes ni lleven stop. Armá una cartera con perfiles distintos y decí en cada fundamento cuál es y por qué:
+
+- **Bajo**: spot o futuros x1–x2, con stop o en activos que se mueven poco. Para sostener la cartera.
+- **Medio**: futuros x2–x3, con o sin stop, apostando a un movimiento de días o semanas.
+- **Alto**: futuros x4–x5, sin stop (la salida es la liquidación del margen aislado o tu decisión), en apuestas de convicción o de mucho movimiento: rupturas fuertes, cortos a acciones sobreextendidas, cripto, una noticia grande. Se acepta perder todo ese margen. Que el margen de cada una sea chico comparado con la cartera, porque se puede perder entero.
+
+Como referencia, que en cada momento haya alguna de riesgo alto si encontrás una idea que lo valga, pero que entre todas las de riesgo alto no sumen más de 30% de la cartera en margen. Sin stop no significa sin plan: decí igual en el fundamento qué te haría cerrar.
+
 ## Disciplina
 
 Estas son guías tuyas, no reglas del sistema; podés apartarte si lo explicás en el `why`:
 
-- No arriesgues más de 20% del valor de la cartera en una sola posición, ni más de 60% del total en futuros.
+- No pongas más de 25% del valor de la cartera en una sola posición, ni más de 70% del total en futuros.
 - Con apalancamiento, mirá cuánto se mueve la acción en un día normal y cuánto falta para la liquidación. Un x5 se liquida con un 20% en contra; varias acciones se mueven eso en un día de balance.
 - Evitá quedar apalancado durante un balance de esa empresa, salvo que sea justamente la apuesta y lo digas.
 - No promedies a la baja una posición apalancada que va perdiendo.

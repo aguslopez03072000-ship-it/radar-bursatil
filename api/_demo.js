@@ -156,7 +156,7 @@ function closePos(st, p, frac, price, nowMs, reason, why) {
   const rec = {
     id: p.id + (frac < 1 ? "#" + (st.seq = (st.seq || 0) + 1) : ""), posId: p.id, market: p.market, side: p.side, symbol: p.symbol, name: p.name, asset: p.asset, perp: p.perp || null,
     lev: p.lev, qty: r6(qty), entry: p.entry, exit: price, invested: r2(inv), fees: r2(fee + entryFee), pnl: r2(pnl), pnlPct: inv ? r2(pnl / inv * 100) : 0,
-    openedAt: p.openedAt, closedAt: nowMs, reason: reason, why: p.why, whyClose: why || "", partial: frac < 1, sources: p.sources || []
+    openedAt: p.openedAt, closedAt: nowMs, risk: p.risk || null, reason: reason, why: p.why, whyClose: why || "", partial: frac < 1, sources: p.sources || []
   };
   st.closed.unshift(rec);
   (st.newClosed = st.newClosed || []).push(rec);
@@ -224,7 +224,7 @@ async function execOpen(st, o, nowMs, maps) {
   const p = {
     id: String(o.id), market: market, side: side, symbol: sym, name: name, asset: asset, perp: perp, perpKey: perpKey, lev: lev,
     qty: notional / price, entry: price, entryFee: fee, openedAt: nowMs, last: price, lastAt: nowMs,
-    stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, why: clean(o.why), horizon: clean(o.horizon, 60), sources: cleanSources(o.sources)
+    stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, why: clean(o.why), horizon: clean(o.horizon, 60), sources: cleanSources(o.sources), risk: /^(bajo|medio|alto)$/.test(o.risk) ? o.risk : null
   };
   if (market === "spot") p.cost = amount; else { p.margin = amount; p.liq = calc.liqPrice(price, lev, side === "long"); }
   st.positions.push(p);
@@ -232,6 +232,7 @@ async function execOpen(st, o, nowMs, maps) {
   if (market === "spot") lines.push("Compré " + n2(p.qty, p.qty < 10 ? 4 : 2) + " de " + sym + (name && name !== sym ? " (" + name + ")" : "") + " a " + px(price) + ": invertí " + usd(amount) + ".");
   else lines.push("Abrí un " + (side === "short" ? "corto" : "largo") + " x" + lev + " en el perpetuo " + perp + " de BingX a " + px(price) + ". Margen " + usd(amount) + " → posición de " + usd(notional) + ". Margen aislado; liquidación en " + px(p.liq) + " (" + n2(Math.abs(p.liq / price - 1) * 100, 1) + "% en contra).");
   if (p.stop || p.target) lines.push((p.stop ? "Stop: " + px(p.stop) + ". " : "Sin stop. ") + (p.target ? "Objetivo: " + px(p.target) + "." : "Sin objetivo."));
+  if (p.risk) lines.push("Riesgo: " + p.risk + (p.risk === "alto" && p.market === "futuros" && !p.stop ? " (sin stop: si va mal, se puede perder el margen entero, " + usd(amount) + ")" : "") + ".");
   if (p.horizon) lines.push("Plazo pensado: " + p.horizon + ".");
   if (p.why) lines.push("Por qué lo hice: " + p.why);
   if (p.sources.length) lines.push(sourcesText(p.sources));
@@ -406,7 +407,7 @@ function view(st, nowMs) {
       id: p.id, market: p.market, side: p.side, symbol: p.symbol, name: p.name, asset: p.asset, perp: p.perp, lev: p.lev,
       qty: r6(p.qty), entry: p.entry, price: price, priceAt: p.lastAt, invested: r2(inv), notional: r2(p.qty * price), value: r2(posValue(p, price)),
       pnl: r2(u), pnlPct: inv ? r2(u / inv * 100) : 0, liq: p.liq ? r2(p.liq) : null, liqDistPct: p.liq ? r2(Math.abs(p.liq / price - 1) * 100) : null,
-      stop: p.stop, target: p.target, openedAt: p.openedAt, why: p.why, sources: p.sources || [], horizon: p.horizon || "", fees: r2(p.entryFee)
+      stop: p.stop, target: p.target, openedAt: p.openedAt, why: p.why, sources: p.sources || [], risk: p.risk || null, horizon: p.horizon || "", fees: r2(p.entryFee)
     };
   });
   const closed = st.closed.filter(function (c) { return c.reason !== "reseteo"; });
