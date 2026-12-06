@@ -35,6 +35,8 @@ async function loadBingx() {
     const base = String(t.symbol).toUpperCase().replace(/-USDT$|-USDC$|-USD$/, "");
     const px = parseFloat(t.lastPrice);
     const open = parseFloat(t.openPrice);
+    // Si hay contrato en USDT y en USDC (BTC-USDT y BTC-USDC), queda el de USDT, que es el principal.
+    if (map[base] && /-USDT$/i.test(map[base].symbol) && !/-USDT$/i.test(t.symbol)) return;
     if (isFinite(px) && px > 0) map[base] = { symbol: t.symbol, price: px, open: isFinite(open) && open > 0 ? open : null, change24h: parseFloat(t.priceChangePercent), time: t.closeTime ? new Date(Number(t.closeTime)).toISOString() : null };
   });
   return map;
