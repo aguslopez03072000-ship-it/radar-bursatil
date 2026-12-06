@@ -55,7 +55,13 @@ module.exports = async function handler(req, res) {
   const owner = await ownerOk(q.owner);
   const [maps, bot] = await Promise.all([futures.futuresMaps().catch(function () { return {}; }), owner ? botUser() : Promise.resolve("")]);
   let perp = null;
-  const bx = maps.bingx ? (futures.match(maps.bingx, s, price) || signals.directPerp(maps.bingx, s)) : null;
+  // Cripto (BTC-USD, ETH-USD...): el perpetuo de BingX es <SIGLA>-USDT, si su precio se parece al de Yahoo.
+  const crypto = /-USD$/.test(s) || m.instrumentType === "CRYPTOCURRENCY";
+  let bx = null;
+  if (maps.bingx && crypto) {
+    const c = maps.bingx[s.replace(/-USD$/, "")];
+    if (c && price && Math.abs(c.price / price - 1) < 0.05) bx = c;
+  } else if (maps.bingx) bx = futures.match(maps.bingx, s, price) || signals.directPerp(maps.bingx, s);
   if (bx) perp = { symbol: bx.symbol, price: bx.price, pct: m.regularMarketPrice ? (bx.price / m.regularMarketPrice - 1) * 100 : null, change24h: isFinite(bx.change24h) ? bx.change24h : null };
 
   // Historial de la ruptura del rango de apertura (pesado: solo en la primera carga de la ficha).
