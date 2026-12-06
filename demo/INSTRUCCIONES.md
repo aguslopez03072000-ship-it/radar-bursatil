@@ -13,6 +13,7 @@ Tenés libertad total para elegir qué operar, cuánto y cuándo:
   - La liquidación se calcula como en BingX (margen de mantenimiento de 0,4%) y se revisa cada minuto con el último precio.
 - **Stop y objetivo**: son opcionales. Si los ponés, el Radar cierra solo la posición cuando el precio los toca.
 - **Plazo**: puede ser corto (horas o días) o largo (semanas o meses). No hace falta operar todos los días. Quedarse en efectivo también es una decisión.
+- **Fines de semana y feriados**: también podés operar. Wall Street está cerrado, pero los perpetuos de BingX (de acciones y de cripto) y las cripto en spot siguen operando; las órdenes de acciones en spot quedan esperando hasta la apertura. Ojo: con el mercado cerrado, el precio de los perpetuos de acciones puede despegarse del real porque hay poco volumen, y el lunes puede abrir con un salto.
 
 Comisiones: 0,05% por lado en futuros y 0,1% por lado en spot, descontadas del efectivo. El financiamiento de los perpetuos no se cobra, pero tenelo en cuenta igual si pensás mantener un futuro muchos días.
 

@@ -65,7 +65,7 @@ Agus opera los perpetuos sin stop loss ni take profit y con margen aislado, así
 
 ## Cartera de prueba de Claude (pestaña "Claude")
 
-- Dinero ficticio: arranca con US$1.000. Claude decide en sus revisiones programadas (días hábiles, 14:37 y 17:12 de Argentina) y escribe las órdenes en `demo/orders.json` siguiendo `demo/INSTRUCCIONES.md`; lo que aprende lo anota en `demo/aprendizaje.md`.
+- Dinero ficticio: arranca con US$1.000. Claude decide en sus revisiones programadas (todos los días, también fines de semana, a las 14:37 y 17:37 de Argentina) y escribe las órdenes en `demo/orders.json` siguiendo `demo/INSTRUCCIONES.md`; lo que aprende lo anota en `demo/aprendizaje.md`.
 - `/api/rapid` (cada minuto, `api/_demo.js`) ejecuta las órdenes nuevas al precio del momento (spot con Yahoo y el mercado abierto; futuros con el perpetuo de BingX, hasta x5, margen aislado), valúa la cartera, liquida, cierra por stop u objetivo, guarda el valor de cada día (`radar:demo`) y avisa todo por Telegram ("CARTERA DE CLAUDE").
 - Solo Agus pone plata, desde el bot: /demo, /demo depositar 500, /demo reset 1000 (cola `radar:demo:inbox`).
 - La página lee `/api/demo`: valor, resultado de hoy, 7 y 30 días, gráficos, calendario, posiciones con cada detalle, operaciones cerradas y movimientos de capital.
