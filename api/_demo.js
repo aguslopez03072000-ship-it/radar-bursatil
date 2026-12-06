@@ -28,6 +28,7 @@ const MIN_USD = 10;
 const ORDER_MAX_AGE = 4 * 86400000;       // una orden que no se pudo ejecutar en 4 días se rechaza
 const SPOT_REFRESH = 5 * 60000;           // precios de spot cada 5 minutos
 const SAVE_EVERY = 5 * 60000;
+const GOAL_X = 3;               // meta que puso Agus: multiplicar el capital por 3 en un año
 const KEEP_CLOSED = 50;          // las últimas en el estado; el registro completo va aparte, en radar:demo:closed
 
 function sg() { return require("./_signals"); }
@@ -474,6 +475,31 @@ function benchValues(st) {
   return { spy: r2(b.spyUnits * b.spyPx), btc: r2(b.btcUnits * b.btcPx), spyPx: b.spyPx, btcPx: b.btcPx };
 }
 
+// ---------- Meta: x3 en un año ----------
+// La plata puesta (depósitos y reseteos) tendría que crecer a ritmo parejo hasta triplicarse al año de empezar.
+function goalOf(st, nowMs) {
+  const start = st.created, end = start + 365 * 86400000;
+  const base = st.deposits.reduce(function (a, d) { return a + d.usd; }, 0);
+  const frac = Math.max(0, Math.min(1, (nowMs - start) / (end - start)));
+  const expected = base * Math.pow(GOAL_X, frac);
+  const eq = equity(st);
+  const monthsLeft = Math.max(0.5, (end - nowMs) / (30.44 * 86400000));
+  return {
+    multiple: GOAL_X, start: start, end: end, base: r2(base), target: r2(base * GOAL_X), expected: r2(expected),
+    vsPct: expected > 0 ? r2((eq / expected - 1) * 100) : null, progress: r2(frac * 100),
+    needMonthly: eq > 0 ? r2((Math.pow(base * GOAL_X / eq, 1 / monthsLeft) - 1) * 100) : null
+  };
+}
+// Camino de la meta para cada día del gráfico (con la plata puesta hasta ese día).
+function goalPath(st, days) {
+  let dep = 0;
+  return days.map(function (d) {
+    dep += d.dep;
+    const t = (Date.parse(d.date + "T23:59:00-03:00") - st.created) / (365 * 86400000);
+    return r2(dep * Math.pow(GOAL_X, Math.max(0, Math.min(1, t))));
+  });
+}
+
 // ---------- Boletín de la semana (domingos a la noche, hora de Argentina) ----------
 function arParts(ms) {
   const f = new Intl.DateTimeFormat("en-US", { timeZone: "America/Argentina/Buenos_Aires", weekday: "short", hour: "2-digit", hour12: false }).formatToParts(new Date(ms));
@@ -524,6 +550,8 @@ function weekly(st, nowMs, lessons) {
     L.push("Abiertas: " + st.positions.length + ", con " + sgnUsd(u) + " sin realizar.");
   }
   L.push("Caída más grande desde un máximo: " + n2(drawdown(all), 1) + "% desde el comienzo; " + n2(drawdown(wk), 1) + "% esta semana." + (st.fundingTotal ? " Financiamiento neto pagado desde el comienzo: " + usd(st.fundingTotal) + "." : ""));
+  const g = goalOf(st, nowMs);
+  L.push("Meta x" + GOAL_X + " (" + usd(g.target) + " al " + new Date(g.end).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" }) + "): a esta altura tendría que valer " + usd(g.expected) + "; voy " + (g.vsPct >= 0 ? n2(g.vsPct, 1) + "% adelante" : n2(-g.vsPct, 1) + "% atrás") + ". Para llegar necesito " + n2(g.needMonthly, 1) + "% por mes desde ahora.");
   const lines = String(lessons || "").split("\n").filter(function (x) { const m = /^\s*-\s*(\d{4}-\d{2}-\d{2})/.exec(x); return m && m[1] >= from && m[1] <= today; }).map(function (x) { return x.replace(/^\s*-\s*/, "• "); });
   if (lines.length) L.push("Lo que aprendí:\n" + lines.slice(-6).join("\n"));
   return { kind: "demo", title: "Mi semana: " + sgnUsd(pnl) + (base > 0 ? " (" + pct(pnl / base * 100) + ")" : ""), text: L.join("\n\n") };
@@ -564,6 +592,7 @@ function view(st, nowMs) {
   if (!st) return { enabled: store.enabled(), started: false };
   const eq = equity(st);
   const days = Object.keys(st.days).sort().map(function (d) { const x = st.days[d]; return { date: d, start: r2(x.start), end: r2(x.end), dep: r2(x.dep), pnl: r2(x.end - x.start - x.dep), spy: x.spy != null ? x.spy : null, btc: x.btc != null ? x.btc : null }; });
+  goalPath(st, days).forEach(function (v, i) { days[i].goal = v; });
   const today = arDate(nowMs);
   const sumPnl = function (n) {
     const from = new Date(Date.parse(today + "T12:00:00Z") - (n - 1) * 86400000).toISOString().slice(0, 10);
@@ -598,6 +627,7 @@ function view(st, nowMs) {
       const mk = function (v) { return { value: v, pnl: r2(v - depTotal), pct: depTotal > 0 ? r2((v - depTotal) / depTotal * 100) : null }; };
       return { spy: mk(bv.spy), btc: mk(bv.btc), since: st.bench.since };
     })(),
+    goal: goalOf(st, nowMs),
     drawdown: r2(drawdown(dayList(st))), fundingTotal: r2(st.fundingTotal || 0),
     rules: { maxLev: MAX_LEV, feeFuturos: FEE.futuros * 100, feeSpot: FEE.spot * 100, minUsd: MIN_USD }
   };

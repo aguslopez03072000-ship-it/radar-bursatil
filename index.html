@@ -451,6 +451,13 @@ details.more-info > div { display: grid; gap: 10px; }
 .dm-vs .am { font-size: 0.98rem; font-weight: 800; }
 .dm-vs .pc { font-size: 0.78rem; font-weight: 600; }
 .dm-vs .verdict { font-size: 0.76rem; font-weight: 700; margin-top: 2px; }
+.dm-goal { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 12px; }
+.dm-goal .gh { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.86rem; }
+.dm-goal .gh span { color: var(--muted); font-weight: 600; }
+.dm-goal .bar { position: relative; height: 8px; border-radius: 999px; background: var(--surface-2); overflow: visible; }
+.dm-goal .bar i { display: block; height: 100%; border-radius: 999px; background: var(--up); min-width: 2px; }
+.dm-goal .bar em { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--ink); border-radius: 2px; transform: translateX(-1px); }
+.dm-goal .gt { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
 .dm-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .dm-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-item); padding: 10px 12px; display: grid; gap: 1px; }
 .dm-stats .lb { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
@@ -1577,7 +1584,7 @@ details.more-info > div { display: grid; gap: 10px; }
   }
   // Valor de la cartera contra la misma plata en el S&P 500 y en bitcoin.
   function dmCompare(days) {
-    var series = [{ key: "end", label: "Mi cartera", color: "var(--accent)", w: 2.6 }, { key: "spy", label: "S&P 500", color: "var(--muted)", w: 1.8, dash: "5 4" }, { key: "btc", label: "Bitcoin", color: "var(--warn)", w: 1.8, dash: "2 4" }]
+    var series = [{ key: "end", label: "Mi cartera", color: "var(--accent)", w: 2.6 }, { key: "goal", label: "Meta x3", color: "var(--up)", w: 1.4, dash: "8 5" }, { key: "spy", label: "S&P 500", color: "var(--muted)", w: 1.8, dash: "5 4" }, { key: "btc", label: "Bitcoin", color: "var(--warn)", w: 1.8, dash: "2 4" }]
       .filter(function (s) { return days.some(function (d) { return typeof d[s.key] === "number"; }); });
     if (series.length < 2) return dmChart(days, "end", "line", "Valor de la cartera", "En US$, al cierre de cada día");
     var box = el("div", "dm-chart");
@@ -1606,7 +1613,7 @@ details.more-info > div { display: grid; gap: 10px; }
     box.appendChild(lg);
     // Si dos líneas van pegadas, una tapa a la otra: se aclara.
     var same = function (k) { return days.every(function (d) { return typeof d[k] !== "number" || Math.abs(d[k] - d.end) < 0.5; }); };
-    var hidden = series.filter(function (s) { return s.key !== "end" && same(s.key); }).map(function (s) { return s.label; });
+    var hidden = series.filter(function (s) { return s.key !== "end" && s.key !== "goal" && same(s.key); }).map(function (s) { return s.label; });
     if (hidden.length) box.appendChild(el("p", "dm-month", "Por ahora " + hidden.join(" y ") + " va" + (hidden.length > 1 ? "n" : "") + " igual que mi cartera, así que " + (hidden.length > 1 ? "sus líneas quedan" : "su línea queda") + " tapada" + (hidden.length > 1 ? "s" : "") + "."));
     return box;
   }
@@ -1748,6 +1755,22 @@ details.more-info > div { display: grid; gap: 10px; }
       };
       vs.appendChild(mk("el S&P 500", D.bench.spy)); vs.appendChild(mk("bitcoin", D.bench.btc));
       hero.appendChild(vs);
+    }
+    if (D.goal) {
+      var G = D.goal, gl = el("div", "dm-goal");
+      var gh = el("div", "gh");
+      gh.appendChild(el("b", null, "Meta: x" + G.multiple + " en un año"));
+      gh.appendChild(el("span", null, dmUsd(G.target) + " al " + new Date(G.end).toLocaleDateString("es-AR", { day: "numeric", month: "numeric", year: "numeric" })));
+      gl.appendChild(gh);
+      var bar = el("div", "bar"), fill = el("i"), mark = el("em");
+      var span = G.target - G.base;
+      fill.style.width = Math.max(0, Math.min(100, (D.equity - G.base) / span * 100)) + "%";
+      mark.style.left = Math.max(0, Math.min(100, (G.expected - G.base) / span * 100)) + "%";
+      mark.title = "Dónde tendría que estar hoy";
+      bar.appendChild(fill); bar.appendChild(mark); gl.appendChild(bar);
+      var behind = G.vsPct < -0.05, ahead = G.vsPct > 0.05;
+      gl.appendChild(el("span", "gt", "Hoy tendría que valer " + dmUsd(G.expected) + ": voy " + (ahead ? nf(1).format(G.vsPct) + "% adelante" : behind ? nf(1).format(-G.vsPct) + "% atrás" : "en camino") + ". Para llegar necesito " + nf(1).format(G.needMonthly) + "% por mes."));
+      hero.appendChild(gl);
     }
     top.appendChild(hero);
     var stats = el("div", "dm-stats");
