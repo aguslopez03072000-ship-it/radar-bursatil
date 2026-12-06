@@ -1508,9 +1508,19 @@ details.more-info > div { display: grid; gap: 10px; }
   }
   function dmSvg(w, h) { var s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 " + w + " " + h); s.setAttribute("role", "img"); return s; }
   function dmNode(tag, attrs, text) { var n = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); }); if (text != null) n.textContent = text; return n; }
-  function dmShort(x) { var a = Math.abs(x); return (x < 0 ? "−" : "") + nf(a >= 100 ? 0 : 1).format(a); }
+  function dmShort(x) { var a = Math.abs(x); return (x < 0 && a > 1e-9 ? "−" : "") + nf(a >= 100 || Math.abs(a - Math.round(a)) < 1e-9 ? 0 : a < 1 ? 2 : 1).format(a); }
   function dmDayLabel(d) { var p = d.split("-"); return +p[2] + "/" + +p[1]; }
   // Gráfico de línea (valor de la cartera o resultado acumulado) o de barras (resultado de cada día).
+  // Escala con números redondos (por ejemplo 990, 1.000, 1.010, 1.020) en vez de cortes cualquiera.
+  function dmTicks(lo, hi, n) {
+    if (!(hi > lo)) { var c = hi || 0, d = Math.max(1, Math.abs(c) * 0.01); lo = c - d; hi = c + d; }
+    else { var pd = (hi - lo) * 0.06; if (lo !== 0) lo -= pd; if (hi !== 0) hi += pd; } // que la línea no quede pegada al borde
+    var raw = (hi - lo) / (n || 3), mag = Math.pow(10, Math.floor(Math.log10(raw))), step = mag;
+    [1, 2, 2.5, 5, 10].some(function (m) { step = m * mag; return step >= raw; });
+    var a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, out = [];
+    for (var v = a; v <= b + step / 2; v += step) out.push(Math.round(v * 1e6) / 1e6);
+    return { lo: a, hi: b, ticks: out };
+  }
   function dmChart(days, key, kind, title, note) {
     var box = el("div", "dm-chart");
     var h4 = el("h4", null, title); h4.appendChild(el("span", null, note || "En US$")); box.appendChild(h4);
@@ -1520,17 +1530,20 @@ details.more-info > div { display: grid; gap: 10px; }
     var svg = dmSvg(W, H);
     var vals = days.map(function (d) { return d[key]; });
     if (!vals.length) { box.appendChild(el("p", "empty", "Todavía no hay días para mostrar.")); return box; }
+    // Ganancias y pérdidas todas en cero: un gráfico vacío no dice nada.
+    if ((kind === "bar" || key === "cum") && vals.every(function (v) { return Math.abs(v) < 0.005; })) {
+      box.appendChild(el("p", "empty", "Todavía no hay ganancias ni pérdidas: aparecen cuando haga la primera operación."));
+      return box;
+    }
     var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
     if (kind === "bar" || key === "cum") { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
-    if (hi === lo) { hi += Math.max(1, Math.abs(hi) * 0.02); lo -= Math.max(1, Math.abs(lo) * 0.02); }
-    var pad = (hi - lo) * 0.08; hi += pad; if (lo !== 0 || kind !== "bar") lo -= pad;
+    var sc = dmTicks(lo, hi, 3); lo = sc.lo; hi = sc.hi;
     var x = function (i) { return L + (vals.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (vals.length - 1)); };
     var y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
-    for (var g = 0; g <= 3; g++) {
-      var gv = lo + (hi - lo) * g / 3;
-      svg.appendChild(dmNode("line", { x1: L, x2: W - R, y1: y(gv), y2: y(gv), stroke: "var(--line)", "stroke-width": 1 }));
+    sc.ticks.forEach(function (gv) {
+      svg.appendChild(dmNode("line", { x1: L, x2: W - R, y1: y(gv), y2: y(gv), stroke: Math.abs(gv) < 1e-9 && (kind === "bar" || key === "cum") ? "var(--muted)" : "var(--line)", "stroke-width": 1, opacity: Math.abs(gv) < 1e-9 ? 0.6 : 1 }));
       svg.appendChild(dmNode("text", { x: L - 6, y: y(gv) + 4, "text-anchor": "end", class: "ax" }, dmShort(gv)));
-    }
+    });
     if (kind === "bar") {
       var bw = Math.max(3, Math.min(26, (W - L - R) / vals.length * 0.6));
       if (vals.length > 1) x = function (i) { return L + bw / 2 + i * (W - L - R - bw) / (vals.length - 1); };
@@ -1544,7 +1557,8 @@ details.more-info > div { display: grid; gap: 10px; }
       var pts = vals.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); });
       var col = key === "cum" ? (vals[vals.length - 1] >= 0 ? "var(--up)" : "var(--down)") : "var(--accent)";
       if (vals.length > 1) {
-        svg.appendChild(dmNode("path", { d: "M" + pts.join(" L") + " L" + x(vals.length - 1).toFixed(1) + "," + (H - B) + " L" + x(0).toFixed(1) + "," + (H - B) + " Z", fill: col, opacity: 0.12 }));
+        var base = key === "cum" ? y(0) : H - B; // el resultado acumulado se pinta hasta el cero, no hasta abajo
+        svg.appendChild(dmNode("path", { d: "M" + pts.join(" L") + " L" + x(vals.length - 1).toFixed(1) + "," + base.toFixed(1) + " L" + x(0).toFixed(1) + "," + base.toFixed(1) + " Z", fill: col, opacity: 0.12 }));
         svg.appendChild(dmNode("polyline", { points: pts.join(" "), fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round" }));
       }
       var li = vals.length - 1;
@@ -1572,16 +1586,13 @@ details.more-info > div { display: grid; gap: 10px; }
     var W = wide ? 340 : 600, H = wide ? 160 : 190, L = 46, R = 8, T = 10, B = 24;
     var svg = dmSvg(W, H);
     var vals = []; days.forEach(function (d) { series.forEach(function (s) { if (typeof d[s.key] === "number") vals.push(d[s.key]); }); });
-    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
-    if (hi === lo) { hi += 1; lo -= 1; }
-    var pad = (hi - lo) * 0.08; hi += pad; lo -= pad;
+    var sc = dmTicks(Math.min.apply(null, vals), Math.max.apply(null, vals), 3), lo = sc.lo, hi = sc.hi;
     var x = function (i) { return L + (days.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (days.length - 1)); };
     var y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
-    for (var g = 0; g <= 3; g++) {
-      var gv = lo + (hi - lo) * g / 3;
+    sc.ticks.forEach(function (gv) {
       svg.appendChild(dmNode("line", { x1: L, x2: W - R, y1: y(gv), y2: y(gv), stroke: "var(--line)", "stroke-width": 1 }));
       svg.appendChild(dmNode("text", { x: L - 6, y: y(gv) + 4, "text-anchor": "end", class: "ax" }, dmShort(gv)));
-    }
+    });
     series.slice().reverse().forEach(function (s) {
       var pts = []; days.forEach(function (d, i) { if (typeof d[s.key] === "number") pts.push(x(i).toFixed(1) + "," + y(d[s.key]).toFixed(1)); });
       if (pts.length > 1) { var a = { points: pts.join(" "), fill: "none", stroke: s.color, "stroke-width": s.w, "stroke-linejoin": "round", "stroke-linecap": "round" }; if (s.dash) a["stroke-dasharray"] = s.dash; svg.appendChild(dmNode("polyline", a)); }
@@ -1593,6 +1604,10 @@ details.more-info > div { display: grid; gap: 10px; }
     var lg = el("div", "dm-legend");
     series.forEach(function (s) { var sp = el("span"); var i = el("i"); i.style.background = s.color; sp.appendChild(i); sp.appendChild(document.createTextNode(s.label)); lg.appendChild(sp); });
     box.appendChild(lg);
+    // Si dos líneas van pegadas, una tapa a la otra: se aclara.
+    var same = function (k) { return days.every(function (d) { return typeof d[k] !== "number" || Math.abs(d[k] - d.end) < 0.5; }); };
+    var hidden = series.filter(function (s) { return s.key !== "end" && same(s.key); }).map(function (s) { return s.label; });
+    if (hidden.length) box.appendChild(el("p", "dm-month", "Por ahora " + hidden.join(" y ") + " va" + (hidden.length > 1 ? "n" : "") + " igual que mi cartera, así que " + (hidden.length > 1 ? "sus líneas quedan" : "su línea queda") + " tapada" + (hidden.length > 1 ? "s" : "") + "."));
     return box;
   }
   function dmCalendar(days, todayIso) {
@@ -1741,7 +1756,7 @@ details.more-info > div { display: grid; gap: 10px; }
     stat("Invertido ahora", dmUsd(D.invested), D.positions.length + (D.positions.length === 1 ? " posición abierta" : " posiciones abiertas"));
     stat("Operaciones cerradas", String(D.trades.closed), D.trades.wins + (D.trades.wins === 1 ? " ganada" : " ganadas") + " · " + D.trades.losses + (D.trades.losses === 1 ? " perdida" : " perdidas"));
     stat("Resultado cerrado", dmUsd(D.trades.realized, true), "Comisiones pagadas " + dmUsd(D.trades.fees), dmCls(D.trades.realized));
-    stat("Caída máxima", typeof D.drawdown === "number" ? "−" + nf(1).format(D.drawdown) + "%" : "—", "Desde un máximo de la cartera", D.drawdown > 0 ? "bad" : "");
+    stat("Caída máxima", typeof D.drawdown === "number" ? (D.drawdown >= 0.05 ? "−" : "") + nf(1).format(D.drawdown) + "%" : "—", "Desde un máximo de la cartera", D.drawdown >= 0.05 ? "bad" : "");
     stat("Financiamiento", dmUsd(-(D.fundingTotal || 0), true), (D.fundingTotal || 0) > 0 ? "Pagado en los perpetuos" : (D.fundingTotal || 0) < 0 ? "Cobrado en los perpetuos" : "De los perpetuos, cada 8 horas", dmCls(-(D.fundingTotal || 0)));
     top.appendChild(stats);
     wrap.appendChild(top);
