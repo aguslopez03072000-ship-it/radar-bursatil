@@ -126,11 +126,9 @@ async function perpFor(sym, asset, maps) {
     if (!hit) throw new Error("BingX no tiene perpetuo de " + S);
     return { key: S, symbol: hit.symbol, price: hit.price, name: S };
   }
-  let hit = sg().directPerp(map, S), name = S;
-  if (!hit) {
-    const q = await spotQuote(S.replace(".", "-")).catch(function () { return null; });
-    if (q) { name = q.name; hit = fut().match(map, S, q.price); }
-  }
+  const q = await spotQuote(S.replace(".", "-")).catch(function () { return null; });
+  let hit = sg().directPerp(map, S, q ? q.price : null), name = q ? q.name : S;
+  if (!hit && q) hit = fut().match(map, S, q.price);
   if (!hit) throw new Error("BingX no tiene perpetuo de " + S);
   const key = Object.keys(map).find(function (k) { return map[k] === hit; });
   return { key: key, symbol: hit.symbol, price: hit.price, name: name };

@@ -61,7 +61,7 @@ module.exports = async function handler(req, res) {
   if (maps.bingx && crypto) {
     const c = maps.bingx[s.replace(/-USD$/, "")];
     if (c && price && Math.abs(c.price / price - 1) < 0.05) bx = c;
-  } else if (maps.bingx) bx = futures.match(maps.bingx, s, price) || signals.directPerp(maps.bingx, s);
+  } else if (maps.bingx) bx = futures.match(maps.bingx, s, price) || signals.directPerp(maps.bingx, s, price);
   if (bx) perp = { symbol: bx.symbol, price: bx.price, pct: m.regularMarketPrice ? (bx.price / m.regularMarketPrice - 1) * 100 : null, change24h: isFinite(bx.change24h) ? bx.change24h : null };
 
   // Historial de la ruptura del rango de apertura (pesado: solo en la primera carga de la ficha).

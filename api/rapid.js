@@ -522,7 +522,7 @@ module.exports = async function handler(req, res) {
     // Agus solo opera en BingX: se vigilan únicamente las acciones con perpetuo en BingX.
     // Si Yahoo no da el precio, se usa igual el contrato NCSK<TICKER>2USD por su nombre: los movimientos rápidos
     // se miden en el propio perpetuo y no necesitan a Yahoo (los fuertes contra el cierre sí, y se saltean).
-    const bx = (okRef ? futures.match(maps.bingx, t, ref.price) : null) || signals.directPerp(maps.bingx, t);
+    const bx = (okRef ? futures.match(maps.bingx, t, ref.price) : null) || signals.directPerp(maps.bingx, t, okRef ? ref.price : null);
     if (!bx) { plan.push({ ticker: t, error: !maps.bingx ? "BingX no respondió" : okRef ? "Sin perpetuo en BingX" : "Sin precio de la acción" }); return; }
     plan.push({ ticker: t, name: NAMES[t] || (okRef && ref.name) || t, where: "BingX", bx: bx, ref: okRef ? ref.price : null, noYahoo: !okRef });
   });

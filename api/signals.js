@@ -40,7 +40,7 @@ module.exports = async function handler(req, res) {
     levels.length ? signals.levelScan(levels, maps, nowMs).catch(function (e) { return { error: String(e && e.message || e), items: [] }; }) : Promise.resolve({ items: [] })
   ]);
 
-  function perp(t, px) { return maps.bingx ? (futures.match(maps.bingx, t, px) || signals.directPerp(maps.bingx, t)) : null; }
+  function perp(t, px) { return maps.bingx ? (futures.match(maps.bingx, t, px) || signals.directPerp(maps.bingx, t, px)) : null; }
   const [lState, lSettings] = await learnP;
   const L = { state: lState, on: !(lSettings && lSettings.learn === false) };
   const hits = (setups.hits || []).map(function (h) {

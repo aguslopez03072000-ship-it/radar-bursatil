@@ -334,12 +334,16 @@ function parseSpark(j) {
 }
 
 // Contrato perpetuo de BingX de una acción por su nombre (NCSK<TICKER>2USD), sin necesitar el precio de Yahoo.
-function directPerp(map, ticker) {
+// refPrice (opcional): precio de la acción en Yahoo. Si el del contrato no se le parece (menos de la mitad o más del
+// doble), no es la misma acción: por ejemplo, el ETF IBMR (US$25) no es el perpetuo de IBM (US$270).
+function directPerp(map, ticker, refPrice) {
   if (!map) return null;
   const t = normTicker(ticker);
   const re = new RegExp("^NCSK" + t + "\\d?USD$");
   const k = Object.keys(map).find(function (x) { return re.test(x); });
-  return k ? map[k] : null;
+  if (!k) return null;
+  if (refPrice > 0) { const r = map[k].price / refPrice; if (!(r > 0.5 && r < 2)) return null; }
+  return map[k];
 }
 // Todas las acciones con perpetuo en BingX (contratos NCSK<TICKER>2USD).
 function stockUniverse(map) {
@@ -635,7 +639,7 @@ async function levelScan(levels, maps, nowMs) {
         ref = { at: 0, price: null, name: t, currency: "USD" };
       }
     }
-    const bx = maps && maps.bingx && /^[A-Z.\-]{1,6}$/.test(t) ? ((ref.price ? futures.match(maps.bingx, t, ref.price) : null) || directPerp(maps.bingx, t)) : null;
+    const bx = maps && maps.bingx && /^[A-Z.\-]{1,6}$/.test(t) ? ((ref.price ? futures.match(maps.bingx, t, ref.price) : null) || directPerp(maps.bingx, t, ref.price)) : null;
     let candles, source;
     if (bx) { candles = await bingxCloses(bx.symbol, 8); source = "perpetuo de BingX " + bx.symbol; }
     else {
