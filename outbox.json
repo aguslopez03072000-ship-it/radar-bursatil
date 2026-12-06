@@ -237,6 +237,13 @@
       "kind": "motivo",
       "title": "MSTR",
       "text": "MSTR (en tu lista): −11,3% contra el cierre del viernes, a US$57,12. Cae con bitcoin, que el sábado tocó US$40.833 (mínimo desde enero de 2024) por el temor a que los avances en criptografía alcancen a sus firmas.\nEs el precio del futuro perpetuo de BingX: con poco volumen puede despegarse del precio real de la acción."
+    },
+    {
+      "id": "finde-2026-12-06-1020",
+      "at": "2026-12-06T10:20:00-03:00",
+      "kind": "reporte",
+      "title": "Fin de semana en BingX: revisión de las 10:20 sin datos",
+      "text": "Esta mañana no pude revisar los perpetuos de BingX: no tuve acceso ni a la función de tu página (/api/extended) ni a la API de BingX, así que no sé si alguna acción de tu lista se movió 10% o más contra el cierre del viernes. Los avisos de MOVIMIENTO FUERTE de tu página siguen funcionando por su cuenta; lo que falta en esta vuelta es el motivo. Vuelvo a intentar a las 21:20."
     }
   ]
 }
