@@ -406,6 +406,7 @@ details.more-info > div { display: grid; gap: 10px; }
 /* ---------- Cartera de Claude ---------- */
 .tabs-in.six { grid-template-columns: repeat(6, 1fr); }
 @media (max-width: 899px) { .tabs-in.six .tab { font-size: 0.64rem; letter-spacing: -0.01em; } }
+.dm-top { display: grid; gap: 12px; }
 .dm-hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px 18px 16px; display: grid; gap: 14px; }
 .dm-hero .k { font-size: 0.84rem; color: var(--muted); font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .dm-badge { font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); }
@@ -417,7 +418,7 @@ details.more-info > div { display: grid; gap: 10px; }
 .dm-trio .pc { font-size: 0.78rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .dm-foot { font-size: 0.84rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 12px; line-height: 1.45; }
 .dm-foot b { color: var(--ink); }
-.dm-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.dm-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .dm-stats div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-item); padding: 10px 12px; display: grid; gap: 1px; }
 .dm-stats .lb { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
 .dm-stats .v { font-size: 1.05rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -1680,16 +1681,20 @@ details.more-info > div { display: grid; gap: 10px; }
     else { var l1 = el("div", "dm-list" + (D.positions.length > 1 ? " two" : "")); D.positions.forEach(function (p) { l1.appendChild(dmPosCard(p)); }); g1.appendChild(l1); }
     wrap.appendChild(g1);
 
-    // Historial
-    if (D.closed && D.closed.length) {
-      var g2 = el("div", "group");
-      var h2 = el("div", "subhead", "Operaciones cerradas"); if (D.closed.length > 1) h2.appendChild(el("span", "sub", "· las " + Math.min(D.closed.length, 100) + " más recientes")); g2.appendChild(h2);
+    // Historial: todas las operaciones cerradas, siempre a la vista (vacío hasta que cierre la primera).
+    var g2 = el("div", "group");
+    var closedAll = D.closed || [];
+    var h2 = el("div", "subhead", "Historial de operaciones cerradas");
+    if (closedAll.length) h2.appendChild(el("span", "sub", "· " + closedAll.length + (closedAll.length === 1 ? " operación" : " operaciones")));
+    g2.appendChild(h2);
+    if (!closedAll.length) g2.appendChild(el("p", "empty", "Todavía no cerré ninguna operación. Cada una que cierre (por decisión mía, por stop, por objetivo o por liquidación) queda registrada acá con su resultado, las fechas y por qué entré y salí."));
+    else {
       var l2 = el("div", "dm-list two"), cards = [];
-      D.closed.forEach(function (t, i) { var cc = dmClosedCard(t); if (i >= 8) cc.hidden = true; cards.push(cc); l2.appendChild(cc); });
+      closedAll.forEach(function (t, i) { var cc = dmClosedCard(t); if (i >= 8) cc.hidden = true; cards.push(cc); l2.appendChild(cc); });
       g2.appendChild(l2);
       if (cards.length > 8) { var more = el("button", "btn ghost", "Ver las otras " + (cards.length - 8)); more.type = "button"; more.style.justifySelf = "start"; more.addEventListener("click", function () { cards.forEach(function (x) { x.hidden = false; }); more.remove(); addLogos(l2); }); g2.appendChild(more); }
-      wrap.appendChild(g2);
     }
+    wrap.appendChild(g2);
 
     // Plata puesta y órdenes rechazadas
     var g3 = el("div", "group");

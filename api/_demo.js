@@ -16,7 +16,7 @@
 const store = require("./_store");
 const calc = require("./_calc");
 
-const KEY = "radar:demo", INBOX = "radar:demo:inbox";
+const KEY = "radar:demo", INBOX = "radar:demo:inbox", CLOSED = "radar:demo:closed";
 const START_USD = 1000;
 const MAX_LEV = 5;
 const FEE = { futuros: 0.0005, spot: 0.001 };
@@ -24,7 +24,7 @@ const MIN_USD = 10;
 const ORDER_MAX_AGE = 4 * 86400000;       // una orden que no se pudo ejecutar en 4 días se rechaza
 const SPOT_REFRESH = 5 * 60000;           // precios de spot cada 5 minutos
 const SAVE_EVERY = 5 * 60000;
-const KEEP_CLOSED = 300;
+const KEEP_CLOSED = 50;          // las últimas en el estado; el registro completo va aparte, en radar:demo:closed
 
 function sg() { return require("./_signals"); }
 function fut() { return require("./_futures"); }
@@ -51,7 +51,16 @@ async function load(nowMs) {
   try { st = await store.getJSON(KEY); } catch (e) { throw new Error("no pude leer la cartera: " + (e && e.message || e)); }
   return st || fresh(nowMs);
 }
-async function save(st, nowMs) { st.savedAt = nowMs; await store.setJSON(KEY, st); }
+// El registro completo de operaciones cerradas se guarda aparte (una entrada por operación) para que el estado
+// de la cartera no crezca: así no se pierde ninguna.
+async function save(st, nowMs) {
+  st.savedAt = nowMs;
+  const fresh = st.newClosed || [];
+  delete st.newClosed;
+  const ops = [["SET", KEY, JSON.stringify(st)]];
+  if (fresh.length) { const h = ["HSET", CLOSED]; fresh.forEach(function (c) { h.push(c.id, JSON.stringify(c)); }); ops.push(h); }
+  await store.pipeline(ops);
+}
 
 // ---------- Precios ----------
 // Spot: Yahoo. "live" si el último precio es de hace 20 minutos o menos (mercado abierto); las cripto siempre.
@@ -145,6 +154,7 @@ function closePos(st, p, frac, price, nowMs, reason, why) {
     openedAt: p.openedAt, closedAt: nowMs, reason: reason, why: p.why, whyClose: why || "", partial: frac < 1
   };
   st.closed.unshift(rec);
+  (st.newClosed = st.newClosed || []).push(rec);
   if (st.closed.length > KEEP_CLOSED) st.closed.length = KEEP_CLOSED;
   if (frac >= 0.999) st.positions = st.positions.filter(function (x) { return x !== p; });
   else {
@@ -398,14 +408,24 @@ function view(st, nowMs) {
     deposits: r2(depTotal), totalPnl: r2(eq - depTotal), totalPct: depTotal > 0 ? r2((eq - depTotal) / depTotal * 100) : null,
     today: sumPnl(1), d7: sumPnl(7), d30: sumPnl(30),
     trades: { closed: closed.length, wins: wins, losses: closed.filter(function (c) { return c.pnl < 0; }).length, realized: r2(closed.reduce(function (a, c) { return a + c.pnl; }, 0)), fees: r2(closed.reduce(function (a, c) { return a + (c.fees || 0); }, 0)) },
-    positions: positions, closed: st.closed.slice(0, 100), days: days, depositsList: st.deposits.slice(-30), rejected: (st.rejected || []).slice(0, 10), resets: st.resets || [],
+    positions: positions, closed: st.closed, days: days, depositsList: st.deposits.slice(-30), rejected: (st.rejected || []).slice(0, 10), resets: st.resets || [],
     rules: { maxLev: MAX_LEV, feeFuturos: FEE.futuros * 100, feeSpot: FEE.spot * 100, minUsd: MIN_USD }
   };
 }
 async function getView(nowMs) {
   if (!store.enabled()) return { enabled: false, started: false };
-  const st = await store.getJSON(KEY);
-  return view(st, nowMs);
+  const [st, h] = await Promise.all([store.getJSON(KEY), store.hgetall(CLOSED).catch(function () { return {}; })]);
+  const v = view(st, nowMs);
+  // Registro completo de operaciones cerradas (las del estado, si alguna todavía no pasó al registro, también).
+  if (v.started) {
+    const all = {};
+    Object.keys(h || {}).forEach(function (k) { const c = store.parse(h[k]); if (c) all[c.id] = c; });
+    (st.closed || []).forEach(function (c) { all[c.id] = c; });
+    v.closed = Object.keys(all).map(function (k) { return all[k]; }).sort(function (a, b) { return b.closedAt - a.closedAt; });
+    const real = v.closed.filter(function (c) { return c.reason !== "reseteo"; });
+    v.trades = { closed: real.length, wins: real.filter(function (c) { return c.pnl > 0; }).length, losses: real.filter(function (c) { return c.pnl < 0; }).length, realized: r2(real.reduce(function (a, c) { return a + c.pnl; }, 0)), fees: r2(real.reduce(function (a, c) { return a + (c.fees || 0); }, 0)) };
+  }
+  return v;
 }
 
 // Desde el bot: plata nueva o reseteo (se aplica en la próxima revisión de /api/rapid, en menos de un minuto).
