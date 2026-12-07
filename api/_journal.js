@@ -106,15 +106,17 @@ function outcomeText(r, lev) {
 
 function dailyMessage(dateIso, done, everything, lev) {
   const lines = done.map(function (r) {
-    return (r.mark === "buena" ? "⭐ " : r.mark === "mala" ? "⚠️ " : "") + (r.dir === "largo" ? "▲ " : "▼ ") + r.ticker + " " + r.dir + " " + r.at + " a " + fmtPx(r.entry) + ": " + outcomeText(r, lev) + "." + (r.sent ? "" : r.filteredBy === "aprendizaje" ? " (No te la mandé: es de un tipo que viene perdiendo.)" : " (Filtrada por historial: no te la mandé.)");
+    return (r.mark === "buena" ? "⭐ " : r.mark === "mala" ? "⚠️ " : "") + (r.dir === "largo" ? "▲ " : "▼ ") + r.ticker + " " + r.dir + " " + r.at + " a " + fmtPx(r.entry) + ": " + outcomeText(r, lev) + "." + (r.sent || r.filteredBy === "apagadas" ? "" : r.filteredBy === "aprendizaje" ? " (No te la mandé: es de un tipo que viene perdiendo.)" : " (Filtrada por historial: no te la mandé.)");
   });
   const sentOnes = done.filter(function (r) { return r.sent; });
-  const last30 = everything.filter(function (r) { return r.outcome && r.sent && r.date >= daysAgo(dateIso, 30); });
+  // Con los avisos de rupturas apagados (/rupturas no) no se manda ninguna: el resumen cuenta todas.
+  const allMode = !sentOnes.length;
+  const last30 = everything.filter(function (r) { return r.outcome && (allMode || r.sent) && r.date >= daysAgo(dateIso, 30); });
   let body = lines.join("\n");
-  body += "\n\nHoy, las que te mandé: " + statLine(stats(sentOnes)) + ".";
+  body += allMode ? "\n\nHoy, todas: " + statLine(stats(done)) + "." : "\n\nHoy, las que te mandé: " + statLine(stats(sentOnes)) + ".";
   const mutedOnes = done.filter(function (r) { return !r.sent && r.filteredBy === "aprendizaje"; });
   if (mutedOnes.length) body += "\nLas que no te mandé porque su tipo viene perdiendo: " + statLine(stats(mutedOnes)) + ".";
-  if (last30.length > sentOnes.length) body += "\nÚltimos 30 días: " + statLine(stats(last30)) + ".";
+  if (last30.length > (allMode ? done.length : sentOnes.length)) body += "\nÚltimos 30 días: " + statLine(stats(last30)) + ".";
   body += "\n\nMedido entrando al cierre de la vela de la señal y saliendo al cierre de la rueda, sin comisiones ni financiamiento.";
   return { kind: "diario", title: "Cómo terminaron las señales de hoy", text: body };
 }

@@ -30,6 +30,7 @@ const COMMANDS = [
   ["filtro", "Recibir solo las rupturas sin historial en contra (activar o desactivar)"],
   ["silencio", "Pausar los avisos: /silencio 2h, /silencio 30m o /silencio no"],
   ["diario", "Cómo vienen las señales"],
+  ["rupturas", "Prender o apagar los avisos de rupturas del rango de apertura (/rupturas si o /rupturas no)"],
   ["aprendizaje", "Qué tipos de señal vienen funcionando y cuáles dejé de mandarte (/aprendizaje no para apagarlo)"],
   ["demo", "Cartera de prueba de Claude: /demo, /demo depositar 500 o /demo reset 1000"],
   ["enlace", "Marcar tu celular o tu compu como tuyos en la página (para ver el botón de Telegram)"],
@@ -90,7 +91,7 @@ async function command(text, site) {
   const parts = text.trim().split(/\s+/);
   const cmd = parts[0].replace(/^\//, "").replace(/@.*$/, "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const args = parts.slice(1);
-  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje", "enlace", "demo"];
+  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje", "enlace", "demo", "rupturas"];
   if (needs.indexOf(cmd) !== -1 && !store.enabled()) return { text: NEED_STORE };
 
   if (cmd === "start" || cmd === "ayuda" || cmd === "help") return { text: HELP };
@@ -208,6 +209,17 @@ async function command(text, site) {
     return { text: on ? "Filtro activado: las rupturas con historial en contra (⚠️) no te llegan, pero se anotan igual en el diario para comparar." : "Filtro desactivado: te llegan todas las rupturas, con ⭐ o ⚠️ según su historial." };
   }
 
+  if (cmd === "rupturas") {
+    const s = await settings();
+    const a = (args[0] || "").toLowerCase();
+    let on = s.orbAlerts === true;
+    if (/^(si|sí|on|1|prender|activar)$/.test(a)) on = true;
+    else if (/^(no|off|0|apagar|desactivar)$/.test(a)) on = false;
+    else return { text: "Los avisos de rupturas del rango de apertura están " + (on ? "prendidos" : "apagados") + ". Con /rupturas si los prendés y con /rupturas no los apagás. Apagados, el Radar las sigue buscando: aparecen en la página (Señales), entran en el resumen después del cierre y cuentan para el aprendizaje." };
+    await saveSettings({ orbAlerts: on });
+    return { text: on ? "Listo: vuelven a llegarte los avisos de rupturas del rango de apertura." : "Listo: no te llegan más los avisos de rupturas. El Radar las sigue buscando y anotando: las ves en la página, en Señales, y en el resumen después del cierre." };
+  }
+
   if (cmd === "aprendizaje") {
     const s = await settings();
     let on = s.learn !== false;
@@ -289,6 +301,7 @@ async function command(text, site) {
       else lines.push("Todavía no hay revisiones guardadas.");
       const rk = await store.getJSON("radar:rapidkey").catch(function () { return null; });
       lines.push(process.env.RAPID_KEY || (rk && rk.active) ? "Revisión de cada minuto: protegida con clave." : rk && rk.key ? "Revisión de cada minuto: clave creada, falta que cron-job.org la use (/clave)." : "Revisión de cada minuto: sin clave (/clave para protegerla).");
+      lines.push("Avisos de rupturas: " + (s.orbAlerts === true ? "prendidos" : "apagados (/rupturas si para prenderlos)") + ".");
       lines.push("Filtro por historial: " + (s.filter ? "activado" : "desactivado") + ".");
       const ls = await learn.getState();
       const nLose = ls ? [ls.orb || {}, ls.setups || {}].reduce(function (n, t) { return n + Object.keys(t).filter(function (k) { return t[k].verdict === "pierde"; }).length; }, 0) : 0;

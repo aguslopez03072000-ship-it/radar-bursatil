@@ -518,7 +518,7 @@ function histMark(h) {
 function journalRecord(x, date, sent) {
   const s = x.sig;
   return {
-    relVol: s.relVol == null ? null : s.relVol, filteredBy: sent ? null : x.muted ? "aprendizaje" : "historial",
+    relVol: s.relVol == null ? null : s.relVol, filteredBy: sent ? null : x.muted ? "aprendizaje" : x.off ? "apagadas" : "historial",
     id: x.key, date: date, ticker: x.ticker, name: x.name || x.ticker, dir: s.dir, at: s.at, endMs: s.endMs,
     entry: Math.round(s.price * 100) / 100, high: x.high, low: x.low, source: x.source || "Yahoo",
     hist: x.hist && !x.hist.error ? { triggered: x.hist.triggered, avgClose: x.hist.avgClose == null ? null : Math.round(x.hist.avgClose * 100) / 100 } : null,
@@ -815,7 +815,11 @@ async function run(opts) {
     });
     fresh.sort(function (a, b) { return MARK_ORDER[a.mark || "-"] - MARK_ORDER[b.mark || "-"]; });
     const filter = !!(opts.settings && opts.settings.filter);
-    const out1 = function (x) { return (filter && x.mark === "mala") || x.muted; };
+    // Avisos de rupturas apagados (Agus los apagó: se mezclaban con los importantes). Se siguen buscando y anotando
+    // en el diario, para la página y el aprendizaje; con /rupturas si vuelven a llegar por Telegram.
+    const orbOn = !!(opts.settings && opts.settings.orbAlerts === true);
+    fresh.forEach(function (x) { if (!orbOn) x.off = true; });
+    const out1 = function (x) { return x.off || (filter && x.mark === "mala") || x.muted; };
     const send = fresh.filter(function (x) { return !out1(x); });
     const skipped = fresh.filter(out1);
     // Botones: calcular la posición y dejar un aviso en el objetivo (llegan a /api/telegram).
