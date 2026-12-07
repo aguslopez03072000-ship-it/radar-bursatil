@@ -42,14 +42,22 @@ module.exports = async function handler(req, res) {
   if (!/^[A-Z0-9.\-^=]{1,15}$/.test(s)) { res.status(400).json({ error: "Ticker inválido" }); return; }
   const nowMs = Date.now();
 
+  // Las cripto operan las 24 horas y para Yahoo su "día" empieza a la medianoche de Londres (21 de Argentina): a las
+  // 21:30 el gráfico de "Hoy" tendría media hora. Para ellas, "Hoy" son las últimas 24 horas.
+  const cryptoSym = /-USD$/.test(s);
+  const rolling = cryptoSym && range === "1d";
   let chart;
-  try { chart = await signals.yahooChart(s, range, RANGES[range]); }
+  try { chart = await signals.yahooChart(s, rolling ? "2d" : range, RANGES[range]); }
   catch (e) { res.status(200).json({ symbol: s, error: "Yahoo no tiene datos de " + s + " ahora" }); return; }
   const m = chart.meta || {};
-  const points = [];
+  let points = [];
   for (let i = 0; i < chart.t.length; i++) if (typeof chart.c[i] === "number") points.push([chart.t[i] * 1000, Math.round(chart.c[i] * 10000) / 10000]);
+  if (rolling && points.length) {
+    const lastT = points[points.length - 1][0];
+    points = points.filter(function (p) { return p[0] >= lastT - 24 * 3600000; });
+  }
   const price = m.regularMarketPrice || (points.length ? points[points.length - 1][1] : null);
-  const prev = range === "1d" ? (m.chartPreviousClose || m.previousClose) : (points.length ? points[0][1] : null);
+  const prev = rolling ? (points.length ? points[0][1] : null) : range === "1d" ? (m.chartPreviousClose || m.previousClose) : (points.length ? points[0][1] : null);
   const us = (m.exchangeTimezoneName || "") === "America/New_York" && (m.currency || "USD") === "USD";
 
   const owner = await ownerOk(q.owner);
@@ -79,9 +87,10 @@ module.exports = async function handler(req, res) {
   res.status(200).json({
     symbol: s, name: m.longName || m.shortName || s, currency: m.currency || "USD", exchange: m.fullExchangeName || m.exchangeName || null,
     price: price, prevClose: prev, changePct: price && prev ? (price / prev - 1) * 100 : null,
-    dayHigh: m.regularMarketDayHigh || null, dayLow: m.regularMarketDayLow || null,
+    dayHigh: rolling && points.length ? Math.max.apply(null, points.map(function (p) { return p[1]; })) : (m.regularMarketDayHigh || null),
+    dayLow: rolling && points.length ? Math.min.apply(null, points.map(function (p) { return p[1]; })) : (m.regularMarketDayLow || null),
     high52: m.fiftyTwoWeekHigh || null, low52: m.fiftyTwoWeekLow || null,
     marketTime: m.regularMarketTime ? new Date(m.regularMarketTime * 1000).toISOString() : null,
-    range: range, points: points, perp: perp, history: history, bot: bot || null, us: us
+    range: range, rolling: rolling, points: points, perp: perp, history: history, bot: bot || null, us: us
   });
 };

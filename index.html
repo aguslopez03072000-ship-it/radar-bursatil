@@ -2031,7 +2031,7 @@ details.more-info > div { display: grid; gap: 10px; }
     document.getElementById("sh-name").textContent = D.name + (D.exchange ? " · " + D.exchange : "");
     var pr = el("div", "sh-price");
     pr.appendChild(el("span", "p", fmtP(D.price, D.currency)));
-    if (D.changePct != null) pr.appendChild(el("span", "c " + (D.changePct >= 0 ? "good" : "bad"), (D.changePct >= 0 ? "▲ " : "▼ ") + signed(D.changePct, 2) + ({ "1d": " hoy", "5d": " en 5 días", "1mo": " en el mes", "3mo": " en 3 meses", "6mo": " en 6 meses", "1y": " en el año", "5y": " en 5 años" }[D.range] || "")));
+    if (D.changePct != null) pr.appendChild(el("span", "c " + (D.changePct >= 0 ? "good" : "bad"), (D.changePct >= 0 ? "▲ " : "▼ ") + signed(D.changePct, 2) + (D.rolling ? " en 24 horas" : "") + (D.rolling ? "" : { "1d": " hoy", "5d": " en 5 días", "1mo": " en el mes", "3mo": " en 3 meses", "6mo": " en 6 meses", "1y": " en el año", "5y": " en 5 años" }[D.range] || "")));
     if (D.marketTime) pr.appendChild(el("span", "t", "Precio de Yahoo Finance, " + new Date(D.marketTime).toLocaleString("es-AR", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })));
     body.appendChild(pr);
     body.appendChild(chartSvg(D));
@@ -2046,7 +2046,7 @@ details.more-info > div { display: grid; gap: 10px; }
     function cell(k, v, cls) { var d = el("div"); d.appendChild(el("span", "k", k)); d.appendChild(el("span", "v " + (cls || ""), v)); g.appendChild(d); }
     if (D.perp) cell("Perpetuo BingX", fmtP(D.perp.price, "USD") + (D.perp.pct != null && Math.abs(D.perp.pct) >= 0.05 ? " (" + signed(D.perp.pct, 1) + ")" : ""), D.perp.pct >= 0.05 ? "good" : D.perp.pct <= -0.05 ? "bad" : "");
     else cell("Perpetuo BingX", "No tiene");
-    cell("Máx. / mín. del día", D.dayHigh ? fmtP(D.dayHigh, D.currency) + " / " + fmtP(D.dayLow, D.currency) : "—");
+    cell(D.rolling ? "Máx. / mín. 24 horas" : "Máx. / mín. del día", D.dayHigh ? fmtP(D.dayHigh, D.currency) + " / " + fmtP(D.dayLow, D.currency) : "—");
     cell("Máximo de 52 semanas", D.high52 ? fmtP(D.high52, D.currency) + (D.price ? " (" + signed((D.price / D.high52 - 1) * 100, 0) + ")" : "") : "—");
     cell("Mínimo de 52 semanas", D.low52 ? fmtP(D.low52, D.currency) : "—");
     body.appendChild(g);
