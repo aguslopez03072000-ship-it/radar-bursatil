@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-05T21:30:00-03:00",
+  "updated": "2026-12-07T09:30:00-03:00",
   "threshold": 15,
-  "note": "Sábado 5/12, 21:20: con Wall Street cerrado, el perpetuo de Strategy (MSTR) en BingX marca US$57,12, −11,3% contra el cierre del viernes (US$64,40), arrastrado por bitcoin, que tocó US$40.833 en el día. Nvidia anda en US$134, −3,5% contra su cierre de US$138,81, tras avisar que presentará tarde su balance trimestral; el resto de la lista con perpetuo se mueve menos de 10%.",
+  "note": "Lunes 7/12, pre-apertura (9:20): ninguna acción con perpetuo en BingX se mueve 10% o más. Lo más fuerte con perpetuo es Tesla, −8,2% a US$377 porque se cayeron las negociaciones de fusión con SpaceX; Modexus (MOD, +52% por la posible compra de Samsung) y Eupraxia (EPRX, −52%) superan el umbral pero no tienen perpetuo en BingX.",
   "items": [
     {
       "date": "2026-12-05",

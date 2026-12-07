@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03T09:20:00-03:00",
+  "updated": "2026-12-07T09:30:00-03:00",
   "items": [
     {
       "ticker": "DELL",
@@ -110,7 +110,7 @@
         "quarter": "1T fiscal 2027",
         "hour": "16:30"
       },
-      "expect": "Micron guió ingresos de US$61.500 millones y una ganancia de US$38,15 por acción. En el trimestre anterior facturó US$54.200 millones, 379% más que un año antes, con un margen bruto de 87%. Reporta el jueves 17/12 después del cierre; la empresa solo publicó la hora de la conferencia (14:30 de Mountain, 16:30 de Nueva York), que se toma como referencia.",
+      "expect": "Micron guió ingresos de US$61.500 millones y una ganancia de US$38,15 por acción; el consenso de analistas espera US$38,26 por acción e ingresos de US$61.750 millones (355% más que un año antes). Las opciones descuentan un movimiento de alrededor de 15% para el día después del reporte. En el trimestre anterior facturó US$54.200 millones, 379% más que un año antes, con un margen bruto de 87%. Reporta el jueves 17/12 después del cierre; la empresa solo publicó la hora de la conferencia (14:30 de Mountain, 16:30 de Nueva York), que se toma como referencia.",
       "sources": [
         {
           "name": "Quiver Quant",
@@ -123,6 +123,14 @@
         {
           "name": "Micron vía Finviz (anuncio de fecha)",
           "url": "https://finviz.com/news/425476/micron-technology-to-report-fiscal-first-quarter-results-on-december-17-2026"
+        },
+        {
+          "name": "TipRanks (consenso, 2/12)",
+          "url": "https://www.tipranks.com/news/micron-reports-q1-earnings-on-december-17-who-owns-the-stock-as-mu-slides"
+        },
+        {
+          "name": "Earnings Watcher (movimiento implícito)",
+          "url": "https://earnings-watcher.com/wiki/mu-earnings-december-2026"
         }
       ]
     },
