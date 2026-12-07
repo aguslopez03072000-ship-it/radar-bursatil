@@ -510,6 +510,18 @@ async function orbHistory(ticker, dir, nowMs) {
 
 // ---------- Marca por historial y registro para el diario ----------
 const MARK_ORDER = { buena: 0, "-": 1, mala: 2 };
+// Las rupturas que valen la pena: volumen fuerte (1,5 veces el promedio o más), historial a favor en esa acción
+// (⭐: 8 o más casos en 60 días y promedio al cierre de +0,2% o más) y que el peor recorrido en contra de esos casos,
+// con el apalancamiento de Agus, no se acerque a la liquidación (menos de 70% del margen). Y que el aprendizaje no
+// la marque como de un tipo que viene perdiendo.
+function isBest(x, lev) {
+  const h = x.hist, s = x.sig;
+  if (!s || s.relVol == null || s.relVol < 1.5) return false;
+  if (histMark(h) !== "buena") return false;
+  if (!(h.worstAdverse >= 0) || h.worstAdverse * (lev || 5) >= 70) return false;
+  if (x.learn && x.learn.lose.length && !x.learn.win.length) return false;
+  return true;
+}
 function histMark(h) {
   if (!h || h.error || h.triggered < 8 || h.avgClose == null) return null;
   // Con un margen de 0,2% para no marcar como buena o mala una regla que da casi cero.
@@ -550,6 +562,7 @@ function orbMessage(list, lev) {
   const lines = list.map(function (x) {
     const s = x.sig, up = s.dir === "largo";
     let t = (x.learn && x.learn.win.length && !x.learn.lose.length ? "🔥 " : "") + (x.mark === "buena" ? "⭐ " : x.mark === "mala" ? "⚠️ " : "") + (up ? "▲ " : "▼ ") + x.ticker + (x.name && x.name !== x.ticker ? " (" + x.name + ")" : "") + ": la vela que cerró a las " + s.at + " de Nueva York (" + fmtAR(s.endMs) + " de Argentina) terminó en " + fmtPx(s.price) + ", " + (s.pctOver >= 0 ? "+" : "") + s.pctOver.toFixed(2).replace(".", ",") + "%" + (up ? " arriba del máximo" : " debajo del mínimo") + " del rango de apertura (" + fmtPx(x.low) + " a " + fmtPx(x.high) + ").";
+    if (x.best) t += "\n✅ Cumple todo: volumen fuerte, historial a favor en esta acción y su peor recorrido en contra (" + String(x.hist.worstAdverse).replace(".", ",") + "%) no te habría liquidado con x" + (lev || 5) + ".";
     if (s.relVol !== null) t += "\nVolumen de la vela: " + String(s.relVol).replace(".", ",") + " veces el promedio de la mañana" + (s.relVol < 1 ? " (flojo)" : "") + ".";
     const conf = x.tags.filter(function (k) { return SETUPS[k] && SETUPS[k].dir === (up ? "alza" : "baja"); });
     if (conf.length) t += " Además venía con setup: " + conf.map(function (k) { return SETUPS[k].text; }).join("; ") + ".";
@@ -815,10 +828,16 @@ async function run(opts) {
     });
     fresh.sort(function (a, b) { return MARK_ORDER[a.mark || "-"] - MARK_ORDER[b.mark || "-"]; });
     const filter = !!(opts.settings && opts.settings.filter);
-    // Avisos de rupturas apagados (Agus los apagó: se mezclaban con los importantes). Se siguen buscando y anotando
-    // en el diario, para la página y el aprendizaje; con /rupturas si vuelven a llegar por Telegram.
-    const orbOn = !!(opts.settings && opts.settings.orbAlerts === true);
-    fresh.forEach(function (x) { if (!orbOn) x.off = true; });
+    // Avisos de rupturas por Telegram (/rupturas): "todas", "no" o, por defecto, solo las mejores (Agus apagó el resto
+    // porque se mezclaban con los avisos importantes). Las que no se avisan se siguen buscando y anotando en el
+    // diario, para la página y el aprendizaje.
+    const om = opts.settings && opts.settings.orbAlerts;
+    const mode = om === true || om === "todas" ? "todas" : om === false || om === "no" ? "no" : "mejores";
+    const levB = (opts.settings && opts.settings.lev) || 5;
+    fresh.forEach(function (x) {
+      x.best = isBest(x, levB);
+      if (mode === "no" || (mode === "mejores" && !x.best)) x.off = true;
+    });
     const out1 = function (x) { return x.off || (filter && x.mark === "mala") || x.muted; };
     const send = fresh.filter(function (x) { return !out1(x); });
     const skipped = fresh.filter(out1);
@@ -845,5 +864,5 @@ async function run(opts) {
 module.exports = {
   run: run, markSent: markSent, sessionBars: sessionBars, yahooChart: yahooChart, bingx5m: bingx5m, closeMin: closeMin, nyToUtc: nyToUtc, histMark: histMark, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels, mergeLevels: mergeLevels,
   SETUPS: SETUPS, isTradingDay: isTradingDay, yahooSpark: yahooSpark, setupLearn: setupLearn, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse,
-  _test: { rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levLine: levLine, setupScore: setupScore, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
+  _test: { isBest: isBest, rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levLine: levLine, setupScore: setupScore, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };

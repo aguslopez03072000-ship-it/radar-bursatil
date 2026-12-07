@@ -30,7 +30,7 @@ const COMMANDS = [
   ["filtro", "Recibir solo las rupturas sin historial en contra (activar o desactivar)"],
   ["silencio", "Pausar los avisos: /silencio 2h, /silencio 30m o /silencio no"],
   ["diario", "Cómo vienen las señales"],
-  ["rupturas", "Prender o apagar los avisos de rupturas del rango de apertura (/rupturas si o /rupturas no)"],
+  ["rupturas", "Qué rupturas te avisa: /rupturas mejores, /rupturas si (todas) o /rupturas no"],
   ["aprendizaje", "Qué tipos de señal vienen funcionando y cuáles dejé de mandarte (/aprendizaje no para apagarlo)"],
   ["demo", "Cartera de prueba de Claude: /demo, /demo depositar 500 o /demo reset 1000"],
   ["enlace", "Marcar tu celular o tu compu como tuyos en la página (para ver el botón de Telegram)"],
@@ -212,12 +212,15 @@ async function command(text, site) {
   if (cmd === "rupturas") {
     const s = await settings();
     const a = (args[0] || "").toLowerCase();
-    let on = s.orbAlerts === true;
-    if (/^(si|sí|on|1|prender|activar)$/.test(a)) on = true;
-    else if (/^(no|off|0|apagar|desactivar)$/.test(a)) on = false;
-    else return { text: "Los avisos de rupturas del rango de apertura están " + (on ? "prendidos" : "apagados") + ". Con /rupturas si los prendés y con /rupturas no los apagás. Apagados, el Radar las sigue buscando: aparecen en la página (Señales), entran en el resumen después del cierre y cuentan para el aprendizaje." };
-    await saveSettings({ orbAlerts: on });
-    return { text: on ? "Listo: vuelven a llegarte los avisos de rupturas del rango de apertura." : "Listo: no te llegan más los avisos de rupturas. El Radar las sigue buscando y anotando: las ves en la página, en Señales, y en el resumen después del cierre." };
+    const cur = s.orbAlerts === true || s.orbAlerts === "todas" ? "todas" : s.orbAlerts === false || s.orbAlerts === "no" ? "no" : "mejores";
+    const DESC = { todas: "te llegan todas", no: "no te llega ninguna", mejores: "te llegan solo las mejores: volumen fuerte, historial a favor en esa acción y un peor recorrido en contra que no te liquidaría con tu apalancamiento" };
+    let mode = null;
+    if (/^(mejores|buenas|filtradas|algunas)$/.test(a)) mode = "mejores";
+    else if (/^(si|sí|todas|on|1|prender|activar)$/.test(a)) mode = "todas";
+    else if (/^(no|ninguna|off|0|apagar|desactivar)$/.test(a)) mode = "no";
+    else return { text: "Avisos de rupturas del rango de apertura: " + DESC[cur] + ". Con /rupturas mejores, /rupturas si (todas) o /rupturas no (ninguna) lo cambiás. Las que no te llegan se siguen buscando: aparecen en la página (Señales), entran en el resumen después del cierre y cuentan para el aprendizaje." };
+    await saveSettings({ orbAlerts: mode });
+    return { text: "Listo: de las rupturas del rango de apertura, " + DESC[mode] + ". Las demás las ves en la página, en Señales, y en el resumen después del cierre." };
   }
 
   if (cmd === "aprendizaje") {
@@ -301,7 +304,7 @@ async function command(text, site) {
       else lines.push("Todavía no hay revisiones guardadas.");
       const rk = await store.getJSON("radar:rapidkey").catch(function () { return null; });
       lines.push(process.env.RAPID_KEY || (rk && rk.active) ? "Revisión de cada minuto: protegida con clave." : rk && rk.key ? "Revisión de cada minuto: clave creada, falta que cron-job.org la use (/clave)." : "Revisión de cada minuto: sin clave (/clave para protegerla).");
-      lines.push("Avisos de rupturas: " + (s.orbAlerts === true ? "prendidos" : "apagados (/rupturas si para prenderlos)") + ".");
+      lines.push("Avisos de rupturas: " + (s.orbAlerts === true || s.orbAlerts === "todas" ? "todas" : s.orbAlerts === false || s.orbAlerts === "no" ? "ninguna" : "solo las mejores") + " (/rupturas para cambiarlo).");
       lines.push("Filtro por historial: " + (s.filter ? "activado" : "desactivado") + ".");
       const ls = await learn.getState();
       const nLose = ls ? [ls.orb || {}, ls.setups || {}].reduce(function (n, t) { return n + Object.keys(t).filter(function (k) { return t[k].verdict === "pierde"; }).length; }, 0) : 0;

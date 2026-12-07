@@ -1302,7 +1302,10 @@ details.more-info > div { display: grid; gap: 10px; }
     if (O.error) orbBox.appendChild(el("p", "empty", "No pude revisar las rupturas: " + O.error));
     else if (!O.active) orbBox.appendChild(el("p", "empty", O.reason || "Se activa con la rueda de Nueva York."));
     else if (!O.breaks.length) orbBox.appendChild(el("p", "empty", "Ninguna de las " + O.checked + " acciones rompió su rango de apertura todavía."));
-    (O.breaks || []).forEach(function (b) {
+    // Las que cumplen todo (las mismas que avisa el bot con /rupturas mejores) van primero y marcadas.
+    var levP = S.lev || 5;
+    var isBest = function (b) { var H = b.history; return b.relVol != null && b.relVol >= 1.5 && H && H.triggered >= 8 && H.avgClose > 0.2 && H.worstAdverse * levP < 70; };
+    (O.breaks || []).slice().sort(function (a, b) { return (isBest(b) ? 1 : 0) - (isBest(a) ? 1 : 0); }).forEach(function (b) {
       var up = b.dir === "largo";
       var c = el("div", "mv" + (up ? "" : " neg"));
       var top = el("div", "top");
@@ -1322,6 +1325,7 @@ details.more-info > div { display: grid; gap: 10px; }
           : "En las últimas " + H.sessions + " ruedas no había dado esta señal.";
         c.appendChild(el("span", "hist", ht));
       }
+      if (isBest(b)) c.appendChild(el("span", "tag good", "✅ Cumple todo: volumen fuerte, historial a favor y con x" + levP + " no te habría liquidado"));
       if (mine[b.ticker]) c.appendChild(el("span", "mine", "En tu lista"));
       var use = el("button", "btn ghost use", "Usar en la calculadora"); use.type = "button";
       use.addEventListener("click", function () { calcFill({ dir: b.dir, entry: b.price }); });
