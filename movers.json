@@ -1,21 +1,21 @@
 {
-  "updated": "2026-12-07T15:40:00-03:00",
+  "updated": "2026-12-07T18:45:00-03:00",
   "threshold": 15,
-  "note": "Lunes 7/12, rueda (15:20): Modexus (MOD, ex Modine) sube 36% por la posible compra de Samsung por unos US$15.000 millones, y tiene perpetuo en BingX. Lo más fuerte entre las grandes es Tesla, −10,7% porque se cayeron las negociaciones de fusión con SpaceX, debajo del umbral de 15%; Brighthouse (BHF, −17%) no tiene perpetuo en BingX.",
+  "note": "Lunes 7/12, cierre (18:20): Modexus (MOD, ex Modine) cerró +32,6% por la posible compra de Samsung, y tiene perpetuo en BingX. Tesla cerró −10,4% tras el fin de las negociaciones con SpaceX, debajo del umbral; Ace Green (AGXI, +481%) y Brighthouse (BHF, −18%) no tienen perpetuo en BingX, y después del cierre no hay movimientos de 10% en acciones con perpetuo.",
   "items": [
     {
       "date": "2026-12-07",
       "label": "Lun 7/12",
       "ticker": "MOD",
       "name": "Modexus Solutions (ex Modine)",
-      "change": 36.4,
-      "price": "US$194,50",
-      "session": "intradiario",
-      "reason": "Bloomberg informó que Samsung está cerca de comprar la empresa por unos US$15.000 millones en efectivo, en lo que sería la mayor compra de una empresa surcoreana; Samsung dijo que todavía no hay decisión. Su perpetuo en BingX cotiza cerca de US$194 (+36%).",
+      "change": 32.59,
+      "price": "US$189,06",
+      "session": "cierre",
+      "reason": "Cerró con suba de 32,6% (llegó a ganar más de 45% en la rueda) después de que Bloomberg informara que Samsung está en negociaciones avanzadas para comprarla por casi US$15.000 millones, deuda incluida; Samsung dijo que todavía no hay decisión.",
       "futures": "BingX",
       "source": {
-        "name": "Yahoo Finance (7/12, 13:26 de Nueva York)",
-        "url": "https://finance.yahoo.com/markets/stocks/article/modexus-stock-soars-on-report-that-samsung-is-nearing-a-15b-purchase-of-the-hvac-company-164418279.html"
+        "name": "Motley Fool (7/12) y cierre de Yahoo Finance",
+        "url": "https://www.fool.com/investing/2026/12/07/ai-infrastructure-stock-modexus-exploded-45-6-today-should-you-buy/"
       }
     },
     {
