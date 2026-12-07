@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-07T18:45:00-03:00",
+  "updated": "2026-12-07T20:35:00-03:00",
   "threshold": 15,
-  "note": "Lunes 7/12, cierre (18:20): Modexus (MOD, ex Modine) cerró +32,6% por la posible compra de Samsung, y tiene perpetuo en BingX. Tesla cerró −10,4% tras el fin de las negociaciones con SpaceX, debajo del umbral; Ace Green (AGXI, +481%) y Brighthouse (BHF, −18%) no tienen perpetuo en BingX, y después del cierre no hay movimientos de 10% en acciones con perpetuo.",
+  "note": "Lunes 7/12, después del cierre (20:20): ninguna acción con perpetuo en BingX se mueve 10% o más; lo más fuerte es Toll Brothers (−9%, sin perpetuo) por su reporte, y en la rueda se destacó Modexus (MOD, ex Modine), que cerró +32,6% por la posible compra de Samsung.",
   "items": [
     {
       "date": "2026-12-07",
