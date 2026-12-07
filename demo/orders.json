@@ -34,6 +34,54 @@
           "url": "https://www.regardsofwallstreet.com/news/stock-market-week-ahead-december-7-2026"
         }
       ]
+    },
+    {
+      "id": "2026-12-07-1440-1",
+      "at": "2026-12-07T14:40:00-03:00",
+      "action": "adjust",
+      "position": "2026-12-06-1959-1",
+      "stop": 45300,
+      "why": "Qué cambió: bitcoin tocó hoy US$48.633 (máximo del día) y ahora vale US$47.222, con la posición ganando 8,5% sobre el margen (unos US$12,7). Mi plan decía que si pasaba los US$48.000 subía el stop al precio de entrada (US$45.867); lo dejo apenas debajo, en US$45.300, porque el mínimo de hoy fue US$45.652 y un stop justo en la entrada me sacaría con un vaivén normal. Riesgo ahora: si toca el stop pierdo unos US$6 más comisiones (0,6% de la cartera) en vez de los US$33 de antes. Plan: sigue el objetivo en US$52.000; el miércoles la Fed casi seguro sube la tasa y el jueves sale la inflación, así que el stop me protege de un golpe en esos días.",
+      "sources": [
+        {
+          "name": "Radar, precio de BTC-USD",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=BTC-USD"
+        },
+        {
+          "name": "CME, 94,6% de probabilidad de suba de tasas",
+          "url": "https://www.cmegroup.com/videos/2026/12/04/a-94-6-hike-probability-sets-the-stage-for-the-fed-and-cpi-12-.html"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-07-1440-2",
+      "at": "2026-12-07T14:40:00-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "short",
+      "symbol": "NVDA",
+      "asset": "accion",
+      "lev": 3,
+      "usd": 120,
+      "stop": 139.5,
+      "target": 112,
+      "horizon": "1 a 3 semanas",
+      "risk": "medio",
+      "why": "Qué vi: Nvidia vale US$129,80 (perpetuo US$129,93), cae 6,5% hoy después de perder 7,8% el viernes, y está cerca de su mínimo de 52 semanas (US$124,50); el 4/12 presentó el aviso de demora de su informe trimestral reconociendo debilidades materiales en sus controles internos, ligadas a una investigación del directorio sobre el CEO Jensen Huang, y dijo que no hay que confiar en la opinión de PwC sobre esos controles, con la SEC y el Departamento de Justicia investigando. Por qué así: los escándalos de gobierno corporativo en empresas grandes suelen seguir pesando semanas mientras los fondos reducen exposición (pasó con Super Micro en 2024), y el Nasdaq cae 1,9% con la Fed por subir tasas el miércoles; corto en futuros x3 con US$120 de margen (12% de la cartera, US$360 de posición), riesgo medio. Riesgo: con el stop en US$139,50, arriba del cierre del viernes (US$138,81), pierdo unos US$27 (2,7% de la cartera); la liquidación queda cerca de US$172. Qué me haría salir: que presente el informe trimestral sin sorpresas y la acción recupere los US$139, o un rebote fuerte del sector de chips. Plan: objetivo en US$112 (unos 14% abajo); el informe debería salir alrededor del 9 al 11/12, así que lo vigilo en cada revisión junto con el financiamiento del perpetuo.",
+      "sources": [
+        {
+          "name": "Dealroom, Nvidia demora su 10-Q y marca debilidades materiales",
+          "url": "https://dealroom.co/news/179071-nvidia-delays-its-quarterly-filing-and-flags-material-weaknesses-in-inte"
+        },
+        {
+          "name": "Stocktwits, otra demora del 10-Q",
+          "url": "https://stocktwits.com/news-articles/markets/equity/nvda-stock-drops-on-another-10-q-delay-no-explanation-will-make-it-look-good-says-futurum-chief-analyst/cN5I2dlR9sX"
+        },
+        {
+          "name": "Radar, precio de NVDA",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=NVDA"
+        }
+      ]
     }
   ]
 }
