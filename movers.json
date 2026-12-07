@@ -1,8 +1,23 @@
 {
-  "updated": "2026-12-07T11:35:00-03:00",
+  "updated": "2026-12-07T15:40:00-03:00",
   "threshold": 15,
-  "note": "Lunes 7/12, pre-apertura (11:20): ninguna acción con perpetuo en BingX se mueve 10% o más. Lo más fuerte con perpetuo es Tesla, −8,4% antes de la apertura (llegó a −11,9% de madrugada) porque se cayeron las negociaciones de fusión con SpaceX, y Nvidia −5,4% por la demora de su balance trimestral; Modexus (MOD, +48% por la posible compra de Samsung), Brighthouse (BHF, −11% a −14% porque se cayó su venta a Aquarian) y Eupraxia (EPRX, −52%) superan el umbral pero no tienen perpetuo confirmado en BingX.",
+  "note": "Lunes 7/12, rueda (15:20): Modexus (MOD, ex Modine) sube 36% por la posible compra de Samsung por unos US$15.000 millones, y tiene perpetuo en BingX. Lo más fuerte entre las grandes es Tesla, −10,7% porque se cayeron las negociaciones de fusión con SpaceX, debajo del umbral de 15%; Brighthouse (BHF, −17%) no tiene perpetuo en BingX.",
   "items": [
+    {
+      "date": "2026-12-07",
+      "label": "Lun 7/12",
+      "ticker": "MOD",
+      "name": "Modexus Solutions (ex Modine)",
+      "change": 36.4,
+      "price": "US$194,50",
+      "session": "intradiario",
+      "reason": "Bloomberg informó que Samsung está cerca de comprar la empresa por unos US$15.000 millones en efectivo, en lo que sería la mayor compra de una empresa surcoreana; Samsung dijo que todavía no hay decisión. Su perpetuo en BingX cotiza cerca de US$194 (+36%).",
+      "futures": "BingX",
+      "source": {
+        "name": "Yahoo Finance (7/12, 13:26 de Nueva York)",
+        "url": "https://finance.yahoo.com/markets/stocks/article/modexus-stock-soars-on-report-that-samsung-is-nearing-a-15b-purchase-of-the-hvac-company-164418279.html"
+      }
+    },
     {
       "date": "2026-12-05",
       "label": "Sáb 5/12",

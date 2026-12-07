@@ -244,6 +244,13 @@
       "kind": "reporte",
       "title": "Fin de semana en BingX: revisión de las 10:20 sin datos",
       "text": "Esta mañana no pude revisar los perpetuos de BingX: no tuve acceso ni a la función de tu página (/api/extended) ni a la API de BingX, así que no sé si alguna acción de tu lista se movió 10% o más contra el cierre del viernes. Los avisos de MOVIMIENTO FUERTE de tu página siguen funcionando por su cuenta; lo que falta en esta vuelta es el motivo. Vuelvo a intentar a las 21:20."
+    },
+    {
+      "id": "movimientos-2026-12-07-1520",
+      "at": "2026-12-07T15:40:00-03:00",
+      "kind": "motivo",
+      "title": "MOD",
+      "text": "MOD (Modexus, ex Modine) +36,4% en la rueda, a US$194,50: Bloomberg informó que Samsung está cerca de comprarla por unos US$15.000 millones en efectivo; Samsung dice que todavía no decidió. Tiene perpetuo en BingX (cotiza cerca de US$194).\nPara tener en cuenta: Tesla cae 10,7% en la rueda porque se cayeron las negociaciones de fusión con SpaceX, todavía debajo del umbral de 15%."
     }
   ]
 }
