@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-07T09:30:00-03:00",
+  "updated": "2026-12-07T11:35:00-03:00",
   "threshold": 15,
-  "note": "Lunes 7/12, pre-apertura (9:20): ninguna acción con perpetuo en BingX se mueve 10% o más. Lo más fuerte con perpetuo es Tesla, −8,2% a US$377 porque se cayeron las negociaciones de fusión con SpaceX; Modexus (MOD, +52% por la posible compra de Samsung) y Eupraxia (EPRX, −52%) superan el umbral pero no tienen perpetuo en BingX.",
+  "note": "Lunes 7/12, pre-apertura (11:20): ninguna acción con perpetuo en BingX se mueve 10% o más. Lo más fuerte con perpetuo es Tesla, −8,4% antes de la apertura (llegó a −11,9% de madrugada) porque se cayeron las negociaciones de fusión con SpaceX, y Nvidia −5,4% por la demora de su balance trimestral; Modexus (MOD, +48% por la posible compra de Samsung), Brighthouse (BHF, −11% a −14% porque se cayó su venta a Aquarian) y Eupraxia (EPRX, −52%) superan el umbral pero no tienen perpetuo confirmado en BingX.",
   "items": [
     {
       "date": "2026-12-05",
