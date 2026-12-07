@@ -1307,7 +1307,9 @@ details.more-info > div { display: grid; gap: 10px; }
       var c = el("div", "mv" + (up ? "" : " neg"));
       var top = el("div", "top");
       var tk = el("span", "ticker", b.ticker); tk.style.fontSize = "1rem"; top.appendChild(tk);
-      top.appendChild(el("span", "pct " + (up ? "good" : "bad"), (up ? "▲ largo " : "▼ corto ") + b.at));
+      var tg = el("span", "pct " + (up ? "good" : "bad"), (up ? "▲ largo " : "▼ corto ") + nyToAr(b.at));
+      tg.title = "Hora de Argentina en que cerró la vela que rompió el rango (" + b.at + " en Nueva York)";
+      top.appendChild(tg);
       c.appendChild(top);
       if (b.name) c.appendChild(el("span", "nm", b.name));
       c.appendChild(el("span", "sub", "Cerró en " + money(b.price, "USD") + " (" + signed(b.pctOver, 2) + (up ? " sobre el máximo" : " bajo el mínimo") + ")"));
@@ -1874,6 +1876,17 @@ details.more-info > div { display: grid; gap: 10px; }
     addLogos(root);
   }
 
+  // Hora de Nueva York ("9:55") pasada a hora de Argentina ("11:55"), con el horario de verano de Nueva York del día.
+  function nyToAr(hm) {
+    var m = /^(\d{1,2}):(\d{2})/.exec(hm || ""); if (!m) return hm || "";
+    var now = new Date();
+    var ny = new Date(now.toLocaleString("en-US", { timeZone: "America/New_York" }));
+    var ar = new Date(now.toLocaleString("en-US", { timeZone: "America/Argentina/Buenos_Aires" }));
+    var mins = +m[1] * 60 + +m[2] + Math.round((ar - ny) / 60000);
+    mins = ((mins % 1440) + 1440) % 1440;
+    return Math.floor(mins / 60) + ":" + ("0" + (mins % 60)).slice(-2);
+  }
+
   // ---------- Modo claro / oscuro ----------
   // El botón alterna entre automático (el del sistema), oscuro y claro. Se guarda en este navegador.
   (function () {
@@ -2057,7 +2070,7 @@ details.more-info > div { display: grid; gap: 10px; }
     var brks = ((S.orb && S.orb.breaks) || []).filter(function (b) { return b.ticker === sym || b.ticker === D.symbol; });
     if (sets.length || brks.length) {
       var sec = el("div", "sh-sec"); sec.appendChild(el("h3", null, "Hoy en el Radar"));
-      brks.forEach(function (b) { sec.appendChild(el("p", b.dir === "largo" ? "good" : "bad", (b.dir === "largo" ? "▲ Rompió su rango hacia arriba a las " : "▼ Rompió su rango hacia abajo a las ") + b.at + " (" + money(b.price, "USD") + ")")); });
+      brks.forEach(function (b) { sec.appendChild(el("p", b.dir === "largo" ? "good" : "bad", (b.dir === "largo" ? "▲ Rompió su rango hacia arriba a las " : "▼ Rompió su rango hacia abajo a las ") + nyToAr(b.at) + " de Argentina (" + money(b.price, "USD") + ")")); });
       sets.forEach(function (h) { (h.labels || []).forEach(function (l) { sec.appendChild(el("p", l.dir === "alza" ? "good" : "bad", (l.dir === "alza" ? "▲ " : "▼ ") + l.text)); }); });
       body.appendChild(sec);
     }
