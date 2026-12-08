@@ -1,112 +1,112 @@
 {
-  "updated": "2026-12-07T08:40:00-03:00",
-  "session": "Lunes 7 de diciembre de 2026 · antes de la apertura. Día no laborable en Argentina (los bancos no abren y en BYMA se negocia sin liquidación) y mañana martes 8 es feriado; Wall Street opera normal. Merval, riesgo país, dólares, acciones, S&P 500, Nasdaq, VIX y petróleo son cierres del viernes 4/12; futuros y bitcoin, de esta mañana",
+  "updated": "2026-12-08T08:40:00-03:00",
+  "session": "Martes 8 de diciembre de 2026 · antes de la apertura. Feriado nacional en Argentina (sin actividad en BYMA ni en bancos); Wall Street opera normal. Merval, riesgo país, dólares, acciones, S&P 500, Nasdaq, VIX y petróleo son cierres del lunes 7/12 (en BYMA se operó sin liquidación); futuros y bitcoin, de esta mañana",
   "mood": "negativo",
-  "headline": "Wall Street cerró el viernes con el Nasdaq −2,4% por el empleo negativo y el desplome de Nvidia; los activos argentinos rebotaron y el riesgo país bajó a 923",
-  "summary": "El viernes dejó dos mercados opuestos. En la Argentina hubo alivio: el riesgo país cayó 6,2% hasta 923 puntos, mínimo en dos semanas, el MSCI Merval subió 2,5% a 83.318 puntos y los ADR rebotaron hasta casi 9% liderados por los bancos, aunque el índice todavía pierde 22% en el año. En Wall Street, en cambio, el informe de empleo mostró que la economía perdió 6.000 puestos en noviembre cuando se esperaba que sumara unos 90.000, y eso se combinó con el derrumbe de 7,8% de Nvidia, que no presentó a tiempo su informe trimestral ante la SEC por debilidades en sus controles internos: el S&P 500 cayó 1,5%, el Nasdaq 2,4% y el VIX saltó 17% hasta 21,7. Esta mañana los futuros están mixtos, con el Dow levemente arriba y el Nasdaq 100 entre 0,4% y 0,6% abajo, mientras Nvidia vuelve a caer antes de la apertura y el mercado da por hecha una suba de tasas de la Fed el miércoles 9. El bitcoin rebota cerca de 9% hasta unos US$48.000 después de haber tocado US$40.700 el sábado. Como fondo, Berkshire Hathaway confirmó el 1/12 la muerte de Warren Buffett a los 96 años, aunque la empresa ya estaba en manos de Greg Abel desde comienzos de año. Para buscar oportunidades, la semana pide paciencia: hoy y mañana el mercado local está prácticamente parado, y entre la Fed, el dato de inflación del jueves y los balances de Broadcom y Adobe puede haber mucha volatilidad, así que conviene comprar en partes y combinar nombres castigados de calidad con algo defensivo.",
+  "headline": "Segundo día de caída en Wall Street: el Nasdaq perdió 1,5% con Nvidia otra vez abajo y el riesgo país volvió a subir a 942; esta mañana los futuros rebotan antes de la Fed",
+  "summary": "El lunes la presión sobre la tecnología siguió: el S&P 500 cayó 1% hasta 7.222 puntos, el Nasdaq 1,5% y el VIX subió cerca de 8% hasta la zona de 23,5, con Nvidia otra vez como el mayor lastre (−5,7%, a US$130,82) por la demora en presentar su informe trimestral y una investigación interna sobre posibles conflictos de interés de su presidente ejecutivo, Jensen Huang. También pesó una advertencia de Anthropic sobre una desaceleración de la inteligencia artificial (lo mencionamos solo como noticia: Anthropic es la empresa que desarrolla Claude, así que no la evaluamos). En la Argentina, en un día no laborable y con poco volumen, el MSCI Merval cedió cerca de 1,8% a unos 81.800 puntos, la mayoría de los ADR bajaron (Edenor −4,4%, Supervielle −3,6%, YPF y Pampa alrededor de −2%) y el riesgo país subió unos 19 puntos hasta 942, aunque Infobae lo ubica en 951. El dólar estuvo tranquilo, con el oficial en $1.645, el MEP cerca de $1.658 y el contado con liquidación en torno a $1.761. Esta mañana los futuros de Wall Street suben entre 0,3% y 0,4%, Nvidia rebota 1,4% antes de la apertura y el bitcoin se mueve cerca de US$47.200, mientras el petróleo sigue cayendo (WTI US$81,59) por la expectativa de exceso de oferta. Hoy el mercado local está cerrado por el feriado y arranca la reunión de la Reserva Federal, en la que el mercado da casi por segura una suba de tasas el miércoles, el mismo día en que vence el plazo de Nvidia y reportan Broadcom y Adobe. Para buscar oportunidades, conviene seguir comprando en partes, priorizar empresas castigadas con caja y valuación razonable, y mantener algo defensivo hasta que pase la Fed.",
   "indicators": [
     {
       "id": "merval",
       "label": "MSCI Merval",
-      "value": "83.318",
+      "value": "81.794",
       "unit": "puntos",
-      "change": 2.5,
+      "change": -1.83,
       "invert": false,
-      "note": "cierre del viernes 4/12 en pesos; en dólares subió ≈1,9%. Acumula −2,8% en diciembre y −22,2% en el año",
+      "note": "cierre del lunes 7/12 en pesos según Rava, en una rueda sin liquidación por el día no laborable; Elonce informa una baja de 1,8% y otras fuentes dan cifras algo distintas (Examedia: 82.054). Hoy no opera por el feriado",
       "source": {
-        "name": "Infobae",
-        "url": "https://www.infobae.com/economia/2026/12/04/jornada-financiera-el-riesgo-pais-bajo-con-fuerza-y-las-acciones-argentinas-rebotaron-hasta-8-en-wall-street/"
+        "name": "Rava Bursátil",
+        "url": "https://www.rava.com/perfil/MERVAL"
       }
     },
     {
       "id": "riesgo",
       "label": "Riesgo país",
-      "value": "923",
+      "value": "942",
       "unit": "puntos básicos",
-      "change": -6.2,
+      "change": 2.06,
       "invert": true,
-      "note": "cierre del viernes 4/12 (−61 puntos), mínimo en dos semanas por el rebote de los bonos",
+      "note": "cierre del lunes 7/12 (+19 puntos desde 923); Infobae lo ubica en 951. Hoy no hay mercado local",
       "source": {
-        "name": "Rava",
-        "url": "https://www.rava.com/cotizaciones/historico/riesgo-pais/hoy/"
+        "name": "Elonce",
+        "url": "https://www.elonce.com/economia/el-riesgo-pais-subio-a-942-puntos-y-los-dolares-bursatiles-registraron-leves-alzas.htm"
       }
     },
     {
       "id": "ccl",
       "label": "Dólar CCL",
-      "value": "$1.754,61",
+      "value": "$1.761,41",
       "unit": "pesos",
-      "change": 0.13,
+      "change": 0.39,
       "invert": true,
-      "note": "cierre del viernes 4/12 · MEP ≈ $1.655,27 · oficial Banco Nación $1.645 (sin cambios, en su máximo nominal). Hoy y mañana no hay bancos",
+      "note": "cierre del lunes 7/12 · MEP ≈ $1.657,95 · oficial Banco Nación $1.645 (sin cambios); mayorista $1.621. Hoy feriado",
       "source": {
         "name": "Ámbito",
-        "url": "https://www.ambito.com/finanzas/dolar-hoy-cuanto-cerro-este-viernes-4-diciembre-n6352748"
+        "url": "https://www.ambito.com/finanzas/dolar-hoy-cuanto-cerro-este-lunes-7-diciembre-n6353411"
       }
     },
     {
       "id": "spx",
       "label": "S&P 500",
-      "value": "7.297,07",
+      "value": "7.222,54",
       "unit": "puntos",
-      "change": -1.47,
+      "change": -1.02,
       "invert": false,
-      "note": "cierre del viernes 4/12; futuros de esta mañana prácticamente sin cambios",
+      "note": "cierre del lunes 7/12 (−74,5 puntos); esta mañana los futuros suben ≈0,3%",
       "source": {
-        "name": "El CEO",
-        "url": "https://elceo.com/mercados/bmv-ipc-wall-street-hoy-4-de-diciembre-de-2026-cierre/"
+        "name": "Yahoo Finance (AP)",
+        "url": "https://finance.yahoo.com/markets/world-indices/articles/major-us-stock-indexes-fared-212655395.html"
       }
     },
     {
       "id": "nasdaq",
       "label": "Nasdaq",
-      "value": "24.186,78",
+      "value": "23.826,04",
       "unit": "puntos",
-      "change": -2.37,
+      "change": -1.49,
       "invert": false,
-      "note": "cierre del viernes 4/12, con los chips cayendo ≈6%; futuros del Nasdaq 100 esta mañana entre −0,4% y −0,6%",
+      "note": "cierre del lunes 7/12; futuros del Nasdaq 100 esta mañana ≈ +0,4%, con Nvidia rebotando 1,4% antes de la apertura",
       "source": {
-        "name": "Herqles",
-        "url": "https://herqles.com/2026/12/04/wall-street-cae-nasdaq-empleo-noviembre/"
+        "name": "Investing.com (Reuters)",
+        "url": "https://www.investing.com/news/economy-news/wall-st-futures-edge-up-as-ai-firms-recover-fed-in-focus-5073098"
       }
     },
     {
       "id": "vix",
       "label": "VIX",
-      "value": "21,67",
+      "value": "23,45",
       "unit": "puntos",
-      "change": 17.39,
+      "change": 8.21,
       "invert": true,
-      "note": "cierre del viernes 4/12 (desde 18,46); una fuente informa 19,99, la mayoría coincide en 21,67",
+      "note": "cierre del lunes 7/12 (desde 21,67); las fuentes van de 23,26 a 23,92",
       "source": {
-        "name": "FXStreet",
-        "url": "https://www.fxstreet.com/news/2026-year-end-volatility-outlook-sp-500-russell-2000-and-the-vix-202612070334"
+        "name": "AD HOC NEWS",
+        "url": "https://www.ad-hoc-news.de/boerse/news/marktberichte/vix-closes-at-23-45-up-8-21-prozent-as-tech-sell-off-deepens/70655856"
       }
     },
     {
       "id": "wti",
       "label": "Petróleo WTI",
-      "value": "US$83,2",
+      "value": "US$81,6",
       "unit": "por barril",
-      "change": -1.43,
+      "change": -1.88,
       "invert": false,
-      "note": "cierre del viernes 4/12 (US$83,15) por récord de producción y suba de inventarios en EE.UU.; Brent US$91,63 (−1,4%)",
+      "note": "cierre del lunes 7/12 (US$81,59) porque la Agencia Internacional de Energía prevé exceso de oferta; Brent US$89,89 (−1,9%). Esta mañana, leve baja",
       "source": {
-        "name": "Newsquawk",
-        "url": "https://www.newsquawk.com/headlines/crude-wrap-wti-f7-settles-usd-121-lower-at-8315bbl"
+        "name": "Rigzone",
+        "url": "https://www.rigzone.com/news/wire/oil_falls_as_supply_recovery_outweighs_attacks-07-dec-2026-185258-article/"
       }
     },
     {
       "id": "btc",
       "label": "Bitcoin",
-      "value": "≈ US$47.970",
+      "value": "≈ US$47.200",
       "unit": "dólares",
-      "change": 9.0,
+      "change": -0.9,
       "invert": false,
-      "note": "esta mañana (06:11 UTC, variación en 24 horas); el sábado 5/12 tocó ≈US$40.700, mínimo en más de dos años",
+      "note": "esta mañana (variación en 24 horas, datos de CoinGecko); el lunes llegó a US$48.727 tras tocar US$40.876 el sábado",
       "source": {
-        "name": "Bitcoin.com",
-        "url": "https://www.bitcoin.com/price/bitcoin/"
+        "name": "Gate",
+        "url": "https://www.gate.com/news/detail/gate-crypto-daily-market-report-december-8-2026-26141478"
       }
     }
   ],
@@ -120,19 +120,19 @@
       "status": "candidata",
       "risk": "bajo",
       "horizon": "Largo plazo (2 años o más)",
-      "price": "≈ US$581,95 (cierre 4/12, +1,3%)",
-      "discount": "≈ 2,5% debajo de su máximo de 52 semanas (US$596,92)",
-      "thesis": "Es la opción defensiva de la lista: el viernes, mientras el Nasdaq caía 2,4%, Berkshire subió 1,3%, porque su negocio de seguros, ferrocarriles y energía depende poco de la inteligencia artificial y tiene una montaña de efectivo que le da colchón en caídas. Cotiza a unas 16 veces sus ganancias según StockAnalysis. La muerte de Warren Buffett, confirmada el 1/12, no cambia la conducción porque Greg Abel ya es el presidente ejecutivo desde comienzos de 2026, y la acción apenas cedió ≈1% con la noticia.",
+      "price": "≈ US$577,21 (cierre 7/12, ≈ −0,8%)",
+      "discount": "≈ 3,3% debajo de su máximo de 52 semanas (US$596,92)",
+      "thesis": "Sigue siendo la opción defensiva de la lista: en dos días de fuerte castigo a la tecnología (el Nasdaq perdió casi 4%), Berkshire apenas se movió, porque su negocio de seguros, ferrocarriles y energía depende poco de la inteligencia artificial y tiene una enorme posición de efectivo que le da colchón. Cotiza a unas 16 veces sus ganancias según StockAnalysis. La muerte de Warren Buffett, confirmada el 1/12, no cambia la conducción porque Greg Abel ya es el presidente ejecutivo desde comienzos de 2026.",
       "risks": "No está barata frente a su historia: el precio objetivo promedio de los analistas (US$564,67, calificación 'mantener') está por debajo de la cotización. Sin Buffett puede haber dudas sobre el destino de su participación (≈30% de los votos) y la estrategia de inversiones a largo plazo.",
-      "watch": "Que se sostenga arriba de US$575 en días de caída del mercado; novedades sobre recompra de acciones o uso del efectivo bajo la conducción de Abel. Ideal para entrar en partes.",
+      "watch": "Que se sostenga en la zona de US$575 si la Fed sube las tasas el miércoles; novedades sobre recompra de acciones o uso del efectivo bajo la conducción de Abel. Ideal para entrar en partes.",
       "sources": [
         {
           "name": "StockAnalysis",
           "url": "https://stockanalysis.com/stocks/brk.b/"
         },
         {
-          "name": "CNBC – cotización",
-          "url": "https://www.cnbc.com/quotes/BRK.B"
+          "name": "Finviz – cotización",
+          "url": "https://finviz.com/stock?t=BRK-B"
         },
         {
           "name": "CNBC – muerte de Buffett",
@@ -148,16 +148,12 @@
       "status": "candidata",
       "risk": "medio",
       "horizon": "Mediano a largo plazo (1–3 años)",
-      "price": "≈ US$285,39 (cierre 4/12, −2,2%)",
+      "price": "≈ US$287,75 (cierre 7/12, +0,9%)",
       "discount": "≈ 30% debajo de su máximo de 52 semanas (≈ US$408,61)",
-      "thesis": "Alphabet cayó con todo el sector de inteligencia artificial tras el informe sobre ingresos de OpenAI por debajo de sus metas, pero el viernes bajó menos que el Nasdaq 100 (−2,2% contra −2,6%). Tiene un negocio que ya genera caja con la IA, una cartera de contratos de nube que según análisis recientes ronda los US$561.000 millones y no depende de OpenAI. El precio objetivo promedio de los analistas ronda US$394, con 54 a 59 analistas y una calificación de 'compra fuerte' según StockAnalysis, lo que deja bastante margen desde el precio actual.",
-      "risks": "Si la Fed sube las tasas el 9/12, las tecnológicas pueden seguir presionadas; además hay causas antimonopolio abiertas y el gasto en centros de datos puede pesar en los márgenes.",
-      "watch": "Reacción después de la Fed del miércoles; si pierde la zona de US$280, esperar antes de sumar. Comprar en partes.",
+      "thesis": "El lunes Alphabet cerró en alza mientras el Nasdaq caía 1,5%, una señal de que el mercado empieza a separar a las empresas que ya ganan dinero con la inteligencia artificial de las más expuestas a las dudas del sector. Tiene un negocio de búsqueda y nube que genera caja, una cartera de contratos de nube que según análisis recientes ronda los US$561.000 millones y no depende de OpenAI. El precio objetivo promedio de los analistas ronda US$394, con una calificación de 'compra fuerte' según StockAnalysis, y brokers locales como los citados por iProfesional la incluyen entre los CEDEAR de calidad para comprar de forma escalonada.",
+      "risks": "Si la Fed sube las tasas el 9/12, las tecnológicas pueden seguir presionadas; hay causas antimonopolio abiertas, el gasto en centros de datos puede pesar en los márgenes y redujo pedidos de chips diseñados con Broadcom, lo que muestra que también revisa su gasto.",
+      "watch": "Reacción después de la Fed del miércoles y del balance de Broadcom; si pierde la zona de US$280, esperar antes de sumar. Comprar en partes.",
       "sources": [
-        {
-          "name": "MarketBeat",
-          "url": "https://www.marketbeat.com/instant-alerts/price-alphabet-nasdaq-googl-shares-down-22-heres-why-2026-12-04/"
-        },
         {
           "name": "StockAnalysis",
           "url": "https://stockanalysis.com/stocks/googl/"
@@ -165,6 +161,10 @@
         {
           "name": "Tickeron",
           "url": "https://tickeron.com/blogs/alphabet-goog-my-read-on-the-30-drawdown-and-the-561-billion-cloud-backlog-55803/"
+        },
+        {
+          "name": "iProfesional (recomendaciones)",
+          "url": "https://www.iprofesional.com/finanzas/468868-en-que-acciones-y-bonos-invertir-en-noviembre-en-medio-de-la-volatilidad-local-y-global"
         }
       ]
     },
@@ -176,15 +176,15 @@
       "status": "observacion",
       "risk": "medio",
       "horizon": "Mediano a largo plazo (1–3 años)",
-      "price": "≈ US$450,00 (cierre 4/12, −3,66%)",
-      "discount": "≈ 16% de baja en el último mes y ≈ 19% debajo de su récord de noviembre",
-      "thesis": "Microsoft tuvo su peor semana desde 2020 (−8,7%) por su exposición a OpenAI, de la que tiene alrededor de 27%: el informe que ubica los ingresos anualizados de OpenAI cerca de US$50.000 millones, ≈20% por debajo de su meta, generó dudas sobre el gasto futuro en Azure. Aun así, el precio objetivo promedio de los analistas ronda US$617–636, es decir, entre 37% y 41% arriba del cierre, y la acción quedó técnicamente sobrevendida en un mínimo de 20 días.",
-      "risks": "La pasamos a observación porque la incertidumbre sobre OpenAI sigue abierta y algunos analistas, como Melius, la bajaron a 'mantener' con objetivo de US$430. Un dato de inflación alto o una Fed más dura pueden prolongar la caída.",
-      "watch": "Novedades sobre OpenAI y la Fed del miércoles; una estabilización arriba de US$445 sería una señal para empezar a comprar de a poco.",
+      "price": "≈ US$458,57 (cierre 7/12, +1,9%)",
+      "discount": "≈ 17% debajo de su récord de noviembre",
+      "thesis": "Después de su peor semana desde 2020 (−8,7%) por su exposición a OpenAI, de la que tiene alrededor de 27%, Microsoft rebotó 1,9% el lunes aun con el Nasdaq en baja, lo que sugiere que parte del pesimismo ya está en el precio. El precio objetivo promedio de los analistas ronda US$617–636, entre 35% y 39% arriba del cierre, y su negocio de nube Azure y software para empresas sigue generando mucha caja.",
+      "risks": "La mantenemos en observación porque la incertidumbre sobre los ingresos de OpenAI sigue abierta y algunos analistas, como Melius, la bajaron a 'mantener' con objetivo de US$430. Una Fed más dura el miércoles o un dato de inflación alto el jueves pueden cortar el rebote.",
+      "watch": "Si el rebote se sostiene después de la Fed, empezar a comprar de a poco por encima de US$445.",
       "sources": [
         {
-          "name": "JournalArta",
-          "url": "https://journalarta.com/en/2026/12/07/microsoft-msft-stock-latest-slides-3-66-on-friday-down-16-in-a-month/"
+          "name": "Yahoo Finance – historial",
+          "url": "https://finance.yahoo.com/quote/MSFT/history/"
         },
         {
           "name": "SSBCrack News",
@@ -204,15 +204,15 @@
       "status": "candidata",
       "risk": "medio",
       "horizon": "Largo plazo (2 años o más)",
-      "price": "≈ US$1.479,54 (cierre 4/12, −1,1%)",
-      "discount": "≈ 44% debajo de su máximo de 52 semanas (US$2.645,22)",
-      "thesis": "La empresa líder del comercio electrónico y los pagos en América Latina sigue en caída desde su balance del 4/11 por la presión en márgenes y la competencia, pero los analistas la siguen viendo barata: el precio objetivo promedio es de US$2.148,91 según StockAnalysis (≈45% arriba del cierre) y el consenso de MarketBeat es 'compra moderada' con US$2.160. Bank of America la recomienda con objetivo de US$2.000 y Cantor Fitzgerald también con US$2.000, aunque ambos recortaron sus números.",
+      "price": "≈ US$1.467,10 (cierre 7/12, −0,8%)",
+      "discount": "≈ 45% debajo de su máximo de 52 semanas (US$2.645,22)",
+      "thesis": "La empresa líder del comercio electrónico y los pagos en América Latina sigue cerca de sus mínimos desde el balance del 4/11 por la presión en márgenes y la competencia, pero el lunes cayó menos que el Nasdaq. Los analistas la siguen viendo barata: el precio objetivo promedio es de US$2.148,91 según StockAnalysis (≈46% arriba del cierre) y el consenso de MarketBeat es 'compra moderada' con US$2.160. Bank of America y Cantor Fitzgerald la recomiendan con objetivo de US$2.000, aunque ambos recortaron sus números.",
       "risks": "JPMorgan es neutral con objetivo de US$1.850, Scotiabank recortó a US$2.300; si la inversión en crédito y logística sigue apretando márgenes, la caída puede extenderse. Es sensible a las tasas de EE.UU. y al ánimo con la región.",
-      "watch": "Si sostiene la zona de US$1.450–1.480; entrar en partes y no apurarse antes de la Fed.",
+      "watch": "Perdió levemente la zona de US$1.480; si se sostiene arriba de US$1.450 después de la Fed, entrar en partes.",
       "sources": [
         {
-          "name": "StockAnalysis",
-          "url": "https://stockanalysis.com/stocks/meli/"
+          "name": "Yahoo Finance",
+          "url": "https://finance.yahoo.com/quote/MELI/"
         },
         {
           "name": "MarketChameleon",
@@ -232,23 +232,23 @@
       "status": "candidata",
       "risk": "alto",
       "horizon": "Mediano plazo (1–2 años)",
-      "price": "≈ US$33,25 (ADR, cierre 4/12, +2,37%); fuera de hora ≈ US$33,80",
+      "price": "Consultá la cotización en tu bróker: el ADR cerró en ≈ US$33,25 el 4/12 y el lunes 7/12 operaba ≈ 2,2% abajo (≈ US$32,5)",
       "discount": "≈ 43% debajo de su máximo de 52 semanas (US$57,87) y cerca del mínimo (US$30,70)",
-      "thesis": "Después de hundirse casi 5% el jueves, el ADR rebotó 2,4% el viernes junto con la baja del riesgo país a 923 puntos. Sigue muy lejos de sus máximos pese a que Vaca Muerta continúa creciendo, y los analistas tienen objetivos muy por encima: Morgan Stanley la recomendaba en abril con US$68 y Adcap con US$50. Para un inversor con paciencia, el precio actual descuenta mucho pesimismo sobre la Argentina y el petróleo.",
-      "risks": "El petróleo viene bajando (WTI US$83,15) por récord de producción en EE.UU.; el riesgo país sigue cerca de 1.000 puntos y cualquier ruido político o cambiario la golpea fuerte. Los precios objetivo citados son de meses anteriores.",
-      "watch": "Riesgo país por debajo de 900 y la evolución del crudo; hoy y mañana el mercado local está casi parado, así que el ADR en Nueva York marca el pulso. Comprar en partes.",
+      "thesis": "Sigue muy lejos de sus máximos pese a que Vaca Muerta continúa creciendo, y el 1/12 UBS la subió a 'compra' con un precio objetivo de US$62, casi el doble del precio actual, por considerar que la caída abrió un buen punto de entrada; Morgan Stanley (US$68) y Adcap (US$50) también tienen objetivos muy por encima, aunque de meses anteriores. En noviembre analistas consultados por iProfesional recomendaban mantener la energía como eje de la cartera argentina por su baja relación con el ciclo local.",
+      "risks": "El petróleo sigue cayendo (WTI US$81,59) por la expectativa de exceso de oferta; el riesgo país volvió a subir a 942 y cualquier ruido político o cambiario la golpea fuerte. Es la idea más riesgosa de la lista.",
+      "watch": "Riesgo país de nuevo por debajo de 900 y el precio del crudo; hoy el mercado local está cerrado, así que el ADR en Nueva York marca el pulso. Comprar en partes.",
       "sources": [
         {
-          "name": "Yahoo Finance",
-          "url": "https://finance.yahoo.com/quote/YPF/"
+          "name": "Robinhood (UBS)",
+          "url": "https://robinhood.com/us/en/stocks/YPF/"
         },
         {
-          "name": "iProfesional (precios objetivo)",
-          "url": "https://www.iprofesional.com/finanzas/451815-ypf-vista-y-pampa-cuanto-pueden-escalar-las-acciones-de-las-3-joyas-de-vaca-muerta"
+          "name": "Examedia (ADR del 7/12)",
+          "url": "https://www.examedia.com.ar/portada/post/88381136"
         },
         {
-          "name": "El Economista (Adcap)",
-          "url": "https://eleconomista.com.ar/finanzas/el-mayor-experto-acciones-energia-revela-puede-pasar-ypf-pampa-vista-tgs-transener-n89877"
+          "name": "iProfesional (recomendaciones)",
+          "url": "https://www.iprofesional.com/finanzas/468868-en-que-acciones-y-bonos-invertir-en-noviembre-en-medio-de-la-volatilidad-local-y-global"
         }
       ]
     },
@@ -261,11 +261,11 @@
       "status": "candidata",
       "risk": "medio",
       "horizon": "Mediano plazo (1–2 años)",
-      "price": "≈ US$62,12 (ADR PAM, cierre 4/12, +0,66%)",
-      "discount": "≈ 34% debajo de su máximo de 52 semanas (US$94,50) y a 3% de su mínimo (US$60,19)",
-      "thesis": "Pampa combina generación eléctrica, gas en Vaca Muerta y petroquímica, un negocio más diversificado y menos volátil que una petrolera pura. Cotiza casi en su mínimo del año y esta semana dijo que podría cerrar antes de fin de año el financiamiento de una planta de urea de US$2.700 millones, un proyecto de crecimiento grande. Los objetivos de los analistas van de US$100 (JPMorgan, neutral) a US$143 (Morgan Stanley, compra, en abril).",
+      "price": "Consultá la cotización en tu bróker: el ADR PAM cerró en ≈ US$62,12 el 4/12 y el lunes 7/12 operaba ≈ 2,1% abajo (≈ US$60,8)",
+      "discount": "≈ 34% debajo de su máximo de 52 semanas (US$94,50) y muy cerca de su mínimo (US$60,19)",
+      "thesis": "Pampa combina generación eléctrica, gas en Vaca Muerta y petroquímica, un negocio más diversificado y menos volátil que una petrolera pura, y analistas de PPI la mencionaban en noviembre junto a TGS e YPF como eje energético de una cartera argentina. Cotiza casi en su mínimo del año y dijo que podría cerrar antes de fin de año el financiamiento de una planta de urea de US$2.700 millones. Los objetivos de los analistas van de US$100 (JPMorgan, neutral) a US$143 (Morgan Stanley, compra, en abril).",
       "risks": "El proyecto de urea exige mucha inversión y deuda; depende de las tarifas reguladas y del ánimo con los activos argentinos. Algunos precios objetivo son de meses anteriores.",
-      "watch": "Anuncio formal del financiamiento de la planta y el riesgo país; si pierde US$60, esperar.",
+      "watch": "Anuncio formal del financiamiento de la planta y el riesgo país; si cierra debajo de US$60, esperar.",
       "sources": [
         {
           "name": "StockAnalysis",
@@ -276,8 +276,8 @@
           "url": "https://www.gurufocus.com/news/9238945/pampa-energia-pam-nears-18b-financing-for-argentina-urea-fertilizer-plant"
         },
         {
-          "name": "iProfesional (precios objetivo)",
-          "url": "https://www.iprofesional.com/finanzas/451815-ypf-vista-y-pampa-cuanto-pueden-escalar-las-acciones-de-las-3-joyas-de-vaca-muerta"
+          "name": "iProfesional (recomendaciones)",
+          "url": "https://www.iprofesional.com/finanzas/468868-en-que-acciones-y-bonos-invertir-en-noviembre-en-medio-de-la-volatilidad-local-y-global"
         }
       ]
     },
@@ -289,46 +289,41 @@
       "status": "observacion",
       "risk": "alto",
       "horizon": "Mediano plazo",
-      "price": "≈ US$138,81 (cierre 4/12, −7,81%); antes de la apertura de hoy, entre 2,6% y 3,5% abajo (≈ US$135)",
-      "discount": "Citi recortó su precio objetivo de US$240 a US$190; Baird también lo bajó",
-      "thesis": "La caída abre un precio que hace meses no se veía, pero hoy no es momento de entrar: la empresa no presentó a tiempo su informe trimestral ante la SEC por 'debilidades materiales' en sus controles internos, y la prórroga vence el miércoles 9. Sigue además la investigación por el posible desvío de chips a China, aunque el fiscal general dijo no haber encontrado indicios de delito.",
+      "price": "≈ US$130,82 (cierre 7/12, −5,7%); antes de la apertura de hoy, ≈ +1,4%",
+      "discount": "Perdió más de 16% en las últimas cuatro ruedas; Citi recortó su precio objetivo de US$240 a US$190",
+      "thesis": "La caída deja un precio que hace meses no se veía y algunos brokers locales la seguían recomendando con compras escalonadas, pero hoy no es momento de entrar: debe presentar su informe trimestral ante la SEC a más tardar el miércoles 9 tras reconocer 'debilidades materiales' en sus controles internos, el directorio investiga posibles conflictos de interés de Jensen Huang, y Huang declara el jueves 10 ante el Congreso por los controles a la exportación de chips.",
       "risks": "Problemas de gobierno corporativo, posible salida de directivos y más recortes de precios objetivo; la acción puede moverse 10% en un día.",
-      "watch": "Si presenta el informe trimestral antes del miércoles y qué dice sobre los controles internos; recién después evaluar.",
+      "watch": "Si presenta el informe trimestral el miércoles y qué dice sobre los controles internos y la investigación; recién después evaluar.",
       "sources": [
         {
-          "name": "PiQ Markets",
-          "url": "https://piqmarkets.com/story/nvidia-falls-3-5-as-10-q-delay-weighs-on-ai-trade-before-fed"
+          "name": "Investing.com (Reuters)",
+          "url": "https://www.investing.com/news/economy-news/wall-st-futures-edge-up-as-ai-firms-recover-fed-in-focus-5073098"
+        },
+        {
+          "name": "Yahoo Finance (Motley Fool) – mercado del 7/12",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/stock-market-today-dec-7-223213290.html"
         },
         {
           "name": "CoinCentral (Citi)",
           "url": "https://coincentral.com/nvidia-nvda-stock-citi-slashes-target-20-as-governance-fears-grow/"
-        },
-        {
-          "name": "Herqles",
-          "url": "https://herqles.com/2026/12/04/wall-street-cae-nasdaq-empleo-noviembre/"
         }
       ]
     }
   ],
   "agenda": [
     {
-      "date": "Lun 7/12",
-      "event": "Día no laborable en Argentina: no abren los bancos y en BYMA se negocia sin liquidación; Wall Street opera normal",
-      "why": "Poco volumen local: los ADR y CEDEAR siguen el pulso de Nueva York."
-    },
-    {
       "date": "Mar 8/12",
-      "event": "Feriado nacional en Argentina (sin actividad bursátil ni bancaria); empieza la reunión de la Reserva Federal",
-      "why": "El mercado local recién retoma el miércoles 9, con dos días de noticias externas acumuladas."
+      "event": "Feriado nacional en Argentina (sin actividad en BYMA ni en bancos); empieza la reunión de dos días de la Reserva Federal",
+      "why": "Los ADR y CEDEAR toman el pulso de Nueva York; el mercado local retoma mañana con todo lo acumulado."
     },
     {
       "date": "Mié 9/12",
-      "event": "Decisión de tasas de la Fed (el mercado descuenta una suba) y balances de Broadcom y Adobe al cierre; vence la prórroga de Nvidia para presentar su informe trimestral",
-      "why": "Una Fed más dura o un mal balance de chips pueden extender la caída de la tecnología."
+      "event": "Decisión de tasas de la Fed (el mercado asigna ≈95% a una suba de un cuarto de punto); balances de Broadcom y Adobe al cierre; vence el plazo de Nvidia para presentar su informe trimestral",
+      "why": "Una Fed más dura o un mal balance de chips pueden extender la caída de la tecnología; un buen dato de Broadcom podría calmarla."
     },
     {
       "date": "Jue 10/12",
-      "event": "Inflación de noviembre en EE.UU. y balance de Costco al cierre",
+      "event": "Inflación de noviembre en EE.UU., balance de Costco y declaración de Jensen Huang ante el Congreso por los controles a la exportación de chips",
       "why": "Un dato de inflación alto refuerza la idea de más subas de tasas en 2027."
     },
     {
@@ -1098,6 +1093,49 @@
           "ticker": "NVDA",
           "status": "observacion",
           "price": "≈ US$138,81 (cierre 4/12, −7,81%); antes de la apertura de hoy, entre 2,6% y 3,5% abajo (≈ US$135)"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-08",
+      "label": "Mar 8/12",
+      "mood": "negativo",
+      "headline": "Segundo día de caída en Wall Street: el Nasdaq perdió 1,5% con Nvidia otra vez abajo y el riesgo país volvió a subir a 942; esta mañana los futuros rebotan antes de la Fed",
+      "picks": [
+        {
+          "ticker": "BRKB",
+          "status": "candidata",
+          "price": "≈ US$577,21 (cierre 7/12, ≈ −0,8%)"
+        },
+        {
+          "ticker": "GOOGL",
+          "status": "candidata",
+          "price": "≈ US$287,75 (cierre 7/12, +0,9%)"
+        },
+        {
+          "ticker": "MSFT",
+          "status": "observacion",
+          "price": "≈ US$458,57 (cierre 7/12, +1,9%)"
+        },
+        {
+          "ticker": "MELI",
+          "status": "candidata",
+          "price": "≈ US$1.467,10 (cierre 7/12, −0,8%)"
+        },
+        {
+          "ticker": "YPF",
+          "status": "candidata",
+          "price": "Consultá la cotización en tu bróker: el ADR cerró en ≈ US$33,25 el 4/12 y el lunes 7/12 operaba ≈ 2,2% abajo (≈ US$32,5)"
+        },
+        {
+          "ticker": "PAMP",
+          "status": "candidata",
+          "price": "Consultá la cotización en tu bróker: el ADR PAM cerró en ≈ US$62,12 el 4/12 y el lunes 7/12 operaba ≈ 2,1% abajo (≈ US$60,8)"
+        },
+        {
+          "ticker": "NVDA",
+          "status": "observacion",
+          "price": "≈ US$130,82 (cierre 7/12, −5,7%); antes de la apertura de hoy, ≈ +1,4%"
         }
       ]
     }
