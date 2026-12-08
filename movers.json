@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-08T15:45:00-03:00",
+  "updated": "2026-12-08T18:50:00-03:00",
   "threshold": 15,
-  "note": "Martes 8/12, rueda (15:20): ninguna acción con perpetuo en BingX sube ni baja 15% o más, y no aparecen suspensiones por noticia pendiente de empresas grandes. Lo más fuerte entre las de BingX es CrowdStrike (+6%) y Tesla (−3%, sigue cayendo tras el fin de las negociaciones con SpaceX); fuera de BingX, Cogent (COGT) cae alrededor de 30% por el programa de seguridad que le pide la FDA y Charter sube entre 10% y 15% sin un motivo claro en las fuentes.",
+  "note": "Martes 8/12, cierre y después del cierre (18:20): ninguna acción con perpetuo en BingX se movió 15% o más en la rueda ni 10% o más después del cierre, y no aparecen suspensiones por noticia pendiente de empresas grandes. Lo más fuerte entre las de BingX fue CrowdStrike (+7% en la rueda) y Synopsys (+7% después del cierre por un balance mejor a lo esperado y una guía más alta); GameStop cae 2% tras su reporte, y fuera de BingX Charter cerró con +13% y Cogent (COGT) con alrededor de −30%.",
   "items": [
     {
       "date": "2026-12-07",
