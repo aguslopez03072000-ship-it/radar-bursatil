@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-08T11:35:00-03:00",
+  "updated": "2026-12-08T15:45:00-03:00",
   "threshold": 15,
-  "note": "Martes 8/12, pre-apertura (11:20): ninguna acción con perpetuo en BingX se mueve 10% o más antes de la apertura ni en BingX 24/7, y no aparecen suspensiones por noticia pendiente de empresas grandes. Lo más fuerte entre las de BingX es Galaxy Digital (GLXY, +5%, por un programa de referidos cripto con UBS); fuera de BingX, Cogent (COGT) cae 31% porque la FDA le pide un programa de seguridad hepática, y Thor (−11%) y BKV (+13%) se mueven por balance y por retirar una colocación de acciones.",
+  "note": "Martes 8/12, rueda (15:20): ninguna acción con perpetuo en BingX sube ni baja 15% o más, y no aparecen suspensiones por noticia pendiente de empresas grandes. Lo más fuerte entre las de BingX es CrowdStrike (+6%) y Tesla (−3%, sigue cayendo tras el fin de las negociaciones con SpaceX); fuera de BingX, Cogent (COGT) cae alrededor de 30% por el programa de seguridad que le pide la FDA y Charter sube entre 10% y 15% sin un motivo claro en las fuentes.",
   "items": [
     {
       "date": "2026-12-07",
