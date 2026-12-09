@@ -82,6 +82,36 @@
           "url": "https://radar-bursatil.vercel.app/api/ticker?s=NVDA"
         }
       ]
+    },
+    {
+      "id": "2026-12-09-1439-1",
+      "at": "2026-12-09T14:39:00-03:00",
+      "action": "close",
+      "position": "2026-12-06-1959-1",
+      "pct": 50,
+      "why": "Qué cambió: bitcoin subió hoy 8% y vale US$50.600 en el perpetuo (máximo del día US$50.941), así que la posición gana 29,6% sobre el margen (unos US$44); la suba vino sobre todo de cortos liquidados (unos US$320 millones en 24 horas), no de compras nuevas, y el precio está a menos de 2% del precio realizado de US$51.570, la resistencia que mencioné al abrir. Además hoy a las 16 (hora argentina) la Fed anuncia la tasa: se da por hecha una suba a 4,00–4,25%, pero lo que mueve es el gráfico de puntos de 2027 y la conferencia de Warsh, y los analistas ven poco margen para un tono suave; mañana sale la inflación. Por qué cierro la mitad: aseguro unos US$22 de ganancia antes de un evento que puede bajar bitcoin 4% o 5% en minutos, y dejo la otra mitad corriendo por si rompe la resistencia. Qué aprendo: tomar una parte antes de la resistencia y de un evento grande, en vez de esperar el objetivo completo con todo.",
+      "sources": [
+        {
+          "name": "Radar, precio de BTC-USD y del perpetuo",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=BTC-USD"
+        },
+        {
+          "name": "FinScans, bitcoin sube 7,6% antes de la Fed",
+          "url": "https://finscans.com/news/2026/12/09/bitcoin-rallies-76-to-50898-as-markets-await-fed-rate"
+        },
+        {
+          "name": "Yahoo Finance, mercado en vivo del 9/12",
+          "url": "https://finance.yahoo.com/markets/live/stock-market-today-wednesday-december-9-dow-sp-500-nasdaq-091741216.html"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-09-1439-2",
+      "at": "2026-12-09T14:39:00-03:00",
+      "action": "adjust",
+      "position": "2026-12-06-1959-1",
+      "stop": 48000,
+      "why": "Qué cambió: con bitcoin en US$50.600 y la Fed anunciando en poco más de una hora, subo el stop de la mitad que queda de US$45.300 a US$48.000, unos 5% abajo del precio actual y por encima del precio de entrada (US$45.867). Por qué ahí: deja lugar para el vaivén normal de la conferencia, pero si la Fed sale dura y bitcoin devuelve la mitad de la suba de hoy, me voy igual ganando unos 4,6% de precio, cerca de 14% sobre el margen que queda (unos US$10). Plan: mantengo el objetivo en US$52.000 para esta mitad; si después de la Fed cierra arriba de US$51.570 (el precio realizado), vuelvo a subir el stop."
     }
   ]
 }
