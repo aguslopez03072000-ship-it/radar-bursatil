@@ -1,8 +1,38 @@
 {
-  "updated": "2026-12-09T11:40:00-03:00",
+  "updated": "2026-12-09T15:35:00-03:00",
   "threshold": 15,
-  "note": "Miércoles 9/12, pre-apertura (11:20): AeroVironment (AVAV) sube 21,6% en su perpetuo de BingX (y 14% en la pre-apertura) por un balance con ingresos y cartera récord y guía en alza, y Modexus (MOD) sigue 23,6% arriba por la compra de Samsung; las dos tienen perpetuo en BingX. También se mueven fuerte MBX, Dianthus, Petco (−18,6%), Photronics (−15,8%), Navan y Chewy, pero no tienen perpetuo en BingX.",
+  "note": "Miércoles 9/12, rueda (15:20): AeroVironment (AVAV) sube 31,5% por su balance récord y la guía en alza, y Modexus (MOD) 23,1% por la compra de Samsung; las dos tienen perpetuo en BingX. También superan el 15% MBX (+59%), Chewy (+29%), Navan, Dianthus, Petco, Photronics y Mama's Creations, pero no tienen perpetuo en BingX.",
   "items": [
+    {
+      "date": "2026-12-09",
+      "label": "Mié 9/12",
+      "ticker": "AVAV",
+      "name": "AeroVironment",
+      "change": 31.48,
+      "price": null,
+      "session": "intradiario",
+      "reason": "Sigue subiendo en la rueda por el segundo trimestre fiscal con ingresos y cartera de pedidos récord y la suba de la guía del año fiscal 2027; a las 15:30 su perpetuo de BingX cotizaba US$136,68 (+30,6% contra el cierre de US$104,64).",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "StockTitan – Stock Market Today Live, 9/12/2026",
+        "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-9-2026"
+      }
+    },
+    {
+      "date": "2026-12-09",
+      "label": "Mié 9/12",
+      "ticker": "MOD",
+      "name": "Modexus Solutions (ex Modine)",
+      "change": 23.13,
+      "price": null,
+      "session": "intradiario",
+      "reason": "Samsung acordó comprarla a US$267,35 por acción en efectivo (unos US$14.500 millones); la acción opera por debajo de ese precio porque el cierre se espera para mediados de 2027. A las 15:30 su perpetuo de BingX cotizaba US$251,77 (+23,1%).",
+      "futures": "BingX",
+      "source": {
+        "name": "StockTitan – Stock Market Today Live, 9/12/2026",
+        "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-9-2026"
+      }
+    },
     {
       "date": "2026-12-09",
       "label": "Mié 9/12",
