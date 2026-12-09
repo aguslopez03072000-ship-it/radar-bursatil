@@ -1,21 +1,21 @@
 {
-  "updated": "2026-12-09T15:35:00-03:00",
+  "updated": "2026-12-09T18:55:00-03:00",
   "threshold": 15,
-  "note": "Miércoles 9/12, rueda (15:20): AeroVironment (AVAV) sube 31,5% por su balance récord y la guía en alza, y Modexus (MOD) 23,1% por la compra de Samsung; las dos tienen perpetuo en BingX. También superan el 15% MBX (+59%), Chewy (+29%), Navan, Dianthus, Petco, Photronics y Mama's Creations, pero no tienen perpetuo en BingX.",
+  "note": "Miércoles 9/12, cierre (18:20): AeroVironment (AVAV) cerró +33,8% por su balance récord y la guía en alza, y Modexus (MOD) +22,7% por la compra de Samsung; las dos tienen perpetuo en BingX. Después del cierre ninguna acción con perpetuo en BingX se mueve 10% o más: Broadcom sube 0,6% tras superar lo esperado y Adobe cae 5,8%.",
   "items": [
     {
       "date": "2026-12-09",
       "label": "Mié 9/12",
       "ticker": "AVAV",
       "name": "AeroVironment",
-      "change": 31.48,
-      "price": null,
-      "session": "intradiario",
-      "reason": "Sigue subiendo en la rueda por el segundo trimestre fiscal con ingresos y cartera de pedidos récord y la suba de la guía del año fiscal 2027; a las 15:30 su perpetuo de BingX cotizaba US$136,68 (+30,6% contra el cierre de US$104,64).",
+      "change": 33.84,
+      "price": "US$140,05",
+      "session": "cierre",
+      "reason": "Cerró con suba de 33,8% (de US$104,64 a US$140,05), su mejor rueda en años, por el segundo trimestre fiscal con ingresos y cartera de pedidos récord y la suba de la guía del año fiscal 2027; después del cierre quedó casi sin cambios.",
       "futures": "Bitget y BingX",
       "source": {
-        "name": "StockTitan – Stock Market Today Live, 9/12/2026",
-        "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-9-2026"
+        "name": "Radar bursátil – cierre del 9/12/2026 (función de la página, 16:32 de Nueva York)",
+        "url": "https://radar-bursatil.vercel.app/api/extended?symbols=AVAV,MOD"
       }
     },
     {
@@ -23,14 +23,14 @@
       "label": "Mié 9/12",
       "ticker": "MOD",
       "name": "Modexus Solutions (ex Modine)",
-      "change": 23.13,
-      "price": null,
-      "session": "intradiario",
-      "reason": "Samsung acordó comprarla a US$267,35 por acción en efectivo (unos US$14.500 millones); la acción opera por debajo de ese precio porque el cierre se espera para mediados de 2027. A las 15:30 su perpetuo de BingX cotizaba US$251,77 (+23,1%).",
+      "change": 22.7,
+      "price": "US$251,00",
+      "session": "cierre",
+      "reason": "Cerró con suba de 22,7% (de US$204,57 a US$251,00) porque Samsung acordó comprarla a US$267,35 por acción en efectivo (unos US$14.500 millones); queda por debajo del precio de compra porque el cierre de la operación se espera para mediados de 2027.",
       "futures": "BingX",
       "source": {
-        "name": "StockTitan – Stock Market Today Live, 9/12/2026",
-        "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-9-2026"
+        "name": "Radar bursátil – cierre del 9/12/2026 (función de la página, 16:32 de Nueva York)",
+        "url": "https://radar-bursatil.vercel.app/api/extended?symbols=AVAV,MOD"
       }
     },
     {
