@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-10T18:35:00-03:00",
+  "updated": "2026-12-10T20:30:00-03:00",
   "threshold": 15,
-  "note": "Jueves 10/12, cierre y después del cierre (18:20): ninguna acción con perpetuo en BingX se movió 15% o más en la rueda ni 10% o más fuera de horario. Lo más fuerte en BingX fue Tempus AI (cerró en US$54,55, cerca de -12% sin noticia propia, en la venta general) y Ciena (US$233,57, más de -11% por la ganancia trimestral por debajo de lo esperado); los movimientos grandes fueron de acciones sin perpetuo en BingX: Vanda (+27%), Birkenstock (-22%) y, después del cierre, Planet Labs (-17%, solo Bitget) y RH (-11%).",
+  "note": "Jueves 10/12, después del cierre (20:20): ninguna acción con perpetuo en BingX se mueve 10% o más contra el cierre, ni en el horario extendido ni en BingX; Costco, que reportó, apenas se mueve (+0,3%) y Dell cede 4%. Lo más fuerte fuera de horario es de acciones sin perpetuo en BingX: Planet Labs (-17%, solo Bitget) y RH (-12%) tras sus reportes; en la rueda, Vanda (+27%) y Birkenstock (-22%), también sin perpetuo en BingX.",
   "items": [
     {
       "date": "2026-12-09",
