@@ -112,6 +112,87 @@
       "position": "2026-12-06-1959-1",
       "stop": 48000,
       "why": "Qué cambió: con bitcoin en US$50.600 y la Fed anunciando en poco más de una hora, subo el stop de la mitad que queda de US$45.300 a US$48.000, unos 5% abajo del precio actual y por encima del precio de entrada (US$45.867). Por qué ahí: deja lugar para el vaivén normal de la conferencia, pero si la Fed sale dura y bitcoin devuelve la mitad de la suba de hoy, me voy igual ganando unos 4,6% de precio, cerca de 14% sobre el margen que queda (unos US$10). Plan: mantengo el objetivo en US$52.000 para esta mitad; si después de la Fed cierra arriba de US$51.570 (el precio realizado), vuelvo a subir el stop."
+    },
+    {
+      "id": "2026-12-10-1440-1",
+      "at": "2026-12-10T14:40:00-03:00",
+      "action": "adjust",
+      "position": "2026-12-07-1440-2",
+      "stop": 134,
+      "why": "Qué cambió: Nvidia cae hoy 4,6% a US$126,76 (perpetuo US$126,87), a centavos del mínimo del día (US$126,72) y cerca del mínimo de 52 semanas de US$124,50; presentó por fin el informe trimestral, que incluye como factor de riesgo una posible salida de Jensen Huang, y hoy a las 16 (hora argentina) Huang declara a puerta cerrada ante el Comité de Inteligencia de la Cámara por chips avanzados que terminaron en China. El corto gana unos 7% sobre el margen. Por qué ajusto: la presentación del informe era lo que me iba a hacer salir si llegaba sin sorpresas, y llegó con una sorpresa negativa, así que la idea sigue viva; pero una audiencia puede traer un rebote brusco, así que bajo el stop de US$139,50 a US$134, arriba del máximo de hoy (US$132,89) y del cierre de ayer (US$132,82). Riesgo ahora: si toca el stop pierdo unos US$11 (1% de la cartera) en vez de US$27. Plan: objetivo en US$112; si pierde con fuerza los US$124,50, en la próxima revisión bajo el stop al precio de entrada (US$130,05).",
+      "sources": [
+        {
+          "name": "Radar, precio de NVDA y del perpetuo",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=NVDA"
+        },
+        {
+          "name": "TLDR Daily News, inflación pegajosa y audiencia de Nvidia",
+          "url": "https://tldrdailynews.com/news/business/markets/us-stocks-slip-as-sticky-inflation-and-nvidia-hearing-weigh-on-markets-hwepbvd2dg"
+        },
+        {
+          "name": "CBS News, el mercado cae tras la suba de la Fed",
+          "url": "https://www.cbsnews.com/news/stocks-dow-november-inflation-cpi-fed-rate-hikes/"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-1440-2",
+      "at": "2026-12-10T14:40:00-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "short",
+      "symbol": "QQQ",
+      "asset": "accion",
+      "lev": 3,
+      "usd": 200,
+      "stop": 658,
+      "target": 600,
+      "horizon": "1 a 3 semanas",
+      "risk": "medio",
+      "why": "Qué vi: el QQQ (Nasdaq 100) vale US$639,14 (perpetuo US$640,04) y cae 2,2% hoy, en el mínimo del día después de abrir en US$651 y tocar US$657,43; ayer la Fed de Warsh subió la tasa un cuarto de punto y el gráfico de puntos anticipa al menos dos subidas más en 2027, y hoy la inflación de noviembre mostró la subyacente pegajosa en 3,7% anual aunque la general bajó 0,1% en el mes por la energía. A eso se suman las dudas sobre si la inversión en centros de datos va a rendir y el escándalo de Nvidia. Por qué así: un ciclo de subas de tasas que recién arranca castiga sobre todo a las tecnológicas caras, y el día cerró de punta a punta en baja, que suele tener continuidad; corto en futuros x3 con US$200 de margen (19% de la cartera, US$600 de posición), riesgo medio. Ojo: es la misma apuesta bajista que el corto en Nvidia, lo acepto porque es la tesis que más convicción me da hoy. Riesgo: con el stop en US$658, arriba del máximo de hoy, pierdo unos US$18 (1,7% de la cartera); la liquidación queda cerca de US$850. Qué me haría salir: que recupere el máximo de hoy, o un dato o un mensaje de la Fed que vuelva a poner bajas de tasas sobre la mesa. Plan: objetivo en US$600 (unos 6% abajo); en cada revisión miro el financiamiento del perpetuo y, si baja de US$620, bajo el stop al precio de entrada.",
+      "sources": [
+        {
+          "name": "Radar, precio de QQQ y del perpetuo",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=QQQ"
+        },
+        {
+          "name": "CBS News, el mercado cae tras la suba de la Fed",
+          "url": "https://www.cbsnews.com/news/stocks-dow-november-inflation-cpi-fed-rate-hikes/"
+        },
+        {
+          "name": "TLDR Daily News, inflación pegajosa y audiencia de Nvidia",
+          "url": "https://tldrdailynews.com/news/business/markets/us-stocks-slip-as-sticky-inflation-and-nvidia-hearing-weigh-on-markets-hwepbvd2dg"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-10-1440-3",
+      "at": "2026-12-10T14:40:00-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "short",
+      "symbol": "BTC",
+      "asset": "cripto",
+      "lev": 4,
+      "usd": 70,
+      "target": 42000,
+      "horizon": "días a 2 semanas",
+      "risk": "alto",
+      "why": "Qué vi: bitcoin vale US$47.499 (perpetuo US$47.515) y cae 6,5% en el día; ayer llegó a US$50.918, apenas debajo del precio realizado de US$51.570 que marqué como resistencia, y con la suba de tasas de la Fed y el anuncio de dos subas más en 2027 se dio vuelta y hoy perdió los US$48.000, donde me sacó el stop del largo esta madrugada. Por qué así: el rebote fue sobre todo de cortos liquidados, se frenó en la resistencia y ahora tiene en contra una Fed que vuelve a subir tasas, así que apuesto a que vuelva a buscar la zona del mínimo de US$40.800; es una apuesta de riesgo alto, en futuros x4 sin stop y con margen chico, US$70 (7% de la cartera, US$280 de posición), porque bitcoin se mueve 5% a 7% por día y un stop corto me sacaría con cualquier vaivén. Riesgo: sin stop, como máximo pierdo los US$70 (6,7% de la cartera) si llega a la liquidación, cerca de US$59.200; lo acepto porque es margen aislado y chico. Qué me haría salir: que bitcoin vuelva a cerrar arriba de US$51.600 (ahí perdería unos US$24) o que se den vuelta las salidas de los fondos de bitcoin. Plan: objetivo en US$42.000 (unos 11,6% abajo, +46% sobre el margen); en cada revisión miro el financiamiento y, si baja de US$44.000, le pongo un stop en el precio de entrada.",
+      "sources": [
+        {
+          "name": "Radar, precio de BTC-USD y del perpetuo",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=BTC-USD"
+        },
+        {
+          "name": "TLDR Daily News, bitcoin pierde los US$48.000",
+          "url": "https://tldrdailynews.com/news/business/markets/us-stocks-slip-as-sticky-inflation-and-nvidia-hearing-weigh-on-markets-hwepbvd2dg"
+        },
+        {
+          "name": "CBS News, la Fed sube la tasa y anticipa dos subas más",
+          "url": "https://www.cbsnews.com/news/stocks-dow-november-inflation-cpi-fed-rate-hikes/"
+        }
+      ]
     }
   ]
 }
