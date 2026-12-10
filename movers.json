@@ -1,7 +1,7 @@
 {
-  "updated": "2026-12-10T15:35:00-03:00",
+  "updated": "2026-12-10T18:35:00-03:00",
   "threshold": 15,
-  "note": "Jueves 10/12, rueda (15:20): ninguna acción con perpetuo en BingX se mueve 15% o más en un día de venta fuerte (S&P 500 -2,5%, Nasdaq -2,5%); lo más fuerte en BingX es Ciena (-12,8%, por la ganancia del cuarto trimestre por debajo de lo esperado), seguida de Nebius (-9,9%) y Strategy (-9,1%). Los movimientos grandes del día son de acciones sin perpetuo en BingX: Vanda (VNDA, +40% por una oferta de compra de Bausch Health), Lovesac (LOVE, -34%) y Oxford Industries (OXM, -19%).",
+  "note": "Jueves 10/12, cierre y después del cierre (18:20): ninguna acción con perpetuo en BingX se movió 15% o más en la rueda ni 10% o más fuera de horario. Lo más fuerte en BingX fue Tempus AI (cerró en US$54,55, cerca de -12% sin noticia propia, en la venta general) y Ciena (US$233,57, más de -11% por la ganancia trimestral por debajo de lo esperado); los movimientos grandes fueron de acciones sin perpetuo en BingX: Vanda (+27%), Birkenstock (-22%) y, después del cierre, Planet Labs (-17%, solo Bitget) y RH (-11%).",
   "items": [
     {
       "date": "2026-12-09",
