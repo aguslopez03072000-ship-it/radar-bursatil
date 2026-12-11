@@ -1,9 +1,24 @@
 {
-  "updated": "2026-12-11T09:40:00-03:00",
+  "updated": "2026-12-11T11:26:54-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Viernes 11/12, pre-apertura (9:20): ninguna acción con perpetuo en BingX se mueve 10% o más contra el cierre del jueves, ni en la pre-apertura ni en BingX, y no aparecen suspensiones por noticia pendiente; lo más fuerte de la lista es Dell (-5%, en BingX US$313,48) por la caída de las acciones de servidores de IA. Fuera del filtro quedan RH (-10,5% tras su reporte) y Ace Green (-25%), sin perpetuo en BingX.",
+  "note": "Viernes 11/12, pre-apertura (11:20): GameStop (GME) cae 16% antes de la apertura y en su perpetuo de BingX por un programa de venta de hasta 600 millones de acciones nuevas; no aparecen suspensiones por noticia pendiente y lo más fuerte de la lista es Dell (-6%). Fuera del filtro, sin perpetuo en BingX, quedan Planet Labs (-12%), RH (-9%) y Stitch Fix (+20%).",
   "items": [
+    {
+      "date": "2026-12-11",
+      "label": "Vie 11/12",
+      "ticker": "GME",
+      "name": "GameStop",
+      "change": -16.15,
+      "price": "US$21,16",
+      "session": "pre-apertura",
+      "reason": "Cae 16,1% en la pre-apertura (de US$25,23 a US$21,16; en su perpetuo de BingX, US$21,18) porque presentó un programa para vender en el mercado hasta 600 millones de acciones nuevas, más que las unos 504 millones que tiene en circulación; los fondos podrían usarse en parte para la oferta por eBay.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Radar bursátil – pre-apertura del 11/12/2026 (función de la página, 9:26 de Nueva York)",
+        "url": "https://radar-bursatil.vercel.app/api/extended?symbols=GME"
+      }
+    },
     {
       "date": "2026-12-09",
       "label": "Mié 9/12",
