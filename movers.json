@@ -1,9 +1,39 @@
 {
-  "updated": "2026-12-11T11:26:54-03:00",
+  "updated": "2026-12-11T15:40:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Viernes 11/12, pre-apertura (11:20): GameStop (GME) cae 16% antes de la apertura y en su perpetuo de BingX por un programa de venta de hasta 600 millones de acciones nuevas; no aparecen suspensiones por noticia pendiente y lo más fuerte de la lista es Dell (-6%). Fuera del filtro, sin perpetuo en BingX, quedan Planet Labs (-12%), RH (-9%) y Stitch Fix (+20%).",
+  "note": "Viernes 11/12, rueda (15:20): JetBlue (JBLU) sube 16% con las aerolíneas porque el petróleo se desploma más de 7%, y GameStop (GME) cae 15% por su programa de venta de hasta 600 millones de acciones nuevas; no aparecen suspensiones por noticia pendiente. Fuera del filtro, sin perpetuo en BingX, quedan Stitch Fix (+49%), Alumis (+23%) y Frontier (+19%).",
   "items": [
+    {
+      "date": "2026-12-11",
+      "label": "Vie 11/12",
+      "ticker": "GME",
+      "name": "GameStop",
+      "change": -15.22,
+      "price": "US$21,39",
+      "session": "intradiario",
+      "reason": "Cae 15,2% en la rueda (de US$25,23 a US$21,39) y confirma la baja de la pre-apertura: presentó un programa para vender en el mercado hasta 600 millones de acciones nuevas, más que las que tiene en circulación, y los fondos podrían ir en parte a la oferta por eBay.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Motley Fool – Stock Market Midday, 11/12/2026",
+        "url": "https://fool.com/coverage/stock-market-today/2026/12/11/stock-market-midday-dec-11-tech-shares-rebound-slightly-micron-climbs"
+      }
+    },
+    {
+      "date": "2026-12-11",
+      "label": "Vie 11/12",
+      "ticker": "JBLU",
+      "name": "JetBlue Airways",
+      "change": 15.9,
+      "price": "US$3,71",
+      "session": "intradiario",
+      "reason": "Sube 15,9% en la rueda (de US$3,20 a US$3,71; en su perpetuo de BingX, US$3,69) junto con todas las aerolíneas porque el petróleo cae más de 7%, a su nivel más bajo desde agosto, tras una votación en la Cámara de Representantes para frenar la guerra con Irán y la salida de Netanyahu como primer ministro de Israel; el combustible es uno de sus mayores costos.",
+      "futures": "BingX",
+      "source": {
+        "name": "Investrade – Mid-Morning Look, 11/12/2026",
+        "url": "https://investrade.com/mid-morning-look-december-11-2026/"
+      }
+    },
     {
       "date": "2026-12-11",
       "label": "Vie 11/12",
