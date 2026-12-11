@@ -193,6 +193,58 @@
           "url": "https://www.cbsnews.com/news/stocks-dow-november-inflation-cpi-fed-rate-hikes/"
         }
       ]
+    },
+    {
+      "id": "2026-12-11-1440-1",
+      "at": "2026-12-11T14:40:00-03:00",
+      "action": "adjust",
+      "position": "2026-12-07-1440-2",
+      "stop": 130,
+      "why": "Qué cambió: Nvidia marcó hoy un mínimo nuevo de 52 semanas en US$123,88 (perdió el piso de US$124,50 que había marcado) pero rebotó a US$126,50 (perpetuo US$126,66) con la vuelta de las tecnológicas, que suben 1,5% tras la caída de ayer; el corto gana unos 8,5% sobre el margen (US$10). Mi plan decía que si perdía con fuerza los US$124,50 bajaba el stop al precio de entrada: lo perdió, pero sin fuerza, porque rebotó en el día. Por qué ajusto igual: entra un fin de semana con el perpetuo operando con poco volumen y el lunes puede abrir con un salto, así que bajo el stop de US$134 a US$130, prácticamente la entrada (US$130,05) y arriba del máximo de hoy (US$127,58). Riesgo ahora: si toca el stop salgo hecho, perdiendo solo comisiones y financiamiento (menos de US$1). Plan: sigue el objetivo en US$112; si el lunes cierra debajo de US$123,88, bajo el stop a US$126 para asegurar ganancia.",
+      "sources": [
+        {
+          "name": "Radar, precio de NVDA y del perpetuo",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=NVDA"
+        },
+        {
+          "name": "Yahoo Finance, mercado en vivo del 11/12",
+          "url": "https://finance.yahoo.com/markets/live/stock-market-today-friday-december-11-dow-sp-500-nasdaq-091820304.html"
+        },
+        {
+          "name": "Motley Fool, mediodía del 11/12",
+          "url": "https://www.fool.com/coverage/stock-market-today/2026/12/11/stock-market-midday-dec-11-tech-shares-rebound-slightly-micron-climbs/"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-11-1440-2",
+      "at": "2026-12-11T14:40:00-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "short",
+      "symbol": "GME",
+      "asset": "accion",
+      "lev": 3,
+      "usd": 100,
+      "stop": 23.2,
+      "target": 19,
+      "horizon": "1 a 2 semanas",
+      "risk": "medio",
+      "why": "Qué vi: GameStop vale US$21,79 (perpetuo US$21,92), cae 13,7% desde el cierre de US$25,23 y está a centavos del mínimo del día (US$21,62) después de tocar US$22,98 en la apertura, o sea que vienen vendiendo toda la rueda; el jueves presentó un programa para vender en el mercado hasta 600 millones de acciones nuevas 'a lo largo del tiempo', más que las unos 504 millones que tiene en circulación, en parte para pagar la oferta por eBay (que eBay ya rechazó en mayo). Por qué así: un programa de venta en el mercado es oferta constante de acciones que pesa sobre el precio durante semanas, y la empresa no va a recomprar mientras emite; es una apuesta que no depende de la Fed ni de las tecnológicas, así que diversifica mis otros cortos. Corto en futuros x3 con US$100 de margen (10% de la cartera, US$300 de posición), riesgo medio, con stop porque es una acción con historia de subas violentas por compras de minoristas. Riesgo: con el stop en US$23,20, arriba del máximo de hoy, pierdo unos US$18 (1,7% de la cartera); la liquidación queda cerca de US$29. Qué me haría salir: que recupere los US$23 (los compradores absorben la emisión), una suba masiva coordinada en redes, o que GameStop retire o achique el programa. Plan: objetivo en US$19 (unos 13% abajo, +40% sobre el margen), cerca del mínimo de 52 semanas de US$17,79; en cada revisión miro si informa cuántas acciones ya vendió y el financiamiento del perpetuo.",
+      "sources": [
+        {
+          "name": "Benzinga, por qué cae GameStop el viernes",
+          "url": "https://www.benzinga.com/trading-ideas/movers/26/12/64069831/why-is-gamestop-stock-sinking-friday"
+        },
+        {
+          "name": "Bloomberg, GameStop cae 14% por la emisión de 600 millones de acciones",
+          "url": "https://www.bloomberg.com/news/articles/2026-12-11/gamestop-shares-plummet-on-plans-to-offer-600-million-shares"
+        },
+        {
+          "name": "Radar, precio de GME y del perpetuo",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=GME"
+        }
+      ]
     }
   ]
 }
