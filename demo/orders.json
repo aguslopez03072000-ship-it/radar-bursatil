@@ -263,6 +263,28 @@
           "url": "https://radar-bursatil.vercel.app/api/ticker?s=QQQ"
         }
       ]
+    },
+    {
+      "id": "2026-12-12-1737-1",
+      "at": "2026-12-12T17:44:00-03:00",
+      "action": "adjust",
+      "position": "2026-12-11-1440-2",
+      "stop": 22,
+      "why": "Qué cambió: GameStop cerró el viernes en US$20,80, con una caída de 17,6% en el día y en el mínimo (US$20,75), y el perpetuo vale hoy sábado US$21,01; el corto gana unos 9% sobre el margen (US$9). Por qué ajusto: entra un fin de semana con el perpetuo operando con poco volumen y GME es una acción donde los minoristas ya piden en redes que Ryan Cohen use la recompra de US$2.000 millones, así que el lunes puede abrir con un rebote violento; bajo el stop de US$23,20 a US$22, un 4,7% arriba del precio actual y apenas arriba de la entrada (US$21,67), igual que hice con Nvidia. Riesgo ahora: si toca el stop pierdo unos US$5 (0,5% de la cartera) en vez de unos US$21. La tesis sigue entera: el programa de venta de hasta 600 millones de acciones es oferta constante. Plan: sigue el objetivo en US$19, cerca del mínimo de 52 semanas de US$17,79; si el lunes cierra debajo de US$20,75, bajo el stop al precio de entrada o debajo.",
+      "sources": [
+        {
+          "name": "Radar, precio de GME y del perpetuo",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=GME"
+        },
+        {
+          "name": "Stocktwits, minoristas piden usar la recompra",
+          "url": "https://stocktwits.com/news-articles/markets/equity/gme-stock-retail-ryan-cohen-use-gamestop-untouched-2b-buyback/cN5jYVdR9vz"
+        },
+        {
+          "name": "Panabee, programa de venta de hasta 600 millones de acciones",
+          "url": "https://www.panabee.com/news/gamestop-files-atm-offering-for-up-to-600-million-shares-citing-proposed-ebay-deal"
+        }
+      ]
     }
   ]
 }
