@@ -68,7 +68,7 @@ module.exports = async function handler(req, res) {
   res.status(200).json({
     updated: new Date(nowMs).toISOString(),
     bingxOk: !!maps.bingx,
-    setups: { asOf: setups.asOf || null, fetched: setups.fetched || 0, scanned: setups.scanned || tickers.length, hits: hits, error: setups.error || null },
+    setups: { asOf: setups.asOf || null, fetched: setups.fetched || 0, scanned: setups.scanned || tickers.length, oddsSince: setups.oddsSince || null, hits: hits, error: setups.error || null },
     orb: { active: !!(orb && orb.active), reason: (orb && orb.reason) || null, expired: !!(orb && orb.expired), error: (orb && orb.error) || null, checked: (orb && orb.checked) || 0, breaks: breaks },
     journal: diary,
     learn: learn.forPage(lState, L.on),
