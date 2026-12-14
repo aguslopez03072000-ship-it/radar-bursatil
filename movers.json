@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-14T18:40:00-03:00",
+  "updated": "2026-12-14T20:30:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Lunes 14/12, cierre (18:20): USA Rare Earth (USAR) cerró con baja de 15,2% por su colocación de acciones y SELLAS (SLS) recortó hasta -14,5%, debajo del umbral. Subieron más de 15% Braveheart Bio, IQM y Oruka, pero no tienen perpetuo en BingX; después del cierre nada se mueve 10% (Oracle, que reportó, sube 3,3% en BingX) y no hay suspensiones por noticias.",
+  "note": "Lunes 14/12, después del cierre (20:20): nada con perpetuo en BingX se mueve 10% o más. Oracle reportó mejor de lo esperado (US$2,04 por acción ajustada contra US$1,89 e ingresos de US$22.100 millones) y sube 1,4% en BingX; en la rueda, USA Rare Earth (USAR) cerró con baja de 15,2% por su colocación de acciones y SELLAS (SLS) recortó a -14,5%. Sportsman's Warehouse se dispara 96% por una oferta de compra, pero es chica y no tiene perpetuo en BingX.",
   "items": [
     {
       "date": "2026-12-14",
