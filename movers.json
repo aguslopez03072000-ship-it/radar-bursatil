@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-14T09:40:00-03:00",
+  "updated": "2026-12-14T11:45:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Lunes 14/12, pre-apertura temprana (9:20): no hay movimientos de 10% o más en acciones con perpetuo en BingX ni suspensiones por noticias; lo más fuerte entre ellas es Anthropic (ANT, -3,4% en BingX y en pre-apertura) y Oracle (ORCL, +2,0%), que presenta su balance hoy después del cierre. Fuera de BingX, Lyell Immunopharma (LYEL) sube cerca de 10% antes de la apertura.",
+  "note": "Lunes 14/12, pre-apertura (11:20): no hay movimientos de 10% o más en acciones con perpetuo en BingX ni suspensiones por noticias en Wall Street. Lo más fuerte es Bristol Myers (BMY, entre -7,6% y -9,9% antes de la apertura y -8,5% en BingX, a US$54,79) porque su anticoagulante milvexian, desarrollado con J&J, no cumplió el objetivo principal del estudio de fase 3 en ACV; quedó apenas debajo del umbral.",
   "items": [
     {
       "date": "2026-12-11",
