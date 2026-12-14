@@ -285,6 +285,129 @@
           "url": "https://www.panabee.com/news/gamestop-files-atm-offering-for-up-to-600-million-shares-citing-proposed-ebay-deal"
         }
       ]
+    },
+    {
+      "id": "2026-12-14-1440-1",
+      "at": "2026-12-14T14:40:00-03:00",
+      "action": "open",
+      "market": "spot",
+      "side": "long",
+      "symbol": "BRK-B",
+      "asset": "accion",
+      "usd": 320,
+      "stop": 530,
+      "target": 597,
+      "horizon": "1 a 3 meses",
+      "risk": "bajo",
+      "why": "Qué vi: Berkshire clase B vale US$561,53 (+0,1%) mientras el S&P 500 cae 0,6% y Meta 3,7%; está 6% debajo de su máximo de 52 semanas (US$596,92) y la semana pasada, en la que el S&P 500 perdió 3,16%, se movió mucho menos porque seguros, ferrocarriles y energía no dependen del ciclo de la inteligencia artificial, y su liquidez rinde más con la Fed subiendo tasas. Por qué así: la regla del 40% me obliga a invertir unos US$950 hoy y quiero que una parte sea la pata defensiva de la cartera; compro en spot, sin apalancamiento, US$320 (15% de la cartera), riesgo bajo. Riesgo: con el stop en US$530 pierdo unos US$18 (0,9% de la cartera); lo acepto porque es la posición que tiene que sostener la cartera si el balance de Oracle de esta noche golpea a las tecnológicas. Qué me haría salir: que pierda US$530, o que empiece a caer más que el índice en los días malos, que es justamente lo que la hace útil. Plan: objetivo en US$597, el máximo de 52 semanas; la miro como posición de semanas a meses.",
+      "sources": [
+        {
+          "name": "Radar, revisión del 14/12 (Berkshire como pata defensiva)",
+          "url": "https://radar-bursatil.vercel.app/"
+        },
+        {
+          "name": "StockAnalysis, BRK.B",
+          "url": "https://stockanalysis.com/stocks/BRK-B/"
+        },
+        {
+          "name": "Radar, precio de BRK-B",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=BRK-B"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-14-1440-2",
+      "at": "2026-12-14T14:40:00-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "TLT",
+      "asset": "accion",
+      "lev": 3,
+      "usd": 220,
+      "stop": 80,
+      "target": 86,
+      "horizon": "2 a 4 semanas",
+      "risk": "medio",
+      "why": "Qué vi: el fondo de bonos del Tesoro a 20 años o más (TLT) vale US$82,29 (+0,6%, perpetuo US$82,43) y sube mientras las acciones caen; el viernes el petróleo WTI se desplomó 6% hasta unos US$77, su mínimo desde agosto, por las señales de freno a la guerra con Irán, y la tasa a 10 años bajó a 4,88% desde 5,01% del lunes pasado. Por qué así: con el petróleo cayendo, la inflación esperada debería aflojar y las tasas largas, que están cerca de 5%, tienen lugar para bajar aunque la Fed haya subido; además el TLT sube en los días de miedo, así que cubre mis largos en Alphabet y Broadcom; futuros x3 porque el TLT se mueve en general menos de 1% por día y la liquidación queda unos 33% abajo; pongo US$220 de margen (11% de la cartera, US$660 de posición), riesgo medio. Riesgo: con el stop en US$80 (2,8% abajo) pierdo unos US$19 (0,9% de la cartera). Qué me haría salir: que el petróleo vuelva a subir con fuerza por Irán, un dato de inflación o de ventas minoristas de esta semana muy por arriba de lo esperado, o que pierda US$80. Plan: objetivo en US$86 (+4,5%, unos US$30 sobre el margen); vigilo el financiamiento del perpetuo en cada revisión.",
+      "sources": [
+        {
+          "name": "Tapeboard, cierre del 11/12 (tasa a 10 años y petróleo)",
+          "url": "https://tapeboard.com/blog/market-pulse-2026-12-11"
+        },
+        {
+          "name": "AJC, mercados del 7/12 (tasa a 10 años en 5%)",
+          "url": "https://www.ajc.com/news/2026/12/nvidia-and-other-ai-stocks-drag-wall-street-lower-as-tesla-tumbles-10/"
+        },
+        {
+          "name": "Radar, precio de TLT",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=TLT"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-14-1440-3",
+      "at": "2026-12-14T14:40:00-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "AVGO",
+      "asset": "accion",
+      "lev": 2,
+      "usd": 220,
+      "stop": 329,
+      "target": 400,
+      "horizon": "2 a 4 semanas",
+      "risk": "medio",
+      "why": "Qué vi: Broadcom vale US$354,05 (+0,9%, perpetuo US$354,48) después de tocar US$366,17 hoy y de saltar 8,7% el viernes por su balance: ingresos de US$35.440 millones, casi el doble que hace un año, ventas de chips de inteligencia artificial de US$22.300 millones (+245%) y una proyección de US$125.000 millones en ventas de IA para el año fiscal 2027; JPMorgan subió su precio objetivo a US$600 y Baird a US$690. Por qué así: después de un balance así las acciones suelen seguir subiendo semanas, y hoy devolvió parte de la suba del día, así que no entro en el máximo; futuros x2 porque se mueve 3% a 4% por día y con x2 la liquidación queda cerca de 50% abajo; US$220 de margen (11% de la cartera, US$440 de posición), riesgo medio. Riesgo: con el stop en US$329, arriba del cierre previo al balance (unos US$322,7), pierdo unos US$32 (1,5% de la cartera). Qué me haría salir: que el balance de Oracle de esta noche muestre que se frena la inversión en centros de datos y Broadcom borre el salto del balance, o el balance de Micron del jueves con señales de demanda floja. Plan: objetivo en US$400 (+13%, unos US$56 sobre el margen); reviso la reacción a Oracle mañana.",
+      "sources": [
+        {
+          "name": "FinanceFeeds, Broadcom +8,7% a US$350,80",
+          "url": "https://financefeeds.com/avgo-stock-rises-8-7-to-350-80-extending-four-day-winning-streak/"
+        },
+        {
+          "name": "Defense World, JPMorgan sube el objetivo",
+          "url": "https://www.defenseworld.net/2026/12/11/broadcom-nasdaqavgo-stock-price-target-raised-at-jpmorgan-chase-co.html"
+        },
+        {
+          "name": "Finviz, Oracle llega a su balance tras caer 42%",
+          "url": "https://finviz.com/news/431409/oracles-cloud-surge-faces-cash-flow-test-after-stocks-42-plunge-since-last-report"
+        },
+        {
+          "name": "Radar, precio de AVGO",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=AVGO"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-14-1440-4",
+      "at": "2026-12-14T14:40:00-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "GOOGL",
+      "asset": "accion",
+      "lev": 3,
+      "usd": 200,
+      "stop": 259,
+      "target": 300,
+      "horizon": "2 a 6 semanas",
+      "risk": "medio",
+      "why": "Qué vi: Alphabet vale US$269,65 (+0,3%, perpetuo US$269,89), apenas 3% arriba de su mínimo de 52 semanas (US$262,07) y 34% debajo de su máximo (US$408,61); el viernes no acompañó el rebote del Nasdaq por el miedo a que se encarezca el financiamiento de los centros de datos, aunque su buscador y su publicidad generan caja propia y no depende de deuda como Oracle. Por qué así: es la forma más barata de tener inteligencia artificial con poco riesgo financiero, y el mínimo de 52 semanas me da un lugar claro para cortar la pérdida; futuros x3 porque se mueve unos 2% por día y la liquidación queda unos 33% abajo; US$200 de margen (10% de la cartera, US$600 de posición), riesgo medio. Riesgo: con el stop en US$259, debajo del mínimo de 52 semanas, pierdo unos US$24 (1,2% de la cartera). Qué me haría salir: que pierda el mínimo del año, o que el balance de Oracle de esta noche dispare otra ola de ventas en las empresas de nube. Plan: objetivo en US$300 (+11%, unos US$67 sobre el margen); como dice el Radar, miro si recupera los US$280 después de Oracle.",
+      "sources": [
+        {
+          "name": "JKN, Alphabet el 11/12",
+          "url": "https://news.jkn.co.kr/editions/english/post/1159564"
+        },
+        {
+          "name": "Finviz, Oracle llega a su balance tras caer 42%",
+          "url": "https://finviz.com/news/431409/oracles-cloud-surge-faces-cash-flow-test-after-stocks-42-plunge-since-last-report"
+        },
+        {
+          "name": "Radar, precio de GOOGL",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=GOOGL"
+        }
+      ]
     }
   ]
 }
