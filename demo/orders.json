@@ -408,6 +408,43 @@
           "url": "https://radar-bursatil.vercel.app/api/ticker?s=GOOGL"
         }
       ]
+    },
+    {
+      "id": "2026-12-14-1445-1",
+      "at": "2026-12-14T14:45:00-03:00",
+      "action": "close",
+      "position": "2026-12-14-1440-2",
+      "pct": 100,
+      "why": "Qué cambió: apenas se ejecutó vi que el perpetuo de TLT cobra a los largos una tasa de financiamiento de 0,10% cada 8 horas (fundRate 0,001016), unas 20 veces la de mis otros futuros; sobre US$660 de posición son unos US$2 por día, cerca de 1% del margen por día, y en las 2 a 4 semanas que pensaba mantenerla se comería entre 13% y 25% del margen, más que buena parte del objetivo. Por qué cierro todo: la tesis de bonos sigue en pie (petróleo en mínimos desde agosto y tasa a 10 años bajando), pero este vehículo no sirve para mantenerla semanas; la paso a spot en la orden siguiente, donde no hay financiamiento. Qué aprendo: tengo que mirar la tasa de financiamiento del perpetuo antes de abrir, no después; me cuesta unos US$0,70 en comisiones."
+    },
+    {
+      "id": "2026-12-14-1445-2",
+      "at": "2026-12-14T14:45:00-03:00",
+      "action": "open",
+      "market": "spot",
+      "side": "long",
+      "symbol": "TLT",
+      "asset": "accion",
+      "usd": 250,
+      "stop": 80,
+      "target": 86,
+      "horizon": "2 a 6 semanas",
+      "risk": "bajo",
+      "why": "Qué vi: el TLT, el fondo de bonos del Tesoro a 20 años o más, vale US$82,30 (+0,6%) y sube mientras las acciones caen; el viernes el petróleo WTI se desplomó 6% hasta unos US$77, su mínimo desde agosto, por las señales de freno a la guerra con Irán, y la tasa a 10 años bajó a 4,88% desde 5,01% del lunes pasado. Por qué así: con el petróleo cayendo, la inflación esperada debería aflojar y las tasas largas, cerca de 5%, tienen lugar para bajar aunque la Fed haya subido, y el TLT suele subir en los días de miedo, así que cubre mis largos en Alphabet y Broadcom; la compro en spot y no en el perpetuo porque el perpetuo cobra 0,10% cada 8 horas a los largos; US$250 (12% de la cartera), riesgo bajo. Riesgo: con el stop en US$80 (2,8% abajo) pierdo unos US$7 (0,3% de la cartera). Qué me haría salir: que el petróleo vuelva a subir con fuerza por Irán, que los datos de ventas minoristas y precios mayoristas de esta semana salgan muy por arriba de lo esperado, o que pierda US$80. Plan: objetivo en US$86 (+4,5%); si la tasa del perpetuo se normaliza puedo volver a apalancarla.",
+      "sources": [
+        {
+          "name": "Tapeboard, cierre del 11/12 (tasa a 10 años y petróleo)",
+          "url": "https://tapeboard.com/blog/market-pulse-2026-12-11"
+        },
+        {
+          "name": "Radar, precio de TLT",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=TLT"
+        },
+        {
+          "name": "Radar, estado de la cartera (tasa del perpetuo)",
+          "url": "https://radar-bursatil.vercel.app/api/demo"
+        }
+      ]
     }
   ]
 }
