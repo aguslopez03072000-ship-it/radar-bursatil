@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-14T15:40:00-03:00",
+  "updated": "2026-12-14T18:40:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Lunes 14/12, rueda abierta (15:20): dos acciones con perpetuo en BingX superan el 15%, ambas a la baja: SELLAS Life Sciences (SLS, -16,2%) tras sus datos de leucemia en el congreso ASH y USA Rare Earth (USAR, -15,7%) por una colocación de acciones 15% debajo del cierre. No hay suspensiones por noticias en empresas grandes.",
+  "note": "Lunes 14/12, cierre (18:20): USA Rare Earth (USAR) cerró con baja de 15,2% por su colocación de acciones y SELLAS (SLS) recortó hasta -14,5%, debajo del umbral. Subieron más de 15% Braveheart Bio, IQM y Oruka, pero no tienen perpetuo en BingX; después del cierre nada se mueve 10% (Oracle, que reportó, sube 3,3% en BingX) y no hay suspensiones por noticias.",
   "items": [
     {
       "date": "2026-12-14",
@@ -12,7 +12,7 @@
       "change": -16.2,
       "price": "US$13,88",
       "session": "intradiario",
-      "reason": "Cae 16,2% en la rueda (su perpetuo de BingX está en US$13,88 contra el cierre de US$16,56): presentó en el congreso de hematología ASH datos preliminares de fase 2 de su tratamiento SLS009 contra la leucemia con 89% de respuesta; primero subió y después se dio vuelta a la baja, sin un motivo puntual informado.",
+      "reason": "Llegó a caer 16,2% en la rueda (perpetuo de BingX en US$13,88 contra el cierre de US$16,56) tras presentar en el congreso de hematología ASH datos preliminares de fase 2 de su tratamiento SLS009 contra la leucemia con 89% de respuesta; recortó al final y cerró con baja de 14,5%, en US$14,16, apenas debajo del umbral.",
       "futures": "BingX",
       "source": {
         "name": "Raspberry Trades – Stock Market Today, 14/12/2026",
@@ -24,14 +24,14 @@
       "label": "Lun 14/12",
       "ticker": "USAR",
       "name": "USA Rare Earth",
-      "change": -15.7,
+      "change": -15.2,
       "price": "US$5,41",
-      "session": "intradiario",
-      "reason": "Cae 15,7% en la rueda, a mínimos de 52 semanas (perpetuo de BingX en US$5,41 contra el cierre de US$6,38): colocó unos 55,4 millones de acciones nuevas a US$5,42, 15% debajo del cierre del viernes, para juntar US$300 millones y financiar su plan de inversión de 2027.",
+      "session": "cierre",
+      "reason": "Cerró con baja de 15,2%, en US$5,41 y en mínimos de 52 semanas: colocó unos 55,4 millones de acciones nuevas a US$5,42, 15% debajo del cierre del viernes, para juntar US$300 millones y financiar su plan de inversión de 2027. Después del cierre, su perpetuo de BingX sube 1,3%.",
       "futures": "Bitget y BingX",
       "source": {
-        "name": "Startup Fortune – USA Rare Earth shares sink after a $300 million stock sale",
-        "url": "https://startupfortune.com/usa-rare-earth-shares-sink-after-a-300-million-stock-sale-priced-15-under-fridays-close/"
+        "name": "Raspberry Trades – Stock Market Today, 14/12/2026 (cierre)",
+        "url": "https://raspberrytrades.com/stock-market-today"
       }
     },
     {
