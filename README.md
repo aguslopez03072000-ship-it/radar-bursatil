@@ -62,6 +62,7 @@ Agus opera los perpetuos sin stop loss ni take profit y con margen aislado, así
 ## Ficha de cada acción y setups ordenados
 - Tocar una acción en cualquier pestaña abre su ficha (`api/ticker.js`): precio y gráfico de Yahoo (hoy, 5 días o 1 mes), perpetuo de BingX, máximos y mínimos, lo que marcó el Radar hoy, el historial de la ruptura del rango de apertura en largo y en corto, y botones para calcular la posición, crear un aviso en el bot (copia `/nivel TICKER`) y ver el gráfico en TradingView. En el celular sube desde abajo y se cierra también con "atrás".
 - Setups del día con puntaje (fuerza de la regla más volumen en dólares): la página muestra las 10 más claras, primero las de tu lista, y el resto detrás de un botón; el mensaje de las 9:00 trae las 10 más claras en una sola lista ordenada.
+- Chance de cada setup (solo en la página, `/api/signals`): con 2 años de cierres diarios, cuántas veces la acción terminó más arriba o más abajo 5 ruedas después de mostrar la misma combinación de setups, sin ventanas superpuestas. El porcentaje de largo y de corto junta el historial de la acción con el de todas las acciones del Radar (la acción pesa como 20 casos frente al promedio general). Si Yahoo no da los 2 años, los setups siguen con 3 meses y sin porcentaje. La pestaña Señales muestra solo los setups (sin rupturas ni su diario, desde el 14/12/2026).
 
 ## Cartera de prueba de Claude (pestaña "Claude")
 

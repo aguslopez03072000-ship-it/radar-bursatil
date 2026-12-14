@@ -116,18 +116,38 @@ function rsi(closes, n) {
   return al ? 100 - 100 / (1 + ag / al) : 100;
 }
 
+// Serie de RSI 14 (Wilder) para todas las ruedas: r[i] da lo mismo que rsi(c.slice(0, i + 1)).
+function rsiSeries(c, n) {
+  n = n || 14;
+  const out = new Array(c.length).fill(null);
+  if (c.length < n + 1) return out;
+  let ag = 0, al = 0;
+  for (let i = 1; i <= n; i++) { ag += Math.max(0, c[i] - c[i - 1]); al += Math.max(0, c[i - 1] - c[i]); }
+  ag /= n; al /= n;
+  out[n] = al ? 100 - 100 / (1 + ag / al) : 100;
+  for (let i = n + 1; i < c.length; i++) {
+    ag = (ag * (n - 1) + Math.max(0, c[i] - c[i - 1])) / n;
+    al = (al * (n - 1) + Math.max(0, c[i - 1] - c[i])) / n;
+    out[i] = al ? 100 - 100 / (1 + ag / al) : 100;
+  }
+  return out;
+}
+
 // closes: de la más vieja a la más nueva, al menos 30.
 function findSetups(c) {
   if (!c || c.length < 30) return null;
-  const n = c.length, last = c[n - 1];
+  return setupFacts(c, c.length - 1, rsi(c), rsi(c.slice(0, -1)));
+}
+// Los setups tal como se veían al cierre de la rueda i (sirve para hoy y para mirar hacia atrás).
+function setupFacts(c, i, r, rPrev) {
+  const n = i + 1, last = c[n - 1];
   const prev20 = c.slice(n - 21, n - 1);
   const hi20 = Math.max.apply(null, prev20), lo20 = Math.min.apply(null, prev20);
   const avg = function (a) { return a.reduce(function (x, y) { return x + y; }, 0) / a.length; };
-  const ma20 = avg(c.slice(n - 20)), ma20Prev = avg(prev20);
+  const ma20 = avg(c.slice(n - 20, n)), ma20Prev = avg(prev20);
   const run = c[n - 6] / c[n - 16] - 1;
-  const last5 = c.slice(n - 5);
+  const last5 = c.slice(n - 5, n);
   const rng5 = (Math.max.apply(null, last5) - Math.min.apply(null, last5)) / last;
-  const r = rsi(c), rPrev = rsi(c.slice(0, -1));
   const tags = [];
   if (last > hi20) tags.push("breakout_20d");
   if (run > 0.10 && rng5 < 0.05) tags.push("bull_flag");
@@ -156,6 +176,37 @@ function dailyCloses(series, nowMs) {
   return { dates: dates, closes: dates.map(function (d) { return byDate[d]; }) };
 }
 
+// ---------- Chance de cada setup ----------
+// Mira hacia atrás (2 años de cierres) cada rueda en que una acción tuvo la misma combinación de setups y cuánto se
+// movió en las 5 ruedas siguientes. Sin ventanas superpuestas: si el mismo setup se repite al otro día, cuenta una vez.
+const ODDS_H = 5;      // ruedas hacia adelante
+const ODDS_K = 20;     // cuánto pesa el promedio de todas las acciones frente al historial de la propia acción
+function setupEvents(c) {
+  const rs = rsiSeries(c), ev = [], lastAt = {};
+  for (let i = 29; i < c.length - ODDS_H; i++) {
+    const f = setupFacts(c, i, rs[i], rs[i - 1]);
+    if (!f.tags.length) continue;
+    const key = f.tags.slice().sort().join("+");
+    if (lastAt[key] != null && i - lastAt[key] < ODDS_H) continue;
+    lastAt[key] = i;
+    ev.push({ key: key, ret: c[i + ODDS_H] / c[i] - 1 });
+  }
+  return ev;
+}
+function oddsAdd(acc, ret) {
+  acc.n++; if (ret > 0) acc.up++; else if (ret < 0) acc.down++; acc.sum += ret;
+}
+function oddsOut(a) { return { n: a.n, up: a.up, down: a.down, avg: a.n ? Math.round(a.sum / a.n * 1000) / 10 : null }; }
+// Chance de que un largo (o un corto) termine a favor a 5 ruedas: el historial de la acción, corrido hacia el de todas
+// las acciones con el mismo setup cuando la acción tiene pocos casos.
+function setupOdds(all, own) {
+  const z = { n: 0, up: 0, down: 0, sum: 0 };
+  all = all || z; own = own || z;
+  const baseUp = (all.up + 5) / (all.n + 10), baseDown = (all.down + 5) / (all.n + 10);
+  const pUp = (own.up + ODDS_K * baseUp) / (own.n + ODDS_K), pDown = (own.down + ODDS_K * baseDown) / (own.n + ODDS_K);
+  return { h: ODDS_H, long: Math.round(pUp * 100), short: Math.round(pDown * 100), all: oddsOut(all), own: oddsOut(own) };
+}
+
 const setupCache = {};
 // Puntaje de un setup: qué tan fuerte cumple cada regla (cuánto pasó el máximo o la media, qué tan extremo está el
 // RSI...) más un extra por volumen en dólares, para que primero aparezcan los más claros y en acciones con liquidez.
@@ -178,13 +229,21 @@ function setupScore(f, dollarVol) {
   return { score: Math.round((Math.max(up, down) - 0.5 * Math.min(up, down) + liq) * 100) / 100, dir: up >= down ? "alza" : "baja" };
 }
 
-async function dailySetups(tickers, nowMs) {
+// opts.odds: además calcula la chance de cada setup con 2 años de cierres (lo usa la página; el escaneo de cada minuto no).
+async function dailySetups(tickers, nowMs, opts) {
+  const withOdds = !!(opts && opts.odds);
   const now = ny(nowMs);
-  const key = now.date + "|" + (now.mins >= closeMin(now.date) ? "post" : "pre") + "|" + tickers.slice().sort().join(",");
+  const key = now.date + "|" + (now.mins >= closeMin(now.date) ? "post" : "pre") + "|" + (withOdds ? "odds|" : "") + tickers.slice().sort().join(",");
   const c = setupCache[key];
   if (c && nowMs - c.at < 6 * 3600000) return c.v;
   // Cierres diarios en lote (20 acciones por consulta), como la etapa "daily" del escáner de la skill.
-  const sp = await yahooSpark(tickers.map(function (t) { return t.replace(".", "-"); }), "3mo", "1d");
+  const syms = tickers.map(function (t) { return t.replace(".", "-"); });
+  let sp = await yahooSpark(syms, withOdds ? "2y" : "3mo", "1d");
+  let oddsOk = withOdds;
+  // Si Yahoo no da los 2 años, sigue como siempre con 3 meses y sin chance.
+  if (withOdds && Object.keys(sp).length < tickers.length / 2) { sp = await yahooSpark(syms, "3mo", "1d"); oddsOk = false; }
+  const allEv = {};
+  let since = null;
   const rows = tickers.map(function (t) {
     const s = sp[t.replace(".", "-").toUpperCase()];
     if (!s) return { ticker: t, error: "Sin datos" };
@@ -193,15 +252,27 @@ async function dailySetups(tickers, nowMs) {
     if (!f) return { ticker: t, error: "Pocas ruedas" };
     const vol = s.meta.regularMarketVolume || 0;
     const sc = f.tags.length ? setupScore(f, vol * f.close) : { score: 0, dir: null };
-    return Object.assign({ ticker: t, name: s.meta.shortName || s.meta.longName || t, asOf: d.dates[d.dates.length - 1], dollarVol: vol * f.close, score: sc.score, bias: sc.dir }, f);
+    let own = null;
+    if (oddsOk) {
+      own = {};
+      setupEvents(d.closes).forEach(function (e) {
+        oddsAdd(own[e.key] = own[e.key] || { n: 0, up: 0, down: 0, sum: 0 }, e.ret);
+        oddsAdd(allEv[e.key] = allEv[e.key] || { n: 0, up: 0, down: 0, sum: 0 }, e.ret);
+      });
+      if (d.dates.length && (!since || d.dates[0] < since)) since = d.dates[0];
+    }
+    return Object.assign({ ticker: t, name: s.meta.shortName || s.meta.longName || t, asOf: d.dates[d.dates.length - 1], dollarVol: vol * f.close, score: sc.score, bias: sc.dir, ownEv: own }, f);
   });
   const ok = rows.filter(function (r) { return r && !r.error; });
   const v = {
     asOf: ok.length ? ok.map(function (r) { return r.asOf; }).sort().pop() : null,
     scanned: tickers.length, fetched: ok.length,
+    oddsSince: oddsOk ? since : null,
     // Ordenados por puntaje: los más claros primero.
     hits: ok.filter(function (r) { return r.tags.length; }).sort(function (a, b) { return b.score - a.score; }).map(function (r) {
-      return { ticker: r.ticker, name: r.name, close: r.close, rsi: r.rsi === null ? null : Math.round(r.rsi * 10) / 10, high20: r.high20, low20: r.low20, ma20: Math.round(r.ma20 * 100) / 100, tags: r.tags, asOf: r.asOf, score: r.score, bias: r.bias, dollarVol: Math.round(r.dollarVol) };
+      const out = { ticker: r.ticker, name: r.name, close: r.close, rsi: r.rsi === null ? null : Math.round(r.rsi * 10) / 10, high20: r.high20, low20: r.low20, ma20: Math.round(r.ma20 * 100) / 100, tags: r.tags, asOf: r.asOf, score: r.score, bias: r.bias, dollarVol: Math.round(r.dollarVol) };
+      if (r.ownEv) { const k = r.tags.slice().sort().join("+"); out.odds = setupOdds(allEv[k], r.ownEv[k]); }
+      return out;
     }),
     errors: rows.filter(function (r) { return r && r.error; }).map(function (r) { return (r.ticker || "?") + ": " + r.error; })
   };
@@ -864,5 +935,5 @@ async function run(opts) {
 module.exports = {
   run: run, markSent: markSent, sessionBars: sessionBars, yahooChart: yahooChart, bingx5m: bingx5m, closeMin: closeMin, nyToUtc: nyToUtc, histMark: histMark, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels, mergeLevels: mergeLevels,
   SETUPS: SETUPS, isTradingDay: isTradingDay, yahooSpark: yahooSpark, setupLearn: setupLearn, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse,
-  _test: { isBest: isBest, rsi: rsi, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levLine: levLine, setupScore: setupScore, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
+  _test: { isBest: isBest, rsi: rsi, rsiSeries: rsiSeries, setupFacts: setupFacts, setupEvents: setupEvents, setupOdds: setupOdds, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levLine: levLine, setupScore: setupScore, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };

@@ -300,6 +300,10 @@ tr:last-child td { border-bottom: 0; }
 .mv .tag { font-size: 0.8rem; line-height: 1.35; }
 .mv .hist { font-size: 0.8rem; line-height: 1.4; background: var(--surface-2); border-radius: var(--r-small); padding: 7px 9px; margin-top: 6px; overflow: visible; }
 .mv .use { justify-self: start; margin-top: 8px; }
+.mv .odds { display: flex; gap: 6px; margin-top: 6px; }
+.mv .odds span { flex: 1; text-align: center; font-size: 0.84rem; font-weight: 700; padding: 5px 6px; border-radius: var(--r-small); background: var(--surface-2); color: var(--muted); }
+.mv .odds span.up { background: var(--up-soft); color: var(--up); }
+.mv .odds span.down { background: var(--down-soft); color: var(--down); }
 .mine { font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; display: inline-block; justify-self: start; margin-top: 4px; }
 td .mine { margin: 0 0 0 4px; }
 .extrow { font-size: 0.84rem; background: var(--warn-soft); border-radius: var(--r-small); padding: 7px 10px; }
@@ -631,6 +635,7 @@ details.more-info > div { display: grid; gap: 10px; }
     <div class="group">
       <div class="subhead">Setups del día <span id="sig-set-time" class="sub"></span></div>
       <details class="info"><summary>¿Qué significa cada setup?</summary><p>▲ Máximo de 20 ruedas: cerró arriba de todos los cierres del último mes. ▲ Bandera alcista: subió más de 10% y después se quedó quieta en un rango de menos de 5%. ▲ Recuperó la media de 20: venía debajo de su promedio de 20 ruedas y cerró arriba.</p><p>▼ Mínimo de 20 ruedas: cerró debajo de todos los cierres del último mes. ▼ Perdió la media de 20: venía arriba de su promedio y cerró abajo.</p><p>Sobrevendida (RSI debajo de 30) y sobrecomprada (RSI arriba de 70) miden si cayó o subió demasiado rápido; suelen anticipar un respiro, no un cambio de tendencia. Rebote desde sobreventa: estaba sobrevendida y el último cierre fue en suba.</p></details>
+      <details class="info"><summary>¿Qué es el porcentaje de largo y corto?</summary><p>Cuántas veces, en los últimos 2 años, la acción terminó más arriba (a favor de un largo) o más abajo (a favor de un corto) 5 ruedas después de mostrar los mismos setups. Junta el historial de esa acción con el de todas las acciones del Radar, y si la acción tiene pocos casos pesa más el de todas.</p><p>Es lo que pasó, no una garantía: 50% es tirar una moneda y recién de 60% para arriba hay algo de ventaja. No mide cuánto puede ir en contra antes de llegar, así que el stop y el apalancamiento los decidís igual. Se cuenta de cierre a cierre, sin comisiones ni financiamiento.</p></details>
       <div class="movers-live" id="sig-set"><p class="empty">Revisando los gráficos diarios…</p></div>
     </div>
 
@@ -1350,6 +1355,17 @@ details.more-info > div { display: grid; gap: 10px; }
       h.labels.slice().sort(function (a, b) { return (a.dir === bias ? 0 : 1) - (b.dir === bias ? 0 : 1); })
         .forEach(function (l) { c.appendChild(el("span", "tag " + (l.dir === "alza" ? "good" : "bad"), (l.dir === "alza" ? "▲ " : "▼ ") + l.text)); });
       c.appendChild(el("span", "src2", "RSI " + (h.rsi == null ? "-" : nf(0).format(h.rsi)) + " · media 20 " + money(h.ma20, "USD") + (h.dollarVol ? " · volumen US$" + nf(0).format(h.dollarVol / 1e6) + " M" : "")));
+      var od = h.odds, subieron = function (k) { return k === 1 ? "1 subió" : nf(0).format(k) + " subieron"; };
+      if (od && od.all && od.all.n) {
+        // Chance a 5 ruedas según el historial (ver api/_signals.js, setupOdds). Se pinta solo si una dirección llega a 55%.
+        var ob = el("div", "odds");
+        ob.appendChild(el("span", od.long >= 55 && od.long > od.short ? "up" : null, "▲ Largo " + od.long + "%"));
+        ob.appendChild(el("span", od.short >= 55 && od.short > od.long ? "down" : null, "▼ Corto " + od.short + "%"));
+        c.appendChild(ob);
+        var same = h.tags.length > 1 ? "los mismos setups" : "el mismo setup";
+        c.appendChild(el("span", "src2", "A " + od.h + " ruedas, con " + same + ": " + nf(0).format(od.all.n) + " casos en las acciones del Radar (" + subieron(od.all.up) + ", promedio " + signed(od.all.avg, 1) + ")" +
+          (od.own.n ? " y " + od.own.n + " en " + h.ticker + " (" + subieron(od.own.up) + ")" : "; en " + h.ticker + " no había pasado") + "." + (od.all.n < 30 ? " Pocos casos: tomalo con pinzas." : "")));
+      }
       var lk = h.learn || {};
       if (lk.win && lk.win.length) c.appendChild(el("span", "tag good", "🔥 Viene funcionando: " + lk.win.map(function (t) { return LEARN_NAMES[t] || t; }).join(", ")));
       if (lk.lose && lk.lose.length) c.appendChild(el("span", "tag bad", "📉 Viene perdiendo: " + lk.lose.map(function (t) { return LEARN_NAMES[t] || t; }).join(", ") + (lk.muted && !mine[h.ticker] ? ". No te la aviso" : "")));

@@ -35,7 +35,7 @@ module.exports = async function handler(req, res) {
   const learnP = Promise.all([learn.getState(), store.enabled() ? store.getJSON("radar:settings").catch(function () { return null; }) : null]);
   const journalP = journal.summary(nowMs).catch(function (e) { return { enabled: true, error: String(e && e.message || e) }; });
   const [setups, orb, lv] = await Promise.all([
-    signals.dailySetups(tickers, nowMs).catch(function (e) { return { error: String(e && e.message || e) }; }),
+    signals.dailySetups(tickers, nowMs, { odds: true }).catch(function (e) { return { error: String(e && e.message || e) }; }),
     signals.orbScan(tickers, nowMs, { perps: perps }).catch(function (e) { return { error: String(e && e.message || e) }; }),
     levels.length ? signals.levelScan(levels, maps, nowMs).catch(function (e) { return { error: String(e && e.message || e), items: [] }; }) : Promise.resolve({ items: [] })
   ]);
