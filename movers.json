@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-11T20:35:00-03:00",
+  "updated": "2026-12-14T09:40:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Viernes 11/12, después del cierre (20:20): no hay movimientos de 10% o más en acciones con perpetuo en BingX; lo más fuerte es IREN (+2,2% en BingX) y, de tu lista, Strategy (MSTR, +1,5%). En la rueda, GameStop (GME) cerró -17,6% por su programa de venta de hasta 600 millones de acciones nuevas y JetBlue (JBLU) llegó a +15,9% por la caída del petróleo (cerró +14,7%).",
+  "note": "Lunes 14/12, pre-apertura temprana (9:20): no hay movimientos de 10% o más en acciones con perpetuo en BingX ni suspensiones por noticias; lo más fuerte entre ellas es Anthropic (ANT, -3,4% en BingX y en pre-apertura) y Oracle (ORCL, +2,0%), que presenta su balance hoy después del cierre. Fuera de BingX, Lyell Immunopharma (LYEL) sube cerca de 10% antes de la apertura.",
   "items": [
     {
       "date": "2026-12-11",
@@ -541,21 +541,6 @@
       "source": {
         "name": "StockStory",
         "url": "https://stockstory.org/us/stocks/nasdaq/smmt/news/why-up-down/why-is-summit-therapeutics-stock-rocketing-higher-today"
-      }
-    },
-    {
-      "date": "2026-11-27",
-      "label": "Vie 27/11",
-      "ticker": "NU",
-      "name": "Nu Holdings (Nubank)",
-      "change": 11.6,
-      "price": null,
-      "session": "pre-apertura",
-      "reason": "Subió con todos los activos brasileños después de que Luiz Carlos Trabuco Cappi, presidente del directorio de Bradesco, aceptara ser ministro de Hacienda de Brasil desde 2027; en la rueda siguió en alza.",
-      "futures": "BingX",
-      "source": {
-        "name": "StockTitan",
-        "url": "https://www.stocktitan.net/articles/stock-market-today-live-november-27-2026"
       }
     },
     {
