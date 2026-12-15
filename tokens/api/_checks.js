@@ -34,7 +34,8 @@ function market(mint, dsPairs, gt) {
   const traded = pairs.filter(function (p) { return p.dex !== "pumpfun"; });
   const main = traded.slice().sort(function (a, b) { return (b.liq || 0) - (a.liq || 0); })[0] || pairs[0] || null;
   const swap = pairs.filter(function (p) { return p.dex === "pumpswap"; });
-  let gradAt = null;
+  let gradAt = null, bornAt = null;
+  pairs.forEach(function (p) { if (p.createdAt && (!bornAt || p.createdAt < bornAt)) bornAt = p.createdAt; });
   swap.forEach(function (p) { if (p.createdAt && (!gradAt || p.createdAt < gradAt)) gradAt = p.createdAt; });
   if (!gradAt && gt && gt.dex === "pumpswap" && gt.createdAt) gradAt = gt.createdAt;
   if (!gradAt && isPumpMint(mint)) traded.forEach(function (p) { if (GRAD_DEXES[p.dex] && p.createdAt && (!gradAt || p.createdAt < gradAt)) gradAt = p.createdAt; });
@@ -53,7 +54,7 @@ function market(mint, dsPairs, gt) {
     vol: { h1: pick(main && main.vol.h1, g && g.vol.h1), h24: pick(main && main.vol.h24, g && g.vol.h24) },
     buys1h: pick(h1 && h1.buys, g && g.tx.h1.buys), sells1h: pick(h1 && h1.sells, g && g.tx.h1.sells),
     buyers1h: g ? g.tx.h1.buyers : null, sellers1h: g ? g.tx.h1.sellers : null,
-    graduated: !!gradAt || (!!traded.length && !isPumpMint(mint)), gradAt: gradAt, onCurve: onCurve, fromPump: isPumpMint(mint) || swap.length > 0,
+    graduated: !!gradAt || (!!traded.length && !isPumpMint(mint)), gradAt: gradAt, bornAt: bornAt || gradAt, onCurve: onCurve, fromPump: isPumpMint(mint) || swap.length > 0,
     websites: main ? main.websites : [], socials: main ? main.socials : [],
     at: Date.now()
   };
@@ -87,7 +88,16 @@ function extraDangers(rug, m) {
 
 // Devuelve { checks: [{ id, label, ok, detail, info }], passed, total, status, missing }
 //   ok: true / false / null (sin dato). Los de info: true no son obligatorios.
-function evaluate(m, rug, nowMs, th) {
+// Otro token con la misma sigla que nació antes y sigue vivo (capitalización de al menos US$50.000 y de 20% de esta):
+// lo más probable es que este sea una copia que se aprovecha del nombre.
+function copyOf(m, twins) {
+  if (!twins || !m.bornAt) return [];
+  return twins.filter(function (t) {
+    return t.mint !== m.mint && t.createdAt && t.createdAt < m.bornAt - 10 * 60000 && (t.mcap || 0) >= Math.max(50000, 0.2 * (m.mcap || 0));
+  }).sort(function (a, b) { return (b.mcap || 0) - (a.mcap || 0); });
+}
+
+function evaluate(m, rug, nowMs, th, twins) {
   const T = Object.assign({}, DEFAULTS, th || {});
   const now = nowMs || Date.now();
   const c = [];
@@ -109,6 +119,10 @@ function evaluate(m, rug, nowMs, th) {
     rug ? (rug.networks ? rug.networks + (rug.networks === 1 ? " red" : " redes") + " de billeteras conectadas con " + pct(rug.networkPct) + " del total" + (rug.networkMax ? " (la mayor, de " + rug.networkMax + " billeteras)" : "") : "RugCheck no detectó redes") : "sin dato");
   add("serial", "El creador no lanza tokens en serie", rug ? (rug.creatorLaunches == null || rug.creatorLaunches < T.maxCreatorLaunches) : null,
     rug ? (rug.creatorLaunches == null ? "Sin antecedentes en RugCheck" : "Lanzó " + rug.creatorLaunches + " token" + (rug.creatorLaunches === 1 ? "" : "s") + " antes") : "sin dato");
+  const cp = copyOf(m, twins);
+  add("copia", "No copia el nombre de otro token", !cp.length,
+    cp.length ? "Ya existía $" + (cp[0].symbol || m.symbol) + " (" + cp[0].mint.slice(0, 4) + "…" + cp[0].mint.slice(-4) + ", capitalización " + usdK(cp[0].mcap) + ")" + (cp.length > 1 ? " y " + (cp.length - 1) + " más con el mismo nombre" : "") :
+    twins && twins.length > 1 ? "Hay otros con su nombre, pero este es el más viejo o los demás no tienen peso" : "No encontré otro token con su nombre");
   const dz = extraDangers(rug, m);
   const taxed = rug && rug.transferFeePct > 0;
   add("alertas", "RugCheck sin alertas graves", rug ? (!rug.rugged && !dz.length && !taxed) : null, rug ? (rug.rugged ? "RugCheck lo marca como estafa" : taxed ? "Cobra " + pct(rug.transferFeePct) + " en cada transferencia" : dz.length ? dz.map(function (r) { return r.name; }).join(", ") : "Ninguna") : "sin dato");
@@ -131,4 +145,4 @@ function evaluate(m, rug, nowMs, th) {
   return { checks: c, passed: passed, total: must.length, status: status, missing: failed.map(function (x) { return x.id; }), unknown: unknown.map(function (x) { return x.id; }) };
 }
 
-module.exports = { DEFAULTS: DEFAULTS, market: market, evaluate: evaluate, usdK: usdK, pct: pct, ago: ago, isPumpMint: isPumpMint };
+module.exports = { copyOf: copyOf, DEFAULTS: DEFAULTS, market: market, evaluate: evaluate, usdK: usdK, pct: pct, ago: ago, isPumpMint: isPumpMint };

@@ -32,6 +32,7 @@ async function analyze(mint, nowMs) {
   nowMs = nowMs || Date.now();
   const S = await settings().catch(function () { return DEFAULT_SETTINGS; });
   const res = await Promise.allSettled([src.dsTokens([mint]), src.gtTokenPools(mint), src.rugReport(mint)]);
+  let twins = null;
   const ds = res[0].status === "fulfilled" ? (res[0].value[mint] || []) : [];
   const gts = res[1].status === "fulfilled" ? res[1].value : [];
   const gt = gts.filter(function (p) { return p.mint === mint; }).sort(function (a, b) { return (a.dex === "pumpswap" ? -1 : 0) - (b.dex === "pumpswap" ? -1 : 0) || (b.liq || 0) - (a.liq || 0); })[0] || null;
@@ -40,8 +41,9 @@ async function analyze(mint, nowMs) {
   const m = chk.market(mint, ds, gt);
   if (!m.symbol && rug) { m.symbol = rug.symbol; m.name = rug.name; }
   if (!m.image) m.image = (gt && gt.image) || (rug && rug.image) || null;
-  const ev = chk.evaluate(m, rug, nowMs, S.th);
-  return { mint: mint, found: true, market: m, rug: rug ? slimRug(rug) : null, eval: ev, at: nowMs };
+  if (m.symbol) { try { twins = await src.dsSearchSymbol(m.symbol); } catch (e) { twins = null; } }
+  const ev = chk.evaluate(m, rug, nowMs, S.th, twins);
+  return { mint: mint, found: true, market: m, rug: rug ? slimRug(rug) : null, eval: ev, twins: twins ? twins.slice(0, 8) : null, at: nowMs };
 }
 
 function slimRug(r) {
@@ -224,11 +226,35 @@ async function scan(opts) {
   const rr = await Promise.allSettled(rugWant.map(function (mint) { return src.rugReport(mint); }));
   rr.forEach(function (r, i) { if (r.status === "fulfilled" && r.value) rugs[rugWant[i]] = r.value; else errors.push("RugCheck " + rugWant[i].slice(0, 6) + ": " + String(r.reason && r.reason.message || r.reason)); });
 
+  // Copias: tokens con la misma sigla entre los que se miden, más una búsqueda en DexScreener para los que están por pasar.
+  const twinIdx = {};
+  const addTwin = function (mint, sym, mcap, born) { const k = src.symKey(sym); if (!k) return; (twinIdx[k] = twinIdx[k] || {})[mint] = { mint: mint, symbol: sym, mcap: mcap, createdAt: born }; };
+  Object.keys(feed).forEach(function (k) { const f = feed[k]; if (f.m) addTwin(k, f.symbol, f.m.mcap, f.m.bornAt); });
+  Object.keys(markets).forEach(function (k) { const m = markets[k]; addTwin(k, m.symbol, m.mcap, m.bornAt); });
+  const searchWant = Object.keys(markets).filter(function (mint) {
+    const f = feed[mint], m = markets[mint];
+    if (!m.symbol || (f && f.alert) || (f && f.twinsAt && nowMs - f.twinsAt < 6 * 3600000)) return false;
+    return !!((f && f.rug) || rugs[mint]) && marketOk(m);
+  }).slice(0, 3);
+  const searched = {};
+  (await Promise.allSettled(searchWant.map(function (mint) { return src.dsSearchSymbol(markets[mint].symbol); }))).forEach(function (r, i) {
+    if (r.status === "fulfilled") searched[searchWant[i]] = r.value.slice(0, 12);
+  });
+  const twinsOf = function (mint, f) {
+    const m = markets[mint], list = {};
+    const k = src.symKey(m.symbol);
+    Object.keys((k && twinIdx[k]) || {}).forEach(function (x) { list[x] = twinIdx[k][x]; });
+    (searched[mint] || (f && f.twins) || []).forEach(function (t) { if (!list[t.mint] || (t.createdAt && (!list[t.mint].createdAt || t.createdAt < list[t.mint].createdAt))) list[t.mint] = t; });
+    return Object.keys(list).map(function (x) { return list[x]; });
+  };
+
   const changed = {}, newPass = [], alertItems = [], exitItems = [], exitNow = {};
   Object.keys(markets).forEach(function (mint) {
     const m = markets[mint];
     const f = feed[mint] || { mint: mint, firstSeen: nowMs };
     if (rugs[mint]) f.rug = slimRug(rugs[mint]);
+    if (searched[mint]) { f.twins = searched[mint]; f.twinsAt = nowMs; }
+    const twins = twinsOf(mint, f);
     if (!m.graduated && !f.alert && !(st && st.positions.some(function (p) { return p.mint === mint; }))) { if (feed[mint]) { f.m = m; changed[mint] = f; } return; }
     f.symbol = m.symbol || f.symbol; f.name = m.name || f.name; f.gradAt = m.gradAt || f.gradAt;
     // Foto: DexScreener (si pagó el perfil), GeckoTerminal o la que el token tiene registrada (informe de RugCheck).
@@ -246,8 +272,8 @@ async function scan(opts) {
     if ((m.buyers1h || m.buys1h || 0) > 0) f.lastActive = nowMs;
     // Para avisar, el informe de RugCheck tiene que ser reciente.
     const rugFresh = f.rug && nowMs - f.rug.at < RUG_REFRESH * 2 ? f.rug : null;
-    const ev = chk.evaluate(m, rugFresh, nowMs, th);
-    const evShow = chk.evaluate(m, f.rug || null, nowMs, th);
+    const ev = chk.evaluate(m, rugFresh, nowMs, th, twins);
+    const evShow = chk.evaluate(m, f.rug || null, nowMs, th, twins);
     f.ev = { passed: evShow.passed, total: evShow.total, status: evShow.status, missing: evShow.missing, unknown: evShow.unknown, checks: evShow.checks };
     // Topes para avisar: de nicho (capitalización chica) y recién graduado.
     f.skip = null;

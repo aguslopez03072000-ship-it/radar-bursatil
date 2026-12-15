@@ -115,6 +115,24 @@ async function dsTokens(mints) {
   return out;
 }
 
+// Tokens de Solana con la misma sigla (para detectar copias). Devuelve uno por dirección, con su capitalización
+// y cuándo nació (el par más viejo: en pump.fun, el de la curva).
+function symKey(s) { return String(s || "").toUpperCase().replace(/^\$/, "").replace(/[^A-Z0-9]/g, ""); }
+async function dsSearchSymbol(sym) {
+  const key = symKey(sym);
+  if (!key) return [];
+  const j = await getJson(DS + "/latest/dex/search?q=" + encodeURIComponent(key), 6000);
+  const by = {};
+  ((j && j.pairs) || []).forEach(function (p) {
+    if (!p || p.chainId !== "solana" || !p.baseToken || symKey(p.baseToken.symbol) !== key) return;
+    const x = dsPair(p), b = by[x.mint] || { mint: x.mint, symbol: x.symbol, name: x.name, mcap: null, createdAt: null };
+    if (x.mcap != null || x.fdv != null) b.mcap = Math.max(b.mcap || 0, x.mcap || x.fdv || 0);
+    if (x.createdAt && (!b.createdAt || x.createdAt < b.createdAt)) b.createdAt = x.createdAt;
+    by[x.mint] = b;
+  });
+  return Object.keys(by).map(function (k) { return by[k]; });
+}
+
 // Tokens de Solana que pagaron perfil o publicidad en DexScreener (suelen ser los que tienen comunidad detrás).
 async function dsDiscovery() {
   const res = await Promise.allSettled([getJson(DS + "/token-profiles/latest/v1", 6000), getJson(DS + "/token-boosts/latest/v1", 6000)]);
@@ -204,4 +222,4 @@ async function pumpGraduated() {
   });
 }
 
-module.exports = { imgUrl: imgUrl, gtOhlcv: gtOhlcv, getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };
+module.exports = { symKey: symKey, dsSearchSymbol: dsSearchSymbol, imgUrl: imgUrl, gtOhlcv: gtOhlcv, getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };
