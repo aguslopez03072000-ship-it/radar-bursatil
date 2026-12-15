@@ -176,7 +176,7 @@ async function gtOhlcv(pool, tf) {
   const t = TF[tf] || TF["6h"];
   const j = await getJson(GT + "/networks/solana/pools/" + pool + "/ohlcv/" + t[0] + "?aggregate=" + t[1] + "&limit=" + t[2] + "&currency=usd", 8000, GT_H);
   const list = (j && j.data && j.data.attributes && j.data.attributes.ohlcv_list) || [];
-  return list.map(function (r) { return [r[0] * 1000, num(r[1]), num(r[2]), num(r[3]), num(r[4])]; }).filter(function (r) { return r[4] != null; }).sort(function (a, b) { return a[0] - b[0]; });
+  return list.map(function (r) { return [r[0] * 1000, num(r[1]), num(r[2]), num(r[3]), num(r[4]), num(r[5])]; }).filter(function (r) { return r[4] != null; }).sort(function (a, b) { return a[0] - b[0]; });
 }
 
 // ---------- pump.fun (no oficial) ----------

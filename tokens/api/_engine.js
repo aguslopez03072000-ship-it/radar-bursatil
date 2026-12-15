@@ -231,6 +231,14 @@ async function scan(opts) {
     if (!m.graduated && !f.alert && !(st && st.positions.some(function (p) { return p.mint === mint; }))) { if (feed[mint]) { f.m = m; changed[mint] = f; } return; }
     f.symbol = m.symbol || f.symbol; f.name = m.name || f.name; f.image = m.image || f.image; f.gradAt = m.gradAt || f.gradAt;
     f.m = m; f.updated = nowMs;
+    // Historia corta de precio para el minigráfico de la página: un punto cada 5 minutos, las últimas 4 horas.
+    if (m.price > 0) {
+      f.hist = f.hist || [];
+      const last = f.hist[f.hist.length - 1];
+      if (!last || nowMs - last[0] >= 5 * 60000 - 20000) f.hist.push([nowMs, +m.price.toPrecision(5)]);
+      else f.hist[f.hist.length - 1] = [last[0], +m.price.toPrecision(5)];
+      if (f.hist.length > 48) f.hist = f.hist.slice(-48);
+    }
     if ((m.buyers1h || m.buys1h || 0) > 0) f.lastActive = nowMs;
     // Para avisar, el informe de RugCheck tiene que ser reciente.
     const rugFresh = f.rug && nowMs - f.rug.at < RUG_REFRESH * 2 ? f.rug : null;
@@ -325,7 +333,7 @@ async function pageData(nowMs, strategy, ghostRaw) {
   const S = Object.assign({}, DEFAULT_SETTINGS, store.parse(r[4]) || {});
   const rank = { pasa: 0, pendiente: 1, casi: 2, no: 3 };
   const tokens = feed.filter(function (f) { return f.m && f.ev && f.m.graduated; }).map(function (f) {
-    return { mint: f.mint, symbol: f.symbol, name: f.name, image: f.image, gradAt: f.gradAt, firstSeen: f.firstSeen, updated: f.updated, m: f.m, ev: f.ev, rug: f.rug || null, alert: f.alert || null, track: f.track || null, skip: f.skip || null, exits: f.exits || null };
+    return { mint: f.mint, symbol: f.symbol, name: f.name, image: f.image, gradAt: f.gradAt, firstSeen: f.firstSeen, updated: f.updated, m: f.m, ev: f.ev, rug: f.rug || null, alert: f.alert || null, track: f.track || null, skip: f.skip || null, exits: f.exits || null, hist: f.hist || null };
   }).sort(function (a, b) {
     return (rank[a.ev.status] - rank[b.ev.status]) || (b.ev.passed - a.ev.passed) || ((b.m.buyers1h || b.m.buys1h || 0) - (a.m.buyers1h || a.m.buys1h || 0));
   });
