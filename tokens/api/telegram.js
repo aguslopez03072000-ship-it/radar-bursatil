@@ -241,6 +241,10 @@ module.exports = async function handler(req, res) {
   }
 
   if ((req.headers["x-telegram-bot-api-secret-token"] || "") !== secret) { res.status(401).json({ error: "No autorizado" }); return; }
+  // Si cambió la lista de comandos, el menú del bot se actualiza solo una vez (sin volver a abrir ?setup=1).
+  if (store.enabled()) {
+    try { if (await store.once("tok:cmds:" + COMMANDS.map(function (c) { return c[0]; }).join(","), 365 * 86400000)) await tg.api(cfg.token, "setMyCommands", { commands: COMMANDS.map(function (c) { return { command: c[0], description: c[1].slice(0, 256) }; }) }); } catch (e) { /* el menú es lo de menos */ }
+  }
   const u = typeof req.body === "string" ? JSON.parse(req.body || "{}") : (req.body || {});
   const msg = u.message;
   if (!msg || !msg.text) { res.status(200).json({ ok: true }); return; }
