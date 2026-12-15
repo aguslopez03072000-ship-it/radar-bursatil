@@ -197,6 +197,7 @@ function step(st, ctx) {
     const q = quotes[p.mint];
     if (!q || !(q.price > 0)) return;
     p.lastPx = q.price; p.lastAt = nowMs; p.liq = q.liqMain;
+    if (!p.image && q.image) p.image = q.image;
     if (!p.peakPx || q.price > p.peakPx) p.peakPx = q.price;
     if (q.liqMain != null && q.liqMain < RUG_LIQ) { sell(st, p, 1, q.price, q.liqMain, nowMs, "sin liquidez", null, notes, "El pool tiene " + usdShort(q.liqMain) + "."); return; }
     const x = q.price / p.entry;

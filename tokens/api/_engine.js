@@ -39,13 +39,14 @@ async function analyze(mint, nowMs) {
   if (!ds.length && !gt && !rug) return { mint: mint, found: false, errors: res.filter(function (r) { return r.status === "rejected"; }).map(function (r) { return String(r.reason && r.reason.message || r.reason); }) };
   const m = chk.market(mint, ds, gt);
   if (!m.symbol && rug) { m.symbol = rug.symbol; m.name = rug.name; }
+  if (!m.image) m.image = (gt && gt.image) || (rug && rug.image) || null;
   const ev = chk.evaluate(m, rug, nowMs, S.th);
   return { mint: mint, found: true, market: m, rug: rug ? slimRug(rug) : null, eval: ev, at: nowMs };
 }
 
 function slimRug(r) {
   return { at: r.at, mintAuthority: !!r.mintAuthority, freezeAuthority: !!r.freezeAuthority, top1: r.top1, top10: r.top10, creatorPct: r.creatorPct,
-    networks: r.networks, networkPct: r.networkPct, networkMax: r.networkMax, creatorLaunches: r.creatorLaunches, transferFeePct: r.transferFeePct, launchpad: r.launchpad,
+    image: r.image || null, networks: r.networks, networkPct: r.networkPct, networkMax: r.networkMax, creatorLaunches: r.creatorLaunches, transferFeePct: r.transferFeePct, launchpad: r.launchpad,
     insidersDetected: r.insidersDetected, insiderHolders: r.insiderHolders, totalHolders: r.totalHolders, score: r.score, rugged: r.rugged, holdersKnown: r.holdersKnown,
     risks: (r.risks || []).slice(0, 12), name: r.name, symbol: r.symbol };
 }
@@ -229,7 +230,10 @@ async function scan(opts) {
     const f = feed[mint] || { mint: mint, firstSeen: nowMs };
     if (rugs[mint]) f.rug = slimRug(rugs[mint]);
     if (!m.graduated && !f.alert && !(st && st.positions.some(function (p) { return p.mint === mint; }))) { if (feed[mint]) { f.m = m; changed[mint] = f; } return; }
-    f.symbol = m.symbol || f.symbol; f.name = m.name || f.name; f.image = m.image || f.image; f.gradAt = m.gradAt || f.gradAt;
+    f.symbol = m.symbol || f.symbol; f.name = m.name || f.name; f.gradAt = m.gradAt || f.gradAt;
+    // Foto: DexScreener (si pagó el perfil), GeckoTerminal o la que el token tiene registrada (informe de RugCheck).
+    f.image = m.image || (gtMap[mint] && gtMap[mint].image) || (pumpInfo[mint] && pumpInfo[mint].image) || (f.rug && f.rug.image) || f.image || null;
+    if (!m.image && f.image) m.image = f.image;
     f.m = m; f.updated = nowMs;
     // Historia corta de precio para el minigráfico de la página: un punto cada 5 minutos, las últimas 4 horas.
     if (m.price > 0) {

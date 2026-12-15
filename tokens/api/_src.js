@@ -38,9 +38,24 @@ function gtPool(d) {
   };
 }
 
+// Imagen utilizable: pasa ipfs:// a una dirección web y descarta las imágenes de relleno.
+function imgUrl(u) {
+  if (!u || typeof u !== "string") return null;
+  if (/missing|placeholder/i.test(u)) return null;
+  if (/^ipfs:\/\//.test(u)) u = "https://ipfs.io/ipfs/" + u.replace(/^ipfs:\/\//, "");
+  return /^https:\/\//.test(u) ? u : null;
+}
+
 async function gtList(path) {
-  const j = await getJson(GT + path, 8000, GT_H);
-  return ((j && j.data) || []).map(gtPool).filter(function (p) { return p.mint && p.pool; });
+  const j = await getJson(GT + path + (path.indexOf("?") >= 0 ? "&" : "?") + "include=base_token", 8000, GT_H);
+  const imgs = {};
+  ((j && j.included) || []).forEach(function (x) { if (x && x.type === "token" && x.attributes) imgs[x.id] = imgUrl(x.attributes.image_url); });
+  return ((j && j.data) || []).map(function (d) {
+    const p = gtPool(d);
+    const bid = d && d.relationships && d.relationships.base_token && d.relationships.base_token.data && d.relationships.base_token.data.id;
+    p.image = (bid && imgs[bid]) || null;
+    return p;
+  }).filter(function (p) { return p.mint && p.pool; });
 }
 
 // Pools de PumpSwap con más operaciones del día (los graduados que se están moviendo) y los pools en tendencia de Solana.
@@ -166,6 +181,7 @@ function rugParse(j) {
     networks: networks.length, networkPct: networks.length ? netPct : 0, networkMax: netMax,
     creatorLaunches: creatorLaunches, transferFeePct: fee || 0,
     launchpad: j.launchpad && (j.launchpad.name || j.launchpad.platform) || null,
+    image: imgUrl(j.fileMeta && j.fileMeta.image),
     risks: risks
   };
 }
@@ -188,4 +204,4 @@ async function pumpGraduated() {
   });
 }
 
-module.exports = { gtOhlcv: gtOhlcv, getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };
+module.exports = { imgUrl: imgUrl, gtOhlcv: gtOhlcv, getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };
