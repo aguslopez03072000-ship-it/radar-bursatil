@@ -163,7 +163,8 @@ nav.tabs .cnt { font-size: 11px; background: var(--accent-soft); color: var(--ac
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 92vh; overflow: auto; background: var(--surface); border-radius: 20px 20px 0 0; z-index: 21; padding: 8px 16px 32px; transform: translateY(100%); transition: transform .22s ease, visibility 0s .22s; visibility: hidden; }
 .sheet.open { transform: none; visibility: visible; transition: transform .22s ease; }
 .sheet-bg.open { display: block; }
-.sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 6px auto 12px; }
+.sheet .grab { width: 44px; height: 5px; border-radius: 3px; background: var(--faint); opacity: .6; margin: 4px auto 14px; }
+.sheet { overscroll-behavior: contain; }
 @media (prefers-reduced-motion: reduce) { .sheet, .tok, button.tile, .mark svg { transition: none; } .dot { animation: none; } .skel { animation: none; } }
 
 .chart { position: relative; user-select: none; -webkit-user-select: none; touch-action: pan-y; }
@@ -648,10 +649,38 @@ function openToken(mint, known) {
     var det = $("detail"); if (det) { showDetail(mint, known, true, det); det.scrollTop = 0; }
     return;
   }
+  if (!$("sheet").classList.contains("open")) { try { history.pushState({ sheet: 1 }, "", "#t=" + mint); } catch (e) { /* sin historial */ } }
   $("sheet-bg").classList.add("open"); $("sheet").classList.add("open"); $("sheet").scrollTop = 0;
   showDetail(mint, known, true, $("sheet-body"));
 }
-function closeSheet() { $("sheet-bg").classList.remove("open"); $("sheet").classList.remove("open"); if (/^#t=/.test(location.hash)) history.replaceState(null, "", "#" + TAB); }
+function hideSheet() { $("sheet-bg").classList.remove("open"); $("sheet").classList.remove("open"); }
+// Cerrar: si abrir el panel sumó un paso al historial, se vuelve atrás (así también lo cierra el gesto de "atrás" del celular).
+function closeSheet() {
+  if (!$("sheet").classList.contains("open")) return;
+  if (history.state && history.state.sheet) { history.back(); return; }
+  hideSheet(); if (/^#t=/.test(location.hash)) history.replaceState(null, "", "#" + TAB);
+}
+window.addEventListener("popstate", function () { if ($("sheet").classList.contains("open")) { hideSheet(); if (/^#t=/.test(location.hash)) history.replaceState(null, "", "#" + TAB); } });
+// Deslizar hacia abajo para cerrar (cuando el panel está arriba de todo).
+(function () {
+  var sh = $("sheet"), x0 = null, y0 = null, dy = 0, t0 = 0, drag = false;
+  sh.addEventListener("touchstart", function (e) { if (sh.scrollTop > 0) { y0 = null; return; } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); dy = 0; drag = false; }, { passive: true });
+  sh.addEventListener("touchmove", function (e) {
+    if (y0 == null) return;
+    var dx = e.touches[0].clientX - x0; dy = e.touches[0].clientY - y0;
+    if (!drag && (dy < 0 || Math.abs(dx) > Math.abs(dy))) { if (Math.abs(dx) > 10 || dy < -10) y0 = null; return; }
+    if (dy > 8 && sh.scrollTop <= 0) { drag = true; sh.style.transition = "none"; sh.style.transform = "translateY(" + dy + "px)"; $("sheet-bg").style.opacity = String(Math.max(0.2, 1 - dy / 500)); if (e.cancelable) e.preventDefault(); }
+  }, { passive: false });
+  function end() {
+    if (!drag) { y0 = null; return; }
+    var v = dy / Math.max(1, Date.now() - t0);
+    sh.style.transition = "transform .2s ease"; $("sheet-bg").style.opacity = "";
+    if (dy > 110 || v > 0.6) { sh.style.transform = "translateY(100%)"; setTimeout(function () { sh.style.transform = ""; sh.style.transition = ""; closeSheet(); }, 200); }
+    else { sh.style.transform = ""; setTimeout(function () { sh.style.transition = ""; }, 220); }
+    y0 = null; drag = false;
+  }
+  sh.addEventListener("touchend", end); sh.addEventListener("touchcancel", end);
+})();
 $("sheet-bg").onclick = closeSheet;
 // Tocar el logo o el nombre vuelve al inicio: pestaña Ahora, sin filtros, arriba de todo.
 $("home").onclick = function (e) {
