@@ -324,7 +324,7 @@ function px(p) { if (p == null || !isFinite(p)) return "—"; if (p >= 1) return
 function pct(x) { if (x == null || !isFinite(x)) return "—"; return (x > 0 ? "+" : x < 0 ? "−" : "") + nf(Math.abs(x) >= 100 ? 0 : 1).format(Math.abs(x)) + "%"; }
 function xx(x) { return x == null || !isFinite(x) ? "—" : "x" + nf(x >= 10 ? 1 : 2).format(x); }
 function cls(x) { return x > 0 ? "up" : x < 0 ? "down" : ""; }
-function ago(ms) { if (!ms) return "—"; var m = Math.max(0, Math.round((Date.now() - ms) / 60000)); if (m < 60) return m + " min"; var h = Math.floor(m / 60); return h < 48 ? h + " h" : Math.round(h / 24) + " días"; }
+function ago(ms) { if (!ms) return "—"; var m = Math.max(0, Math.round((Date.now() - ms) / 60000)); if (m < 60) return m + "\u00a0min"; var h = Math.floor(m / 60); return h < 48 ? h + "\u00a0h" : Math.round(h / 24) + "\u00a0días"; }
 var TZ = "America/Argentina/Buenos_Aires";
 function hhmm(ms) { return new Intl.DateTimeFormat("es-AR", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms)); }
 function dm(ms) { return new Intl.DateTimeFormat("es-AR", { timeZone: TZ, day: "numeric", month: "numeric" }).format(new Date(ms)); }
