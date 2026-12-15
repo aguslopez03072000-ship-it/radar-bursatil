@@ -6,6 +6,7 @@
 <title>Radar de tokens</title>
 <meta name="description" content="Tokens de Solana recién graduados de pump.fun, sus controles de seguridad y la cartera de prueba de Claude.">
 <meta name="theme-color" content="#EEF0F3" id="theme-color">
+<meta name="referrer" content="no-referrer">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -792,13 +793,15 @@ function renderDetail(body, t, fresh) {
   });
   if (t.rug && t.rug.risks && t.rug.risks.length) body.appendChild(el("p", "note", "Alertas de RugCheck: " + t.rug.risks.map(function (r) { return r.name + (r.value ? " (" + r.value + ")" : ""); }).join(" · ")));
   var buy = el("div", "buy");
-  var fa = el("a", "main", "Abrir en Fomo"); fa.href = "https://fomo.family/coin?address=" + t.mint + "&chainId=1399811149"; fa.target = "_blank"; fa.rel = "noopener"; buy.appendChild(fa);
-  var ja = el("a", null, "Jupiter"); ja.href = "https://jup.ag/swap/SOL-" + t.mint; ja.target = "_blank"; ja.rel = "noopener"; ja.style.flex = "0 0 auto"; buy.appendChild(ja);
+  // Sin "de dónde venís": Fomo cierra la sesión si detecta que llegaste desde otro sitio.
+  var fa = el("a", "main", "Abrir en Fomo"); fa.href = "https://fomo.family/coin?address=" + t.mint + "&chainId=1399811149"; fa.target = "_blank"; fa.rel = "noopener noreferrer"; fa.referrerPolicy = "no-referrer"; buy.appendChild(fa);
+  var cb = el("button", null, "Copiar dirección"); cb.style.flex = "0 0 auto"; cb.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(t.mint) : Promise.reject()).then(function () { toast("Dirección copiada: pegala en el buscador de Fomo"); }).catch(function () { toast("No pude copiar"); }); }; buy.appendChild(cb);
+  var ja = el("a", null, "Jupiter"); ja.href = "https://jup.ag/swap/SOL-" + t.mint; ja.target = "_blank"; ja.rel = "noopener noreferrer"; ja.style.flex = "0 0 auto"; buy.appendChild(ja);
   body.appendChild(buy);
   body.appendChild(el("p", "note", "Para seguirlo después de comprar, mandale al bot /compre " + t.mint.slice(0, 6) + "… con lo que pusiste. Para un aviso de precio: /alerta con la dirección y x2 o -30%."));
   var ln = el("div", "links");
   [["DexScreener", "https://dexscreener.com/solana/" + t.mint], ["pump.fun", "https://pump.fun/coin/" + t.mint], ["RugCheck", "https://rugcheck.xyz/tokens/" + t.mint], ["Solscan", "https://solscan.io/token/" + t.mint]]
-    .forEach(function (l) { var a = el("a", null, l[0]); a.href = l[1]; a.target = "_blank"; a.rel = "noopener"; ln.appendChild(a); });
+    .forEach(function (l) { var a = el("a", null, l[0]); a.href = l[1]; a.target = "_blank"; a.rel = "noopener noreferrer"; ln.appendChild(a); });
   body.appendChild(ln);
   body.appendChild(el("div", "mint", t.mint));
   body.appendChild(el("p", "warn", "Los controles descartan las trampas más comunes; no te protegen de que deje de interesar. La mayoría de estos tokens termina cayendo fuerte: usá solo plata que puedas perder."));
