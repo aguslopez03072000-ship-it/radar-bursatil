@@ -2,7 +2,7 @@
 // obligatorios. Pasar no lo hace seguro: solo descarta las trampas más comunes (ver "Cómo funciona" en la página).
 
 const DEFAULTS = {
-  minLiq: 15000,      // liquidez mínima en US$
+  minLiq: 25000,      // liquidez mínima en US$ (subida de 15.000 el 15/12: los más chicos son los más fáciles de hundir)
   minBuyers: 120,     // compradores distintos en la última hora (GeckoTerminal)
   minBuysTx: 250,     // si no hay dato de compradores distintos: compras en la última hora (DexScreener)
   minAgeMin: 15,      // minutos desde que se graduó (para que pase la primera ola de ventas)
@@ -20,6 +20,7 @@ const DEFAULTS = {
   exitDrop: 50,          // aviso de salida: caída desde el máximo después del aviso (%)
   exitLiqDrop: 40,       // aviso de salida: baja de la liquidez desde su máximo (%)
   exitSellRatio: 1.5,    // aviso de salida: vendedores / compradores en la última hora
+  minMcapAlert: 100000,  // capitalización mínima en US$ para avisar
   maxMcapAlert: 5000000, // capitalización máxima en US$
   maxAgeAlertH: 24       // horas máximas desde la graduación
 };

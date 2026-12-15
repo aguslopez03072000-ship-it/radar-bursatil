@@ -285,6 +285,7 @@ async function scan(opts) {
     f.skip = null;
     if (ev.status === "pasa" && !f.alert) {
       if (m.mcap != null && m.mcap > th.maxMcapAlert) f.skip = "capitalización de más de " + chk.usdK(th.maxMcapAlert);
+      else if (m.mcap == null || m.mcap < th.minMcapAlert) f.skip = "capitalización de menos de " + chk.usdK(th.minMcapAlert);
       else if (!m.gradAt || nowMs - m.gradAt > th.maxAgeAlertH * 3600000) f.skip = "se graduó hace más de " + th.maxAgeAlertH + " horas";
     }
     if (ev.status === "pasa" && !f.alert && !f.skip) {

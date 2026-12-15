@@ -8,8 +8,21 @@
   "pct": 4,
   "maxAbiertas": 10,
   "maxPorDia": 8,
-  "minLiq": 20000,
-  "tp": [{ "x": 2, "pct": 50 }, { "x": 5, "pct": 30 }, { "x": 10, "pct": 100 }],
+  "minLiq": 25000,
+  "tp": [
+    {
+      "x": 2,
+      "pct": 50
+    },
+    {
+      "x": 5,
+      "pct": 30
+    },
+    {
+      "x": 10,
+      "pct": 100
+    }
+  ],
   "stop": 0.5,
   "maxHoras": 72,
   "why": "Arranco comprando en el aviso con 4% de la cartera por token: la mayoría va a caer, así que cada apuesta tiene que ser chica y las que suban tienen que pagar a las demás. Recupero lo invertido vendiendo la mitad en x2, dejo correr el resto hasta x5 y x10, y corto en −50% o a los 3 días."
