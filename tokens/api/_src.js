@@ -125,12 +125,13 @@ async function dsSearchSymbol(sym) {
   const by = {};
   ((j && j.pairs) || []).forEach(function (p) {
     if (!p || p.chainId !== "solana" || !p.baseToken || symKey(p.baseToken.symbol) !== key) return;
-    const x = dsPair(p), b = by[x.mint] || { mint: x.mint, symbol: x.symbol, name: x.name, mcap: null, createdAt: null };
-    if (x.mcap != null || x.fdv != null) b.mcap = Math.max(b.mcap || 0, x.mcap || x.fdv || 0);
+    const x = dsPair(p), b = by[x.mint] || { mint: x.mint, symbol: x.symbol, name: x.name, mcap: null, createdAt: null, liq: -1 };
+    // La capitalización sale del par con más liquidez (los pares chicos pueden tener precios absurdos).
+    if ((x.liq || 0) > b.liq && (x.mcap != null || x.fdv != null)) { b.mcap = x.mcap || x.fdv; b.liq = x.liq || 0; }
     if (x.createdAt && (!b.createdAt || x.createdAt < b.createdAt)) b.createdAt = x.createdAt;
     by[x.mint] = b;
   });
-  return Object.keys(by).map(function (k) { return by[k]; });
+  return Object.keys(by).map(function (k) { const b = by[k]; delete b.liq; return b; });
 }
 
 // Tokens de Solana que pagaron perfil o publicidad en DexScreener (suelen ser los que tienen comunidad detrás).
