@@ -1,22 +1,22 @@
 {
-  "updated": "2026-12-15T15:37:19-03:00",
+  "updated": "2026-12-15T18:37:59-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Martes 15/12, rueda abierta (datos del mediodía de Nueva York): SELLAS (SLS) cae 17,6%, a US$11,67, y es el único movimiento de 15% o más con perpetuo confirmado en BingX. También se movieron fuerte Canaan (CAN, +26,5%), Icahn Enterprises (IEP, −24%), BGIN Blockchain (BGIN, −20,8%), Relay Therapeutics (RLAY, +18,4%), Trex Bio (TRXB, +16,8%), SEALSQ (LAES, +15%) y Absci (ABSI, −34%), pero no se pudo confirmar que tengan perpetuo en BingX. Oracle sube cerca de 10% tras su balance. No se pudieron consultar en directo los precios de BingX ni la lista de suspensiones de Nasdaq.",
+  "note": "Martes 15/12, cierre: SELLAS (SLS) terminó con una baja de 19,6%, a US$11,38, y es el único movimiento de 15% o más con perpetuo confirmado en BingX. Después del cierre no se encontró ninguno de 10% o más con perpetuo confirmado, aunque no se pudieron consultar en directo los precios de BingX, las listas completas de movimientos ni las suspensiones de Nasdaq.",
   "items": [
     {
       "date": "2026-12-15",
       "label": "Mar 15/12",
       "ticker": "SLS",
       "name": "SELLAS Life Sciences",
-      "change": -17.6,
-      "price": "US$11,67",
-      "session": "intradiario",
-      "reason": "Cae por cuarto día seguido (dato de las 12:30 de Nueva York) sin un anuncio nuevo de la empresa: sigue la venta por los datos preliminares de SLS009 contra la leucemia, donde la ventaja en el total de pacientes fue mucho menor (75% de respuesta contra 63%) que en el grupo con la mutación TP53 (89% contra 40%). Además, perforó los US$13 a los que había colocado acciones en noviembre.",
+      "change": -19.6,
+      "price": "US$11,38",
+      "session": "cierre",
+      "reason": "Cerró con su cuarta baja seguida y sin un anuncio nuevo de la empresa: sigue la venta por los datos preliminares de SLS009 contra la leucemia, donde la ventaja en el total de pacientes fue mucho menor (75% de respuesta contra 63%) que en el grupo con la mutación TP53 (89% contra 40%). Además, perforó los US$13 a los que había colocado acciones en noviembre.",
       "futures": "BingX",
       "source": {
-        "name": "GuruFocus (15/12, 12:30 de Nueva York); motivo según Benzinga",
-        "url": "https://www.gurufocus.com/news/9257690/sellas-sls-stock-plunges-176-today"
+        "name": "StoxLine (cierre del 15/12); motivo según Benzinga",
+        "url": "https://stoxline.com/quote.php?symbol=SLS"
       }
     },
     {
