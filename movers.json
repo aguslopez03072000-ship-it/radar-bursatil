@@ -1,9 +1,24 @@
 {
-  "updated": "2026-12-15T11:32:32-03:00",
+  "updated": "2026-12-15T15:37:19-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Martes 15/12, pre-apertura (datos de las 11:08): ningún movimiento de 10% o más en una acción con perpetuo confirmado en BingX. Lo más fuerte es Absci (ABSI), que se dio vuelta: de subir más de 50% pasó a caer 36%, a US$6,51, tras los datos parciales de su tratamiento contra la caída del pelo; su perpetuo solo aparece en QFEX, no en BingX. Kestra Medical (KMTS, −18%) y Kodiak Sciences (KOD, +11%) tampoco tienen perpetuo confirmado en BingX. Cloudflare sube 6% por un contrato de inteligencia artificial de US$8.600 millones y Oracle 4,9% tras su balance. No se pudieron consultar en directo los precios de BingX.",
+  "note": "Martes 15/12, rueda abierta (datos del mediodía de Nueva York): SELLAS (SLS) cae 17,6%, a US$11,67, y es el único movimiento de 15% o más con perpetuo confirmado en BingX. También se movieron fuerte Canaan (CAN, +26,5%), Icahn Enterprises (IEP, −24%), BGIN Blockchain (BGIN, −20,8%), Relay Therapeutics (RLAY, +18,4%), Trex Bio (TRXB, +16,8%), SEALSQ (LAES, +15%) y Absci (ABSI, −34%), pero no se pudo confirmar que tengan perpetuo en BingX. Oracle sube cerca de 10% tras su balance. No se pudieron consultar en directo los precios de BingX ni la lista de suspensiones de Nasdaq.",
   "items": [
+    {
+      "date": "2026-12-15",
+      "label": "Mar 15/12",
+      "ticker": "SLS",
+      "name": "SELLAS Life Sciences",
+      "change": -17.6,
+      "price": "US$11,67",
+      "session": "intradiario",
+      "reason": "Cae por cuarto día seguido (dato de las 12:30 de Nueva York) sin un anuncio nuevo de la empresa: sigue la venta por los datos preliminares de SLS009 contra la leucemia, donde la ventaja en el total de pacientes fue mucho menor (75% de respuesta contra 63%) que en el grupo con la mutación TP53 (89% contra 40%). Además, perforó los US$13 a los que había colocado acciones en noviembre.",
+      "futures": "BingX",
+      "source": {
+        "name": "GuruFocus (15/12, 12:30 de Nueva York); motivo según Benzinga",
+        "url": "https://www.gurufocus.com/news/9257690/sellas-sls-stock-plunges-176-today"
+      }
+    },
     {
       "date": "2026-12-14",
       "label": "Lun 14/12",
