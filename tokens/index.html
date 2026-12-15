@@ -272,6 +272,7 @@ table.t tr.click:hover td { background: var(--raised); }
 .prose p, .prose li { font-size: 15px; }
 .prose h3 { font: 700 17px var(--display); margin: 20px 0 4px; }
 footer { color: var(--muted); font-size: 12px; margin-top: 30px; }
+.statusbar { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: var(--bg); z-index: 15; pointer-events: none; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; display: none; }
 
 @media (max-width: 1000px) and (min-width: 641px) { .pulse { grid-template-columns: repeat(3, 1fr); } .pulse > :nth-child(n+4) { display: none; } }
@@ -295,6 +296,7 @@ footer { color: var(--muted); font-size: 12px; margin-top: 30px; }
 </style>
 </head>
 <body>
+<div class="statusbar" aria-hidden="true"></div>
 <div class="wrap">
   <header class="top">
     <a class="home" href="#ahora" id="home" aria-label="Radar de tokens: volver al inicio">
