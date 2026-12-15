@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2A1F6B"/>
+      <stop offset="1" stop-color="#0E0C1F"/>
+    </linearGradient>
+    <linearGradient id="sw" x1="32" y1="32" x2="54" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#A897FF" stop-opacity=".0"/>
+      <stop offset="1" stop-color="#A897FF" stop-opacity=".55"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#3FE09A" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#3FE09A" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="clip"><rect width="64" height="64" rx="16"/></clipPath>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#bg)"/>
+  <g clip-path="url(#clip)" fill="none" stroke="#9C88FF">
+    <circle cx="32" cy="32" r="9" stroke-opacity=".45" stroke-width="1.4"/>
+    <circle cx="32" cy="32" r="17" stroke-opacity=".32" stroke-width="1.4"/>
+    <circle cx="32" cy="32" r="25" stroke-opacity=".2" stroke-width="1.4"/>
+  </g>
+  <path d="M32 32 L32 6 A26 26 0 0 1 55.4 20.6 Z" fill="url(#sw)" clip-path="url(#clip)"/>
+  <line x1="32" y1="32" x2="55.4" y2="20.6" stroke="#D6CCFF" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="43.5" cy="17.5" r="8" fill="url(#glow)"/>
+  <circle cx="43.5" cy="17.5" r="4" fill="#3FE09A"/>
+  <circle cx="43.5" cy="17.5" r="4" fill="none" stroke="#0E0C1F" stroke-opacity=".35" stroke-width="1"/>
+  <circle cx="32" cy="32" r="2.6" fill="#D6CCFF"/>
+</svg>
