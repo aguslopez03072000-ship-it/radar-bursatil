@@ -49,7 +49,7 @@ function exitMessage(f, reasons, nowMs, site) {
     "Si tenés este token, es momento de pensar en salir o vender una parte. Te aviso una sola vez por cada motivo.",
     "<code>" + esc(f.mint) + "</code>"
   ].join("\n\n");
-  const buttons = [[{ text: "DexScreener", url: "https://dexscreener.com/solana/" + f.mint }, { text: "RugCheck", url: "https://rugcheck.xyz/tokens/" + f.mint }]];
+  const buttons = [[{ text: "Abrir en Fomo", url: "https://fomo.family/coin?address=" + f.mint + "&chainId=1399811149" }, { text: "DexScreener", url: "https://dexscreener.com/solana/" + f.mint }]];
   if (site) buttons.push([{ text: "Ver en la página", url: site + "#t=" + f.mint }]);
   return { kind: "salida", title: null, html: html, buttons: buttons };
 }

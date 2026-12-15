@@ -781,8 +781,8 @@ function renderDetail(body, t, fresh) {
   });
   if (t.rug && t.rug.risks && t.rug.risks.length) body.appendChild(el("p", "note", "Alertas de RugCheck: " + t.rug.risks.map(function (r) { return r.name + (r.value ? " (" + r.value + ")" : ""); }).join(" · ")));
   var buy = el("div", "buy");
-  var ja = el("a", "main", "Comprar en Jupiter"); ja.href = "https://jup.ag/swap/SOL-" + t.mint; ja.target = "_blank"; ja.rel = "noopener"; buy.appendChild(ja);
-  var cb = el("button", null, "Copiar para Fomo"); cb.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(t.mint) : Promise.reject()).then(function () { toast("Dirección copiada: pegala en el buscador de Fomo"); }).catch(function () { toast("No pude copiar"); }); }; buy.appendChild(cb);
+  var fa = el("a", "main", "Abrir en Fomo"); fa.href = "https://fomo.family/coin?address=" + t.mint + "&chainId=1399811149"; fa.target = "_blank"; fa.rel = "noopener"; buy.appendChild(fa);
+  var ja = el("a", null, "Jupiter"); ja.href = "https://jup.ag/swap/SOL-" + t.mint; ja.target = "_blank"; ja.rel = "noopener"; ja.style.flex = "0 0 auto"; buy.appendChild(ja);
   body.appendChild(buy);
   body.appendChild(el("p", "note", "Para seguirlo después de comprar, mandale al bot /compre " + t.mint.slice(0, 6) + "… con lo que pusiste. Para un aviso de precio: /alerta con la dirección y x2 o -30%."));
   var ln = el("div", "links");
@@ -1085,7 +1085,7 @@ function renderComo() {
     "<h3>Señales de salida</h3><p>Durante las 48 horas siguientes a un aviso, el Radar sigue mirando el token y te avisa una vez por motivo si aparece una razón para irse: cae " + (th.exitDrop || 50) + "% o más desde su máximo, la liquidez baja " + (th.exitLiqDrop || 40) + "%, hay muchos más vendedores que compradores, el creador vende, la tenencia se concentra o aparecen billeteras conectadas. Se apagan con /salidas no.</p>" +
     "<h3>Estrategias en paralelo y aprendizaje</h3><p>Al lado de la cartera de Claude corren carteras fantasma con otras reglas sobre los mismos avisos. Y el Radar compara los rasgos de los avisos que salieron bien y mal: cuando encuentra una diferencia clara, te avisa.</p>" +
     "<h3>Qué no te dicen</h3><p>Los controles descartan las trampas técnicas más comunes. No dicen si el token va a subir: casi todos los tokens de pump.fun pierden casi todo su valor en días, incluidos muchos que se gradúan. La pestaña Avisos mide cómo les fue a los avisados.</p>" +
-    "<h3>Desde Fomo</h3><p>Si ves un token en Fomo, copiá su dirección y pegala arriba o mandásela al bot: te muestro sus controles al instante.</p>" +
+    "<h3>Desde Fomo</h3><p>Si ves un token en Fomo, compartilo y pegá el enlace arriba o mandáselo al bot: te muestro sus controles al instante. Y el botón «Abrir en Fomo» de cada token te lleva directo a comprarlo ahí.</p>" +
     "<h3>Tus tokens y avisos de precio</h3><p>Cuando compres, mandale al bot /compre con la dirección y lo que pusiste: te aviso en x2, x3, x5 y x10, si cae a la mitad y con las señales de salida mientras lo tengas. Con /alerta pedís un aviso de precio en cualquier token (x2, -30% o un precio). Todos los días a las 22 te llega un resumen; /resumen lo manda en el momento. Estos datos no se muestran en la página.</p>";
   s.appendChild(box);
 }

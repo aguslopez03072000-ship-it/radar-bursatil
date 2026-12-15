@@ -82,7 +82,7 @@ function alertMessage(rec, nowMs, site) {
     "⚠️ Pasar los controles descarta las trampas más comunes, no hace que sea seguro: la mayoría de estos tokens termina cayendo fuerte. Usá solo plata que puedas perder entera y vendé una parte si sube.",
     "<code>" + esc(rec.mint) + "</code>"
   ].join("\n\n");
-  const buttons = [[
+  const buttons = [[{ text: "Abrir en Fomo", url: "https://fomo.family/coin?address=" + rec.mint + "&chainId=1399811149" }], [
     { text: "DexScreener", url: "https://dexscreener.com/solana/" + rec.mint },
     { text: "pump.fun", url: "https://pump.fun/coin/" + rec.mint },
     { text: "RugCheck", url: "https://rugcheck.xyz/tokens/" + rec.mint }

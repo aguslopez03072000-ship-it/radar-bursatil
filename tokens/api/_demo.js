@@ -68,7 +68,7 @@ function sourcesOf(raw) {
 }
 
 function linksHtml(mint) {
-  return "<a href=\"https://dexscreener.com/solana/" + mint + "\">DexScreener</a> · <a href=\"https://pump.fun/coin/" + mint + "\">pump.fun</a> · <a href=\"https://rugcheck.xyz/tokens/" + mint + "\">RugCheck</a>";
+  return "<a href=\"https://fomo.family/coin?address=" + mint + "&amp;chainId=1399811149\">Fomo</a> · <a href=\"https://dexscreener.com/solana/" + mint + "\">DexScreener</a> · <a href=\"https://pump.fun/coin/" + mint + "\">pump.fun</a> · <a href=\"https://rugcheck.xyz/tokens/" + mint + "\">RugCheck</a>";
 }
 
 // ---------- Abrir y cerrar ----------

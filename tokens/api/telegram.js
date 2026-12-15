@@ -57,6 +57,9 @@ async function saveSettings(patch) {
 async function command(text, site) {
   const t = text.trim();
   if (ADDR.test(t)) return { html: engine.analysisMessage(await engine.analyze(t), Date.now()) };
+  // Enlaces compartidos desde Fomo, DexScreener, pump.fun o RugCheck: se saca la dirección del token.
+  const link = /(?:address=|\/coin\/|\/solana\/|\/tokens\/|\/token\/)([1-9A-HJ-NP-Za-km-z]{32,44})/.exec(t);
+  if (link && /^https?:\/\//.test(t)) return { html: engine.analysisMessage(await engine.analyze(link[1]), Date.now()) };
   const parts = t.split(/\s+/);
   const cmd = parts[0].toLowerCase().replace(/^\//, "").replace(/@.*$/, "");
   const args = parts.slice(1);

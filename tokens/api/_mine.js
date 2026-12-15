@@ -15,7 +15,7 @@ const TARGETS = [2, 3, 5, 10];
 const LEVEL_DAYS = 14;
 
 function xs(x) { return "x" + (Math.round(x * 100) / 100).toLocaleString("es-AR"); }
-function linkRow(mint) { return [[{ text: "DexScreener", url: "https://dexscreener.com/solana/" + mint }, { text: "Jupiter", url: "https://jup.ag/swap/SOL-" + mint }]]; }
+function linkRow(mint) { return [[{ text: "Abrir en Fomo", url: "https://fomo.family/coin?address=" + mint + "&chainId=1399811149" }, { text: "DexScreener", url: "https://dexscreener.com/solana/" + mint }]]; }
 
 // mine: { id: posición }, levels: { id: nivel }, markets: { mint: mercado }, feed: { mint: registro }
 // Devuelve { notes, mine (cambiado), levels (cambiado), delLevels: [ids] }
