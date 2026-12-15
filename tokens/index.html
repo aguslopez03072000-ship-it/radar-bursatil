@@ -405,11 +405,27 @@ function chart(host, opts) {
       h += d.ring ? "<circle cx='" + cx + "' cy='" + cy + "' r='5' fill='none' stroke='" + d.color + "' stroke-width='1.5' opacity='.65'/>" : "<circle cx='" + cx + "' cy='" + cy + "' r='6' fill='" + d.color + "' stroke='var(--surface)' stroke-width='2'/>";
       if (d.to != null) h += "<line x1='" + cx + "' x2='" + cx + "' y1='" + cy + "' y2='" + Y(d.to).toFixed(1) + "' stroke='" + d.color + "' stroke-width='1.5' opacity='.3'/>";
     });
-    (opts.markers || []).forEach(function (m) {
+    // Etiquetas de las marcas: las que caen juntas se unen ("Aviso y compra") y las cercanas se apilan en filas.
+    var mks = (opts.markers || []).slice().sort(function (a, b) { return a.x - b.x; }), merged = [];
+    mks.forEach(function (m) {
+      var prev = merged[merged.length - 1];
+      if (prev && Math.abs(X(m.x) - X(prev.x)) < 3) { if (m.label && prev.label && prev.label.indexOf(m.label) < 0) prev.label += " y " + m.label.toLowerCase(); else if (m.label && !prev.label) prev.label = m.label; if (prev.y == null) prev.y = m.y; if (m.y != null && m.y !== prev.y) merged.push(Object.assign({}, m, { label: null })); return; }
+      merged.push(Object.assign({}, m));
+    });
+    var rows = [];
+    merged.forEach(function (m) {
+      if (!m.label) return;
+      var w = m.label.length * 6.2 + 8, mx = X(m.x), right = mx > W - P[1] - w - 4;
+      var x0r = right ? mx - w : mx, x1r = right ? mx : mx + w, r = 0;
+      while (rows[r] && rows[r].some(function (b) { return !(x1r < b[0] || x0r > b[1]); })) r++;
+      (rows[r] = rows[r] || []).push([x0r, x1r]);
+      m.row = r; m.right = right;
+    });
+    merged.forEach(function (m) {
       var mx = X(m.x).toFixed(1);
       h += "<line x1='" + mx + "' x2='" + mx + "' y1='" + P[0] + "' y2='" + (H - P[2]) + "' stroke='" + m.color + "' stroke-width='1' stroke-dasharray='3 3' opacity='.85'/>";
       if (m.y != null) h += "<circle cx='" + mx + "' cy='" + Y(m.y).toFixed(1) + "' r='5' fill='" + m.color + "' stroke='var(--surface)' stroke-width='2'/>";
-      if (m.label) { var right = +mx > W - P[1] - 56; h += "<text class='ax' x='" + (right ? +mx - 4 : +mx + 4) + "' y='" + (P[0] + 8) + "' text-anchor='" + (right ? "end" : "start") + "' style='fill:" + m.color + ";font-weight:600'>" + esc(m.label) + "</text>"; }
+      if (m.label) h += "<text class='ax' x='" + (m.right ? +mx - 4 : +mx + 4) + "' y='" + (P[0] + 8 + m.row * 13) + "' text-anchor='" + (m.right ? "end" : "start") + "' style='fill:" + m.color + ";font-weight:600;paint-order:stroke;stroke:var(--surface);stroke-width:3px'>" + esc(m.label) + "</text>";
     });
     h += "<line data-x='1' x1='0' x2='0' y1='" + P[0] + "' y2='" + (H - P[2]) + "' stroke='var(--muted)' stroke-width='1' opacity='0'/>";
     opts.series.forEach(function (s, k) { h += "<circle data-d='" + k + "' r='4.5' fill='" + (s.dotColor || s.color) + "' stroke='var(--surface)' stroke-width='2' opacity='0'/>"; });
