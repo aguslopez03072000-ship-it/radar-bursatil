@@ -223,7 +223,9 @@ function closeText(rec, st) {
 // ---------- Órdenes ----------
 function validOpen(o) {
   const market = o.market === "spot" ? "spot" : o.market === "futuros" ? "futuros" : null;
-  if (!market) return "market tiene que ser \"spot\" o \"futuros\"";
+  if (!market) return "market tiene que ser \"futuros\"";
+  // Regla de Agus desde el 15/12/2026: solo futuros. Las posiciones en spot de antes solo se cierran o se ajustan.
+  if (market === "spot") return "regla de Agus: no se abren posiciones en spot, solo futuros";
   const side = o.side === "short" ? "short" : "long";
   if (market === "spot" && side === "short") return "en spot solo se puede comprar (largo)";
   const lev = market === "spot" ? 1 : Math.round(+o.lev || 1);

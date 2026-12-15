@@ -1883,7 +1883,7 @@ details.more-info > div { display: grid; gap: 10px; }
       D.rejected.forEach(function (x) { dr.appendChild(el("p", null, dmDate(x.at, true) + " · " + (x.order && x.order.symbol || x.id) + ": " + x.error)); });
       g3.appendChild(dr);
     }
-    g3.appendChild(el("p", "dm-note", "Solo vos ponés plata, desde el bot: /demo depositar 500 o /demo reset 1000. Las órdenes se ejecutan al precio del momento: spot con el precio de Yahoo y con el mercado abierto; futuros con el perpetuo de BingX, margen aislado y liquidación como en BingX. Comisiones de 0,05% por lado en futuros y 0,1% en spot; el financiamiento de los perpetuos se cobra o se paga con la tasa de BingX. La liquidación, el stop y el objetivo se revisan con las mechas de las velas, no solo con el último precio. «Misma plata en…» pone cada depósito tuyo en el S&P 500 (SPY) o en bitcoin al precio de ese día y no lo toca. Actualizado: " + hhmm(new Date(D.updated).toISOString())));
+    g3.appendChild(el("p", "dm-note", "Solo vos ponés plata, desde el bot: /demo depositar 500 o /demo reset 1000. Las órdenes se ejecutan al precio del momento y desde el 15/12 son solo en futuros (nada en spot): perpetuos de BingX, margen aislado y liquidación como en BingX. Comisiones de 0,05% por lado; el financiamiento de los perpetuos se cobra o se paga con la tasa de BingX. La liquidación, el stop y el objetivo se revisan con las mechas de las velas, no solo con el último precio. «Misma plata en…» pone cada depósito tuyo en el S&P 500 (SPY) o en bitcoin al precio de ese día y no lo toca. Actualizado: " + hhmm(new Date(D.updated).toISOString())));
     wrap.appendChild(g3);
 
     root.appendChild(wrap);

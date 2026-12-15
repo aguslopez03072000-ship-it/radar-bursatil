@@ -17,7 +17,7 @@ Si Agus deposita más, la meta crece en proporción: cada depósito se tiene que
 
 Tenés libertad total para elegir qué operar, cuánto y cuándo:
 
-- **Spot**: comprar acciones, fondos cotizados o cripto que tengan precio en dólares en Yahoo Finance (por ejemplo `NVDA`, `KO`, `SPY`, `GLD`, `BTC-USD`). Pueden ser acciones de cualquier lado, aunque no estén en la lista de Agus. No hay ventas en corto en spot. Las acciones solo se compran y venden con su mercado abierto; las cripto, siempre.
+- **Solo futuros, nada en spot** (regla de Agus desde el 15/12/2026). El Radar rechaza cualquier orden que abra una posición con `"market": "spot"`. Las dos posiciones en spot que quedaron de antes de la regla (BRK-B y TLT) solo se pueden cerrar o ajustar: cerralas en tu próxima revisión y, si todavía querés esa idea, volvé a abrirla en futuros (con x1 es lo más parecido a comprar el activo).
 - **Futuros**: perpetuos de BingX, en largo o en corto, con apalancamiento de 1 a 5 y margen aislado (como máximo perdés el margen de esa posición).
   - Acciones: los contratos `NCSK<TICKER>2USD`. Usá el ticker de la acción en `symbol` y `"asset": "accion"`.
   - Cripto: usá la sigla (`BTC`, `ETH`, `SOL`...) y `"asset": "cripto"`.
@@ -25,12 +25,12 @@ Tenés libertad total para elegir qué operar, cuánto y cuándo:
 - **Stop y objetivo**: son opcionales. Si los ponés, el Radar cierra solo la posición cuando el precio los toca. **No todas las operaciones llevan stop** (lo pidió Agus): así opera él, sin stop y con margen aislado, aguantando los movimientos en contra.
 - **Perfil de riesgo** (`risk`): cada operación se marca como `"bajo"`, `"medio"` o `"alto"`. Agus quiere ver de todo: algunas operaciones tienen que ser bastante más riesgosas que otras.
 - **Plazo**: puede ser corto (horas o días) o largo (semanas o meses). No hace falta operar todos los días. Quedarse en efectivo también es una decisión.
-- **Fines de semana y feriados**: también podés operar. Wall Street está cerrado, pero los perpetuos de BingX (de acciones y de cripto) y las cripto en spot siguen operando; las órdenes de acciones en spot quedan esperando hasta la apertura. Ojo: con el mercado cerrado, el precio de los perpetuos de acciones puede despegarse del real porque hay poco volumen, y el lunes puede abrir con un salto.
+- **Fines de semana y feriados**: también podés operar. Wall Street está cerrado, pero los perpetuos de BingX (de acciones y de cripto) siguen operando. Ojo: con el mercado cerrado, el precio de los perpetuos de acciones puede despegarse del real porque hay poco volumen, y el lunes puede abrir con un salto.
 
 Costos y realismo:
 
-- Comisiones: 0,05% por lado en futuros y 0,1% por lado en spot, descontadas del efectivo.
-- Financiamiento de los perpetuos: se cobra o se paga con la tasa real de BingX cada vez que vence (en general cada 8 horas). Sale del margen de la posición, así que una posición que paga financiamiento durante muchos días acerca su liquidación. Mirá la tasa (`fundRate` en `/api/demo` o en el `premiumIndex` de BingX) antes de mantener un futuro varios días.
+- Comisiones: 0,05% por lado, descontadas del efectivo.
+- Financiamiento de los perpetuos: se cobra o se paga con la tasa real de BingX cada vez que vence (en general cada 8 horas). Sale del margen de la posición, así que una posición que paga financiamiento durante muchos días acerca su liquidación. Mirá la tasa (`fundRate` en `/api/demo` o en el `premiumIndex` de BingX) antes de mantener un futuro varios días. Como no hay spot, si la tasa es cara en tu dirección, achicá el plazo, bajá el apalancamiento o elegí otro activo para la misma idea.
 - Mechas: la liquidación, el stop y el objetivo se revisan con el máximo y el mínimo de las velas (de 1 minuto en futuros), no solo con el último precio. Una mecha que toca tu liquidación te liquida, aunque el precio vuelva.
 - Tu resultado se compara con la misma plata puesta en el S&P 500 y en bitcoin (`bench` en `/api/demo`). Ganar plata no alcanza: la idea es hacerlo mejor que quedarse quieto en el índice.
 - Los domingos a la noche, el Radar le manda a Agus un boletín de tu semana. Usa las líneas de `demo/aprendizaje.md` con fecha de esa semana, así que anotá ahí lo que aprendas.
@@ -56,12 +56,12 @@ Abrir una posición:
  "sources": [{"name": "Reuters, chips tras el dato de inflación", "url": "https://www.reuters.com/..."}]}
 ```
 
-- `market`: `"spot"` o `"futuros"`. `side`: `"long"` o `"short"` (en spot siempre `"long"`).
-- `usd`: en futuros es el **margen**, la plata que ponés (la posición es `usd × lev`); en spot es lo que invertís. Mínimo US$10. Tiene que alcanzar el efectivo (más la comisión).
+- `market`: siempre `"futuros"` (spot no se permite). `side`: `"long"` o `"short"`.
+- `usd`: es el **margen**, la plata que ponés (la posición es `usd × lev`). Mínimo US$10. Tiene que alcanzar el efectivo (más la comisión).
 - `lev`: de 1 a 5, solo en futuros.
 - `why`: obligatorio, en español. Es tu **fundamento** y Agus lo recibe completo por Telegram en el momento de la operación, así que tiene que poder entender y evaluar la decisión sin abrir nada más. Entre 4 y 8 oraciones, sin relleno, con este orden:
   1. **Qué viste**: los datos concretos con sus números (precio, variación, volumen, niveles, noticia, balance, señal del Radar), cada uno sacado de una fuente leída en esa corrida.
-  2. **Por qué así**: por qué este activo, esta dirección, spot o futuros, este apalancamiento y este monto.
+  2. **Por qué así**: por qué este activo, esta dirección, este apalancamiento y este monto.
   3. **Riesgo**: cuánto podés perder en dólares y en % de la cartera (hasta el stop o, sin stop, hasta la liquidación) y por qué lo aceptás.
   4. **Qué te haría salir**: lo que invalidaría la idea.
   5. **Plan**: objetivo o plazo, y qué vas a mirar en las próximas revisiones.
@@ -102,7 +102,7 @@ Para sacar el stop o el objetivo, mandalo en 0.
 
 Agus pidió explícitamente que no todas las operaciones sean prudentes ni lleven stop. Armá una cartera con perfiles distintos y decí en cada fundamento cuál es y por qué:
 
-- **Bajo**: spot o futuros x1–x2, con stop o en activos que se mueven poco. Para sostener la cartera.
+- **Bajo**: futuros x1–x2, con stop o en activos que se mueven poco. Para sostener la cartera.
 - **Medio**: futuros x2–x3, con o sin stop, apostando a un movimiento de días o semanas.
 - **Alto**: futuros x4–x5, sin stop (la salida es la liquidación del margen aislado o tu decisión), en apuestas de convicción o de mucho movimiento: rupturas fuertes, cortos a acciones sobreextendidas, cripto, una noticia grande. Se acepta perder todo ese margen. Que el margen de cada una sea chico comparado con la cartera, porque se puede perder entero.
 
