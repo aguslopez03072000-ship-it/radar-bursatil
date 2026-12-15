@@ -508,15 +508,33 @@ function renderHeader() {
   tile("Cartera de Claude", usd(C.equity), pct(C.totalPct) + " desde el inicio", cls(C.totalPct), function () { setTab("cartera"); });
   tile("Avisos de hoy", String(alertsToday), (D.alertStats.total || 0) + " en los últimos 45 días", "", function () { setTab("avisos"); });
   tile("Mejor aviso (7 días)", best ? xx(best.track.peakX) : "—", best ? "$" + best.symbol + " en su máximo" : "todavía sin avisos", best && best.track.peakX > 1 ? "up" : "", best ? function () { openToken(best.mint); } : null);
-  var c1 = $("cnt-ahora"), c2 = $("cnt-avisos");
-  var np = toks.filter(function (t) { return t.ev.status === "pasa"; }).length; c1.textContent = np; c1.hidden = !np;
-  c2.textContent = alertsToday; c2.hidden = !alertsToday;
+  markSeen();
+  var c1 = $("cnt-ahora"), c2 = $("cnt-avisos"), seen = seenGet();
+  var np = toks.filter(function (t) { return t.ev.status === "pasa" && !seen.pass[t.mint]; }).length; c1.textContent = np; c1.hidden = !np;
+  var na = D.alerts.filter(function (a) { return a.at > seen.alertsAt; }).length; c2.textContent = na; c2.hidden = !na;
   if (D.scan) {
     var mins = Math.round((Date.now() - D.scan.at) / 60000);
     $("live-dot").className = "dot" + (mins > 3 ? " stale" : "");
     $("live-t").innerHTML = mins > 3 ? "Sin revisar hace <b>" + mins + " min</b>" : "<span class='lv-long'>En vivo · </span><b>" + (mins < 1 ? "recién" : "hace " + mins + " min") + "</b>";
     if (D.scan.solPx) { var sp = $("sol-pill"); sp.hidden = false; sp.innerHTML = "SOL <b>" + usd(D.scan.solPx) + "</b>"; }
   }
+}
+
+// ---------- Números de novedades en las pestañas ----------
+// Muestran solo lo nuevo desde la última vez que entraste a esa pestaña (se guarda en este navegador).
+function seenGet() {
+  try { var j = JSON.parse(localStorage.getItem("tokens-seen") || "{}"); return { pass: j.pass || {}, alertsAt: j.alertsAt || 0 }; } catch (e) { return { pass: {}, alertsAt: 0 }; }
+}
+function seenSet(v) { try { localStorage.setItem("tokens-seen", JSON.stringify(v)); } catch (e) { /* sin memoria del navegador: el número se recalcula */ } }
+function markSeen() {
+  if (!D || !D.ok) return;
+  var v = seenGet(), now = Date.now();
+  if (TAB === "ahora") {
+    D.tokens.forEach(function (t) { if (t.ev.status === "pasa") v.pass[t.mint] = now; });
+    Object.keys(v.pass).forEach(function (k) { if (now - v.pass[k] > 4 * 86400000) delete v.pass[k]; });
+  }
+  if (TAB === "avisos") v.alertsAt = Math.max(v.alertsAt, D.alerts.reduce(function (m, a) { return Math.max(m, a.at); }, 0));
+  seenSet(v);
 }
 
 // ---------- Ahora ----------
