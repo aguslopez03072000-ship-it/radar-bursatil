@@ -219,8 +219,8 @@ async function gtOhlcv(pool, tf) {
 // Detecta "bundles": varias billeteras que compran en el mismo bloque apenas nace el token (la forma típica de que el
 // creador o un grupo se queden con una parte grande sin que se note). No es oficial: si no responde, el control queda
 // sin dato y no frena los avisos.
-async function trenchBundle(mint) {
-  const j = await getJson("https://trench.bot/api/bundle/bundle_advanced/" + mint, 8000, { referer: "https://trench.bot/" });
+async function trenchBundle(mint, ms) {
+  const j = await getJson("https://trench.bot/api/bundle/bundle_advanced/" + mint, ms || 8000, { referer: "https://trench.bot/", origin: "https://trench.bot" });
   if (!j || typeof j !== "object") return null;
   const pick = function () { for (let i = 0; i < arguments.length; i++) { const v = num(j[arguments[i]]); if (v != null) return v; } return null; };
   let held = pick("total_holding_percentage", "totalHoldingPercentage");

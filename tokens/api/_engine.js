@@ -32,7 +32,7 @@ function quoteOf(m) { return m ? { price: m.price, liqMain: m.liqMain, liq: m.li
 async function analyze(mint, nowMs) {
   nowMs = nowMs || Date.now();
   const S = await settings().catch(function () { return DEFAULT_SETTINGS; });
-  const res = await Promise.allSettled([src.dsTokens([mint]), src.gtTokenPools(mint), src.rugReport(mint), src.trenchBundle(mint)]);
+  const res = await Promise.allSettled([src.dsTokens([mint]), src.gtTokenPools(mint), src.rugReport(mint), src.trenchBundle(mint, 16000)]);
   let twins = null;
   const bundle = res[3].status === "fulfilled" ? res[3].value : null;
   const bundleErr = res[3].status === "rejected" ? String(res[3].reason && res[3].reason.message || res[3].reason) : null;
