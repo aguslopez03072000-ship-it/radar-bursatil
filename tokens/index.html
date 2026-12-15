@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar de tokens</title>
+<meta name="description" content="Tokens de Solana recién graduados de pump.fun, sus controles de seguridad y la cartera de prueba de Claude.">
+<meta name="theme-color" content="#EEF0F3" id="theme-color">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+  (function () { try { var t = localStorage.getItem("tokens-theme"); if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+</script>
+<style>
+:root {
+  --bg: #EEF0F3; --surface: #FFFFFF; --sunk: #E3E6EB; --ink: #16181D; --muted: #636B78; --line: #D5D9E0;
+  --accent: #5B3DF5; --accent-soft: #ECE8FF; --pass: #0E8657; --pass-soft: #E2F4EC; --fail: #CC3A2D; --fail-soft: #FBE7E4; --unk: #A5ABB6; --warn: #B87B0C;
+  --display: "Bricolage Grotesque", "Geist", system-ui, sans-serif; --body: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --r-card: 14px; --r-small: 8px; --tab-on: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0E1015; --surface: #171A21; --sunk: #1F232C; --ink: #E8EAF0; --muted: #8C93A1; --line: #2A2F3A;
+  --accent: #9C88FF; --accent-soft: #241F42; --pass: #3FC48A; --pass-soft: #12291F; --fail: #F0715F; --fail-soft: #33191A; --unk: #565D6B; --warn: #E0A93D; --tab-on: #343A47;
+} }
+:root[data-theme="dark"] {
+  --bg: #0E1015; --surface: #171A21; --sunk: #1F232C; --ink: #E8EAF0; --muted: #8C93A1; --line: #2A2F3A;
+  --accent: #9C88FF; --accent-soft: #241F42; --pass: #3FC48A; --pass-soft: #12291F; --fail: #F0715F; --fail-soft: #33191A; --unk: #565D6B; --warn: #E0A93D; --tab-on: #343A47;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
+a { color: var(--accent); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 80px; }
+
+header { display: flex; align-items: center; gap: 12px; padding: 18px 0 8px; }
+.brand { font: 800 26px/1 var(--display); letter-spacing: -0.02em; margin: 0; }
+.brand small { display: block; font: 500 13px/1.4 var(--body); color: var(--muted); letter-spacing: 0; margin-top: 4px; }
+.hdr-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); cursor: pointer; display: grid; place-items: center; }
+.icon-btn svg { width: 18px; height: 18px; }
+.live { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.live b { color: var(--ink); font-weight: 600; }
+.live.stale b { color: var(--warn); }
+
+.search { display: flex; gap: 8px; margin: 10px 0 14px; }
+.search input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 0 14px; font: 15px var(--body); }
+.search button { height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: var(--ink); color: var(--bg); font-weight: 600; cursor: pointer; }
+
+nav.tabs { display: flex; gap: 4px; background: var(--sunk); padding: 4px; border-radius: 12px; position: sticky; top: 0; z-index: 5; margin-bottom: 16px; }
+nav.tabs button { flex: 1; border: 0; background: transparent; padding: 9px 4px; border-radius: 9px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
+nav.tabs button[aria-selected="true"] { background: var(--tab-on); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+
+.lead { color: var(--muted); margin: 0 0 14px; font-size: 14px; }
+h2 { font: 700 20px/1.2 var(--display); margin: 26px 0 10px; letter-spacing: -0.01em; }
+h3 { font: 700 16px/1.3 var(--display); margin: 0; }
+
+/* Tarjeta de token */
+.tok { display: grid; grid-template-columns: 44px 1fr auto; gap: 4px 12px; align-items: center; background: var(--surface); border-radius: var(--r-card); padding: 14px; margin-bottom: 10px; cursor: pointer; border: 1px solid transparent; text-align: left; width: 100%; }
+.tok:hover { border-color: var(--line); }
+.tok.pasa { border-color: var(--pass); }
+.av { width: 44px; height: 44px; border-radius: 50%; background: var(--sunk); object-fit: cover; display: grid; place-items: center; font: 700 16px var(--display); color: var(--muted); grid-row: span 2; overflow: hidden; }
+.tok-name { min-width: 0; }
+.tok-name h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tok-name .sub { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.score { text-align: right; }
+.score .frac { font: 800 22px/1 var(--display); letter-spacing: -0.02em; }
+.score .frac span { font-size: 14px; color: var(--muted); font-weight: 600; }
+.score .st { font-size: 12px; font-weight: 600; margin-top: 3px; }
+.st.pasa { color: var(--pass); } .st.no, .st.casi { color: var(--fail); } .st.pendiente { color: var(--muted); }
+.gauge { grid-column: 2 / 4; display: flex; gap: 3px; height: 18px; margin-top: 6px; }
+.gauge i { flex: 1; border-radius: 2px; background: var(--unk); }
+.gauge i.ok { background: var(--pass); } .gauge i.no { background: var(--fail); } .gauge i.info { opacity: .45; }
+.metrics { grid-column: 2 / 4; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--muted); margin-top: 4px; }
+.metrics b { color: var(--ink); font-weight: 600; }
+.up { color: var(--pass) !important; } .down { color: var(--fail) !important; }
+.badge { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); margin-left: 6px; vertical-align: 2px; }
+
+.empty { background: var(--surface); border-radius: var(--r-card); padding: 22px; color: var(--muted); text-align: center; }
+.filter { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+.filter button { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 6px 12px; font-size: 13px; cursor: pointer; }
+.filter button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+/* Panel de un token */
+.sheet-bg { position: fixed; inset: 0; background: rgba(8,10,14,.45); z-index: 20; display: none; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-height: 92vh; overflow: auto; background: var(--bg); border-radius: 18px 18px 0 0; z-index: 21; padding: 8px 16px 32px; transform: translateY(100%); transition: transform .22s ease; }
+.sheet.open { transform: none; visibility: visible; }
+.sheet:not(.open) { visibility: hidden; transition: transform .22s ease, visibility 0s .22s; }
+.sheet-bg.open { display: block; }
+@media (prefers-reduced-motion: reduce) { .sheet { transition: none; } }
+.sheet .grab { width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 6px auto 12px; }
+.sheet-inner { max-width: 720px; margin: 0 auto; }
+.sh-head { display: flex; gap: 12px; align-items: center; }
+.sh-head h3 { font-size: 22px; }
+.sh-close { margin-left: auto; }
+.verdict { margin: 14px 0; padding: 12px 14px; border-radius: 12px; font-weight: 600; }
+.verdict.pasa { background: var(--pass-soft); color: var(--pass); }
+.verdict.no, .verdict.casi { background: var(--fail-soft); color: var(--fail); }
+.verdict.pendiente { background: var(--sunk); color: var(--muted); }
+.checks { list-style: none; padding: 0; margin: 0; background: var(--surface); border-radius: var(--r-card); }
+.checks li { display: grid; grid-template-columns: 22px 1fr; gap: 0 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.checks li:last-child { border-bottom: 0; }
+.checks .dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 5px; background: var(--unk); }
+.checks .ok .dot { background: var(--pass); } .checks .no .dot { background: var(--fail); }
+.checks .lbl { font-weight: 500; }
+.checks .det { grid-column: 2; font-size: 13px; color: var(--muted); }
+.kv { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 14px 0; }
+.kv div { background: var(--surface); border-radius: var(--r-small); padding: 10px 12px; }
+.kv span { display: block; font-size: 12px; color: var(--muted); }
+.kv b { font-weight: 600; }
+.links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.links a, .links button { border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 7px 14px; font-size: 14px; text-decoration: none; color: var(--ink); cursor: pointer; }
+.mint { font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); word-break: break-all; }
+.warn { font-size: 13px; color: var(--muted); border-left: 3px solid var(--warn); padding: 4px 0 4px 12px; margin: 14px 0; }
+
+/* Avisos */
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.stat { background: var(--surface); border-radius: var(--r-card); padding: 14px; }
+.stat .v { font: 800 26px/1.1 var(--display); letter-spacing: -0.02em; }
+.stat .l { font-size: 13px; color: var(--muted); }
+.al { display: grid; grid-template-columns: 36px 1fr auto; gap: 2px 10px; align-items: center; background: var(--surface); border-radius: var(--r-card); padding: 12px 14px; margin-bottom: 8px; cursor: pointer; border: 0; width: 100%; text-align: left; }
+.al .av { width: 36px; height: 36px; font-size: 13px; }
+.al .x { font: 800 18px var(--display); text-align: right; }
+.al .row { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* Cartera */
+.hero { background: var(--surface); border-radius: var(--r-card); padding: 18px; }
+.hero .eq { font: 800 40px/1 var(--display); letter-spacing: -0.03em; margin: 4px 0 6px; }
+.hero .l { font-size: 13px; color: var(--muted); }
+.hero .chg { font-weight: 600; }
+.vs { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.vs b { color: var(--ink); }
+.chart { margin-top: 14px; }
+.chart svg { width: 100%; height: 150px; display: block; }
+.chart .ax { font-size: 11px; fill: var(--muted); }
+.cards4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
+.strat { background: var(--surface); border-radius: var(--r-card); padding: 14px 16px; }
+.strat dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 0; font-size: 14px; }
+.strat dt { color: var(--muted); }
+.strat dd { margin: 0; font-weight: 500; }
+.strat p { margin: 8px 0 0; font-size: 14px; }
+.pos { background: var(--surface); border-radius: var(--r-card); padding: 14px; margin-bottom: 10px; }
+.pos-top { display: grid; grid-template-columns: 40px 1fr auto; gap: 0 12px; align-items: center; }
+.pos-top .av { width: 40px; height: 40px; grid-row: span 2; }
+.pos .val { text-align: right; font-weight: 600; }
+.pos .pl { text-align: right; font-size: 13px; font-weight: 600; }
+.pos .meta { font-size: 13px; color: var(--muted); }
+.pos .plan { font-size: 13px; margin-top: 10px; color: var(--muted); }
+.pos details { margin-top: 8px; font-size: 14px; }
+.pos summary { cursor: pointer; color: var(--accent); font-weight: 500; font-size: 13px; }
+.chip { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; background: var(--sunk); color: var(--muted); margin-right: 4px; }
+.chip.auto { background: var(--accent-soft); color: var(--accent); }
+.hist { background: var(--surface); border-radius: var(--r-card); }
+.hist .h { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.hist .h:last-child { border-bottom: 0; }
+.hist .h .m { grid-column: 1 / 3; font-size: 12.5px; color: var(--muted); }
+.note { font-size: 13px; color: var(--muted); margin-top: 12px; }
+
+.prose { background: var(--surface); border-radius: var(--r-card); padding: 6px 18px 14px; }
+.prose p, .prose li { font-size: 15px; }
+.prose h3 { margin: 16px 0 4px; }
+footer { color: var(--muted); font-size: 12px; margin-top: 30px; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; z-index: 30; display: none; }
+@media (max-width: 420px) { .brand { font-size: 22px; } .hero .eq { font-size: 34px; } nav.tabs button { font-size: 13px; } .metrics { gap: 2px 10px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 class="brand">Radar de tokens<small>Graduados de pump.fun, controlados minuto a minuto</small></h1>
+    <div class="hdr-right">
+      <span class="live" id="live"></span>
+      <button class="icon-btn" id="theme-btn" aria-label="Cambiar entre modo claro y oscuro"></button>
+    </div>
+  </header>
+
+  <form class="search" id="search">
+    <input id="q" inputmode="text" autocomplete="off" spellcheck="false" placeholder="Pegá la dirección de un token" aria-label="Dirección del token">
+    <button type="submit">Analizar</button>
+  </form>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="ahora" aria-selected="true">Ahora</button>
+    <button role="tab" data-tab="avisos" aria-selected="false">Avisos</button>
+    <button role="tab" data-tab="cartera" aria-selected="false">Cartera</button>
+    <button role="tab" data-tab="como" aria-selected="false">Guía</button>
+  </nav>
+
+  <section id="tab-ahora"></section>
+  <section id="tab-avisos" hidden></section>
+  <section id="tab-cartera" hidden></section>
+  <section id="tab-como" hidden></section>
+
+  <footer>Datos de GeckoTerminal, DexScreener, RugCheck y pump.fun. No es asesoramiento financiero: estos tokens son extremadamente riesgosos y la mayoría pierde casi todo su valor.</footer>
+</div>
+
+<div class="sheet-bg" id="sheet-bg"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Detalle del token"><div class="grab"></div><div class="sheet-inner" id="sheet-body"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+var D = null, TAB = "ahora", FILTER = "todos", lastLoad = 0;
+var $ = function (id) { return document.getElementById(id); };
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+// ---------- Formatos ----------
+function nf(d) { return new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function usd(x, sign) { if (x == null) return "—"; var s = "US$" + nf(2).format(Math.abs(x)); return (x < 0 ? "−" : sign ? "+" : "") + s; }
+function usdK(x) { if (x == null) return "—"; if (x >= 1e6) return "US$" + nf(1).format(x / 1e6) + " M"; if (x >= 1e3) return "US$" + nf(0).format(x / 1e3) + " mil"; return "US$" + nf(0).format(x); }
+function px(p) { if (p == null) return "—"; if (p >= 1) return "US$" + nf(4).format(p); var d = Math.min(12, Math.max(2, -Math.floor(Math.log10(p)) + 3)); return "US$" + new Intl.NumberFormat("es-AR", { maximumFractionDigits: d }).format(p); }
+function pct(x) { if (x == null) return "—"; return (x > 0 ? "+" : x < 0 ? "−" : "") + nf(Math.abs(x) >= 100 ? 0 : 1).format(Math.abs(x)) + "%"; }
+function xx(x) { return x == null ? "—" : "x" + nf(x >= 10 ? 1 : 2).format(x); }
+function cls(x) { return x > 0 ? "up" : x < 0 ? "down" : ""; }
+function ago(ms) { if (!ms) return "—"; var m = Math.max(0, Math.round((Date.now() - ms) / 60000)); if (m < 60) return m + " min"; var h = Math.floor(m / 60); return h < 48 ? h + " h" : Math.round(h / 24) + " días"; }
+function hhmm(ms) { return new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms)); }
+function dt(ms) { return new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms)); }
+function toast(t) { var e = $("toast"); e.textContent = t; e.style.display = "block"; clearTimeout(toast.t); toast.t = setTimeout(function () { e.style.display = "none"; }, 2200); }
+
+function avatar(t, size) {
+  var a = el("div", "av");
+  var letter = (t.symbol || "?").replace(/^\$/, "").slice(0, 2).toUpperCase();
+  if (t.image) { var i = document.createElement("img"); i.className = "av"; i.alt = ""; i.loading = "lazy"; i.src = t.image; i.onerror = function () { var f = el("div", "av", letter); i.replaceWith(f); }; return i; }
+  a.textContent = letter; return a;
+}
+var ST = { pasa: "Pasa todo", pendiente: "Faltan datos", casi: "No pasa", no: "No pasa" };
+
+function gauge(checks) {
+  var g = el("div", "gauge"); g.setAttribute("aria-hidden", "true");
+  (checks || []).forEach(function (c) { var i = el("i", (c.ok === true ? "ok" : c.ok === false ? "no" : "") + (c.info ? " info" : "")); i.title = c.label; g.appendChild(i); });
+  return g;
+}
+
+// ---------- Ahora ----------
+function renderAhora() {
+  var s = $("tab-ahora"); s.innerHTML = "";
+  if (!D) { s.appendChild(el("div", "empty", "Cargando…")); return; }
+  if (!D.ok) { s.appendChild(el("div", "empty", D.error || "No pude leer los datos.")); return; }
+  s.appendChild(el("p", "lead", "Tokens graduados de pump.fun en las últimas " + (D.settings.th.maxAgeH || 72) + " horas que se están moviendo. Cada rayita es un control: verde lo cumple, rojo no, gris sin dato todavía. Te aviso por Telegram cuando uno los cumple todos."));
+  var f = el("div", "filter");
+  [["todos", "Todos"], ["pasa", "Pasan todo"], ["casi", "Les falta poco"]].forEach(function (o) {
+    var b = el("button", null, o[1]); b.setAttribute("aria-pressed", FILTER === o[0] ? "true" : "false");
+    b.onclick = function () { FILTER = o[0]; renderAhora(); }; f.appendChild(b);
+  });
+  s.appendChild(f);
+  var list = D.tokens.filter(function (t) { return FILTER === "todos" || (FILTER === "pasa" ? t.ev.status === "pasa" || t.alert : t.ev.status === "casi" || t.ev.status === "pendiente"); });
+  if (!list.length) { s.appendChild(el("div", "empty", D.tokens.length ? "Ninguno en este filtro ahora." : "Todavía no hay tokens medidos. La revisión corre cada minuto.")); return; }
+  list.forEach(function (t) { s.appendChild(tokCard(t)); });
+}
+
+function tokCard(t) {
+  var m = t.m || {}, ev = t.ev || {};
+  var b = el("button", "tok" + (ev.status === "pasa" ? " pasa" : ""));
+  b.onclick = function () { openToken(t.mint, t); };
+  b.appendChild(avatar(t));
+  var n = el("div", "tok-name");
+  var h = el("h3", null, "$" + (t.symbol || "?"));
+  if (t.alert) h.appendChild(el("span", "badge", "Avisado " + hhmm(t.alert.at)));
+  n.appendChild(h);
+  n.appendChild(el("div", "sub", (t.name || "") + (t.gradAt ? " · graduado hace " + ago(t.gradAt) : "")));
+  b.appendChild(n);
+  var sc = el("div", "score");
+  var fr = el("div", "frac"); fr.innerHTML = ev.passed + "<span>/" + ev.total + "</span>";
+  sc.appendChild(fr); sc.appendChild(el("div", "st " + ev.status, ST[ev.status] || ""));
+  b.appendChild(sc);
+  b.appendChild(gauge(ev.checks));
+  var mt = el("div", "metrics");
+  mt.innerHTML = "<span>Cap. <b>" + usdK(m.mcap) + "</b></span><span>Liquidez <b>" + usdK(m.liq) + "</b></span><span>1 h <b class='" + cls(m.change && m.change.h1) + "'>" + pct(m.change && m.change.h1) + "</b></span>" +
+    (m.buyers1h != null ? "<span><b>" + m.buyers1h + "</b> compradores/h</span>" : m.buys1h != null ? "<span><b>" + m.buys1h + "</b> compras/h</span>" : "") +
+    (t.alert && t.track && t.track.lastX ? "<span>Desde el aviso <b class='" + cls(t.track.lastX - 1) + "'>" + xx(t.track.lastX) + "</b></span>" : "");
+  b.appendChild(mt);
+  return b;
+}
+
+// ---------- Panel de un token ----------
+function openToken(mint, known) {
+  history.replaceState(null, "", "#t=" + mint);
+  $("sheet-bg").classList.add("open"); $("sheet").classList.add("open");
+  var body = $("sheet-body"); body.innerHTML = "";
+  if (known) renderSheet(known, false);
+  else body.appendChild(el("div", "empty", "Analizando…"));
+  fetch("/api/token?mint=" + encodeURIComponent(mint)).then(function (r) { return r.json(); }).then(function (a) {
+    if (a.error) { if (!known) { body.innerHTML = ""; body.appendChild(el("div", "empty", a.error)); } return; }
+    if (!a.found) { if (!known) { body.innerHTML = ""; body.appendChild(el("div", "empty", "No encontré ese token en DexScreener, GeckoTerminal ni RugCheck.")); } return; }
+    var t = { mint: a.mint, symbol: a.market.symbol, name: a.market.name, image: a.market.image, gradAt: a.market.gradAt, m: a.market, ev: a.eval, rug: a.rug, alert: known && known.alert, track: known && known.track };
+    renderSheet(t, true);
+  }).catch(function () { if (!known) { body.innerHTML = ""; body.appendChild(el("div", "empty", "No pude analizarlo ahora. Probá en un minuto.")); } });
+}
+function closeSheet() { $("sheet-bg").classList.remove("open"); $("sheet").classList.remove("open"); if (/^#t=/.test(location.hash)) history.replaceState(null, "", "#" + TAB); }
+$("sheet-bg").onclick = closeSheet;
+document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
+
+function renderSheet(t, fresh) {
+  var body = $("sheet-body"); body.innerHTML = "";
+  var m = t.m || {}, ev = t.ev || {};
+  var hd = el("div", "sh-head");
+  hd.appendChild(avatar(t));
+  var nm = el("div"); nm.appendChild(el("h3", null, "$" + (t.symbol || "?"))); nm.appendChild(el("div", "lead", t.name || "")); nm.lastChild.style.margin = "0";
+  hd.appendChild(nm);
+  var cl = el("button", "icon-btn sh-close"); cl.setAttribute("aria-label", "Cerrar"); cl.innerHTML = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M6 6l12 12M18 6L6 18'/></svg>"; cl.onclick = closeSheet;
+  hd.appendChild(cl);
+  body.appendChild(hd);
+  var v = el("div", "verdict " + ev.status, ev.status === "pasa" ? "Pasa los " + ev.total + " controles. Igual puede caer: los controles descartan trampas, no garantizan que suba." :
+    ev.status === "pendiente" ? "Cumple " + ev.passed + " de " + ev.total + "; faltan datos para el resto." : "Cumple " + ev.passed + " de " + ev.total + " controles.");
+  body.appendChild(v);
+  var kv = el("div", "kv");
+  [["Precio", px(m.price)], ["Capitalización", usdK(m.mcap)], ["Liquidez", usdK(m.liq)], ["Graduado", m.gradAt ? "hace " + ago(m.gradAt) : "—"],
+   ["Última hora", pct(m.change && m.change.h1)], ["Últimas 24 h", pct(m.change && m.change.h24)],
+   ["Compradores / vendedores (1 h)", m.buyers1h != null ? m.buyers1h + " / " + m.sellers1h : (m.buys1h != null ? m.buys1h + " / " + m.sells1h + " operaciones" : "—")], ["Tenedores", t.rug && t.rug.totalHolders != null ? nf(0).format(t.rug.totalHolders) : "—"]]
+    .forEach(function (p) { var d = el("div"); d.appendChild(el("span", null, p[0])); d.appendChild(el("b", null, p[1])); kv.appendChild(d); });
+  body.appendChild(kv);
+  if (t.alert) {
+    var tr = t.track || {};
+    var al = el("div", "kv");
+    [["Avisado", dt(t.alert.at) + " a " + px(t.alert.price)], ["Desde el aviso", xx(tr.lastX)], ["Máximo desde el aviso", xx(tr.peakX)], ["A 1 h / 6 h / 24 h", xx(tr.h1) + " / " + xx(tr.h6) + " / " + xx(tr.h24)]]
+      .forEach(function (p) { var d = el("div"); d.appendChild(el("span", null, p[0])); d.appendChild(el("b", null, p[1])); al.appendChild(d); });
+    body.appendChild(al);
+  }
+  var ul = el("ul", "checks");
+  (ev.checks || []).forEach(function (c) {
+    var li = el("li", c.ok === true ? "ok" : c.ok === false ? "no" : "");
+    li.appendChild(el("span", "dot"));
+    li.appendChild(el("span", "lbl", c.label + (c.info ? " (dato, no obligatorio)" : "")));
+    li.appendChild(el("span", "det", c.detail));
+    ul.appendChild(li);
+  });
+  body.appendChild(ul);
+  if (t.rug && t.rug.risks && t.rug.risks.length) {
+    var w = el("p", "note"); w.textContent = "Alertas de RugCheck: " + t.rug.risks.map(function (r) { return r.name + (r.value ? " (" + r.value + ")" : ""); }).join(" · "); body.appendChild(w);
+  }
+  var ln = el("div", "links");
+  [["DexScreener", "https://dexscreener.com/solana/" + t.mint], ["pump.fun", "https://pump.fun/coin/" + t.mint], ["RugCheck", "https://rugcheck.xyz/tokens/" + t.mint], ["Solscan", "https://solscan.io/token/" + t.mint]]
+    .forEach(function (l) { var a = el("a", null, l[0]); a.href = l[1]; a.target = "_blank"; a.rel = "noopener"; ln.appendChild(a); });
+  var cp = el("button", null, "Copiar dirección"); cp.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(t.mint) : Promise.reject()).then(function () { toast("Dirección copiada"); }).catch(function () { toast("No pude copiar"); }); };
+  ln.appendChild(cp);
+  body.appendChild(ln);
+  body.appendChild(el("div", "mint", t.mint));
+  body.appendChild(el("p", "warn", "Pasar los controles descarta las trampas más comunes (que fabriquen tokens, te congelen la billetera o unos pocos tengan casi todo). No te protege de que deje de interesar: la mayoría de estos tokens termina cayendo fuerte. Usá solo plata que puedas perder."));
+  if (!fresh) body.appendChild(el("p", "note", "Actualizando con datos de ahora…"));
+}
+
+// ---------- Avisos ----------
+function renderAvisos() {
+  var s = $("tab-avisos"); s.innerHTML = "";
+  if (!D || !D.ok) { s.appendChild(el("div", "empty", D ? D.error : "Cargando…")); return; }
+  var A = D.alertStats || {};
+  s.appendChild(el("p", "lead", "Cada token que pasó todos los controles, y cómo le fue después medido contra el precio del aviso. Esto dice si los controles sirven para algo."));
+  var st = el("div", "stats");
+  function stat(v, l) { var d = el("div", "stat"); d.appendChild(el("div", "v", v)); d.appendChild(el("div", "l", l)); st.appendChild(d); }
+  stat(String(A.total || 0), (A.total === 1 ? "aviso" : "avisos") + " en los últimos 45 días");
+  stat(A.h1 ? A.h1.up + " de " + A.h1.n : "—", "estaban arriba a la hora");
+  stat(A.h24 ? xx(A.h24.median) : "—", "múltiplo típico a las 24 h" + (A.h24 ? " (" + A.h24.n + (A.h24.n === 1 ? " aviso)" : " avisos)") : ""));
+  stat(A.peak ? A.peak.x2 + " de " + A.peak.n : "—", "llegaron a duplicar en algún momento");
+  s.appendChild(st);
+  h2(s, "Historial");
+  if (!D.alerts.length) { s.appendChild(el("div", "empty", "Todavía no hubo avisos. Llegan apenas un token cumpla todos los controles.")); return; }
+  D.alerts.forEach(function (a) {
+    var b = el("button", "al"); b.onclick = function () { var t = D.tokens.find(function (x) { return x.mint === a.mint; }); openToken(a.mint, t || { mint: a.mint, symbol: a.symbol, name: a.name, image: a.image, alert: { at: a.at, price: a.price }, track: a.track, m: {}, ev: { checks: [], passed: 0, total: 0 } }); };
+    b.appendChild(avatar(a));
+    var n = el("div"); n.appendChild(el("h3", null, "$" + (a.symbol || "?"))); n.appendChild(el("div", "lead", dt(a.at) + " · cap. " + usdK(a.mcap))); n.lastChild.style.margin = "0";
+    b.appendChild(n);
+    var tr = a.track || {};
+    b.appendChild(el("div", "x " + cls((tr.lastX || 1) - 1), xx(tr.lastX)));
+    var row = el("div", "row");
+    row.innerHTML = "<span>Máx. <b>" + xx(tr.peakX) + "</b></span><span>1 h " + xx(tr.h1) + "</span><span>6 h " + xx(tr.h6) + "</span><span>24 h " + xx(tr.h24) + "</span>";
+    b.appendChild(row);
+    s.appendChild(b);
+  });
+}
+function h2(parent, text) { parent.appendChild(el("h2", null, text)); }
+
+// ---------- Cartera ----------
+function renderCartera() {
+  var s = $("tab-cartera"); s.innerHTML = "";
+  if (!D || !D.ok) { s.appendChild(el("div", "empty", D ? D.error : "Cargando…")); return; }
+  var C = D.demo;
+  s.appendChild(el("p", "lead", "La cartera de prueba de Claude: US$1.000 ficticios en tokens que pasan los controles. Compra el token directo, con 1% de comisión por lado y el deslizamiento real del pool. Cada operación te llega por Telegram con su motivo."));
+  var hero = el("div", "hero");
+  hero.appendChild(el("div", "l", "Vale hoy"));
+  hero.appendChild(el("div", "eq", usd(C.equity)));
+  var ch = el("div", "chg " + cls(C.totalPnl)); ch.textContent = usd(C.totalPnl, true) + " (" + pct(C.totalPct) + ") sobre " + usd(C.deposits) + " depositados"; hero.appendChild(ch);
+  var vs = el("div", "vs");
+  vs.innerHTML = "<span>Hoy <b class='" + cls(C.today.pnl) + "'>" + usd(C.today.pnl, true) + "</b></span><span>Efectivo <b>" + usd(C.cash) + "</b></span>" + (C.bench && C.bench.sol != null ? "<span>La misma plata en SOL <b>" + usd(C.bench.sol) + "</b></span>" : "");
+  hero.appendChild(vs);
+  if (C.days.length >= 2) hero.appendChild(lineChart(C.days));
+  s.appendChild(hero);
+
+  var cards = el("div", "cards4");
+  var st = C.stats;
+  [[st.sales ? st.wins + " de " + st.sales : "—", "ventas con ganancia"], [usd(st.realized, true), "ganancia realizada"], [C.positions.length + "", C.positions.length === 1 ? "posición abierta" : "posiciones abiertas"], [usd(C.fees), "pagado en comisiones"]]
+    .forEach(function (p) { var d = el("div", "stat"); d.appendChild(el("div", "v", p[0])); d.appendChild(el("div", "l", p[1])); cards.appendChild(d); });
+  s.appendChild(cards);
+
+  h2(s, "Estrategia automática");
+  var S = C.strategy;
+  var sd = el("div", "strat");
+  if (!S) sd.appendChild(el("p", null, "No pude leer la estrategia."));
+  else {
+    var h = el("h3", null, S.auto ? "Prendida" : "Apagada"); if (S.version) h.appendChild(el("span", "badge", "desde el " + S.version.split("-").reverse().join("/"))); sd.appendChild(h);
+    var dl = el("dl");
+    var items = [
+      ["Entra", S.entrada === "retroceso" ? "cuando cae " + (S.retroceso || 30) + "% desde el máximo después del aviso (hasta " + (S.ventanaHoras || 6) + " h)" : "en el aviso"],
+      ["Por token", S.pct ? S.pct + "% de la cartera" : usd(S.usd || 50)],
+      ["Vende", (S.tp || []).map(function (t) { return t.pct + "% en x" + nf(t.x % 1 ? 1 : 0).format(t.x); }).join(", ") || "sin objetivos"],
+      ["Stop", S.stop ? "x" + nf(2).format(S.stop) + " (" + pct((S.stop - 1) * 100) + ")" : "sin stop"],
+      ["Plazo máximo", S.maxHoras ? S.maxHoras + " horas" : "sin plazo"],
+      ["Topes", (S.maxAbiertas || 8) + " abiertas, " + (S.maxPorDia || 6) + " compras por día" + (S.minLiq ? ", liquidez mínima " + usdK(S.minLiq) : "")]
+    ];
+    items.forEach(function (p) { dl.appendChild(el("dt", null, p[0])); dl.appendChild(el("dd", null, p[1])); });
+    sd.appendChild(dl);
+    if (S.why) sd.appendChild(el("p", null, S.why));
+  }
+  s.appendChild(sd);
+  if (C.watch && C.watch.length) s.appendChild(el("p", "note", "Esperando retroceso en " + C.watch.length + " token" + (C.watch.length > 1 ? "s" : "") + "."));
+
+  h2(s, "Posiciones abiertas");
+  if (!C.positions.length) s.appendChild(el("div", "empty", C.started ? "Sin posiciones abiertas ahora." : "Todavía no compró nada. La primera compra llega cuando un token pase todos los controles."));
+  C.positions.forEach(function (p) {
+    var d = el("div", "pos");
+    var top = el("div", "pos-top");
+    top.appendChild(avatar(p));
+    var n = el("div"); var h = el("h3", null, "$" + p.symbol); n.appendChild(h);
+    n.appendChild(el("div", "meta", (p.by === "estrategia" ? "Estrategia" : "Orden de Claude") + " · " + dt(p.openedAt)));
+    top.appendChild(n);
+    var r = el("div"); r.appendChild(el("div", "val", usd(p.value))); r.appendChild(el("div", "pl " + cls(p.pnl), usd(p.pnl, true) + " · " + xx(p.x)));
+    top.appendChild(r);
+    d.appendChild(top);
+    var plan = [];
+    plan.push("Puso " + usd(p.cost0) + " a " + px(p.entry) + (p.sold ? "; ya vendió " + usd(p.sold) : "") + ". Máximo " + xx(p.maxX) + ".");
+    var exits = (p.tp || []).filter(function (t) { return !t.done; }).map(function (t) { return t.pct + "% en x" + nf(t.x % 1 ? 1 : 0).format(t.x); });
+    if (exits.length) plan.push("Vende " + exits.join(", ") + ".");
+    if (p.stop) plan.push("Stop en x" + nf(2).format(p.stop) + ".");
+    if (p.maxHours) plan.push("Sale a las " + p.maxHours + " h.");
+    d.appendChild(el("div", "plan", plan.join(" ")));
+    if (p.why) { var det = el("details"); det.appendChild(el("summary", null, "Por qué la compró")); det.appendChild(el("p", null, p.why)); d.appendChild(det); }
+    d.onclick = function (e) { if (e.target.closest("details")) return; openToken(p.mint, D.tokens.find(function (x) { return x.mint === p.mint; })); };
+    s.appendChild(d);
+  });
+
+  h2(s, "Ventas");
+  if (!C.closed.length) s.appendChild(el("div", "empty", "Todavía no vendió nada."));
+  else {
+    var hist = el("div", "hist");
+    var R = { orden: "Decisión de Claude", objetivo: "Objetivo", stop: "Stop", tiempo: "Plazo cumplido", "sin liquidez": "Sin liquidez" };
+    C.closed.forEach(function (c) {
+      var row = el("div", "h");
+      row.appendChild(el("b", null, "$" + c.symbol + (c.partial ? " (parte)" : "")));
+      row.appendChild(el("b", cls(c.pnl), usd(c.pnl, true) + " (" + pct(c.pnlPct) + ")"));
+      row.appendChild(el("div", "m", (R[c.reason] || c.reason) + " · " + xx(c.x) + " · " + usd(c.invested) + " → " + usd(c.proceeds) + " · " + dt(c.openedAt) + " a " + dt(c.closedAt)));
+      hist.appendChild(row);
+    });
+    s.appendChild(hist);
+  }
+  if (C.rejected && C.rejected.length) {
+    h2(s, "Órdenes rechazadas");
+    var rj = el("div", "hist");
+    C.rejected.forEach(function (x) { var row = el("div", "h"); row.appendChild(el("b", null, x.id)); row.appendChild(el("span", null, dt(x.at))); row.appendChild(el("div", "m", x.reason)); rj.appendChild(row); });
+    s.appendChild(rj);
+  }
+  s.appendChild(el("p", "note", "Agus deposita o resetea desde el bot: /cartera depositar 500 o /cartera reset 1000. El precio se revisa una vez por minuto: un desplome entre dos revisiones se vende al precio de la siguiente."));
+}
+
+function lineChart(days) {
+  var W = 600, H = 150, P = 6;
+  var a = days.map(function (d) { return d.end; }), b = days.map(function (d) { return d.sol; });
+  var all = a.concat(b.filter(function (x) { return x != null; }));
+  var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all); if (hi - lo < 1) { hi += 1; lo -= 1; }
+  var X = function (i) { return P + i * (W - 2 * P) / Math.max(1, days.length - 1); }, Y = function (v) { return H - 18 - (v - lo) / (hi - lo) * (H - 30); };
+  var path = function (arr) { var d = "", on = false; arr.forEach(function (v, i) { if (v == null) { on = false; return; } d += (on ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1); on = true; }); return d; };
+  var wrap = el("div", "chart");
+  wrap.innerHTML = "<svg viewBox='0 0 " + W + " " + H + "' preserveAspectRatio='none' role='img' aria-label='Valor de la cartera por día'>" +
+    "<path d='" + path(b) + "' fill='none' stroke='var(--unk)' stroke-width='1.5' stroke-dasharray='4 4' vector-effect='non-scaling-stroke'/>" +
+    "<path d='" + path(a) + "' fill='none' stroke='var(--accent)' stroke-width='2.5' vector-effect='non-scaling-stroke'/></svg>";
+  var leg = el("div", "note"); leg.style.marginTop = "4px"; leg.textContent = "Línea llena: la cartera. Punteada: la misma plata en SOL. Del " + days[0].date.split("-").reverse().join("/") + " al " + days[days.length - 1].date.split("-").reverse().join("/") + ".";
+  wrap.appendChild(leg);
+  return wrap;
+}
+
+// ---------- Cómo funciona ----------
+function renderComo() {
+  var s = $("tab-como"); if (s.dataset.done) return; s.dataset.done = "1";
+  var th = (D && D.settings && D.settings.th) || {};
+  var box = el("div", "prose");
+  box.innerHTML =
+    "<h3>Qué sigue</h3><p>Cada minuto busco los tokens que se graduaron de pump.fun y pasaron a operar en PumpSwap, y los que están en tendencia en Solana. Los mido con GeckoTerminal y DexScreener y, a los que ya tienen buen mercado, les pido el informe a RugCheck.</p>" +
+    "<h3>Los controles</h3><p>Un token pasa cuando cumple todos estos:</p><ul>" +
+    "<li>Se graduó y opera en un pool real, y pasaron al menos " + (th.minAgeMin || 15) + " minutos (la primera ola de ventas suele llegar enseguida).</li>" +
+    "<li>Nadie puede fabricar tokens nuevos ni congelar tu billetera.</li>" +
+    "<li>Los 10 mayores tenedores juntos tienen menos de " + (th.maxTop10 || 25) + "%, ninguno más de " + (th.maxTop1 || 5) + "% y el creador menos de " + (th.maxCreator || 3) + "% (sin contar el pool).</li>" +
+    "<li>RugCheck no detecta un grupo de billeteras conectadas entre sí ni otras alertas graves.</li>" +
+    "<li>Tiene al menos " + usdK(th.minLiq || 15000) + " de liquidez, " + (th.minBuyers || 120) + " compradores distintos en la última hora, más compradores que vendedores y no cae más de " + Math.abs(th.maxDrop1h || 40) + "% en la hora.</li></ul>" +
+    "<p>Tener redes o página se muestra, pero no es obligatorio. Los números se pueden cambiar desde el bot con /controles.</p>" +
+    "<h3>Qué no te dicen</h3><p>Los controles descartan las trampas técnicas más comunes. No dicen si el token va a subir: casi todos los tokens de pump.fun pierden casi todo su valor en días, incluidos muchos que se gradúan. La pestaña Avisos mide cómo les fue a los avisados para saber si los controles sirven de algo.</p>" +
+    "<h3>Desde Fomo</h3><p>Si ves un token en Fomo, copiá su dirección y pegala arriba o mandásela al bot: te muestro sus controles al instante.</p>" +
+    "<h3>La cartera de Claude</h3><p>Claude define una estrategia automática (cuándo comprar, cuánto, cuándo vender) que el Radar aplica cada minuto, y revisa los resultados varias veces por día para ajustarla o hacer operaciones a mano. Es dinero ficticio: sirve para medir, antes de arriesgar plata de verdad, si alguna forma de operar estos tokens da positiva.</p>";
+  s.appendChild(box);
+}
+
+// ---------- Datos, pestañas y tema ----------
+function render() {
+  if (TAB === "ahora") renderAhora(); else if (TAB === "avisos") renderAvisos(); else if (TAB === "cartera") renderCartera(); else renderComo();
+  var lv = $("live");
+  if (D && D.ok && D.scan) { var mins = Math.round((Date.now() - D.scan.at) / 60000); lv.className = "live" + (mins > 3 ? " stale" : ""); lv.innerHTML = "Revisado <b>" + (mins < 1 ? "recién" : "hace " + mins + " min") + "</b>"; }
+  else lv.textContent = "";
+}
+function load() {
+  lastLoad = Date.now();
+  return fetch("/api/data", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { D = j; render(); })
+    .catch(function () { if (!D) { D = { ok: false, error: "No pude leer los datos. Probá en un rato." }; render(); } });
+}
+function setTab(t, push) {
+  TAB = t;
+  document.querySelectorAll("nav.tabs button").forEach(function (b) { b.setAttribute("aria-selected", b.dataset.tab === t ? "true" : "false"); });
+  ["ahora", "avisos", "cartera", "como"].forEach(function (k) { $("tab-" + k).hidden = k !== t; });
+  if (push !== false) history.replaceState(null, "", "#" + t);
+  render();
+}
+document.querySelectorAll("nav.tabs button").forEach(function (b) { b.onclick = function () { setTab(b.dataset.tab); }; });
+
+$("search").onsubmit = function (e) {
+  e.preventDefault();
+  var v = $("q").value.trim();
+  var m = /([1-9A-HJ-NP-Za-km-z]{32,44})/.exec(v);
+  if (!m) { toast("Pegá una dirección de Solana"); return; }
+  openToken(m[1], D && D.tokens && D.tokens.find(function (x) { return x.mint === m[1]; }));
+};
+
+var ICON = { auto: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><circle cx='12' cy='12' r='8'/><path d='M12 4v16' /><path d='M12 4a8 8 0 0 1 0 16z' fill='currentColor'/></svg>",
+  dark: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'/></svg>",
+  light: "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/></svg>" };
+function themeNow() { try { return localStorage.getItem("tokens-theme") || "auto"; } catch (e) { return "auto"; } }
+function applyTheme(t) {
+  if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
+  try { if (t === "auto") localStorage.removeItem("tokens-theme"); else localStorage.setItem("tokens-theme", t); } catch (e) {}
+  $("theme-btn").innerHTML = ICON[t];
+  $("theme-btn").setAttribute("aria-label", "Tema: " + (t === "auto" ? "automático" : t === "dark" ? "oscuro" : "claro") + ". Tocá para cambiar");
+  var dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+  $("theme-color").setAttribute("content", dark ? "#0E1015" : "#EEF0F3");
+}
+$("theme-btn").onclick = function () { var t = themeNow(); applyTheme(t === "auto" ? "dark" : t === "dark" ? "light" : "auto"); };
+applyTheme(themeNow());
+
+(function init() {
+  var h = location.hash.replace(/^#/, "");
+  var t = /^t=([1-9A-HJ-NP-Za-km-z]{32,44})$/.exec(h);
+  if (["avisos", "cartera", "como"].indexOf(h) >= 0) setTab(h, false); else render();
+  load().then(function () { if (t) openToken(t[1], D && D.tokens && D.tokens.find(function (x) { return x.mint === t[1]; })); });
+  setInterval(function () { if (!document.hidden) load(); }, 30000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - lastLoad > 20000) load(); });
+})();
+</script>
+</body>
+</html>

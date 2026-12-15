@@ -1,0 +1,24 @@
+# Radar de tokens
+
+Página aparte del Radar bursátil para seguir los tokens de Solana que se gradúan de pump.fun. Vive en esta carpeta del mismo repositorio y se publica como **otro proyecto de Vercel** (con "Root Directory" = `tokens`), así tiene sus propias funciones y no choca con el límite de 12 del Radar.
+
+## Qué hace
+
+- `/api/scan` (cada minuto, desde cron-job.org con `?key=<SCAN_KEY>`): busca graduados de pump.fun que se mueven (GeckoTerminal, DexScreener, pump.fun), mide su mercado, les pide el informe a RugCheck y, cuando uno pasa **todos** los controles por primera vez, avisa por Telegram. Sigue cómo les va a los avisados (máximo y múltiplo a 1, 6 y 24 horas). Mueve la cartera de prueba de Claude.
+- `/api/data`: lo que muestra la página. `/api/token?mint=<dirección>`: análisis a pedido (buscador de la página y bot).
+- `/api/telegram`: el bot nuevo. Comandos: /token, /ultimos, /cartera, /avisos, /silencio, /controles, /estado, /ayuda. Pegarle una dirección sola también la analiza.
+- Controles (`api/_checks.js`, se cambian con /controles): graduado y con 15 minutos en un pool real; sin permiso de emitir ni de congelar; 10 mayores < 25%, mayor < 5%, creador < 3% (sin contar el pool); sin grupo de billeteras conectadas ni alertas graves de RugCheck; liquidez ≥ US$15.000; 120+ compradores distintos en la última hora, más compradores que vendedores y sin caída de más de 40% en la hora.
+- Cartera de prueba de Claude (`api/_demo.js`): compra directa del token, 1% de comisión por lado y deslizamiento según la liquidez del pool. La mueven la estrategia automática (`demo/estrategia.json`), las órdenes de Claude (`demo/orders.json`) y Agus desde el bot. Reglas en `demo/INSTRUCCIONES.md`.
+
+## Variables de Vercel (proyecto del Radar de tokens)
+
+- `TELEGRAM_TOKEN`: el token del bot nuevo (BotFather).
+- `TELEGRAM_CHAT_ID`: el chat de Agus (el mismo número que en el Radar bursátil).
+- `SCAN_KEY`: una clave cualquiera; la misma va en la dirección de cron-job.org.
+- `KV_REST_API_URL` y `KV_REST_API_TOKEN`: la base Upstash (se puede conectar la misma del Radar; todo va con el prefijo `tok:`).
+
+Después de publicar, abrir una vez `/api/telegram?setup=1` para conectar el bot.
+
+## Memoria (Upstash)
+
+`tok:feed` (tokens seguidos), `tok:alerts` (avisos y su resultado, 45 días), `tok:settings` (avisos, silencio, controles), `tok:scan` (última revisión), `tok:outbox` (avisos por reenviar), `tok:demo`, `tok:demo:inbox`, `tok:an:<dirección>` (análisis, 1 minuto).

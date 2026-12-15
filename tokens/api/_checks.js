@@ -1,0 +1,120 @@
+// Los controles de seguridad de un token y el resumen de su mercado. Un token "pasa" cuando cumple TODOS los controles
+// obligatorios. Pasar no lo hace seguro: solo descarta las trampas más comunes (ver "Cómo funciona" en la página).
+
+const DEFAULTS = {
+  minLiq: 15000,      // liquidez mínima en US$
+  minBuyers: 120,     // compradores distintos en la última hora (GeckoTerminal)
+  minBuysTx: 250,     // si no hay dato de compradores distintos: compras en la última hora (DexScreener)
+  minAgeMin: 15,      // minutos desde que se graduó (para que pase la primera ola de ventas)
+  maxAgeH: 72,        // después de 3 días ya no es "recién graduado"
+  maxTop10: 25,       // % de los 10 mayores tenedores (sin contar el pool)
+  maxTop1: 5,         // % del mayor tenedor
+  maxCreator: 3,      // % que conserva el creador
+  maxInsiders: 3,     // billeteras conectadas entre sí que detecta RugCheck
+  maxDrop1h: -40,     // caída máxima en la última hora (%)
+  minBuyRatio: 0.85   // compradores / vendedores en la última hora
+};
+
+const GRAD_DEXES = { pumpswap: true, raydium: true, meteora: true, "meteora-damm-v2": true, orca: true };
+
+function isPumpMint(mint) { return /pump$/.test(String(mint || "")); }
+
+// Une lo de DexScreener (pares) y GeckoTerminal (pool) en un solo resumen del mercado del token.
+function market(mint, dsPairs, gt) {
+  const pairs = (dsPairs || []).filter(function (p) { return p.mint === mint; });
+  const traded = pairs.filter(function (p) { return p.dex !== "pumpfun"; });
+  const main = traded.slice().sort(function (a, b) { return (b.liq || 0) - (a.liq || 0); })[0] || pairs[0] || null;
+  const swap = pairs.filter(function (p) { return p.dex === "pumpswap"; });
+  let gradAt = null;
+  swap.forEach(function (p) { if (p.createdAt && (!gradAt || p.createdAt < gradAt)) gradAt = p.createdAt; });
+  if (!gradAt && gt && gt.dex === "pumpswap" && gt.createdAt) gradAt = gt.createdAt;
+  if (!gradAt && isPumpMint(mint)) traded.forEach(function (p) { if (GRAD_DEXES[p.dex] && p.createdAt && (!gradAt || p.createdAt < gradAt)) gradAt = p.createdAt; });
+  const onCurve = pairs.some(function (p) { return p.dex === "pumpfun"; }) && !traded.length;
+  const liqAll = traded.reduce(function (s, p) { return s + (p.liq || 0); }, 0);
+  const g = gt && gt.mint === mint ? gt : null;
+  const pick = function (a, b) { return a != null ? a : b; };
+  const h1 = main ? main.tx.h1 : {};
+  const m = {
+    mint: mint,
+    symbol: main && main.symbol || null, name: main && main.name || null, image: main && main.image || null,
+    dex: main ? main.dex : (g ? g.dex : null), pool: main ? main.pool : (g ? g.pool : null), url: main && main.url || null,
+    price: pick(main && main.price, g && g.price), mcap: pick(main && (main.mcap || main.fdv), g && (g.mcap || g.fdv)),
+    liq: liqAll || (main && main.liq) || (g && g.liq) || null, liqMain: pick(main && main.liq, g && g.liq),
+    change: { m5: pick(main && main.change.m5, g && g.change.m5), h1: pick(main && main.change.h1, g && g.change.h1), h6: pick(main && main.change.h6, g && g.change.h6), h24: pick(main && main.change.h24, g && g.change.h24) },
+    vol: { h1: pick(main && main.vol.h1, g && g.vol.h1), h24: pick(main && main.vol.h24, g && g.vol.h24) },
+    buys1h: pick(h1 && h1.buys, g && g.tx.h1.buys), sells1h: pick(h1 && h1.sells, g && g.tx.h1.sells),
+    buyers1h: g ? g.tx.h1.buyers : null, sellers1h: g ? g.tx.h1.sellers : null,
+    graduated: !!gradAt || (!!traded.length && !isPumpMint(mint)), gradAt: gradAt, onCurve: onCurve, fromPump: isPumpMint(mint) || swap.length > 0,
+    websites: main ? main.websites : [], socials: main ? main.socials : [],
+    at: Date.now()
+  };
+  return m;
+}
+
+function pct(x, d) { return x == null ? "sin dato" : (Math.round(x * Math.pow(10, d || 1)) / Math.pow(10, d || 1)).toLocaleString("es-AR") + "%"; }
+function usdK(x) {
+  if (x == null) return "sin dato";
+  if (x >= 1e6) return "US$" + (Math.round(x / 1e5) / 10).toLocaleString("es-AR") + " millones";
+  if (x >= 1e3) return "US$" + Math.round(x / 1e3).toLocaleString("es-AR") + " mil";
+  return "US$" + Math.round(x).toLocaleString("es-AR");
+}
+function ago(ms, now) {
+  if (!ms) return "sin dato";
+  const m = Math.max(0, Math.round((now - ms) / 60000));
+  if (m < 60) return m + " min";
+  const h = Math.floor(m / 60);
+  return h < 48 ? h + " h" + (m % 60 && h < 6 ? " " + (m % 60) + " min" : "") : Math.round(h / 24) + " días";
+}
+
+// Alertas graves de RugCheck que no repiten nuestros propios controles.
+function extraDangers(rug, m) {
+  return ((rug && rug.risks) || []).filter(function (r) {
+    if (r.level !== "danger") return false;
+    if (/holder|ownership|liquidity|mint authority|freeze authority/i.test(r.name || "")) return false;
+    if (m && m.dex === "pumpswap" && /\bLP\b|lp unlocked/i.test(r.name || "")) return false; // en PumpSwap el pool lo arma pump.fun
+    return true;
+  });
+}
+
+// Devuelve { checks: [{ id, label, ok, detail, info }], passed, total, status, missing }
+//   ok: true / false / null (sin dato). Los de info: true no son obligatorios.
+function evaluate(m, rug, nowMs, th) {
+  const T = Object.assign({}, DEFAULTS, th || {});
+  const now = nowMs || Date.now();
+  const c = [];
+  const add = function (id, label, ok, detail, info) { c.push({ id: id, label: label, ok: ok, detail: detail, info: !!info }); };
+  const ageMin = m.gradAt ? (now - m.gradAt) / 60000 : null;
+
+  add("graduado", "Se graduó de pump.fun y opera en un pool real", m.onCurve ? false : !!m.graduated,
+    m.onCurve ? "Todavía está en la curva de pump.fun" : m.graduated ? (m.gradAt ? "Hace " + ago(m.gradAt, now) + " en " + (m.dex || "un DEX") : "Opera en " + (m.dex || "un DEX")) : "No encontré un pool");
+  add("tiempo", "Pasaron " + T.minAgeMin + " minutos desde la graduación", ageMin == null ? null : ageMin >= T.minAgeMin,
+    ageMin == null ? "sin dato" : "Hace " + ago(m.gradAt, now));
+  add("mint", "Nadie puede crear tokens nuevos", rug ? !rug.mintAuthority : null, rug ? (rug.mintAuthority ? "El creador todavía puede emitir" : "Permiso de emisión revocado") : "sin dato de RugCheck");
+  add("freeze", "Nadie puede congelar tu billetera", rug ? !rug.freezeAuthority : null, rug ? (rug.freezeAuthority ? "Alguien puede congelar billeteras" : "Permiso de congelar revocado") : "sin dato de RugCheck");
+  add("top10", "Los 10 mayores tienen menos de " + T.maxTop10 + "%", rug && rug.holdersKnown ? rug.top10 < T.maxTop10 : null, rug && rug.holdersKnown ? "Tienen " + pct(rug.top10) + " (sin contar el pool)" : "sin dato");
+  add("top1", "Nadie tiene más de " + T.maxTop1 + "%", rug && rug.holdersKnown ? rug.top1 <= T.maxTop1 : null, rug && rug.holdersKnown ? "El mayor tiene " + pct(rug.top1) : "sin dato");
+  add("creador", "El creador tiene menos de " + T.maxCreator + "%", rug && rug.creatorPct != null ? rug.creatorPct < T.maxCreator : (rug ? true : null), rug && rug.creatorPct != null ? "Tiene " + pct(rug.creatorPct, 2) : (rug ? "No figura con saldo" : "sin dato"));
+  const ins = rug ? (rug.insidersDetected != null ? rug.insidersDetected : rug.insiderHolders) : null;
+  add("insiders", "Sin grupo de billeteras conectadas", ins == null ? null : ins <= T.maxInsiders && (!rug || rug.insiderHolders <= 1), ins == null ? "sin dato" : ins === 0 ? "No se detectaron" : ins + " billeteras conectadas");
+  const dz = extraDangers(rug, m);
+  add("alertas", "RugCheck sin alertas graves", rug ? (!rug.rugged && !dz.length) : null, rug ? (rug.rugged ? "RugCheck lo marca como estafa" : dz.length ? dz.map(function (r) { return r.name; }).join(", ") : "Ninguna") : "sin dato");
+  add("liquidez", "Liquidez de al menos " + usdK(T.minLiq), m.liq == null ? null : m.liq >= T.minLiq, usdK(m.liq));
+  const actOk = m.buyers1h != null ? m.buyers1h >= T.minBuyers : (m.buys1h != null ? m.buys1h >= T.minBuysTx : null);
+  add("actividad", "Actividad real: " + T.minBuyers + "+ compradores en la última hora", actOk,
+    m.buyers1h != null ? m.buyers1h + " compradores distintos" : (m.buys1h != null ? m.buys1h + " compras" : "sin dato"));
+  const ratio = m.buyers1h != null && m.sellers1h ? m.buyers1h / m.sellers1h : (m.buys1h != null && m.sells1h ? m.buys1h / m.sells1h : null);
+  add("balance", "Compran más de lo que venden", ratio == null ? (m.buys1h > 0 && m.sells1h === 0 ? true : null) : ratio >= T.minBuyRatio,
+    ratio == null ? "sin dato" : (m.buyers1h != null ? m.buyers1h + " compradores contra " + m.sellers1h + " vendedores" : m.buys1h + " compras contra " + m.sells1h + " ventas"));
+  add("caida", "No se está desplomando (más de " + T.maxDrop1h + "% en 1 hora)", m.change.h1 == null ? null : m.change.h1 > T.maxDrop1h, m.change.h1 == null ? "sin dato" : pct(m.change.h1) + " en 1 hora");
+  const soc = (m.socials || []).length + (m.websites || []).length;
+  add("redes", "Tiene redes o página", soc > 0, soc ? (m.socials || []).map(function (s) { return s.type; }).concat((m.websites || []).length ? ["web"] : []).join(", ") : "Ninguna", true);
+
+  const must = c.filter(function (x) { return !x.info; });
+  const passed = must.filter(function (x) { return x.ok === true; }).length;
+  const failed = must.filter(function (x) { return x.ok === false; });
+  const unknown = must.filter(function (x) { return x.ok == null; });
+  const status = failed.length === 0 && unknown.length === 0 ? "pasa" : failed.length === 0 ? "pendiente" : failed.length <= 2 ? "casi" : "no";
+  return { checks: c, passed: passed, total: must.length, status: status, missing: failed.map(function (x) { return x.id; }), unknown: unknown.map(function (x) { return x.id; }) };
+}
+
+module.exports = { DEFAULTS: DEFAULTS, market: market, evaluate: evaluate, usdK: usdK, pct: pct, ago: ago, isPumpMint: isPumpMint };

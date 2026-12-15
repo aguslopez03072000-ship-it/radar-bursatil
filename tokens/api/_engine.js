@@ -1,0 +1,319 @@
+// La revisión de cada minuto del Radar de tokens:
+//   1. Busca tokens que se graduaron de pump.fun y se están moviendo (GeckoTerminal, DexScreener, pump.fun).
+//   2. Mide su mercado (DexScreener + GeckoTerminal) y, a los que vale la pena, les pide el informe a RugCheck.
+//   3. Si un token pasa TODOS los controles por primera vez, le avisa a Agus por Telegram.
+//   4. Sigue cómo les va a los avisados (máximo, a 1, 6 y 24 horas) para saber si los controles sirven.
+//   5. Mueve la cartera de prueba de Claude.
+
+const store = require("./_store");
+const src = require("./_src");
+const chk = require("./_checks");
+const demo = require("./_demo");
+const tg = require("./_tg");
+
+const FEED = "tok:feed", ALERTS = "tok:alerts", SETTINGS = "tok:settings", SCAN = "tok:scan", OUTBOX = "tok:outbox";
+const SOL = "So11111111111111111111111111111111111111112";
+const FEED_MAX = 160;
+const RUG_PER_SCAN = 4;
+const RUG_REFRESH = 20 * 60000;     // un informe de RugCheck vale 20 minutos para decidir un aviso
+const TRACK_DAYS = 7;
+const DEFAULT_SETTINGS = { alerts: true, muteUntil: 0, th: {} };
+
+const esc = tg.esc;
+
+async function settings() { return Object.assign({}, DEFAULT_SETTINGS, (store.enabled() && await store.getJSON(SETTINGS).catch(function () { return null; })) || {}); }
+
+function quoteOf(m) { return m ? { price: m.price, liqMain: m.liqMain, liq: m.liq, mcap: m.mcap, symbol: m.symbol, name: m.name, image: m.image, change: m.change } : null; }
+
+// ---------- Análisis de un token (bot y buscador de la página) ----------
+async function analyze(mint, nowMs) {
+  nowMs = nowMs || Date.now();
+  const S = await settings().catch(function () { return DEFAULT_SETTINGS; });
+  const res = await Promise.allSettled([src.dsTokens([mint]), src.gtTokenPools(mint), src.rugReport(mint)]);
+  const ds = res[0].status === "fulfilled" ? (res[0].value[mint] || []) : [];
+  const gts = res[1].status === "fulfilled" ? res[1].value : [];
+  const gt = gts.filter(function (p) { return p.mint === mint; }).sort(function (a, b) { return (a.dex === "pumpswap" ? -1 : 0) - (b.dex === "pumpswap" ? -1 : 0) || (b.liq || 0) - (a.liq || 0); })[0] || null;
+  const rug = res[2].status === "fulfilled" ? res[2].value : null;
+  if (!ds.length && !gt && !rug) return { mint: mint, found: false, errors: res.filter(function (r) { return r.status === "rejected"; }).map(function (r) { return String(r.reason && r.reason.message || r.reason); }) };
+  const m = chk.market(mint, ds, gt);
+  if (!m.symbol && rug) { m.symbol = rug.symbol; m.name = rug.name; }
+  const ev = chk.evaluate(m, rug, nowMs, S.th);
+  return { mint: mint, found: true, market: m, rug: rug ? slimRug(rug) : null, eval: ev, at: nowMs };
+}
+
+function slimRug(r) {
+  return { at: r.at, mintAuthority: !!r.mintAuthority, freezeAuthority: !!r.freezeAuthority, top1: r.top1, top10: r.top10, creatorPct: r.creatorPct,
+    insidersDetected: r.insidersDetected, insiderHolders: r.insiderHolders, totalHolders: r.totalHolders, score: r.score, rugged: r.rugged, holdersKnown: r.holdersKnown,
+    risks: (r.risks || []).slice(0, 12), name: r.name, symbol: r.symbol };
+}
+
+// ---------- Mensajes ----------
+function checksHtml(ev, onlyFails) {
+  return ev.checks.filter(function (c) { return !onlyFails || c.ok !== true; }).map(function (c) {
+    return (c.ok === true ? "✅ " : c.ok === false ? (c.info ? "▫️ " : "❌ ") : "❔ ") + esc(c.label) + ": " + esc(c.detail);
+  }).join("\n");
+}
+
+function headline(m, nowMs) {
+  const parts = [];
+  parts.push("Precio " + demo.px(m.price) + " · capitalización " + chk.usdK(m.mcap) + " · liquidez " + chk.usdK(m.liq));
+  const b = [];
+  if (m.gradAt) b.push("se graduó hace " + chk.ago(m.gradAt, nowMs));
+  if (m.buyers1h != null) b.push(m.buyers1h + " compradores distintos en la última hora");
+  else if (m.buys1h != null) b.push(m.buys1h + " compras en la última hora");
+  if (m.change.h1 != null) b.push(demo.pctS(m.change.h1) + " en 1 hora");
+  if (b.length) parts.push(b.join(" · ").replace(/^./, function (c) { return c.toUpperCase(); }));
+  return parts.join("\n");
+}
+
+function alertMessage(rec, nowMs, site) {
+  const m = rec.m;
+  const html = [
+    "<b>$" + esc(m.symbol || "?") + "</b>" + (m.name ? " · " + esc(m.name) : ""),
+    esc(headline(m, nowMs)),
+    checksHtml(rec.ev),
+    "⚠️ Pasar los controles descarta las trampas más comunes, no hace que sea seguro: la mayoría de estos tokens termina cayendo fuerte. Usá solo plata que puedas perder entera y vendé una parte si sube.",
+    "<code>" + esc(rec.mint) + "</code>"
+  ].join("\n\n");
+  const buttons = [[
+    { text: "DexScreener", url: "https://dexscreener.com/solana/" + rec.mint },
+    { text: "pump.fun", url: "https://pump.fun/coin/" + rec.mint },
+    { text: "RugCheck", url: "https://rugcheck.xyz/tokens/" + rec.mint }
+  ]];
+  if (site) buttons.push([{ text: "Ver en la página", url: site + "#t=" + rec.mint }]);
+  return { title: null, html: html, buttons: buttons };
+}
+
+function analysisMessage(a, nowMs) {
+  if (!a.found) return "No encontré ese token en DexScreener, GeckoTerminal ni RugCheck. Revisá la dirección (la de Solana, la que termina en «pump» si viene de pump.fun).";
+  const m = a.market, ev = a.eval;
+  const verdict = ev.status === "pasa" ? "✅ <b>Pasa todos los controles</b> (" + ev.passed + " de " + ev.total + ")." :
+    ev.status === "pendiente" ? "❔ <b>Le faltan datos</b> para decidir (" + ev.passed + " de " + ev.total + " confirmados)." :
+    "❌ <b>No pasa</b>: cumple " + ev.passed + " de " + ev.total + ".";
+  return [
+    "<b>$" + esc(m.symbol || "?") + "</b>" + (m.name ? " · " + esc(m.name) : ""),
+    esc(headline(m, nowMs)),
+    verdict,
+    checksHtml(ev),
+    ev.status === "pasa" ? "Ojo: pasar los controles no lo hace seguro. La mayoría de estos tokens termina cayendo." : "",
+    "<code>" + esc(a.mint) + "</code>\n" + demo.linksHtml(a.mint)
+  ].filter(Boolean).join("\n\n");
+}
+
+// ---------- Envío con reintentos ----------
+async function deliver(items, cfg, muted) {
+  // items: [{ kind, title, html, buttons, at }]
+  let queue = [];
+  if (store.enabled()) {
+    try {
+      const r = await store.pipeline([["LRANGE", OUTBOX, 0, -1], ["DEL", OUTBOX]]);
+      queue = (r[0] || []).map(store.parse).filter(Boolean);
+    } catch (e) { queue = []; }
+  }
+  queue = queue.concat(items.map(function (x) { return Object.assign({ tries: 0, at: Date.now() }, x); }));
+  const keep = [];
+  let sent = 0;
+  for (const it of queue) {
+    if (muted || !cfg.token || !cfg.chat) { keep.push(it); continue; }
+    try {
+      const late = Date.now() - it.at > 15 * 60000 ? "\n\n<i>Aviso demorado: es de las " + new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(it.at)) + ".</i>" : "";
+      await tg.notify(cfg.token, cfg.chat, it.kind, it.title, it.html + late, it.buttons);
+      sent++;
+    } catch (e) { it.tries = (it.tries || 0) + 1; if (it.tries < 20) keep.push(it); }
+  }
+  if (keep.length && store.enabled()) await store.cmd(["RPUSH", OUTBOX].concat(keep.slice(-60).map(function (x) { return JSON.stringify(x); }))).catch(function () {});
+  return { sent: sent, pending: keep.length };
+}
+
+async function loadJson(site, path, nowMs) {
+  if (!site) return null;
+  try { return await src.getJson(site.replace(/\/$/, "") + "/" + path + "?t=" + Math.floor(nowMs / 60000), 5000); } catch (e) { return null; }
+}
+
+// ---------- Revisión ----------
+async function scan(opts) {
+  const nowMs = opts.nowMs || Date.now(), site = opts.site || null, errors = [];
+  const t0 = Date.now();
+  const S = await settings();
+  const th = Object.assign({}, chk.DEFAULTS, S.th || {});
+  const minute = Math.floor(nowMs / 60000);
+
+  // Memoria
+  let feed = {}, alerts = {}, st = null, inbox = [];
+  if (store.enabled()) {
+    const r = await store.pipeline([["HGETALL", FEED], ["HGETALL", ALERTS], ["GET", demo.KEY], ["LRANGE", demo.INBOX, 0, -1], ["DEL", demo.INBOX]]);
+    const pairs = function (a) { const o = {}; for (let i = 0; a && i + 1 < a.length; i += 2) { const v = store.parse(a[i + 1]); if (v) o[a[i]] = v; } return o; };
+    feed = pairs(r[0]); alerts = pairs(r[1]); st = store.parse(r[2]); inbox = (r[3] || []).map(store.parse).filter(Boolean);
+  }
+
+  // 1) Descubrir
+  const disc = await Promise.allSettled([
+    src.gtCandidates(),
+    minute % 3 === 0 ? src.dsDiscovery() : Promise.resolve([]),
+    minute % 2 === 0 ? src.pumpGraduated() : Promise.resolve([])
+  ]);
+  const gtMap = {};
+  const cand = {};
+  if (disc[0].status === "fulfilled") {
+    disc[0].value.errors.forEach(function (e) { errors.push("GeckoTerminal: " + e); });
+    disc[0].value.pools.forEach(function (p) {
+      if (p.dex !== "pumpswap") return;
+      if (p.createdAt && nowMs - p.createdAt > th.maxAgeH * 3600000) return;
+      if (!gtMap[p.mint] || (p.liq || 0) > (gtMap[p.mint].liq || 0)) gtMap[p.mint] = p;
+      cand[p.mint] = true;
+    });
+  } else errors.push("GeckoTerminal: " + String(disc[0].reason && disc[0].reason.message || disc[0].reason));
+  if (disc[1].status === "fulfilled") disc[1].value.forEach(function (mint) { if (chk.isPumpMint(mint)) cand[mint] = true; });
+  else errors.push("DexScreener (perfiles): " + String(disc[1].reason && disc[1].reason.message || disc[1].reason));
+  const pumpInfo = {};
+  if (disc[2].status === "fulfilled") disc[2].value.forEach(function (c) { cand[c.mint] = true; pumpInfo[c.mint] = c; });
+  // pump.fun suele bloquear servidores: no se cuenta como error.
+
+  // 2) Universo a medir: lo nuevo + lo que ya seguíamos y sigue vigente + lo que necesita la cartera
+  const orders = (await loadJson(site, "demo/orders.json", nowMs)) || {};
+  const strategy = (await loadJson(site, "demo/estrategia.json", nowMs)) || {};
+  const orderList = Array.isArray(orders.orders) ? orders.orders : [];
+  const keepFeed = Object.keys(feed).filter(function (k) {
+    const f = feed[k];
+    if (f.alert) return nowMs - f.alert.at < TRACK_DAYS * 86400000;
+    return nowMs - (f.gradAt || f.firstSeen) < th.maxAgeH * 3600000 && nowMs - (f.lastActive || f.firstSeen) < 6 * 3600000;
+  });
+  const needDemo = demo.wanted(st, orderList);
+  const newOnes = Object.keys(cand).filter(function (k) { return !feed[k]; });
+  let universe = Array.from(new Set(needDemo.concat(keepFeed.filter(function (k) { return feed[k].alert; }), newOnes, keepFeed)));
+  universe = universe.slice(0, 119);
+  universe.push(SOL);
+  const ds = await src.dsTokens(universe).catch(function (e) { errors.push("DexScreener: " + e.message); return {}; });
+  if (!Object.keys(ds).length && universe.length > 1) errors.push("DexScreener no devolvió datos");
+  let solPx = null;
+  (ds[SOL] || []).forEach(function (p) { if (p.mint === SOL && p.price && (p.quoteSymbol === "USDC" || p.quoteSymbol === "USDT") && (p.liq || 0) > 100000) solPx = solPx || p.price; });
+
+  // 3) Mercado y controles
+  const markets = {};
+  universe.forEach(function (mint) {
+    if (mint === SOL) return;
+    if (!ds[mint] && !gtMap[mint]) return;
+    const m = chk.market(mint, ds[mint] || [], gtMap[mint] || null);
+    if (!m.symbol && pumpInfo[mint]) { m.symbol = pumpInfo[mint].symbol; m.name = pumpInfo[mint].name; m.image = m.image || pumpInfo[mint].image; }
+    markets[mint] = m;
+  });
+
+  // ¿A quiénes vale la pena pedirles RugCheck? A los graduados que ya cumplen lo de mercado.
+  const marketOk = function (m) {
+    const ev = chk.evaluate(m, null, nowMs, th);
+    return ev.checks.every(function (c) { return c.info || c.ok !== false || ["mint", "freeze", "top10", "top1", "creador", "insiders", "alertas"].indexOf(c.id) >= 0; });
+  };
+  const rugWant = Object.keys(markets).filter(function (mint) {
+    const f = feed[mint];
+    if (f && f.alert) return false;
+    if (f && f.rug && nowMs - f.rug.at < RUG_REFRESH) return false;
+    return marketOk(markets[mint]);
+  }).sort(function (a, b) { return (markets[b].buyers1h || markets[b].buys1h || 0) - (markets[a].buyers1h || markets[a].buys1h || 0); }).slice(0, RUG_PER_SCAN);
+  const rugs = {};
+  const rr = await Promise.allSettled(rugWant.map(function (mint) { return src.rugReport(mint); }));
+  rr.forEach(function (r, i) { if (r.status === "fulfilled" && r.value) rugs[rugWant[i]] = r.value; else errors.push("RugCheck " + rugWant[i].slice(0, 6) + ": " + String(r.reason && r.reason.message || r.reason)); });
+
+  const changed = {}, newPass = [], alertItems = [];
+  Object.keys(markets).forEach(function (mint) {
+    const m = markets[mint];
+    const f = feed[mint] || { mint: mint, firstSeen: nowMs };
+    if (rugs[mint]) f.rug = slimRug(rugs[mint]);
+    if (!m.graduated && !f.alert && !(st && st.positions.some(function (p) { return p.mint === mint; }))) { if (feed[mint]) { f.m = m; changed[mint] = f; } return; }
+    f.symbol = m.symbol || f.symbol; f.name = m.name || f.name; f.image = m.image || f.image; f.gradAt = m.gradAt || f.gradAt;
+    f.m = m; f.updated = nowMs;
+    if ((m.buyers1h || m.buys1h || 0) > 0) f.lastActive = nowMs;
+    // Para avisar, el informe de RugCheck tiene que ser reciente.
+    const rugFresh = f.rug && nowMs - f.rug.at < RUG_REFRESH * 2 ? f.rug : null;
+    const ev = chk.evaluate(m, rugFresh, nowMs, th);
+    const evShow = chk.evaluate(m, f.rug || null, nowMs, th);
+    f.ev = { passed: evShow.passed, total: evShow.total, status: evShow.status, missing: evShow.missing, unknown: evShow.unknown, checks: evShow.checks };
+    if (ev.status === "pasa" && !f.alert) {
+      f.alert = { at: nowMs, price: m.price, mcap: m.mcap, liq: m.liq, buyers: m.buyers1h };
+      newPass.push(mint);
+      alertItems.push(Object.assign({ kind: "aviso", at: nowMs }, alertMessage(f, nowMs, site)));
+    }
+    if (f.alert && m.price && f.alert.price) {
+      const x = m.price / f.alert.price, age = nowMs - f.alert.at;
+      f.track = f.track || {};
+      f.track.lastX = x; f.track.lastAt = nowMs;
+      if (!f.track.peakX || x > f.track.peakX) f.track.peakX = x;
+      if (!f.track.lowX || x < f.track.lowX) f.track.lowX = x;
+      if (age >= 3600000 && f.track.h1 == null) f.track.h1 = x;
+      if (age >= 6 * 3600000 && f.track.h6 == null) f.track.h6 = x;
+      if (age >= 24 * 3600000 && f.track.h24 == null) f.track.h24 = x;
+      alerts[mint] = { mint: mint, symbol: f.symbol, name: f.name, image: f.image, at: f.alert.at, price: f.alert.price, mcap: f.alert.mcap, track: f.track };
+    }
+    changed[mint] = f;
+  });
+
+  // 4) Cartera
+  const quotes = {};
+  Object.keys(markets).forEach(function (k) { quotes[k] = quoteOf(markets[k]); });
+  const allFeed = Object.assign({}, feed, changed);
+  const d = demo.step(st, { nowMs: nowMs, quotes: quotes, solPx: solPx, orders: orderList, strategy: strategy, feed: allFeed, newPass: newPass, inbox: inbox });
+  const demoItems = d.notes.map(function (n) { return { kind: "demo", title: n.title, html: n.html, at: nowMs }; });
+
+  // 5) Avisos
+  const cfg = tg.config();
+  const muted = S.muteUntil && S.muteUntil > nowMs;
+  const outAlerts = S.alerts === false ? [] : alertItems;
+  const del = await deliver(outAlerts.concat(demoItems), cfg, muted);
+
+  // 6) Guardar
+  const keepSet = {};
+  Object.keys(allFeed).sort(function (a, b) {
+    const fa = allFeed[a], fb = allFeed[b];
+    return ((fb.alert ? 1 : 0) - (fa.alert ? 1 : 0)) || ((fb.updated || 0) - (fa.updated || 0));
+  }).forEach(function (k, i) {
+    const f = allFeed[k];
+    const stale = f.alert ? nowMs - f.alert.at > TRACK_DAYS * 86400000 : nowMs - (f.gradAt || f.firstSeen) > th.maxAgeH * 3600000 || nowMs - (f.updated || f.firstSeen) > 12 * 3600000;
+    if (!stale && i < FEED_MAX) keepSet[k] = true;
+  });
+  const drop = Object.keys(feed).filter(function (k) { return !keepSet[k]; });
+  const dropAlerts = Object.keys(alerts).filter(function (k) { return nowMs - alerts[k].at > 45 * 86400000; });
+  if (store.enabled()) {
+    const cmds = [];
+    Object.keys(changed).forEach(function (k) { if (keepSet[k]) cmds.push(["HSET", FEED, k, JSON.stringify(changed[k])]); });
+    if (drop.length) cmds.push(["HDEL", FEED].concat(drop));
+    Object.keys(alerts).forEach(function (k) { if (changed[k] && changed[k].alert) cmds.push(["HSET", ALERTS, k, JSON.stringify(alerts[k])]); });
+    if (dropAlerts.length) cmds.push(["HDEL", ALERTS].concat(dropAlerts));
+    cmds.push(["SET", demo.KEY, JSON.stringify(d.state)]);
+    const info = { at: nowMs, ms: Date.now() - t0, candidates: Object.keys(cand).length, measured: Object.keys(markets).length, rugchecks: rugWant.length, newPass: newPass.length, alertsSent: outAlerts.length, delivered: del, solPx: solPx, errors: Array.from(new Set(errors)).slice(0, 8) };
+    cmds.push(["SET", SCAN, JSON.stringify(info)]);
+    await store.pipeline(cmds);
+  }
+  return { ok: true, ms: Date.now() - t0, candidates: Object.keys(cand).length, measured: Object.keys(markets).length, rugchecks: rugWant.length, newPass: newPass.map(function (k) { return allFeed[k].symbol || k; }), demoNotes: d.notes.length, delivered: del, errors: Array.from(new Set(errors)) };
+}
+
+// ---------- Datos para la página ----------
+async function pageData(nowMs, strategy) {
+  nowMs = nowMs || Date.now();
+  if (!store.enabled()) return { ok: false, error: "Falta conectar la base Upstash (variables KV_REST_API_URL y KV_REST_API_TOKEN)." };
+  const r = await store.pipeline([["HGETALL", FEED], ["HGETALL", ALERTS], ["GET", demo.KEY], ["GET", SCAN], ["GET", SETTINGS]]);
+  const pairs = function (a) { const o = []; for (let i = 0; a && i + 1 < a.length; i += 2) { const v = store.parse(a[i + 1]); if (v) o.push(v); } return o; };
+  const feed = pairs(r[0]), alerts = pairs(r[1]);
+  const S = Object.assign({}, DEFAULT_SETTINGS, store.parse(r[4]) || {});
+  const rank = { pasa: 0, pendiente: 1, casi: 2, no: 3 };
+  const tokens = feed.filter(function (f) { return f.m && f.ev && f.m.graduated; }).map(function (f) {
+    return { mint: f.mint, symbol: f.symbol, name: f.name, image: f.image, gradAt: f.gradAt, firstSeen: f.firstSeen, updated: f.updated, m: f.m, ev: f.ev, rug: f.rug || null, alert: f.alert || null, track: f.track || null };
+  }).sort(function (a, b) {
+    return (rank[a.ev.status] - rank[b.ev.status]) || (b.ev.passed - a.ev.passed) || ((b.m.buyers1h || b.m.buys1h || 0) - (a.m.buyers1h || a.m.buys1h || 0));
+  });
+  const hist = alerts.sort(function (a, b) { return b.at - a.at; });
+  const done = hist.filter(function (a) { return a.track && a.track.h24 != null; });
+  const stat = function (list, key) {
+    const xs = list.map(function (a) { return a.track && a.track[key]; }).filter(function (x) { return x != null; });
+    if (!xs.length) return null;
+    const sorted = xs.slice().sort(function (a, b) { return a - b; });
+    return { n: xs.length, up: xs.filter(function (x) { return x > 1; }).length, median: sorted[Math.floor(sorted.length / 2)], x2: xs.filter(function (x) { return x >= 2; }).length };
+  };
+  return {
+    ok: true, now: nowMs, scan: store.parse(r[3]), settings: { alerts: S.alerts !== false, muteUntil: S.muteUntil || 0, th: Object.assign({}, chk.DEFAULTS, S.th || {}) },
+    tokens: tokens.slice(0, 80),
+    alerts: hist.slice(0, 100),
+    alertStats: { total: hist.length, h1: stat(hist, "h1"), h6: stat(hist, "h6"), h24: stat(done, "h24"), peak: stat(hist, "peakX") },
+    demo: demo.view(store.parse(r[2]), strategy, nowMs)
+  };
+}
+
+module.exports = { scan: scan, analyze: analyze, analysisMessage: analysisMessage, pageData: pageData, settings: settings, deliver: deliver, SETTINGS: SETTINGS, SCAN: SCAN, FEED: FEED, ALERTS: ALERTS, _test: { alertMessage: alertMessage, checksHtml: checksHtml } };

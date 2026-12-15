@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/scan.js": { "maxDuration": 45 },
+    "api/token.js": { "maxDuration": 20 },
+    "api/telegram.js": { "maxDuration": 25 }
+  }
+}
