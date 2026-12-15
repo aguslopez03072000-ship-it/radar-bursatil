@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-14T20:30:00-03:00",
+  "updated": "2026-12-15T09:48:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Lunes 14/12, después del cierre (20:20): nada con perpetuo en BingX se mueve 10% o más. Oracle reportó mejor de lo esperado (US$2,04 por acción ajustada contra US$1,89 e ingresos de US$22.100 millones) y sube 1,4% en BingX; en la rueda, USA Rare Earth (USAR) cerró con baja de 15,2% por su colocación de acciones y SELLAS (SLS) recortó a -14,5%. Sportsman's Warehouse se dispara 96% por una oferta de compra, pero es chica y no tiene perpetuo en BingX.",
+  "note": "Martes 15/12, pre-apertura (9:20): ningún movimiento de 10% o más en una acción con perpetuo confirmado en BingX. Lo más fuerte es Absci (ABSI), +51% a US$15,55 por datos positivos de su tratamiento contra la caída del pelo: tiene perpetuo en algún exchange, pero no se pudo confirmar que sea BingX. Kodiak Sciences (KOD, +13%) y Kestra Medical (KMTS, -20%) no figuran con perpetuo; Oracle sube cerca de 3% tras su balance. Hoy no se pudieron consultar en directo los precios de BingX.",
   "items": [
     {
       "date": "2026-12-14",
@@ -526,51 +526,6 @@
       "source": {
         "name": "TheStreet Pro (pre-apertura 9:10 de Nueva York)",
         "url": "https://pro.thestreet.com/dougs-daily-diary/2026-12-01#tuesdays-premarket-movers-1796132401"
-      }
-    },
-    {
-      "date": "2026-11-30",
-      "label": "Lun 30/11",
-      "ticker": "ANT",
-      "name": "Anthropic",
-      "change": 15.9,
-      "price": "US$106,45",
-      "session": "cierre",
-      "reason": "Cerró con suba de 15,9%, su primer cierre por encima del de su debut (salió a la bolsa el 19/11 a US$83), en un rebote de las tecnológicas y de inteligencia artificial; además, su director ejecutivo Dario Amodei publicó un ensayo en el que dice que el preentrenamiento de su próximo modelo se demora al menos seis semanas.",
-      "futures": "BingX",
-      "source": {
-        "name": "Forbes",
-        "url": "https://www.forbes.com/sites/zacharyfolk/2026/11/30/anthropic-soars-16-hitting-100-for-first-time-since-ipo/"
-      }
-    },
-    {
-      "date": "2026-11-30",
-      "label": "Lun 30/11",
-      "ticker": "SMMT",
-      "name": "Summit Therapeutics",
-      "change": 92.0,
-      "price": null,
-      "session": "cierre",
-      "reason": "Cerró con suba de 92%, ampliando la de la pre-apertura: su droga contra el cáncer de pulmón ivonescimab, con quimioterapia, redujo 30% el riesgo de que la enfermedad avance o de muerte frente a Keytruda de Merck más quimioterapia en el estudio de fase 3 HARMONi-3.",
-      "futures": "BingX",
-      "source": {
-        "name": "StockTitan",
-        "url": "https://www.stocktitan.net/articles/stock-market-today-live-november-30-2026"
-      }
-    },
-    {
-      "date": "2026-11-30",
-      "label": "Lun 30/11",
-      "ticker": "SMMT",
-      "name": "Summit Therapeutics",
-      "change": 70.4,
-      "price": "US$18,12",
-      "session": "pre-apertura",
-      "reason": "Su droga contra el cáncer de pulmón ivonescimab, combinada con quimioterapia, cumplió el objetivo principal del estudio de fase 3 HARMONi-3 contra Keytruda de Merck más quimioterapia: redujo 30% el riesgo de que la enfermedad avance o de muerte y alargó cuatro meses la mediana sin progresión. La acción fue suspendida a las 6:55 de Nueva York (8:55 de Argentina) hasta que se publicaron los resultados.",
-      "futures": "BingX",
-      "source": {
-        "name": "StockStory",
-        "url": "https://stockstory.org/us/stocks/nasdaq/smmt/news/why-up-down/why-is-summit-therapeutics-stock-rocketing-higher-today"
       }
     },
     {
