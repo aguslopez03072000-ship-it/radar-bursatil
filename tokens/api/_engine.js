@@ -227,7 +227,13 @@ async function scan(opts) {
     const ev = chk.evaluate(m, rugFresh, nowMs, th);
     const evShow = chk.evaluate(m, f.rug || null, nowMs, th);
     f.ev = { passed: evShow.passed, total: evShow.total, status: evShow.status, missing: evShow.missing, unknown: evShow.unknown, checks: evShow.checks };
+    // Topes para avisar: de nicho (capitalización chica) y recién graduado.
+    f.skip = null;
     if (ev.status === "pasa" && !f.alert) {
+      if (m.mcap != null && m.mcap > th.maxMcapAlert) f.skip = "capitalización de más de " + chk.usdK(th.maxMcapAlert);
+      else if (!m.gradAt || nowMs - m.gradAt > th.maxAgeAlertH * 3600000) f.skip = "se graduó hace más de " + th.maxAgeAlertH + " horas";
+    }
+    if (ev.status === "pasa" && !f.alert && !f.skip) {
       f.alert = { at: nowMs, price: m.price, mcap: m.mcap, liq: m.liq, buyers: m.buyers1h };
       newPass.push(mint);
       alertItems.push(Object.assign({ kind: "aviso", at: nowMs }, alertMessage(f, nowMs, site)));
@@ -295,7 +301,7 @@ async function pageData(nowMs, strategy) {
   const S = Object.assign({}, DEFAULT_SETTINGS, store.parse(r[4]) || {});
   const rank = { pasa: 0, pendiente: 1, casi: 2, no: 3 };
   const tokens = feed.filter(function (f) { return f.m && f.ev && f.m.graduated; }).map(function (f) {
-    return { mint: f.mint, symbol: f.symbol, name: f.name, image: f.image, gradAt: f.gradAt, firstSeen: f.firstSeen, updated: f.updated, m: f.m, ev: f.ev, rug: f.rug || null, alert: f.alert || null, track: f.track || null };
+    return { mint: f.mint, symbol: f.symbol, name: f.name, image: f.image, gradAt: f.gradAt, firstSeen: f.firstSeen, updated: f.updated, m: f.m, ev: f.ev, rug: f.rug || null, alert: f.alert || null, track: f.track || null, skip: f.skip || null };
   }).sort(function (a, b) {
     return (rank[a.ev.status] - rank[b.ev.status]) || (b.ev.passed - a.ev.passed) || ((b.m.buyers1h || b.m.buys1h || 0) - (a.m.buyers1h || a.m.buys1h || 0));
   });

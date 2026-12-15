@@ -12,7 +12,11 @@ const DEFAULTS = {
   maxCreator: 3,      // % que conserva el creador
   maxInsiders: 3,     // billeteras conectadas entre sí que detecta RugCheck
   maxDrop1h: -40,     // caída máxima en la última hora (%)
-  minBuyRatio: 0.85   // compradores / vendedores en la última hora
+  minBuyRatio: 0.85,  // compradores / vendedores en la última hora
+  // Topes para AVISAR (y para que compre la estrategia): tokens de nicho y recién graduados. Los demás se siguen
+  // mostrando en la página, sin aviso.
+  maxMcapAlert: 5000000, // capitalización máxima en US$
+  maxAgeAlertH: 24       // horas máximas desde la graduación
 };
 
 const GRAD_DEXES = { pumpswap: true, raydium: true, meteora: true, "meteora-damm-v2": true, orca: true };

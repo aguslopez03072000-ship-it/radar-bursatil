@@ -16,7 +16,7 @@ En esta cartera se compra el token directamente (no hay futuros de estos tokens)
 
 Hay dos formas, y las dos son tuyas:
 
-1. **La estrategia automática** (`tokens/demo/estrategia.json`). El Radar la aplica cada minuto: cuando un token pasa todos los controles, lo compra (en el aviso o esperando un retroceso) y lo vende solo por objetivos, stop o tiempo. Existe porque estos tokens se mueven en minutos y tus revisiones son pocas por día. Vos decidís sus reglas y las cambiás cuando los resultados lo pidan, explicando por qué en `why`.
+1. **La estrategia automática** (`tokens/demo/estrategia.json`). El Radar la aplica cada minuto: cuando un token pasa todos los controles, lo compra (en el aviso o esperando un retroceso) y lo vende solo por objetivos, stop o tiempo. Existe porque estos tokens se mueven en minutos y tus revisiones son pocas por día. Solo se avisa (y la estrategia solo compra) un token de nicho y recién graduado: capitalización de hasta US$5 millones y menos de 24 horas desde la graduación (regla de Agus del 15/12/2026). Las primeras compras del 15/12 en GTFS y USOV, de cientos de millones, quedaron de antes de esa regla: decidí en tu revisión si tiene sentido mantenerlas. Vos decidís sus reglas y las cambiás cuando los resultados lo pidan, explicando por qué en `why`.
 2. **Tus órdenes** (`tokens/demo/orders.json`): compras, ventas y ajustes que decidís en tus revisiones, por ejemplo vender antes un token de la estrategia, ajustar su plan o comprar uno que no pasó por el aviso pero viste en `/api/data`.
 
 Agus deposita o resetea desde el bot (`/cartera depositar 500`, `/cartera reset 1000`). Cada operación le llega por Telegram con tu "por qué".

@@ -27,7 +27,8 @@ const TH_NAMES = {
   liquidez: ["minLiq", "liquidez mínima en US$"], compradores: ["minBuyers", "compradores distintos en la última hora"], compras: ["minBuysTx", "compras en la última hora (si no hay dato de compradores)"],
   minutos: ["minAgeMin", "minutos desde la graduación"], horas: ["maxAgeH", "horas máximas desde la graduación para seguirlo"], top10: ["maxTop10", "% máximo de los 10 mayores"],
   mayor: ["maxTop1", "% máximo del mayor tenedor"], creador: ["maxCreator", "% máximo del creador"], conectadas: ["maxInsiders", "billeteras conectadas máximas"],
-  caida: ["maxDrop1h", "caída máxima en 1 hora (negativo, en %)"], balance: ["minBuyRatio", "compradores / vendedores mínimo"]
+  caida: ["maxDrop1h", "caída máxima en 1 hora (negativo, en %)"], balance: ["minBuyRatio", "compradores / vendedores mínimo"],
+  capmax: ["maxMcapAlert", "capitalización máxima en US$ para avisar"], horasaviso: ["maxAgeAlertH", "horas máximas desde la graduación para avisar"]
 };
 
 function num(x) { let v = String(x || "").trim().replace(/\s/g, "").replace(/^US\$/i, ""); if (v.indexOf(",") !== -1 || /^-?\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, "").replace(",", "."); return parseFloat(v); }

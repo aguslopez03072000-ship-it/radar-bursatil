@@ -259,6 +259,7 @@ function tokCard(t) {
   var n = el("div", "tok-name");
   var h = el("h3", null, "$" + (t.symbol || "?"));
   if (t.alert) h.appendChild(el("span", "badge", "Avisado " + hhmm(t.alert.at)));
+  else if (t.skip) { var sk = el("span", "badge", "Sin aviso"); sk.style.background = "var(--sunk)"; sk.style.color = "var(--muted)"; sk.title = "Pasa los controles pero no se avisa: " + t.skip; h.appendChild(sk); }
   n.appendChild(h);
   n.appendChild(el("div", "sub", (t.name || "") + (t.gradAt ? " · graduado hace " + ago(t.gradAt) : "")));
   b.appendChild(n);
@@ -303,7 +304,7 @@ function renderSheet(t, fresh) {
   var cl = el("button", "icon-btn sh-close"); cl.setAttribute("aria-label", "Cerrar"); cl.innerHTML = "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2'><path d='M6 6l12 12M18 6L6 18'/></svg>"; cl.onclick = closeSheet;
   hd.appendChild(cl);
   body.appendChild(hd);
-  var v = el("div", "verdict " + ev.status, ev.status === "pasa" ? "Pasa los " + ev.total + " controles. Igual puede caer: los controles descartan trampas, no garantizan que suba." :
+  var v = el("div", "verdict " + ev.status, ev.status === "pasa" ? "Pasa los " + ev.total + " controles." + (t.skip && !t.alert ? " No se avisa porque " + t.skip + "." : "") + " Igual puede caer: los controles descartan trampas, no garantizan que suba." :
     ev.status === "pendiente" ? "Cumple " + ev.passed + " de " + ev.total + "; faltan datos para el resto." : "Cumple " + ev.passed + " de " + ev.total + " controles.");
   body.appendChild(v);
   var kv = el("div", "kv");
@@ -491,6 +492,7 @@ function renderComo() {
     "<li>Nadie puede fabricar tokens nuevos ni congelar tu billetera.</li>" +
     "<li>Los 10 mayores tenedores juntos tienen menos de " + (th.maxTop10 || 25) + "%, ninguno más de " + (th.maxTop1 || 5) + "% y el creador menos de " + (th.maxCreator || 3) + "% (sin contar el pool).</li>" +
     "<li>RugCheck no detecta un grupo de billeteras conectadas entre sí ni otras alertas graves.</li>" +
+    "<li>Para avisar, además, tiene que ser de nicho y reciente: capitalización de hasta " + usdK(th.maxMcapAlert || 5000000) + " y graduado hace menos de " + (th.maxAgeAlertH || 24) + " horas. Los más grandes o más viejos se muestran igual, marcados «Sin aviso».</li>" +
     "<li>Tiene al menos " + usdK(th.minLiq || 15000) + " de liquidez, " + (th.minBuyers || 120) + " compradores distintos en la última hora, más compradores que vendedores y no cae más de " + Math.abs(th.maxDrop1h || 40) + "% en la hora.</li></ul>" +
     "<p>Tener redes o página se muestra, pero no es obligatorio. Los números se pueden cambiar desde el bot con /controles.</p>" +
     "<h3>Qué no te dicen</h3><p>Los controles descartan las trampas técnicas más comunes. No dicen si el token va a subir: casi todos los tokens de pump.fun pierden casi todo su valor en días, incluidos muchos que se gradúan. La pestaña Avisos mide cómo les fue a los avisados para saber si los controles sirven de algo.</p>" +
