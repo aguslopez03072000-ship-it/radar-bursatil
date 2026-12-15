@@ -206,7 +206,9 @@ async function command(text, site) {
     const st = await store.getJSON(demo.KEY);
     const v = demo.view(st, null, now);
     const pos = v.positions.length ? v.positions.map(function (p) { return "• $" + esc(p.symbol) + ": " + demo.usd(p.value) + " (" + demo.pctS(p.pnlPct) + ", " + xs(p.x) + ")"; }).join("\n") : "Sin posiciones abiertas.";
-    return { html: "<b>Cartera de Claude (tokens, dinero de prueba)</b>\nVale " + demo.usd(v.equity) + " (" + demo.pctS(v.totalPct) + " sobre " + demo.usd(v.deposits) + " depositados). Efectivo " + demo.usd(v.cash) + ".\n\n" + pos + "\n\nVentas cerradas: " + v.stats.sales + " (" + v.stats.wins + " con ganancia)." + (site ? "\n\nDetalle: " + esc(site) + "#cartera" : "") };
+    const G = v.goal;
+    const goalTxt = G ? "\nMeta: " + demo.usd(G.target) + " (x" + G.x + ") en un año; lleva " + String(G.progress).replace(".", ",") + "% y va " + (G.ahead >= 0 ? "adelante" : "atrás") + " del camino por " + demo.usd(Math.abs(G.ahead)) + "." : "";
+    return { html: "<b>Cartera de Claude (tokens, dinero de prueba)</b>\nVale " + demo.usd(v.equity) + " (" + demo.pctS(v.totalPct) + " sobre " + demo.usd(v.deposits) + " depositados). Efectivo " + demo.usd(v.cash) + "." + goalTxt + "\n\n" + pos + "\n\nVentas cerradas: " + v.stats.sales + " (" + v.stats.wins + " con ganancia)." + (site ? "\n\nDetalle: " + esc(site) + "#cartera" : "") };
   }
   if (cmd === "estado") {
     const sc = await store.getJSON(engine.SCAN);

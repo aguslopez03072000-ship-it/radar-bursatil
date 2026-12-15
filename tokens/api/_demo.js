@@ -311,6 +311,26 @@ function wanted(st, orders) {
   return Object.keys(m);
 }
 
+// ---------- Meta: triplicar cada peso que pone Agus en un año ----------
+// Cada depósito (y el monto inicial) se tiene que multiplicar por 3 en el año siguiente a que llega. Un reset reinicia la
+// meta con el monto nuevo. "Camino" es dónde debería estar hoy la cartera si creciera parejo hasta la meta (interés compuesto).
+const GOAL_X = 3, YEAR = 365 * 86400000;
+function goalOf(st, nowMs) {
+  const flows = (st && st.flows) || [];
+  const tr = flows.filter(function (f) { return f.usd > 0 && (f.kind === "inicio" || f.kind === "deposito" || f.kind === "reset"); });
+  if (!tr.length) return null;
+  let target = 0, path = 0, last = 0;
+  tr.forEach(function (f) {
+    target += f.usd * GOAL_X;
+    const frac = Math.min(1, Math.max(0, (nowMs - f.at) / YEAR));
+    path += f.usd * Math.pow(GOAL_X, frac);
+    last = Math.max(last, f.at + YEAR);
+  });
+  const e = equity(st);
+  return { x: GOAL_X, target: r2(target), deadline: last, start: tr[0].at, path: r2(path), equity: r2(e), progress: target ? r2(e / target * 100) : 0, ahead: r2(e - path),
+    monthlyNeeded: r2((Math.pow(GOAL_X, 1 / 12) - 1) * 100) };
+}
+
 // ---------- Vista para la página ----------
 function view(st, strategy, nowMs) {
   if (!st) st = fresh(nowMs || Date.now());
@@ -340,8 +360,9 @@ function view(st, strategy, nowMs) {
     flows: st.flows, resets: st.resets, rejected: st.rejected.slice(0, 10),
     watch: Object.keys(st.watch || {}).map(function (k) { return { mint: k, since: st.watch[k].since, peak: st.watch[k].peak }; }),
     strategy: strategy || null,
+    goal: goalOf(st, nowMs || Date.now()),
     rules: { fee: FEE * 100, maxImpact: MAX_IMPACT * 100, minUsd: MIN_USD }
   };
 }
 
-module.exports = { KEY: KEY, INBOX: INBOX, START_USD: START_USD, fresh: fresh, step: step, wanted: wanted, view: view, equity: equity, usd: usd, px: px, pctS: pctS, usdShort: usdShort, buyFill: buyFill, sellFill: sellFill, linksHtml: linksHtml, arDate: arDate };
+module.exports = { goalOf: goalOf, KEY: KEY, INBOX: INBOX, START_USD: START_USD, fresh: fresh, step: step, wanted: wanted, view: view, equity: equity, usd: usd, px: px, pctS: pctS, usdShort: usdShort, buyFill: buyFill, sellFill: sellFill, linksHtml: linksHtml, arDate: arDate };

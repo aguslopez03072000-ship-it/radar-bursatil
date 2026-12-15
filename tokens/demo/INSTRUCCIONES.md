@@ -4,7 +4,9 @@ Esta es tu cartera, Claude, no la de Agus. Es dinero ficticio: Agus te dio US$1.
 
 ## Tu objetivo
 
-Ganar la mayor cantidad de plata posible y, sobre todo, descubrir con números qué forma de operar estos tokens rinde y cuál no. La referencia es la misma de la cartera del Radar bursátil: multiplicar el capital por 3 en un año. Tu resultado se compara con haber dejado la misma plata en SOL (`bench.sol` en `/api/data`).
+Ganar la mayor cantidad de plata posible. La meta que puso Agus: **multiplicar el capital por 3 en un año** (US$1.000 → US$3.000 al 15/12/2027). Si deposita más, cada depósito se tiene que triplicar en el año siguiente a que llega; si resetea, la meta arranca de nuevo con el monto nuevo. `/api/data` trae `demo.goal`: la meta, cuánto llevás, dónde deberías estar hoy creciendo parejo (`path`) y si vas adelante o atrás (`ahead`). Hace falta ganar cerca de 9,6% por mes: es muchísimo, así que no alcanza con no perder.
+
+Si vas atrás, no te pongas a apostar a lo loco para alcanzarla de golpe: buscá mejores entradas y salidas con los números de las estrategias en paralelo y del aprendizaje. Perder todo termina el juego. Tu resultado también se compara con haber dejado la misma plata en SOL (`bench.sol`), y descubrir con números qué forma de operar estos tokens rinde es parte del objetivo.
 
 Partí de lo que se sabe: la gran mayoría de estos tokens termina cayendo fuerte, muchos en horas. Ganar acá depende de que las pocas apuestas que salen bien paguen todas las que salen mal, así que cada apuesta tiene que ser chica y las ganancias se toman rápido, al menos en parte.
 

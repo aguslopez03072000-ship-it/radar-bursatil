@@ -393,7 +393,7 @@ function summary(nowMs, alerts, feed, st, ghosts, ghostList, mine) {
   const mk = Object.keys(mine || {}).map(function (k) { return mine[k]; });
   if (mk.length) parts.push("<b>Tus tokens</b>\n" + mk.map(function (p) { return "• $" + esc(p.symbol || "?") + ": " + xs(p.lastX) + " de tu compra (tus " + demo.usd(p.usd) + " valen unos " + demo.usd(p.usd * (p.lastX || 1)) + "), máximo " + xs(p.peakX); }).join("\n"));
   const v = demo.view(st, null, nowMs);
-  parts.push("<b>Cartera de Claude</b>: " + demo.usd(v.equity) + " (" + demo.pctS(v.today.pct) + " hoy, " + demo.pctS(v.totalPct) + " desde el inicio), " + v.positions.length + " posiciones abiertas.");
+  parts.push("<b>Cartera de Claude</b>: " + demo.usd(v.equity) + " (" + demo.pctS(v.today.pct) + " hoy, " + demo.pctS(v.totalPct) + " desde el inicio), " + v.positions.length + " posiciones abiertas." + (v.goal ? " Meta x" + v.goal.x + ": " + demo.usd(v.goal.target) + "; va " + (v.goal.ahead >= 0 ? "adelante" : "atrás") + " del camino por " + demo.usd(Math.abs(v.goal.ahead)) + "." : ""));
   const gv = extra.ghostsView(ghosts, ghostList, nowMs).concat([{ name: "Claude", totalPct: v.totalPct }]).sort(function (a, b) { return b.totalPct - a.totalPct; });
   parts.push("<b>Estrategias</b>: " + gv.map(function (g, i) { return (i + 1) + ". " + esc(g.name) + " " + demo.pctS(g.totalPct); }).join(" · "));
   return { html: parts.join("\n\n") };
