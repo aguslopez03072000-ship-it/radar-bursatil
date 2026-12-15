@@ -728,7 +728,7 @@ function showDetail(mint, known, refresh, body) {
   }).catch(function () { if (!known || !known.m) { body.innerHTML = ""; body.appendChild(el("div", "empty", "No pude analizarlo ahora. Probá en un minuto.")); } });
 }
 
-var GROUPS = [["Seguridad", ["mint", "freeze", "alertas", "coordinadas", "serial", "insiders", "copia"]], ["Tenencia", ["top10", "top1", "creador"]], ["Mercado", ["graduado", "tiempo", "liquidez", "actividad", "balance", "caida", "redes"]]];
+var GROUPS = [["Seguridad", ["mint", "freeze", "alertas", "coordinadas", "bloque", "serial", "insiders", "copia"]], ["Tenencia", ["top10", "top1", "creador"]], ["Mercado", ["graduado", "tiempo", "liquidez", "actividad", "balance", "caida", "redes"]]];
 function renderDetail(body, t, fresh) {
   body.innerHTML = "";
   var m = t.m || {}, ev = t.ev || {};
@@ -1111,6 +1111,7 @@ function renderComo() {
     "<li>Nadie puede fabricar tokens nuevos ni congelar tu billetera, y no cobra impuesto en cada transferencia.</li>" +
     "<li>Los 10 mayores tenedores juntos tienen menos de " + (th.maxTop10 || 25) + "%, ninguno más de " + (th.maxTop1 || 5) + "% y el creador menos de " + (th.maxCreator || 3) + "% (sin contar el pool).</li>" +
     "<li>No hay compras coordinadas: redes de billeteras conectadas con menos de " + (th.maxNetworkPct || 10) + "% del total, y el creador no lanzó " + (th.maxCreatorLaunches || 5) + " tokens o más antes. RugCheck no marca otras alertas graves.</li>" +
+    "<li>Las billeteras que compraron en bloque apenas nació el token (varias a la vez, la forma típica de esconder una tenencia grande) ya no conservan " + (th.maxBundleHeld || 10) + "% o más. Lo mide trench.bot; si no responde, este control no frena el aviso.</li>" +
     "<li>No es una copia: si ya existía otro token con la misma sigla, más viejo y con peso, este no pasa.</li>" +
     "<li>Tiene al menos " + usdK(th.minLiq || 15000) + " de liquidez, " + (th.minBuyers || 120) + " compradores distintos en la última hora, más compradores que vendedores y no cae más de " + Math.abs(th.maxDrop1h || 40) + "% en la hora.</li>" +
     "<li>Para avisar, además, tiene que ser de nicho y reciente: capitalización de entre " + usdK(th.minMcapAlert || 100000) + " y " + usdK(th.maxMcapAlert || 5000000) + " y graduado hace menos de " + (th.maxAgeAlertH || 24) + " horas. Los más grandes o más viejos se muestran igual, marcados «Sin aviso».</li></ul>" +

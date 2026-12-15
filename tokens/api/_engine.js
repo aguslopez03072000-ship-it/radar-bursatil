@@ -32,8 +32,10 @@ function quoteOf(m) { return m ? { price: m.price, liqMain: m.liqMain, liq: m.li
 async function analyze(mint, nowMs) {
   nowMs = nowMs || Date.now();
   const S = await settings().catch(function () { return DEFAULT_SETTINGS; });
-  const res = await Promise.allSettled([src.dsTokens([mint]), src.gtTokenPools(mint), src.rugReport(mint)]);
+  const res = await Promise.allSettled([src.dsTokens([mint]), src.gtTokenPools(mint), src.rugReport(mint), src.trenchBundle(mint)]);
   let twins = null;
+  const bundle = res[3].status === "fulfilled" ? res[3].value : null;
+  const bundleErr = res[3].status === "rejected" ? String(res[3].reason && res[3].reason.message || res[3].reason) : null;
   const ds = res[0].status === "fulfilled" ? (res[0].value[mint] || []) : [];
   const gts = res[1].status === "fulfilled" ? res[1].value : [];
   const gt = gts.filter(function (p) { return p.mint === mint; }).sort(function (a, b) { return (a.dex === "pumpswap" ? -1 : 0) - (b.dex === "pumpswap" ? -1 : 0) || (b.liq || 0) - (a.liq || 0); })[0] || null;
@@ -43,16 +45,18 @@ async function analyze(mint, nowMs) {
   if (!m.symbol && rug) { m.symbol = rug.symbol; m.name = rug.name; }
   if (!m.image) m.image = (gt && gt.image) || (rug && rug.image) || null;
   if (m.symbol) { try { twins = await src.dsSearchSymbol(m.symbol); } catch (e) { twins = null; } }
-  const ev = chk.evaluate(m, rug, nowMs, S.th, twins);
+  const ev = chk.evaluate(m, rug, nowMs, S.th, twins, bundle);
   // Si el token ya está en la lista de la página, se guarda lo encontrado para que la tarjeta diga lo mismo que el detalle.
   if (twins && store.enabled()) {
     try {
       const f = store.parse(await store.cmd(["HGET", FEED, mint]));
-      if (f) { f.twins = twins.slice(0, 12); f.twinsAt = nowMs; if (rug) f.rug = slimRug(rug); const e2 = chk.evaluate(f.m || m, f.rug || null, nowMs, Object.assign({}, chk.DEFAULTS, S.th || {}), twins); f.ev = { passed: e2.passed, total: e2.total, status: e2.status, missing: e2.missing, unknown: e2.unknown, checks: e2.checks }; await store.cmd(["HSET", FEED, mint, JSON.stringify(f)]); }
+      if (f) { f.twins = twins.slice(0, 12); f.twinsAt = nowMs; if (rug) f.rug = slimRug(rug); if (bundle) f.bundle = slimBundle(bundle); const e2 = chk.evaluate(f.m || m, f.rug || null, nowMs, Object.assign({}, chk.DEFAULTS, S.th || {}), twins, f.bundle || null); f.ev = { passed: e2.passed, total: e2.total, status: e2.status, missing: e2.missing, unknown: e2.unknown, checks: e2.checks }; await store.cmd(["HSET", FEED, mint, JSON.stringify(f)]); }
     } catch (e) { /* lo corrige la próxima revisión */ }
   }
-  return { mint: mint, found: true, market: m, rug: rug ? slimRug(rug) : null, eval: ev, twins: twins ? twins.slice(0, 8) : null, at: nowMs };
+  return { mint: mint, found: true, market: m, rug: rug ? slimRug(rug) : null, bundle: bundle ? slimBundle(bundle) : null, bundleKeys: bundle ? bundle.keys : null, bundleErr: bundleErr, eval: ev, twins: twins ? twins.slice(0, 8) : null, at: nowMs };
 }
+
+function slimBundle(b) { return b ? { at: b.at, held: b.held, bundled: b.bundled, count: b.count, snipers: b.snipers, fresh: b.fresh, creatorRisk: b.creatorRisk } : null; }
 
 function slimRug(r) {
   return { at: r.at, mintAuthority: !!r.mintAuthority, freezeAuthority: !!r.freezeAuthority, top1: r.top1, top10: r.top10, creatorPct: r.creatorPct,
@@ -235,8 +239,14 @@ async function scan(opts) {
     if (owned[mint] && rugWant.indexOf(mint) < 0) return !f || !f.rug || nowMs - f.rug.at > 30 * 60000;
     return f && f.alert && nowMs - f.alert.at < extra.EXIT_WINDOW && (!f.rug || nowMs - f.rug.at > 30 * 60000);
   }).sort(function (a, b) { return ((feed[a].rug && feed[a].rug.at) || 0) - ((feed[b].rug && feed[b].rug.at) || 0); }).slice(0, 2).forEach(function (k) { rugWant.push(k); });
-  const rugs = {};
-  const rr = await Promise.allSettled(rugWant.map(function (mint) { return src.rugReport(mint); }));
+  const rugs = {}, bundles = {};
+  const both = await Promise.all([
+    Promise.allSettled(rugWant.map(function (mint) { return src.rugReport(mint); })),
+    Promise.allSettled(rugWant.map(function (mint) { return src.trenchBundle(mint); }))
+  ]);
+  const rr = both[0], bb = both[1];
+  bb.forEach(function (r, i) { if (r.status === "fulfilled" && r.value) bundles[rugWant[i]] = r.value; });
+  if (rugWant.length && !Object.keys(bundles).length) errors.push("trench.bot: " + String(bb[0] && bb[0].reason && bb[0].reason.message || "sin datos"));
   rr.forEach(function (r, i) { if (r.status === "fulfilled" && r.value) rugs[rugWant[i]] = r.value; else errors.push("RugCheck " + rugWant[i].slice(0, 6) + ": " + String(r.reason && r.reason.message || r.reason)); });
 
   // Copias: tokens con la misma sigla entre los que se miden, más una búsqueda en DexScreener para los que están por pasar.
@@ -270,6 +280,7 @@ async function scan(opts) {
     const f = feed[mint] || { mint: mint, firstSeen: nowMs };
     if (rugs[mint]) f.rug = slimRug(rugs[mint]);
     if (searched[mint]) { f.twins = searched[mint]; f.twinsAt = nowMs; }
+    if (bundles[mint]) f.bundle = slimBundle(bundles[mint]);
     const twins = twinsOf(mint, f);
     if (!m.graduated && !f.alert && !owned[mint] && !(st && st.positions.some(function (p) { return p.mint === mint; }))) { if (feed[mint]) { f.m = m; changed[mint] = f; } return; }
     f.symbol = m.symbol || f.symbol; f.name = m.name || f.name; f.gradAt = m.gradAt || f.gradAt;
@@ -288,8 +299,8 @@ async function scan(opts) {
     if ((m.buyers1h || m.buys1h || 0) > 0) f.lastActive = nowMs;
     // Para avisar, el informe de RugCheck tiene que ser reciente.
     const rugFresh = f.rug && nowMs - f.rug.at < RUG_REFRESH * 2 ? f.rug : null;
-    const ev = chk.evaluate(m, rugFresh, nowMs, th, twins);
-    const evShow = chk.evaluate(m, f.rug || null, nowMs, th, twins);
+    const ev = chk.evaluate(m, rugFresh, nowMs, th, twins, f.bundle || null);
+    const evShow = chk.evaluate(m, f.rug || null, nowMs, th, twins, f.bundle || null);
     f.ev = { passed: evShow.passed, total: evShow.total, status: evShow.status, missing: evShow.missing, unknown: evShow.unknown, checks: evShow.checks };
     // Topes para avisar: de nicho (capitalización chica) y recién graduado.
     f.skip = null;

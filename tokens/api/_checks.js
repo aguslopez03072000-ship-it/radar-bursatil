@@ -15,6 +15,7 @@ const DEFAULTS = {
   minBuyRatio: 0.85,  // compradores / vendedores en la última hora
   // Topes para AVISAR (y para que compre la estrategia): tokens de nicho y recién graduados. Los demás se siguen
   // mostrando en la página, sin aviso.
+  maxBundleHeld: 10,     // % que todavía tienen las billeteras que compraron en bloque al lanzarse (trench.bot)
   maxNetworkPct: 10,     // % del total que tienen las redes de billeteras conectadas
   maxCreatorLaunches: 5, // tokens que lanzó antes el creador (más es un lanzador en serie)
   exitDrop: 50,          // aviso de salida: caída desde el máximo después del aviso (%)
@@ -98,7 +99,7 @@ function copyOf(m, twins) {
   }).sort(function (a, b) { return (b.mcap || 0) - (a.mcap || 0); });
 }
 
-function evaluate(m, rug, nowMs, th, twins) {
+function evaluate(m, rug, nowMs, th, twins, bundle) {
   const T = Object.assign({}, DEFAULTS, th || {});
   const now = nowMs || Date.now();
   const c = [];
@@ -120,6 +121,10 @@ function evaluate(m, rug, nowMs, th, twins) {
     rug ? (rug.networks ? rug.networks + (rug.networks === 1 ? " red" : " redes") + " de billeteras conectadas con " + pct(rug.networkPct) + " del total" + (rug.networkMax ? " (la mayor, de " + rug.networkMax + " billeteras)" : "") : "RugCheck no detectó redes") : "sin dato");
   add("serial", "El creador no lanza tokens en serie", rug ? (rug.creatorLaunches == null || rug.creatorLaunches < T.maxCreatorLaunches) : null,
     rug ? (rug.creatorLaunches == null ? "Sin antecedentes en RugCheck" : "Lanzó " + rug.creatorLaunches + " token" + (rug.creatorLaunches === 1 ? "" : "s") + " antes") : "sin dato");
+  const bHave = bundle && bundle.held != null;
+  // Sin dato de trench.bot el control se muestra pero no cuenta (no frena avisos si el servicio no responde).
+  add("bloque", "Sin compras en bloque que sigan guardadas", bHave ? bundle.held < T.maxBundleHeld : null,
+    bHave ? (bundle.held < 0.05 ? "No quedan compras en bloque del lanzamiento" : "Las billeteras que compraron en bloque al lanzarse todavía tienen " + pct(bundle.held) + (bundle.bundled != null ? " (compraron " + pct(bundle.bundled) + ")" : "")) : "Sin dato de trench.bot", !bHave);
   const cp = copyOf(m, twins);
   add("copia", "No copia el nombre de otro token", !cp.length,
     cp.length ? "Ya existía $" + (cp[0].symbol || m.symbol) + " (" + cp[0].mint.slice(0, 4) + "…" + cp[0].mint.slice(-4) + ", capitalización " + usdK(cp[0].mcap) + ")" + (cp.length > 1 ? " y " + (cp.length - 1) + " más con el mismo nombre" : "") :

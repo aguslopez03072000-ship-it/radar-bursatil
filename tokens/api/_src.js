@@ -215,6 +215,32 @@ async function gtOhlcv(pool, tf) {
   return list.map(function (r) { return [r[0] * 1000, num(r[1]), num(r[2]), num(r[3]), num(r[4]), num(r[5])]; }).filter(function (r) { return r[4] != null; }).sort(function (a, b) { return a[0] - b[0]; });
 }
 
+// ---------- trench.bot (compras en bloque al lanzarse) ----------
+// Detecta "bundles": varias billeteras que compran en el mismo bloque apenas nace el token (la forma típica de que el
+// creador o un grupo se queden con una parte grande sin que se note). No es oficial: si no responde, el control queda
+// sin dato y no frena los avisos.
+async function trenchBundle(mint) {
+  const j = await getJson("https://trench.bot/api/bundle/bundle_advanced/" + mint, 8000, { referer: "https://trench.bot/" });
+  if (!j || typeof j !== "object") return null;
+  const pick = function () { for (let i = 0; i < arguments.length; i++) { const v = num(j[arguments[i]]); if (v != null) return v; } return null; };
+  let held = pick("total_holding_percentage", "totalHoldingPercentage");
+  let bundled = pick("total_percentage_bundled", "totalPercentageBundled");
+  let count = pick("total_bundles", "totalBundles");
+  const bundles = j.bundles && typeof j.bundles === "object" ? Object.keys(j.bundles).map(function (k) { return j.bundles[k]; }) : [];
+  if (held == null && bundles.length) held = bundles.reduce(function (s, b) { return s + (num(b && b.holding_percentage) || 0); }, 0);
+  if (bundled == null && bundles.length) bundled = bundles.reduce(function (s, b) { return s + (num(b && b.token_percentage) || 0); }, 0);
+  if (count == null) count = bundles.length || null;
+  let snipers = 0, fresh = 0;
+  bundles.forEach(function (b) {
+    const c = b && (b.wallet_categories || b.walletCategories);
+    if (c && typeof c === "object") Object.keys(c).forEach(function (w) { const v = String(c[w] || "").toLowerCase(); if (/sniper/.test(v)) snipers++; if (/new|fresh/.test(v)) fresh++; });
+  });
+  const cr = j.creator_analysis || j.creatorAnalysis || null;
+  return { at: Date.now(), held: held, bundled: bundled, count: count, snipers: snipers, fresh: fresh,
+    creatorRisk: cr && (cr.risk_level || cr.riskLevel) || null, creatorHeld: cr ? num(cr.holding_percentage) : null,
+    keys: Object.keys(j).slice(0, 20) };
+}
+
 // ---------- pump.fun (no oficial) ----------
 async function pumpGraduated() {
   const j = await getJson("https://frontend-api-v3.pump.fun/coins?offset=0&limit=50&sort=last_trade_timestamp&order=DESC&includeNsfw=false&complete=true", 6000);
@@ -224,4 +250,4 @@ async function pumpGraduated() {
   });
 }
 
-module.exports = { symKey: symKey, dsSearchSymbol: dsSearchSymbol, imgUrl: imgUrl, gtOhlcv: gtOhlcv, getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };
+module.exports = { trenchBundle: trenchBundle, symKey: symKey, dsSearchSymbol: dsSearchSymbol, imgUrl: imgUrl, gtOhlcv: gtOhlcv, getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };
