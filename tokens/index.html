@@ -111,13 +111,21 @@ nav.tabs .cnt { font-size: 11px; background: var(--accent-soft); color: var(--ac
 .metrics { grid-column: 1 / 4; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
 .metrics div { background: var(--raised); border-radius: 8px; padding: 5px 8px; min-width: 0; }
 .metrics span { display: block; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.metrics b { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.metrics b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tok .tags { grid-column: 2 / 4; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+.kv b, .minis b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 460px) {
+  .metrics { grid-template-columns: repeat(2, 1fr); }
+  .metrics div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 6px 10px; }
+  .metrics span { font-size: 11.5px; }
+  .metrics b { font-size: 13.5px; }
+}
 .tok h3 .badge { flex: none; line-height: 18px; padding: 0 8px; }
 .up { color: var(--pass) !important; } .down { color: var(--fail) !important; }
 .badge { display: inline-block; font: 600 11px/1.5 var(--body); padding: 1px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
 .badge.exit { background: var(--fail-soft); color: var(--fail); }
 .badge.mute { background: var(--sunk); color: var(--muted); }
-.badge.pos { background: var(--pass-soft); color: var(--pass); }
+.badge.own { background: var(--pass-soft); color: var(--pass); }
 
 .empty { background: var(--surface); border-radius: var(--r); padding: 26px; color: var(--muted); text-align: center; grid-column: 1 / -1; }
 .skel { background: linear-gradient(90deg, var(--surface) 25%, var(--raised) 50%, var(--surface) 75%); background-size: 200% 100%; animation: sk 1.3s infinite; border-radius: var(--r); height: 200px; }
@@ -619,19 +627,22 @@ function tokCard(t) {
   b.onclick = function () { openToken(t.mint, t); };
   b.appendChild(avatar(t));
   var h = el("h3"); h.appendChild(el("span", "sym", "$" + (t.symbol || "?")));
-  if (holding(t.mint)) h.appendChild(el("span", "badge pos", "En cartera"));
-  if (exitList(t).length) h.appendChild(el("span", "badge exit", "Salida"));
-  else if (t.alert) h.appendChild(el("span", "badge", "Avisado " + hhmm(t.alert.at)));
-  else if (t.skip && ev.status === "pasa") { var sk = el("span", "badge mute", "Sin aviso"); sk.title = "Pasa los controles pero no se avisa: " + t.skip; h.appendChild(sk); }
   b.appendChild(h);
+  // Etiquetas en su propio renglón, así la sigla nunca queda cortada.
+  var tags = el("div", "tags");
+  if (holding(t.mint)) tags.appendChild(el("span", "badge own", "En cartera"));
+  if (exitList(t).length) tags.appendChild(el("span", "badge exit", "Señal de salida"));
+  if (t.alert) tags.appendChild(el("span", "badge", "Avisado " + hhmm(t.alert.at)));
+  else if (t.skip && ev.status === "pasa") { var sk = el("span", "badge mute", "Sin aviso"); sk.title = "Pasa los controles pero no se avisa: " + t.skip; tags.appendChild(sk); }
   var sc = el("div", "score"); var fr = el("div", "frac num"); fr.innerHTML = ev.passed + "<span>/" + ev.total + "</span>"; sc.appendChild(fr); sc.appendChild(el("div", "st " + ev.status, ST[ev.status] || "")); b.appendChild(sc);
   b.appendChild(el("div", "sub", (t.name || "") + (t.gradAt ? " · graduado hace " + ago(t.gradAt) : "")));
+  if (tags.childNodes.length) b.appendChild(tags);
   var g = el("div", "gauge"); g.setAttribute("aria-label", ev.passed + " de " + ev.total + " controles");
   (ev.checks || []).forEach(function (c) { var i = el("i", (c.ok === true ? "ok" : c.ok === false ? "no" : "") + (c.info ? " info" : "")); i.title = c.label + ": " + c.detail; g.appendChild(i); });
   b.appendChild(g);
   b.appendChild(sparkline(t.hist, (m.change && m.change.h1) >= 0));
   var mt = el("div", "metrics");
-  [["Capitaliz.", usdK(m.mcap), ""], ["Liquidez", usdK(m.liq), ""], ["1 hora", pct(m.change && m.change.h1), cls(m.change && m.change.h1)],
+  [["Cap.", usdK(m.mcap), ""], ["Liquidez", usdK(m.liq), ""], ["1 hora", pct(m.change && m.change.h1), cls(m.change && m.change.h1)],
    t.alert && t.track && t.track.lastX ? ["Desde aviso", xx(t.track.lastX), cls(t.track.lastX - 1)] : ["Compran/h", m.buyers1h != null ? nf(0).format(m.buyers1h) : m.buys1h != null ? nf(0).format(m.buys1h) : "—", ""]]
     .forEach(function (x) { var d = el("div"); d.appendChild(el("span", null, x[0])); d.appendChild(el("b", "num " + x[2], x[1])); mt.appendChild(d); });
   b.appendChild(mt);
