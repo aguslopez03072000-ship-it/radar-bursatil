@@ -15,7 +15,7 @@ const DEFAULTS = {
   minBuyRatio: 0.85,  // compradores / vendedores en la última hora
   // Topes para AVISAR (y para que compre la estrategia): tokens de nicho y recién graduados. Los demás se siguen
   // mostrando en la página, sin aviso.
-  maxBundleHeld: 10,     // % que todavía tienen las billeteras que compraron en bloque al lanzarse (trench.bot)
+  maxBundleHeld: 10,     // % que todavía tienen francotiradores, compras en bloque y billeteras nuevas (Solana Tracker)
   maxNetworkPct: 10,     // % del total que tienen las redes de billeteras conectadas
   maxCreatorLaunches: 5, // tokens que lanzó antes el creador (más es un lanzador en serie)
   exitDrop: 50,          // aviso de salida: caída desde el máximo después del aviso (%)
@@ -122,9 +122,10 @@ function evaluate(m, rug, nowMs, th, twins, bundle) {
   add("serial", "El creador no lanza tokens en serie", rug ? (rug.creatorLaunches == null || rug.creatorLaunches < T.maxCreatorLaunches) : null,
     rug ? (rug.creatorLaunches == null ? "Sin antecedentes en RugCheck" : "Lanzó " + rug.creatorLaunches + " token" + (rug.creatorLaunches === 1 ? "" : "s") + " antes") : "sin dato");
   const bHave = bundle && bundle.held != null;
-  // Sin dato de trench.bot el control se muestra pero no cuenta (no frena avisos si el servicio no responde).
-  add("bloque", "Sin compras en bloque que sigan guardadas", bHave ? bundle.held < T.maxBundleHeld : null,
-    bHave ? (bundle.held < 0.05 ? "No quedan compras en bloque del lanzamiento" : "Las billeteras que compraron en bloque al lanzarse todavía tienen " + pct(bundle.held) + (bundle.bundled != null ? " (compraron " + pct(bundle.bundled) + ")" : "")) : "Sin dato de trench.bot", !bHave);
+  const part = function (o, name) { return o && o.n ? name + " " + pct(o.pct) + " (" + o.n + ")" : null; };
+  // Sin dato de Solana Tracker el control se muestra pero no cuenta (no frena avisos si falta la clave o el servicio).
+  add("bloque", "Francotiradores, compras en bloque y billeteras nuevas con menos de " + T.maxBundleHeld + "%", bHave ? bundle.held < T.maxBundleHeld : null,
+    bHave ? (bundle.held < 0.05 ? "No tienen nada" : "Tienen " + pct(bundle.held) + ": " + [part(bundle.snipers, "francotiradores"), part(bundle.bundlers, "en bloque"), part(bundle.fresh, "billeteras nuevas")].filter(Boolean).join(", ")) : "Sin dato de Solana Tracker", !bHave);
   const cp = copyOf(m, twins);
   add("copia", "No copia el nombre de otro token", !cp.length,
     cp.length ? "Ya existía $" + (cp[0].symbol || m.symbol) + " (" + cp[0].mint.slice(0, 4) + "…" + cp[0].mint.slice(-4) + ", capitalización " + usdK(cp[0].mcap) + ")" + (cp.length > 1 ? " y " + (cp.length - 1) + " más con el mismo nombre" : "") :

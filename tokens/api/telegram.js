@@ -38,7 +38,7 @@ const TH_NAMES = {
   minutos: ["minAgeMin", "minutos desde la graduación"], horas: ["maxAgeH", "horas máximas desde la graduación para seguirlo"], top10: ["maxTop10", "% máximo de los 10 mayores"],
   mayor: ["maxTop1", "% máximo del mayor tenedor"], creador: ["maxCreator", "% máximo del creador"], conectadas: ["maxInsiders", "billeteras conectadas máximas"],
   caida: ["maxDrop1h", "caída máxima en 1 hora (negativo, en %)"], balance: ["minBuyRatio", "compradores / vendedores mínimo"],
-  bloque: ["maxBundleHeld", "% máximo que conservan las compras en bloque del lanzamiento"], redes: ["maxNetworkPct", "% máximo en redes de billeteras conectadas"], serial: ["maxCreatorLaunches", "tokens lanzados antes por el creador (máximo)"],
+  bloque: ["maxBundleHeld", "% máximo de francotiradores, compras en bloque y billeteras nuevas"], redes: ["maxNetworkPct", "% máximo en redes de billeteras conectadas"], serial: ["maxCreatorLaunches", "tokens lanzados antes por el creador (máximo)"],
   salidacaida: ["exitDrop", "señal de salida: caída desde el máximo (%)"], salidaliquidez: ["exitLiqDrop", "señal de salida: baja de la liquidez (%)"], salidaventas: ["exitSellRatio", "señal de salida: vendedores por comprador"],
   capmin: ["minMcapAlert", "capitalización mínima en US$ para avisar"], capmax: ["maxMcapAlert", "capitalización máxima en US$ para avisar"], horasaviso: ["maxAgeAlertH", "horas máximas desde la graduación para avisar"]
 };

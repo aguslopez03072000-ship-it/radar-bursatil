@@ -32,10 +32,10 @@ function quoteOf(m) { return m ? { price: m.price, liqMain: m.liqMain, liq: m.li
 async function analyze(mint, nowMs) {
   nowMs = nowMs || Date.now();
   const S = await settings().catch(function () { return DEFAULT_SETTINGS; });
-  const res = await Promise.allSettled([src.dsTokens([mint]), src.gtTokenPools(mint), src.rugReport(mint), src.trenchBundle(mint, 16000)]);
+  const res = await Promise.allSettled([src.dsTokens([mint]), src.gtTokenPools(mint), src.rugReport(mint), stBudget(1).then(function (ok) { return ok ? src.stRisk(mint, ST_KEY()) : null; })]);
   let twins = null;
   const bundle = res[3].status === "fulfilled" ? res[3].value : null;
-  const bundleErr = res[3].status === "rejected" ? String(res[3].reason && res[3].reason.message || res[3].reason) : null;
+  const bundleErr = res[3].status === "rejected" ? String(res[3].reason && res[3].reason.message || res[3].reason) : (ST_KEY() ? null : "falta SOLANATRACKER_KEY");
   const ds = res[0].status === "fulfilled" ? (res[0].value[mint] || []) : [];
   const gts = res[1].status === "fulfilled" ? res[1].value : [];
   const gt = gts.filter(function (p) { return p.mint === mint; }).sort(function (a, b) { return (a.dex === "pumpswap" ? -1 : 0) - (b.dex === "pumpswap" ? -1 : 0) || (b.liq || 0) - (a.liq || 0); })[0] || null;
@@ -56,7 +56,18 @@ async function analyze(mint, nowMs) {
   return { mint: mint, found: true, market: m, rug: rug ? slimRug(rug) : null, bundle: bundle ? slimBundle(bundle) : null, bundleKeys: bundle ? bundle.keys : null, bundleErr: bundleErr, eval: ev, twins: twins ? twins.slice(0, 8) : null, at: nowMs };
 }
 
-function slimBundle(b) { return b ? { at: b.at, held: b.held, bundled: b.bundled, count: b.count, snipers: b.snipers, fresh: b.fresh, creatorRisk: b.creatorRisk } : null; }
+function slimBundle(b) { return b ? { at: b.at, held: b.held, snipers: b.snipers, bundlers: b.bundlers, fresh: b.fresh, insiders: b.insiders, devPct: b.devPct, score: b.score } : null; }
+
+// Solana Tracker: clave y tope diario de consultas (el plan gratis trae 2.500 por mes).
+function ST_KEY() { return process.env.SOLANATRACKER_KEY || ""; }
+async function stBudget(n) {
+  if (!ST_KEY()) return false;
+  if (!store.enabled()) return true;
+  const k = "tok:stq:" + demo.arDate(Date.now());
+  const used = await store.cmd(["INCRBY", k, n]).catch(function () { return 0; });
+  if (used === n) await store.cmd(["PEXPIRE", k, 2 * 86400000]).catch(function () {});
+  return used <= (+process.env.SOLANATRACKER_DAILY || 75);
+}
 
 function slimRug(r) {
   return { at: r.at, mintAuthority: !!r.mintAuthority, freezeAuthority: !!r.freezeAuthority, top1: r.top1, top10: r.top10, creatorPct: r.creatorPct,
@@ -240,13 +251,7 @@ async function scan(opts) {
     return f && f.alert && nowMs - f.alert.at < extra.EXIT_WINDOW && (!f.rug || nowMs - f.rug.at > 30 * 60000);
   }).sort(function (a, b) { return ((feed[a].rug && feed[a].rug.at) || 0) - ((feed[b].rug && feed[b].rug.at) || 0); }).slice(0, 2).forEach(function (k) { rugWant.push(k); });
   const rugs = {}, bundles = {};
-  const both = await Promise.all([
-    Promise.allSettled(rugWant.map(function (mint) { return src.rugReport(mint); })),
-    Promise.allSettled(rugWant.map(function (mint) { return src.trenchBundle(mint); }))
-  ]);
-  const rr = both[0], bb = both[1];
-  bb.forEach(function (r, i) { if (r.status === "fulfilled" && r.value) bundles[rugWant[i]] = r.value; });
-  if (rugWant.length && !Object.keys(bundles).length) errors.push("trench.bot: " + String(bb[0] && bb[0].reason && bb[0].reason.message || "sin datos"));
+  const rr = await Promise.allSettled(rugWant.map(function (mint) { return src.rugReport(mint); }));
   rr.forEach(function (r, i) { if (r.status === "fulfilled" && r.value) rugs[rugWant[i]] = r.value; else errors.push("RugCheck " + rugWant[i].slice(0, 6) + ": " + String(r.reason && r.reason.message || r.reason)); });
 
   // Copias: tokens con la misma sigla entre los que se miden, más una búsqueda en DexScreener para los que están por pasar.
@@ -274,6 +279,22 @@ async function scan(opts) {
     return Object.keys(list).map(function (x) { return list[x]; });
   };
 
+  // Francotiradores y compras en bloque (Solana Tracker): solo para los que, con todo lo demás, estarían por pasar.
+  if (ST_KEY()) {
+    const stWant = Object.keys(markets).filter(function (mint) {
+      const f = feed[mint], m = markets[mint];
+      if (!m.graduated || (f && f.alert) || (f && f.bundle && nowMs - f.bundle.at < 30 * 60000)) return false;
+      const rug = rugs[mint] ? slimRug(rugs[mint]) : (f && f.rug && nowMs - f.rug.at < RUG_REFRESH * 2 ? f.rug : null);
+      if (!rug) return false;
+      const ev0 = chk.evaluate(m, rug, nowMs, th, twinsOf(mint, Object.assign({}, f, searched[mint] ? { twins: searched[mint] } : {})), null);
+      return ev0.status === "pasa";
+    }).slice(0, 2);
+    for (const mint of stWant) {
+      if (!(await stBudget(1))) { errors.push("Solana Tracker: se llegó al tope diario de consultas"); break; }
+      try { const b = await src.stRisk(mint, ST_KEY()); if (b) bundles[mint] = b; } catch (err) { errors.push("Solana Tracker: " + String(err && err.message || err)); }
+    }
+  }
+
   const changed = {}, newPass = [], alertItems = [], exitItems = [], exitNow = {};
   Object.keys(markets).forEach(function (mint) {
     const m = markets[mint];
@@ -299,7 +320,9 @@ async function scan(opts) {
     if ((m.buyers1h || m.buys1h || 0) > 0) f.lastActive = nowMs;
     // Para avisar, el informe de RugCheck tiene que ser reciente.
     const rugFresh = f.rug && nowMs - f.rug.at < RUG_REFRESH * 2 ? f.rug : null;
-    const ev = chk.evaluate(m, rugFresh, nowMs, th, twins, f.bundle || null);
+    const bundleFresh = f.bundle && nowMs - f.bundle.at < 60 * 60000 ? f.bundle : null;
+    const ev = chk.evaluate(m, rugFresh, nowMs, th, twins, bundleFresh);
+    if (ST_KEY() && !bundleFresh && ev.status === "pasa") ev.status = "pendiente"; // esperar el dato antes de avisar
     const evShow = chk.evaluate(m, f.rug || null, nowMs, th, twins, f.bundle || null);
     f.ev = { passed: evShow.passed, total: evShow.total, status: evShow.status, missing: evShow.missing, unknown: evShow.unknown, checks: evShow.checks };
     // Topes para avisar: de nicho (capitalización chica) y recién graduado.
