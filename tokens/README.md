@@ -16,6 +16,11 @@ Página aparte del Radar bursátil para seguir los tokens de Solana que se grad�
 - Gráfico de precio por token (velas de GeckoTerminal, `/api/token?mint=…&chart=6h`) con el aviso, las compras y ventas de Claude y las señales de salida.
 - Cartera de prueba de Claude (`api/_demo.js`): compra directa del token, 1% de comisión por lado y deslizamiento según la liquidez del pool. La mueven la estrategia automática (`demo/estrategia.json`), las órdenes de Claude (`demo/orders.json`) y Agus desde el bot. Reglas en `demo/INSTRUCCIONES.md`.
 
+- Tus tokens (`api/_mine.js`, solo por el bot): /compre <dirección> <US$> [precio] los sigue y avisa en x2, x3, x5 y x10, en el stop (−50%) y con las señales de salida mientras los tengas; /mis, /vendi <sigla> [%].
+- Avisos de precio en cualquier token: /alerta <dirección> x2 | -30% | precio; /alertas (y /alertas borrar N). Duran 14 días.
+- Resumen del día por Telegram a las 22 (avisos, tus tokens, cartera de Claude y estrategias); /resumen lo manda en el momento, /resumen no lo apaga.
+- Página: botón «Comprar en Jupiter» y «Copiar para Fomo» en cada token, y el gráfico de a qué hora llegan los mejores avisos.
+
 ## Variables de Vercel (proyecto del Radar de tokens)
 
 - `TELEGRAM_TOKEN`: el token del bot nuevo (BotFather).
@@ -27,4 +32,4 @@ Después de publicar, abrir una vez `/api/telegram?setup=1` para conectar el bot
 
 ## Memoria (Upstash)
 
-`tok:ghosts` (estrategias en paralelo), `tok:learn` (aprendizaje), `tok:ch:<dirección>:<período>` (gráfico, 1 minuto), `tok:feed` (tokens seguidos), `tok:alerts` (avisos y su resultado, 45 días), `tok:settings` (avisos, silencio, controles), `tok:scan` (última revisión), `tok:outbox` (avisos por reenviar), `tok:demo`, `tok:demo:inbox`, `tok:an:<dirección>` (análisis, 1 minuto).
+`tok:mine` (tus tokens), `tok:levels` (avisos de precio), `tok:resumen:<fecha>` (resumen enviado), `tok:ghosts` (estrategias en paralelo), `tok:learn` (aprendizaje), `tok:ch:<dirección>:<período>` (gráfico, 1 minuto), `tok:feed` (tokens seguidos), `tok:alerts` (avisos y su resultado, 45 días), `tok:settings` (avisos, silencio, controles), `tok:scan` (última revisión), `tok:outbox` (avisos por reenviar), `tok:demo`, `tok:demo:inbox`, `tok:an:<dirección>` (análisis, 1 minuto).

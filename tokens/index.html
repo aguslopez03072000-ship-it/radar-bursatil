@@ -236,6 +236,17 @@ table.t tr.click:hover td { background: var(--raised); }
 .tsym .av { width: 26px; height: 26px; font-size: 10px; }
 .xbar { display: inline-block; vertical-align: middle; width: 56px; height: 6px; border-radius: 3px; background: var(--sunk); position: relative; margin-left: 8px; }
 .xbar span { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.buy { display: flex; gap: 8px; margin: 14px 0 4px; }
+.buy a, .buy button { flex: 1; text-align: center; border-radius: 12px; padding: 11px 12px; font-weight: 600; font-size: 14px; text-decoration: none; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.buy a.main { background: var(--accent); border-color: var(--accent); color: #fff; }
+.hours { display: flex; align-items: flex-end; gap: 3px; height: 150px; padding-top: 8px; }
+.hours .hb { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; height: 100%; position: relative; cursor: default; }
+.hours .hb i { display: block; border-radius: 4px 4px 2px 2px; min-height: 2px; background: var(--unk); }
+.hours .hb:hover i { outline: 2px solid var(--ink); outline-offset: 1px; }
+.hours .hb .tt { display: none; position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); border-radius: 8px; padding: 6px 9px; font-size: 12px; white-space: nowrap; z-index: 2; line-height: 1.4; }
+.hours .hb:hover .tt, .hours .hb:focus .tt { display: block; }
+.hlbl { display: flex; gap: 3px; font-size: 10px; color: var(--faint); margin-top: 4px; }
+.hlbl span { flex: 1; text-align: center; }
 .learn p { margin: 0 0 10px; font-size: 14px; }
 .learn p:last-child { margin-bottom: 0; }
 .prog { height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden; margin: 8px 0 4px; }
@@ -740,6 +751,11 @@ function renderDetail(body, t, fresh) {
     body.appendChild(ul);
   });
   if (t.rug && t.rug.risks && t.rug.risks.length) body.appendChild(el("p", "note", "Alertas de RugCheck: " + t.rug.risks.map(function (r) { return r.name + (r.value ? " (" + r.value + ")" : ""); }).join(" · ")));
+  var buy = el("div", "buy");
+  var ja = el("a", "main", "Comprar en Jupiter"); ja.href = "https://jup.ag/swap/SOL-" + t.mint; ja.target = "_blank"; ja.rel = "noopener"; buy.appendChild(ja);
+  var cb = el("button", null, "Copiar para Fomo"); cb.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(t.mint) : Promise.reject()).then(function () { toast("Dirección copiada: pegala en el buscador de Fomo"); }).catch(function () { toast("No pude copiar"); }); }; buy.appendChild(cb);
+  body.appendChild(buy);
+  body.appendChild(el("p", "note", "Para seguirlo después de comprar, mandale al bot /compre " + t.mint.slice(0, 6) + "… con lo que pusiste. Para un aviso de precio: /alerta con la dirección y x2 o -30%."));
   var ln = el("div", "links");
   [["DexScreener", "https://dexscreener.com/solana/" + t.mint], ["pump.fun", "https://pump.fun/coin/" + t.mint], ["RugCheck", "https://rugcheck.xyz/tokens/" + t.mint], ["Solscan", "https://solscan.io/token/" + t.mint]]
     .forEach(function (l) { var a = el("a", null, l[0]); a.href = l[1]; a.target = "_blank"; a.rel = "noopener"; ln.appendChild(a); });
@@ -829,6 +845,7 @@ function renderAvisos() {
   top.appendChild(right);
   s.appendChild(top);
 
+  s.appendChild(hoursPanel());
   var al = D.alerts.filter(function (a) { return a.track && a.track.lastX; }).sort(function (a, b) { return a.at - b.at; });
   if (al.length) {
     chart(host, {
@@ -862,6 +879,34 @@ function renderAvisos() {
     tb.appendChild(tr2);
   });
   tbl.appendChild(tb); p4.appendChild(tbl); s.appendChild(p4);
+}
+
+// A qué hora (de Argentina) llegaron los avisos y cómo salieron: la altura es la cantidad y el color, qué parte llegó a duplicar.
+function hoursPanel() {
+  var p = el("div", "panel mt");
+  p.appendChild(el("h2", null, "A qué hora conviene mirar"));
+  var hrs = []; for (var i = 0; i < 24; i++) hrs.push({ n: 0, x2: 0, h6: [] });
+  D.alerts.forEach(function (a) {
+    var h = +new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }).format(new Date(a.at)) % 24, t = a.track || {};
+    hrs[h].n++; if ((t.peakX || 0) >= 2) hrs[h].x2++; if (t.h6 != null) hrs[h].h6.push(t.h6);
+  });
+  var max = Math.max.apply(null, hrs.map(function (h) { return h.n; }));
+  var total = D.alerts.length;
+  p.appendChild(el("p", "lead", total < 20 ? "Cuántos avisos llegaron en cada hora de Argentina y qué parte llegó a duplicar (más verde, mejor). Con pocos avisos todavía es una pista, no una conclusión: se afina con las semanas." : "Cuántos avisos llegaron en cada hora de Argentina y qué parte llegó a duplicar (más verde, mejor). Tocá una barra para ver el detalle."));
+  var box = el("div", "hours");
+  hrs.forEach(function (h, i) {
+    var b = el("div", "hb"); b.tabIndex = 0;
+    var bar = el("i");
+    bar.style.height = max ? Math.max(2, h.n / max * 100) + "%" : "2px";
+    if (h.n) { var share = h.x2 / h.n; bar.style.background = "color-mix(in srgb, var(--pass) " + Math.round(25 + share * 75) + "%, var(--unk))"; }
+    b.appendChild(bar);
+    var med = h.h6.length ? h.h6.slice().sort(function (a, b2) { return a - b2; })[Math.floor(h.h6.length / 2)] : null;
+    b.appendChild(el("span", "tt", i + " h: " + (h.n ? h.n + (h.n === 1 ? " aviso" : " avisos") + ", " + h.x2 + " llegaron a x2" + (med != null ? ", típico a 6 h " + xx(med) : "") : "sin avisos")));
+    box.appendChild(b);
+  });
+  p.appendChild(box);
+  var lb = el("div", "hlbl"); for (var j = 0; j < 24; j++) lb.appendChild(el("span", null, j % 3 === 0 ? String(j) : "")); p.appendChild(lb);
+  return p;
 }
 
 // ---------- Cartera ----------
@@ -1011,7 +1056,8 @@ function renderComo() {
     "<h3>Señales de salida</h3><p>Durante las 48 horas siguientes a un aviso, el Radar sigue mirando el token y te avisa una vez por motivo si aparece una razón para irse: cae " + (th.exitDrop || 50) + "% o más desde su máximo, la liquidez baja " + (th.exitLiqDrop || 40) + "%, hay muchos más vendedores que compradores, el creador vende, la tenencia se concentra o aparecen billeteras conectadas. Se apagan con /salidas no.</p>" +
     "<h3>Estrategias en paralelo y aprendizaje</h3><p>Al lado de la cartera de Claude corren carteras fantasma con otras reglas sobre los mismos avisos. Y el Radar compara los rasgos de los avisos que salieron bien y mal: cuando encuentra una diferencia clara, te avisa.</p>" +
     "<h3>Qué no te dicen</h3><p>Los controles descartan las trampas técnicas más comunes. No dicen si el token va a subir: casi todos los tokens de pump.fun pierden casi todo su valor en días, incluidos muchos que se gradúan. La pestaña Avisos mide cómo les fue a los avisados.</p>" +
-    "<h3>Desde Fomo</h3><p>Si ves un token en Fomo, copiá su dirección y pegala arriba o mandásela al bot: te muestro sus controles al instante.</p>";
+    "<h3>Desde Fomo</h3><p>Si ves un token en Fomo, copiá su dirección y pegala arriba o mandásela al bot: te muestro sus controles al instante.</p>" +
+    "<h3>Tus tokens y avisos de precio</h3><p>Cuando compres, mandale al bot /compre con la dirección y lo que pusiste: te aviso en x2, x3, x5 y x10, si cae a la mitad y con las señales de salida mientras lo tengas. Con /alerta pedís un aviso de precio en cualquier token (x2, -30% o un precio). Todos los días a las 22 te llega un resumen; /resumen lo manda en el momento. Estos datos no se muestran en la página.</p>";
   s.appendChild(box);
 }
 

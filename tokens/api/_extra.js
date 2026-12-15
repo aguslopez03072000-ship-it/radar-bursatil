@@ -17,8 +17,8 @@ const EXIT_WINDOW = 48 * 3600000;
 // ---------- 1. Señales de salida ----------
 function xs(x) { return "x" + (Math.round(x * 100) / 100).toLocaleString("es-AR"); }
 
-function exitCheck(f, m, th, nowMs) {
-  if (!f.alert || nowMs - f.alert.at > EXIT_WINDOW || !m) return [];
+function exitCheck(f, m, th, nowMs, window) {
+  if (!f.alert || nowMs - f.alert.at > (window || EXIT_WINDOW) || !m) return [];
   const a = f.alert, t = f.track || {}, r = f.rug && nowMs - f.rug.at < 90 * 60000 ? f.rug : null;
   if (m.liq != null && (!a.maxLiq || m.liq > a.maxLiq)) a.maxLiq = m.liq;
   const out = [];

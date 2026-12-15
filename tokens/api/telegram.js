@@ -10,10 +10,17 @@ const store = require("./_store");
 const engine = require("./_engine");
 const chk = require("./_checks");
 const demo = require("./_demo");
+const mineMod = require("./_mine");
 
 const esc = tg.esc;
 const COMMANDS = [
   ["token", "Analizar un token: /token <dirección> (o pegá la dirección sola)"],
+  ["compre", "Seguir un token que compraste: /compre <dirección> 50 (US$) [precio]"],
+  ["mis", "Tus tokens y cómo van"],
+  ["vendi", "Dejar de seguir un token tuyo: /vendi <sigla> (o /vendi <sigla> 50 si vendiste la mitad)"],
+  ["alerta", "Aviso de precio: /alerta <dirección> x2, -30% o un precio"],
+  ["alertas", "Tus avisos de precio (/alertas borrar 2 para borrar uno)"],
+  ["resumen", "El resumen del día ahora (/resumen no para no recibirlo a las 22)"],
   ["ultimos", "Los últimos avisos y cómo les fue"],
   ["cartera", "Cartera de prueba de Claude: /cartera, /cartera depositar 500, /cartera reset 1000"],
   ["avisos", "Prender o apagar los avisos: /avisos si o /avisos no"],
@@ -68,6 +75,70 @@ async function command(text, site) {
     if (/^(no|off)$/.test(a)) { await saveSettings({ alerts: false }); return { html: "Listo: no te mando más avisos de tokens (la cartera de Claude te sigue avisando sus operaciones). Los volvés a prender con /avisos si." }; }
     const s = await engine.settings();
     return { html: "Los avisos están " + (s.alerts !== false ? "<b>prendidos</b>" : "<b>apagados</b>") + ". /avisos si o /avisos no." };
+  }
+  if (cmd === "compre") {
+    const addr = args[0], usdIn = num(args[1]), pxIn = args[2] != null ? num(args[2].replace(/^us\$|^\$/i, "")) : null;
+    if (!addr || !ADDR.test(addr) || !(usdIn > 0)) return { html: "Mandame la dirección y cuánto pusiste en dólares: /compre 6p6x…pump 50. Si querés, agregá el precio al que compraste: /compre 6p6x…pump 50 0,00012." };
+    const a = await engine.analyze(addr, now);
+    if (!a.found || !(a.market.price > 0)) return { html: "No encontré el precio de ese token ahora. Probá en un minuto." };
+    const entry = pxIn > 0 ? pxIn : a.market.price;
+    const prev = store.parse(await store.cmd(["HGET", mineMod.MINE, addr]));
+    let p;
+    if (prev) { const q0 = prev.usd / prev.entry, q1 = usdIn / entry; p = Object.assign(prev, { usd: prev.usd + usdIn, entry: (prev.usd + usdIn) / (q0 + q1) }); }
+    else p = { mint: addr, symbol: a.market.symbol, usd: usdIn, entry: entry, at: now, stop: 0.5, peakX: a.market.price / entry, maxLiq: a.market.liq, creatorPct0: a.rug ? a.rug.creatorPct : null, top100: a.rug ? a.rug.top10 : null };
+    await store.cmd(["HSET", mineMod.MINE, addr, JSON.stringify(p)]);
+    return { html: "Listo, sigo <b>$" + esc(p.symbol || "?") + "</b>: " + demo.usd(p.usd) + " a " + esc(demo.px(p.entry)) + (prev ? " promedio" : "") + ".\n\nTe aviso cuando llegue a x2, x3, x5 y x10, si cae a la mitad (tu stop) y si aparece una señal de salida: caída fuerte desde el máximo, liquidez que se va, más vendedores que compradores, el creador que vende o billeteras conectadas.\n\nControles ahora: " + a.eval.passed + " de " + a.eval.total + (a.eval.status === "pasa" ? " ✅" : " (" + a.eval.checks.filter(function (c) { return c.ok === false && !c.info; }).map(function (c) { return esc(c.label.toLowerCase()); }).slice(0, 3).join("; ") + ")") + ".\n\nCuando vendas: /vendi " + esc(p.symbol || addr.slice(0, 6)) + "." };
+  }
+  if (cmd === "mis" || cmd === "vendi") {
+    const h = await store.hgetall(mineMod.MINE);
+    const list = Object.keys(h).map(function (k) { return store.parse(h[k]); }).filter(Boolean);
+    if (cmd === "vendi") {
+      const q = (args[0] || "").replace(/^\$/, "").toLowerCase();
+      if (!q) return { html: "Decime cuál: /vendi " + (list[0] ? esc(list[0].symbol || "") : "SIGLA") + " (o /vendi SIGLA 50 si vendiste la mitad)." };
+      const p = list.find(function (x) { return x.mint.toLowerCase() === q || (x.symbol || "").toLowerCase() === q || x.mint.toLowerCase().indexOf(q) === 0; });
+      if (!p) return { html: "No tengo ese token en tu lista. Mirá /mis." };
+      const pc = args[1] ? Math.min(100, Math.max(1, num(String(args[1]).replace("%", "")))) : 100;
+      if (pc >= 100) { await store.hdel(mineMod.MINE, [p.mint]); return { html: "Listo, dejé de seguir <b>$" + esc(p.symbol || "?") + "</b>" + (p.lastX ? ": la última vez estaba en " + esc("x" + (Math.round(p.lastX * 100) / 100).toLocaleString("es-AR")) + " de tu compra" : "") + "." }; }
+      p.usd = p.usd * (1 - pc / 100);
+      await store.cmd(["HSET", mineMod.MINE, p.mint, JSON.stringify(p)]);
+      return { html: "Listo: anoté que vendiste " + pc + "% de <b>$" + esc(p.symbol || "?") + "</b>. Sigo el resto (" + demo.usd(p.usd) + " a tu precio de compra)." };
+    }
+    if (!list.length) return { html: "No tenés tokens anotados. Cuando compres uno: /compre <dirección> 50." };
+    return { html: "<b>Tus tokens</b>\n\n" + list.map(function (p) {
+      const x = p.lastX || 1;
+      return "<b>$" + esc(p.symbol || "?") + "</b>: " + esc("x" + (Math.round(x * 100) / 100).toLocaleString("es-AR")) + " (" + demo.pctS((x - 1) * 100) + ") · " + demo.usd(p.usd) + " → unos " + demo.usd(p.usd * x) + " · máximo " + esc("x" + (Math.round((p.peakX || x) * 100) / 100).toLocaleString("es-AR")) + (p.exits && Object.keys(p.exits).length ? " · 🚪 con señal de salida" : "");
+    }).join("\n") + "\n\nLos valores no descuentan comisiones ni deslizamiento." };
+  }
+  if (cmd === "alerta") {
+    if (!args[0] || !ADDR.test(args[0]) || !args[1]) return { html: "Mandame la dirección y el nivel: /alerta 6p6x…pump x2, /alerta 6p6x…pump -30% o /alerta 6p6x…pump 0,0005." };
+    const a = await engine.analyze(args[0], now);
+    if (!a.found || !(a.market.price > 0)) return { html: "No encontré el precio de ese token ahora. Probá en un minuto." };
+    const lv = mineMod.parseLevel(args[1], a.market.price);
+    if (!lv) return { html: "No entendí el nivel. Usá x2, -30%, +50% o un precio como 0,0005." };
+    const id = args[0] + "|" + lv.dir + "|" + lv.target.toPrecision(6);
+    await store.cmd(["HSET", mineMod.LEVELS, id, JSON.stringify({ mint: args[0], symbol: a.market.symbol, target: lv.target, dir: lv.dir, label: lv.label, base: a.market.price, at: now })]);
+    return { html: "Listo: te aviso cuando <b>$" + esc(a.market.symbol || "?") + "</b> " + (lv.dir === "up" ? "llegue a " : "baje a ") + esc(lv.label) + " (" + esc(demo.px(lv.target)) + "). Ahora está a " + esc(demo.px(a.market.price)) + ". El aviso dura 14 días." };
+  }
+  if (cmd === "alertas") {
+    const h = await store.hgetall(mineMod.LEVELS);
+    const ids = Object.keys(h).sort(), list = ids.map(function (k) { return store.parse(h[k]); });
+    if ((args[0] || "").toLowerCase() === "borrar") {
+      const n = parseInt(args[1], 10);
+      if (!(n >= 1 && n <= ids.length)) return { html: "Decime el número: /alertas borrar 1." };
+      await store.hdel(mineMod.LEVELS, [ids[n - 1]]);
+      return { html: "Listo, borré el aviso de $" + esc(list[n - 1].symbol || "?") + " en " + esc(list[n - 1].label) + "." };
+    }
+    if (!list.length) return { html: "No tenés avisos de precio. Para crear uno: /alerta <dirección> x2." };
+    return { html: "<b>Tus avisos de precio</b>\n\n" + list.map(function (l, i) { return (i + 1) + ". $" + esc(l.symbol || "?") + ": " + (l.dir === "up" ? "si llega a " : "si baja a ") + esc(l.label) + " (" + esc(demo.px(l.target)) + ")"; }).join("\n") + "\n\nPara borrar uno: /alertas borrar 1." };
+  }
+  if (cmd === "resumen") {
+    const a = (args[0] || "").toLowerCase();
+    if (/^(si|sí|on)$/.test(a)) { await saveSettings({ resumen: true }); return { html: "Listo: te mando el resumen todos los días a las 22." }; }
+    if (/^(no|off)$/.test(a)) { await saveSettings({ resumen: false }); return { html: "Listo: no te mando más el resumen de las 22. Lo pedís cuando quieras con /resumen." }; }
+    const r = await store.pipeline([["HGETALL", engine.ALERTS], ["HGETALL", engine.FEED], ["GET", demo.KEY], ["GET", engine.GHOSTS], ["HGETALL", mineMod.MINE]]);
+    const pr = function (x) { const o = {}; for (let i = 0; x && i + 1 < x.length; i += 2) { const v = store.parse(x[i + 1]); if (v) o[x[i]] = v; } return o; };
+    const sm = engine.summary(now, pr(r[0]), pr(r[1]), store.parse(r[2]), store.parse(r[3]) || {}, require("./_extra").ghostCfg(null), pr(r[4]));
+    return { html: "<b>Resumen de hoy</b>\n\n" + sm.html };
   }
   if (cmd === "salidas") {
     const a = (args[0] || "").toLowerCase();
