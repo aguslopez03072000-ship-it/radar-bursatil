@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-15T18:37:59-03:00",
+  "updated": "2026-12-15T20:33:08-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Martes 15/12, cierre: SELLAS (SLS) terminó con una baja de 19,6%, a US$11,38, y es el único movimiento de 15% o más con perpetuo confirmado en BingX. Después del cierre no se encontró ninguno de 10% o más con perpetuo confirmado, aunque no se pudieron consultar en directo los precios de BingX, las listas completas de movimientos ni las suspensiones de Nasdaq.",
+  "note": "Martes 15/12, después del cierre: no se encontró ningún movimiento de 10% o más en acciones con perpetuo confirmado en BingX; los que hubo fueron en empresas cuyo perpetuo no se pudo confirmar. En la rueda, SELLAS (SLS) bajó 19,6%, a US$11,38, y fue el único de 15% o más con perpetuo confirmado. No se pudieron consultar en directo los precios de BingX, las listas completas de movimientos ni las suspensiones de Nasdaq.",
   "items": [
     {
       "date": "2026-12-15",
