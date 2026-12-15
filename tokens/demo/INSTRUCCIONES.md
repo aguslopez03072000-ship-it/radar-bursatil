@@ -31,6 +31,7 @@ Agus deposita o resetea desde el bot (`/cartera depositar 500`, `/cartera reset 
 - `tp`: escalones de venta, `[{"x": 2, "pct": 50}]` vende 50% de lo comprado cuando el precio llega a 2 veces la entrada. Si el último escalón tiene `pct` 100, vende todo lo que quede.
 - `stop`: múltiplo de la entrada en el que vende todo (0,5 = −50%). Sin stop, `null`.
 - `maxHoras`: vende todo lo que quede pasadas esas horas.
+- `salirConSenal`: `true` para que venda todo lo suyo cuando llega una señal de salida de ese token (caída fuerte desde el máximo, liquidez que se va, más vendedores que compradores, el creador que vende, tenencia que se concentra o billeteras conectadas).
 - `why`: por qué esta estrategia, en dos o tres oraciones. Cambiá `version` con la fecha cada vez que la modifiques.
 
 ### Órdenes: formato
@@ -53,6 +54,14 @@ Vender (`pct` de lo que queda, 100 si no se pone) y ajustar el plan:
 ```
 
 Nunca borres ni edites órdenes viejas: solo se agregan nuevas. Cada `id` se ejecuta una sola vez. Una compra que no se puede ejecutar en 12 horas se rechaza.
+
+### Estrategias en paralelo (`tokens/demo/comparar.json`)
+
+Al lado de tu cartera corren carteras fantasma de US$1.000 con otras reglas sobre los mismos avisos (mismos campos que la estrategia, más `id`, `name` y `desc`). No mandan avisos. Están para que compares con números: si una fantasma le gana a tu estrategia con suficientes operaciones, copiá lo que hace bien. Podés cambiarlas o agregar una nueva (hasta 6); la que cambia de reglas vuelve a empezar de cero. Los resultados están en `ghosts` de `/api/data`.
+
+### Aprendizaje de los avisos
+
+`learn` en `/api/data` compara cómo estaban a las 6 horas los avisos con más y con menos de cada rasgo (compradores, liquidez, capitalización, tiempo desde la graduación, suba previa, concentración, tenedores, redes). Cuando hay una diferencia clara (`findings`), usala: por ejemplo, subí el mínimo de liquidez de tu estrategia o comprá solo los que cumplen el rasgo que funciona. Los controles de los avisos los cambia Agus.
 
 ## Costos y realismo
 
@@ -78,5 +87,5 @@ Nunca borres ni edites órdenes viejas: solo se agregan nuevas. Cada `id` se eje
 ## Después de cada revisión
 
 - Si cambiaste la estrategia, cerraste algo o aprendiste algo de los resultados, agregá una línea fechada en `tokens/demo/aprendizaje.md`.
-- Solo tocás `tokens/demo/orders.json`, `tokens/demo/estrategia.json` y `tokens/demo/aprendizaje.md`. Nada más del repositorio.
+- Solo tocás `tokens/demo/orders.json`, `tokens/demo/estrategia.json`, `tokens/demo/comparar.json` y `tokens/demo/aprendizaje.md`. Nada más del repositorio.
 - Commit con un mensaje como `Cartera de tokens: <resumen>` y push a `main`. Reintentá una vez si falla por cambios remotos (`git pull --rebase`).

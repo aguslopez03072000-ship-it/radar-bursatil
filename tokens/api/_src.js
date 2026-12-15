@@ -135,6 +135,19 @@ function rugParse(j) {
   const creatorRaw = num(j.creatorBalance);
   const creatorPct = creatorRaw != null && supplyRaw ? creatorRaw / supplyRaw * 100 : null;
   const risks = (j.risks || []).map(function (r) { return { name: r.name, level: r.level, value: r.value, description: r.description }; });
+  // Redes de billeteras conectadas (compras coordinadas, repartos del creador) y antecedentes del creador.
+  const supplyUi = supplyRaw != null && decimals != null ? supplyRaw / Math.pow(10, decimals) : null;
+  const networks = (Array.isArray(j.insiderNetworks) ? j.insiderNetworks : []).map(function (n) {
+    const size = num(n && (n.size != null ? n.size : n.activeAccounts)) || (n && Array.isArray(n.accounts) ? n.accounts.length : 0);
+    let amt = num(n && (n.tokenAmount != null ? n.tokenAmount : n.amount));
+    let pctN = num(n && n.pct);
+    if (pctN == null && amt != null && supplyUi) { pctN = amt / supplyUi * 100; if (pctN > 100 && supplyRaw) pctN = amt / supplyRaw * 100; }
+    return { size: size || 0, pct: pctN, type: n && n.type || null };
+  });
+  const netPct = networks.reduce(function (s, n) { return s + (n.pct || 0); }, 0);
+  const netMax = networks.reduce(function (s, n) { return Math.max(s, n.size || 0); }, 0);
+  const creatorLaunches = Array.isArray(j.creatorTokens) ? j.creatorTokens.length : null;
+  const fee = j.transferFee && num(j.transferFee.pct);
   const mintAuth = j.mintAuthority !== undefined ? j.mintAuthority : token.mintAuthority;
   const freezeAuth = j.freezeAuthority !== undefined ? j.freezeAuthority : token.freezeAuthority;
   return {
@@ -150,8 +163,20 @@ function rugParse(j) {
     totalHolders: num(j.totalHolders),
     score: num(j.score_normalised),
     rugged: !!j.rugged,
+    networks: networks.length, networkPct: networks.length ? netPct : 0, networkMax: netMax,
+    creatorLaunches: creatorLaunches, transferFeePct: fee || 0,
+    launchpad: j.launchpad && (j.launchpad.name || j.launchpad.platform) || null,
     risks: risks
   };
+}
+
+// Velas de un pool (GeckoTerminal). tf: "1h" | "6h" | "24h" | "7d". Devuelve [[ms, apertura, máximo, mínimo, cierre]] de viejo a nuevo.
+const TF = { "1h": ["minute", 1, 60], "6h": ["minute", 5, 72], "24h": ["minute", 15, 96], "7d": ["hour", 1, 168] };
+async function gtOhlcv(pool, tf) {
+  const t = TF[tf] || TF["6h"];
+  const j = await getJson(GT + "/networks/solana/pools/" + pool + "/ohlcv/" + t[0] + "?aggregate=" + t[1] + "&limit=" + t[2] + "&currency=usd", 8000, GT_H);
+  const list = (j && j.data && j.data.attributes && j.data.attributes.ohlcv_list) || [];
+  return list.map(function (r) { return [r[0] * 1000, num(r[1]), num(r[2]), num(r[3]), num(r[4])]; }).filter(function (r) { return r[4] != null; }).sort(function (a, b) { return a[0] - b[0]; });
 }
 
 // ---------- pump.fun (no oficial) ----------
@@ -163,4 +188,4 @@ async function pumpGraduated() {
   });
 }
 
-module.exports = { getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };
+module.exports = { gtOhlcv: gtOhlcv, getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };

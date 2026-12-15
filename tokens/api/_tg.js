@@ -4,6 +4,8 @@
 
 const HEADERS = {
   aviso: "🚀 TOKEN: PASÓ TODOS LOS CONTROLES",
+  salida: "🚪 TOKEN: SEÑAL DE SALIDA",
+  aprendizaje: "🧠 EL RADAR DE TOKENS APRENDIÓ ALGO",
   demo: "🤖 CARTERA DE CLAUDE · TOKENS (dinero de prueba)",
   error: "⚠️ RADAR DE TOKENS: ALGO FALLÓ",
   info: "🪙 RADAR DE TOKENS",

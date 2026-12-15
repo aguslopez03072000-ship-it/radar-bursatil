@@ -10,6 +10,8 @@ const src = require("./_src");
 const chk = require("./_checks");
 const demo = require("./_demo");
 const tg = require("./_tg");
+const extra = require("./_extra");
+const GHOSTS = "tok:ghosts", LEARN = "tok:learn";
 
 const FEED = "tok:feed", ALERTS = "tok:alerts", SETTINGS = "tok:settings", SCAN = "tok:scan", OUTBOX = "tok:outbox";
 const SOL = "So11111111111111111111111111111111111111112";
@@ -43,6 +45,7 @@ async function analyze(mint, nowMs) {
 
 function slimRug(r) {
   return { at: r.at, mintAuthority: !!r.mintAuthority, freezeAuthority: !!r.freezeAuthority, top1: r.top1, top10: r.top10, creatorPct: r.creatorPct,
+    networks: r.networks, networkPct: r.networkPct, networkMax: r.networkMax, creatorLaunches: r.creatorLaunches, transferFeePct: r.transferFeePct, launchpad: r.launchpad,
     insidersDetected: r.insidersDetected, insiderHolders: r.insiderHolders, totalHolders: r.totalHolders, score: r.score, rugged: r.rugged, holdersKnown: r.holdersKnown,
     risks: (r.risks || []).slice(0, 12), name: r.name, symbol: r.symbol };
 }
@@ -139,9 +142,10 @@ async function scan(opts) {
   const minute = Math.floor(nowMs / 60000);
 
   // Memoria
-  let feed = {}, alerts = {}, st = null, inbox = [];
+  let feed = {}, alerts = {}, st = null, inbox = [], ghosts = {}, learned = null;
   if (store.enabled()) {
-    const r = await store.pipeline([["HGETALL", FEED], ["HGETALL", ALERTS], ["GET", demo.KEY], ["LRANGE", demo.INBOX, 0, -1], ["DEL", demo.INBOX]]);
+    const r = await store.pipeline([["HGETALL", FEED], ["HGETALL", ALERTS], ["GET", demo.KEY], ["LRANGE", demo.INBOX, 0, -1], ["DEL", demo.INBOX], ["GET", GHOSTS], ["GET", LEARN]]);
+    ghosts = store.parse(r[5]) || {}; learned = store.parse(r[6]);
     const pairs = function (a) { const o = {}; for (let i = 0; a && i + 1 < a.length; i += 2) { const v = store.parse(a[i + 1]); if (v) o[a[i]] = v; } return o; };
     feed = pairs(r[0]); alerts = pairs(r[1]); st = store.parse(r[2]); inbox = (r[3] || []).map(store.parse).filter(Boolean);
   }
@@ -173,12 +177,13 @@ async function scan(opts) {
   const orders = (await loadJson(site, "demo/orders.json", nowMs)) || {};
   const strategy = (await loadJson(site, "demo/estrategia.json", nowMs)) || {};
   const orderList = Array.isArray(orders.orders) ? orders.orders : [];
+  const ghostList = extra.ghostCfg(await loadJson(site, "demo/comparar.json", nowMs));
   const keepFeed = Object.keys(feed).filter(function (k) {
     const f = feed[k];
     if (f.alert) return nowMs - f.alert.at < TRACK_DAYS * 86400000;
     return nowMs - (f.gradAt || f.firstSeen) < th.maxAgeH * 3600000 && nowMs - (f.lastActive || f.firstSeen) < 6 * 3600000;
   });
-  const needDemo = demo.wanted(st, orderList);
+  const needDemo = demo.wanted(st, orderList).concat(extra.ghostsWanted(ghosts));
   const newOnes = Object.keys(cand).filter(function (k) { return !feed[k]; });
   let universe = Array.from(new Set(needDemo.concat(keepFeed.filter(function (k) { return feed[k].alert; }), newOnes, keepFeed)));
   universe = universe.slice(0, 119);
@@ -209,11 +214,16 @@ async function scan(opts) {
     if (f && f.rug && nowMs - f.rug.at < RUG_REFRESH) return false;
     return marketOk(markets[mint]);
   }).sort(function (a, b) { return (markets[b].buyers1h || markets[b].buys1h || 0) - (markets[a].buyers1h || markets[a].buys1h || 0); }).slice(0, RUG_PER_SCAN);
+  // Y a los avisados de las últimas 48 horas, cada media hora, para las señales de salida.
+  Object.keys(markets).filter(function (mint) {
+    const f = feed[mint];
+    return f && f.alert && nowMs - f.alert.at < extra.EXIT_WINDOW && (!f.rug || nowMs - f.rug.at > 30 * 60000);
+  }).sort(function (a, b) { return ((feed[a].rug && feed[a].rug.at) || 0) - ((feed[b].rug && feed[b].rug.at) || 0); }).slice(0, 2).forEach(function (k) { rugWant.push(k); });
   const rugs = {};
   const rr = await Promise.allSettled(rugWant.map(function (mint) { return src.rugReport(mint); }));
   rr.forEach(function (r, i) { if (r.status === "fulfilled" && r.value) rugs[rugWant[i]] = r.value; else errors.push("RugCheck " + rugWant[i].slice(0, 6) + ": " + String(r.reason && r.reason.message || r.reason)); });
 
-  const changed = {}, newPass = [], alertItems = [];
+  const changed = {}, newPass = [], alertItems = [], exitItems = [], exitNow = {};
   Object.keys(markets).forEach(function (mint) {
     const m = markets[mint];
     const f = feed[mint] || { mint: mint, firstSeen: nowMs };
@@ -234,7 +244,7 @@ async function scan(opts) {
       else if (!m.gradAt || nowMs - m.gradAt > th.maxAgeAlertH * 3600000) f.skip = "se graduó hace más de " + th.maxAgeAlertH + " horas";
     }
     if (ev.status === "pasa" && !f.alert && !f.skip) {
-      f.alert = { at: nowMs, price: m.price, mcap: m.mcap, liq: m.liq, buyers: m.buyers1h };
+      f.alert = { at: nowMs, price: m.price, mcap: m.mcap, liq: m.liq, maxLiq: m.liq, buyers: m.buyers1h, creatorPct: rugFresh.creatorPct, top10: rugFresh.top10, feat: extra.features(m, rugFresh, nowMs) };
       newPass.push(mint);
       alertItems.push(Object.assign({ kind: "aviso", at: nowMs }, alertMessage(f, nowMs, site)));
     }
@@ -247,7 +257,9 @@ async function scan(opts) {
       if (age >= 3600000 && f.track.h1 == null) f.track.h1 = x;
       if (age >= 6 * 3600000 && f.track.h6 == null) f.track.h6 = x;
       if (age >= 24 * 3600000 && f.track.h24 == null) f.track.h24 = x;
-      alerts[mint] = { mint: mint, symbol: f.symbol, name: f.name, image: f.image, at: f.alert.at, price: f.alert.price, mcap: f.alert.mcap, track: f.track };
+      const ex = extra.exitCheck(f, m, th, nowMs);
+      if (ex.length) { exitItems.push(Object.assign({ at: nowMs }, extra.exitMessage(f, ex, nowMs, site))); exitNow[mint] = ex.map(function (x) { return x.text; }).join(" "); }
+      alerts[mint] = { mint: mint, symbol: f.symbol, name: f.name, image: f.image, at: f.alert.at, price: f.alert.price, mcap: f.alert.mcap, track: f.track, feat: f.alert.feat || null, exits: f.exits || null };
     }
     changed[mint] = f;
   });
@@ -256,14 +268,24 @@ async function scan(opts) {
   const quotes = {};
   Object.keys(markets).forEach(function (k) { quotes[k] = quoteOf(markets[k]); });
   const allFeed = Object.assign({}, feed, changed);
-  const d = demo.step(st, { nowMs: nowMs, quotes: quotes, solPx: solPx, orders: orderList, strategy: strategy, feed: allFeed, newPass: newPass, inbox: inbox });
+  const d = demo.step(st, { nowMs: nowMs, quotes: quotes, solPx: solPx, orders: orderList, strategy: strategy, feed: allFeed, newPass: newPass, inbox: inbox, exitNow: exitNow });
+  const ghostsNew = extra.ghostsStep(ghosts, ghostList, { nowMs: nowMs, quotes: quotes, solPx: solPx, feed: allFeed, newPass: newPass, exitNow: exitNow });
+
+  // Aprendizaje: cada media hora, con los avisos que ya tienen resultado a las 6 horas.
+  let learnNew = null, learnItems = [];
+  if (minute % 30 === 0 || !learned) {
+    learnNew = extra.learn(Object.keys(alerts).map(function (k) { return alerts[k]; }));
+    const news = learned ? extra.learnNews(learned, learnNew) : [];
+    if (news.length) learnItems.push({ kind: "aprendizaje", at: nowMs, title: null, html: news.map(function (n) { return "• " + esc(n.text); }).join("\n\n") + "\n\nLo tomo en cuenta para la cartera de Claude. Si querés que también cambie los controles de los avisos, decímelo o usá /controles. Todo lo que aprendió: /aprendizaje." });
+  }
   const demoItems = d.notes.map(function (n) { return { kind: "demo", title: n.title, html: n.html, at: nowMs }; });
 
   // 5) Avisos
   const cfg = tg.config();
   const muted = S.muteUntil && S.muteUntil > nowMs;
   const outAlerts = S.alerts === false ? [] : alertItems;
-  const del = await deliver(outAlerts.concat(demoItems), cfg, muted);
+  const outExits = S.exits === false ? [] : exitItems;
+  const del = await deliver(outAlerts.concat(outExits, demoItems, learnItems), cfg, muted);
 
   // 6) Guardar
   const keepSet = {};
@@ -284,7 +306,9 @@ async function scan(opts) {
     Object.keys(alerts).forEach(function (k) { if (changed[k] && changed[k].alert) cmds.push(["HSET", ALERTS, k, JSON.stringify(alerts[k])]); });
     if (dropAlerts.length) cmds.push(["HDEL", ALERTS].concat(dropAlerts));
     cmds.push(["SET", demo.KEY, JSON.stringify(d.state)]);
-    const info = { at: nowMs, ms: Date.now() - t0, candidates: Object.keys(cand).length, measured: Object.keys(markets).length, rugchecks: rugWant.length, newPass: newPass.length, alertsSent: outAlerts.length, delivered: del, solPx: solPx, errors: Array.from(new Set(errors)).slice(0, 8) };
+    cmds.push(["SET", GHOSTS, JSON.stringify(ghostsNew)]);
+    if (learnNew) cmds.push(["SET", LEARN, JSON.stringify(learnNew)]);
+    const info = { at: nowMs, ms: Date.now() - t0, candidates: Object.keys(cand).length, measured: Object.keys(markets).length, rugchecks: rugWant.length, newPass: newPass.length, alertsSent: outAlerts.length, exitsSent: outExits.length, delivered: del, solPx: solPx, errors: Array.from(new Set(errors)).slice(0, 8) };
     cmds.push(["SET", SCAN, JSON.stringify(info)]);
     await store.pipeline(cmds);
   }
@@ -292,16 +316,16 @@ async function scan(opts) {
 }
 
 // ---------- Datos para la página ----------
-async function pageData(nowMs, strategy) {
+async function pageData(nowMs, strategy, ghostRaw) {
   nowMs = nowMs || Date.now();
   if (!store.enabled()) return { ok: false, error: "Falta conectar la base Upstash (variables KV_REST_API_URL y KV_REST_API_TOKEN)." };
-  const r = await store.pipeline([["HGETALL", FEED], ["HGETALL", ALERTS], ["GET", demo.KEY], ["GET", SCAN], ["GET", SETTINGS]]);
+  const r = await store.pipeline([["HGETALL", FEED], ["HGETALL", ALERTS], ["GET", demo.KEY], ["GET", SCAN], ["GET", SETTINGS], ["GET", GHOSTS], ["GET", LEARN]]);
   const pairs = function (a) { const o = []; for (let i = 0; a && i + 1 < a.length; i += 2) { const v = store.parse(a[i + 1]); if (v) o.push(v); } return o; };
   const feed = pairs(r[0]), alerts = pairs(r[1]);
   const S = Object.assign({}, DEFAULT_SETTINGS, store.parse(r[4]) || {});
   const rank = { pasa: 0, pendiente: 1, casi: 2, no: 3 };
   const tokens = feed.filter(function (f) { return f.m && f.ev && f.m.graduated; }).map(function (f) {
-    return { mint: f.mint, symbol: f.symbol, name: f.name, image: f.image, gradAt: f.gradAt, firstSeen: f.firstSeen, updated: f.updated, m: f.m, ev: f.ev, rug: f.rug || null, alert: f.alert || null, track: f.track || null, skip: f.skip || null };
+    return { mint: f.mint, symbol: f.symbol, name: f.name, image: f.image, gradAt: f.gradAt, firstSeen: f.firstSeen, updated: f.updated, m: f.m, ev: f.ev, rug: f.rug || null, alert: f.alert || null, track: f.track || null, skip: f.skip || null, exits: f.exits || null };
   }).sort(function (a, b) {
     return (rank[a.ev.status] - rank[b.ev.status]) || (b.ev.passed - a.ev.passed) || ((b.m.buyers1h || b.m.buys1h || 0) - (a.m.buyers1h || a.m.buys1h || 0));
   });
@@ -318,8 +342,10 @@ async function pageData(nowMs, strategy) {
     tokens: tokens.slice(0, 80),
     alerts: hist.slice(0, 100),
     alertStats: { total: hist.length, h1: stat(hist, "h1"), h6: stat(hist, "h6"), h24: stat(done, "h24"), peak: stat(hist, "peakX") },
-    demo: demo.view(store.parse(r[2]), strategy, nowMs)
+    demo: demo.view(store.parse(r[2]), strategy, nowMs),
+    ghosts: extra.ghostsView(store.parse(r[5]) || {}, extra.ghostCfg(ghostRaw), nowMs),
+    learn: store.parse(r[6]) || null
   };
 }
 
-module.exports = { scan: scan, analyze: analyze, analysisMessage: analysisMessage, pageData: pageData, settings: settings, deliver: deliver, SETTINGS: SETTINGS, SCAN: SCAN, FEED: FEED, ALERTS: ALERTS, _test: { alertMessage: alertMessage, checksHtml: checksHtml } };
+module.exports = { LEARN: LEARN, GHOSTS: GHOSTS, scan: scan, analyze: analyze, analysisMessage: analysisMessage, pageData: pageData, settings: settings, deliver: deliver, SETTINGS: SETTINGS, SCAN: SCAN, FEED: FEED, ALERTS: ALERTS, _test: { alertMessage: alertMessage, checksHtml: checksHtml } };

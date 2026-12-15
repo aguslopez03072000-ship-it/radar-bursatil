@@ -158,6 +158,26 @@ h3 { font: 700 16px/1.3 var(--display); margin: 0; }
 .hist .h .m { grid-column: 1 / 3; font-size: 12.5px; color: var(--muted); }
 .note { font-size: 13px; color: var(--muted); margin-top: 12px; }
 
+.pchart { background: var(--surface); border-radius: var(--r-card); padding: 12px 12px 8px; margin: 14px 0; }
+.pchart svg { width: 100%; height: 180px; display: block; }
+.pchart .tfs { display: flex; gap: 6px; margin-bottom: 8px; }
+.pchart .tfs button { border: 1px solid var(--line); background: transparent; border-radius: 99px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+.pchart .tfs button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pchart .leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.pchart .leg i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.exitbox { background: var(--fail-soft); color: var(--fail); border-radius: 12px; padding: 10px 14px; margin: 10px 0; font-size: 14px; }
+.exitbox b { display: block; margin-bottom: 2px; }
+.badge.exit { background: var(--fail-soft); color: var(--fail); }
+.cmp { background: var(--surface); border-radius: var(--r-card); }
+.cmp .c { padding: 12px 14px; border-bottom: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; }
+.cmp .c:last-child { border-bottom: 0; }
+.cmp .c.me h3 { color: var(--accent); }
+.cmp .d { grid-column: 1 / 3; font-size: 13px; color: var(--muted); }
+.cmp .bar { grid-column: 1 / 3; height: 6px; background: var(--sunk); border-radius: 3px; position: relative; margin-top: 6px; }
+.cmp .bar span { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.learn { background: var(--surface); border-radius: var(--r-card); padding: 14px 16px; }
+.learn p { margin: 0 0 10px; font-size: 14px; }
+.learn p:last-child { margin-bottom: 0; }
 .prose { background: var(--surface); border-radius: var(--r-card); padding: 6px 18px 14px; }
 .prose p, .prose li { font-size: 15px; }
 .prose h3 { margin: 16px 0 4px; }
@@ -226,6 +246,8 @@ function avatar(t, size) {
   if (t.image) { var i = document.createElement("img"); i.className = "av"; i.alt = ""; i.loading = "lazy"; i.src = t.image; i.onerror = function () { var f = el("div", "av", letter); i.replaceWith(f); }; return i; }
   a.textContent = letter; return a;
 }
+var EXITS = { caida: "Cayó fuerte desde su máximo", liquidez: "Se está yendo la liquidez", ventas: "Más vendedores que compradores", creador: "El creador vendió", concentra: "Se concentró la tenencia", redes: "Aparecieron billeteras conectadas", estafa: "RugCheck lo marca como estafa" };
+function exitList(t) { return Object.keys(t.exits || {}).sort(function (a, b) { return t.exits[a] - t.exits[b]; }).map(function (k) { return { id: k, at: t.exits[k], label: EXITS[k] || k }; }); }
 var ST = { pasa: "Pasa todo", pendiente: "Faltan datos", casi: "No pasa", no: "No pasa" };
 
 function gauge(checks) {
@@ -259,6 +281,7 @@ function tokCard(t) {
   var n = el("div", "tok-name");
   var h = el("h3", null, "$" + (t.symbol || "?"));
   if (t.alert) h.appendChild(el("span", "badge", "Avisado " + hhmm(t.alert.at)));
+  if (exitList(t).length) h.appendChild(el("span", "badge exit", "Señal de salida"));
   else if (t.skip) { var sk = el("span", "badge", "Sin aviso"); sk.style.background = "var(--sunk)"; sk.style.color = "var(--muted)"; sk.title = "Pasa los controles pero no se avisa: " + t.skip; h.appendChild(sk); }
   n.appendChild(h);
   n.appendChild(el("div", "sub", (t.name || "") + (t.gradAt ? " · graduado hace " + ago(t.gradAt) : "")));
@@ -286,7 +309,7 @@ function openToken(mint, known) {
   fetch("/api/token?mint=" + encodeURIComponent(mint)).then(function (r) { return r.json(); }).then(function (a) {
     if (a.error) { if (!known) { body.innerHTML = ""; body.appendChild(el("div", "empty", a.error)); } return; }
     if (!a.found) { if (!known) { body.innerHTML = ""; body.appendChild(el("div", "empty", "No encontré ese token en DexScreener, GeckoTerminal ni RugCheck.")); } return; }
-    var t = { mint: a.mint, symbol: a.market.symbol, name: a.market.name, image: a.market.image, gradAt: a.market.gradAt, m: a.market, ev: a.eval, rug: a.rug, alert: known && known.alert, track: known && known.track };
+    var t = { mint: a.mint, symbol: a.market.symbol, name: a.market.name, image: a.market.image, gradAt: a.market.gradAt, m: a.market, ev: a.eval, rug: a.rug, alert: known && known.alert, track: known && known.track, exits: known && known.exits, skip: known && known.skip };
     renderSheet(t, true);
   }).catch(function () { if (!known) { body.innerHTML = ""; body.appendChild(el("div", "empty", "No pude analizarlo ahora. Probá en un minuto.")); } });
 }
@@ -320,6 +343,13 @@ function renderSheet(t, fresh) {
       .forEach(function (p) { var d = el("div"); d.appendChild(el("span", null, p[0])); d.appendChild(el("b", null, p[1])); al.appendChild(d); });
     body.appendChild(al);
   }
+  var ex = exitList(t);
+  if (ex.length) {
+    var eb = el("div", "exitbox"); eb.appendChild(el("b", null, "Señales de salida"));
+    ex.forEach(function (x) { eb.appendChild(el("div", null, x.label + " (" + dt(x.at) + ")")); });
+    body.appendChild(eb);
+  }
+  body.appendChild(priceChart(t));
   var ul = el("ul", "checks");
   (ev.checks || []).forEach(function (c) {
     var li = el("li", c.ok === true ? "ok" : c.ok === false ? "no" : "");
@@ -343,6 +373,66 @@ function renderSheet(t, fresh) {
   if (!fresh) body.appendChild(el("p", "note", "Actualizando con datos de ahora…"));
 }
 
+// ---------- Gráfico de precio de un token ----------
+var CHART_TF = "6h";
+function priceChart(t) {
+  var box = el("div", "pchart");
+  var tfs = el("div", "tfs");
+  var area = el("div"); area.appendChild(el("div", "note", "Cargando el gráfico…"));
+  [["1h", "1 hora"], ["6h", "6 horas"], ["24h", "24 horas"], ["7d", "7 días"]].forEach(function (o) {
+    var b = el("button", null, o[1]); b.setAttribute("aria-pressed", CHART_TF === o[0] ? "true" : "false");
+    b.onclick = function () { CHART_TF = o[0]; tfs.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", "false"); }); b.setAttribute("aria-pressed", "true"); draw(); };
+    tfs.appendChild(b);
+  });
+  box.appendChild(tfs); box.appendChild(area);
+  function draw() {
+    var tf = CHART_TF;
+    fetch("/api/token?mint=" + encodeURIComponent(t.mint) + "&chart=" + tf + (t.m && t.m.pool ? "&pool=" + encodeURIComponent(t.m.pool) : "")).then(function (r) { return r.json(); }).then(function (j) {
+      if (tf !== CHART_TF) return;
+      area.innerHTML = "";
+      var pts = (j.points || []).filter(function (p) { return p[4] > 0; });
+      if (pts.length < 2) { area.appendChild(el("div", "note", "Sin datos de precio para este período.")); return; }
+      var W = 600, H = 180, P = 4;
+      var t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+      var lo = Math.min.apply(null, pts.map(function (p) { return Math.min(p[4], p[3] || p[4]); })), hi = Math.max.apply(null, pts.map(function (p) { return Math.max(p[4], p[2] || p[4]); }));
+      if (hi <= lo) { hi = lo * 1.01 + 1e-12; }
+      var X = function (ms) { return P + (ms - t0) / Math.max(1, t1 - t0) * (W - 2 * P); };
+      var Y = function (v) { return H - 14 - (v - lo) / (hi - lo) * (H - 28); };
+      var d = pts.map(function (p, i) { return (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[4]).toFixed(1); }).join("");
+      var up = pts[pts.length - 1][4] >= pts[0][4];
+      var col = up ? "var(--pass)" : "var(--fail)";
+      var svg = "<svg viewBox='0 0 " + W + " " + H + "' preserveAspectRatio='none' role='img' aria-label='Precio de " + esc(t.symbol || "") + "'>" +
+        "<path d='" + d + "L" + X(t1).toFixed(1) + " " + (H - 14) + "L" + X(t0).toFixed(1) + " " + (H - 14) + "Z' fill='" + col + "' opacity='.08'/>" +
+        "<path d='" + d + "' fill='none' stroke='" + col + "' stroke-width='2' vector-effect='non-scaling-stroke'/>";
+      var marks = [];
+      if (t.alert && t.alert.at >= t0 && t.alert.at <= t1) marks.push({ at: t.alert.at, px: t.alert.price, c: "var(--accent)", k: "aviso" });
+      var C = D && D.demo;
+      if (C) {
+        C.positions.filter(function (p) { return p.mint === t.mint; }).forEach(function (p) { marks.push({ at: p.openedAt, px: p.entry, c: "var(--pass)", k: "compra" }); });
+        C.closed.filter(function (c) { return c.mint === t.mint; }).forEach(function (c) { marks.push({ at: c.openedAt, px: c.entry, c: "var(--pass)", k: "compra" }); marks.push({ at: c.closedAt, px: c.exit, c: "var(--fail)", k: "venta" }); });
+      }
+      exitList(t).forEach(function (x) { marks.push({ at: x.at, px: null, c: "var(--warn)", k: "salida" }); });
+      var seen = {}, kinds = {};
+      marks.forEach(function (mk) {
+        if (mk.at < t0 || mk.at > t1) return;
+        var key = mk.k + Math.round(mk.at / 60000); if (seen[key]) return; seen[key] = 1; kinds[mk.k] = mk.c;
+        var x = X(mk.at).toFixed(1);
+        svg += "<line x1='" + x + "' x2='" + x + "' y1='4' y2='" + (H - 14) + "' stroke='" + mk.c + "' stroke-width='1' stroke-dasharray='3 3' vector-effect='non-scaling-stroke'/>";
+        if (mk.px != null) { var y = Math.min(H - 14, Math.max(4, Y(mk.px))); svg += "<circle cx='" + x + "' cy='" + y.toFixed(1) + "' r='4.5' fill='" + mk.c + "' stroke='var(--surface)' stroke-width='1.5'/>"; }
+      });
+      svg += "</svg>";
+      area.innerHTML = svg;
+      var leg = el("div", "leg");
+      leg.appendChild(el("span", null, px(pts[0][4]) + " → " + px(pts[pts.length - 1][4]) + " (" + pct((pts[pts.length - 1][4] / pts[0][4] - 1) * 100) + ")"));
+      var LBL = { aviso: "Aviso", compra: "Compra de Claude", venta: "Venta de Claude", salida: "Señal de salida" };
+      Object.keys(kinds).forEach(function (k) { var s = el("span"); var i = el("i"); i.style.background = kinds[k]; s.appendChild(i); s.appendChild(document.createTextNode(LBL[k])); leg.appendChild(s); });
+      area.appendChild(leg);
+    }).catch(function () { area.innerHTML = ""; area.appendChild(el("div", "note", "No pude traer el gráfico ahora.")); });
+  }
+  draw();
+  return box;
+}
+
 // ---------- Avisos ----------
 function renderAvisos() {
   var s = $("tab-avisos"); s.innerHTML = "";
@@ -356,6 +446,12 @@ function renderAvisos() {
   stat(A.h24 ? xx(A.h24.median) : "—", "múltiplo típico a las 24 h" + (A.h24 ? " (" + A.h24.n + (A.h24.n === 1 ? " aviso)" : " avisos)") : ""));
   stat(A.peak ? A.peak.x2 + " de " + A.peak.n : "—", "llegaron a duplicar en algún momento");
   s.appendChild(st);
+  h2(s, "Lo que va aprendiendo");
+  var lb = el("div", "learn");
+  var L = D.learn;
+  if (L && L.findings && L.findings.length) L.findings.forEach(function (f) { lb.appendChild(el("p", null, f.text)); });
+  else lb.appendChild(el("p", null, "Todavía nada firme. Compara cómo estaban a las 6 horas los avisos con más y con menos de cada rasgo (compradores, liquidez, capitalización, tiempo desde la graduación, suba previa, concentración, redes). Necesita al menos " + ((L && L.min) || 8) + " avisos con resultado de cada lado" + (L ? "; hay " + L.n + " avisos con resultado a las 6 horas." : ".")));
+  s.appendChild(lb);
   h2(s, "Historial");
   if (!D.alerts.length) { s.appendChild(el("div", "empty", "Todavía no hubo avisos. Llegan apenas un token cumpla todos los controles.")); return; }
   D.alerts.forEach(function (a) {
@@ -366,7 +462,7 @@ function renderAvisos() {
     var tr = a.track || {};
     b.appendChild(el("div", "x " + cls((tr.lastX || 1) - 1), xx(tr.lastX)));
     var row = el("div", "row");
-    row.innerHTML = "<span>Máx. <b>" + xx(tr.peakX) + "</b></span><span>1 h " + xx(tr.h1) + "</span><span>6 h " + xx(tr.h6) + "</span><span>24 h " + xx(tr.h24) + "</span>";
+    row.innerHTML = "<span>Máx. <b>" + xx(tr.peakX) + "</b></span><span>1 h " + xx(tr.h1) + "</span><span>6 h " + xx(tr.h6) + "</span><span>24 h " + xx(tr.h24) + "</span>" + (a.exits && Object.keys(a.exits).length ? "<span class='down'>Señal de salida</span>" : "");
     b.appendChild(row);
     s.appendChild(b);
   });
@@ -415,6 +511,27 @@ function renderCartera() {
     if (S.why) sd.appendChild(el("p", null, S.why));
   }
   s.appendChild(sd);
+  if (D.ghosts && D.ghosts.length) {
+    h2(s, "Estrategias en paralelo");
+    s.appendChild(el("p", "lead", "Carteras fantasma de US$1.000 que operan los mismos avisos con otras reglas, para saber cuál rinde. No te mandan avisos."));
+    var rows = [{ me: true, name: "Claude (la de arriba)", desc: "La estrategia automática más las decisiones de Claude.", equity: C.equity, totalPct: C.totalPct, sales: C.stats.sales, wins: C.stats.wins, open: C.positions.length }].concat(D.ghosts);
+    rows.sort(function (a, b) { return b.totalPct - a.totalPct; });
+    var maxAbs = Math.max(5, Math.max.apply(null, rows.map(function (r) { return Math.abs(r.totalPct); })));
+    var cmp = el("div", "cmp");
+    rows.forEach(function (r) {
+      var c = el("div", "c" + (r.me ? " me" : ""));
+      c.appendChild(el("h3", null, r.name));
+      c.appendChild(el("b", cls(r.totalPct), pct(r.totalPct)));
+      c.appendChild(el("div", "d", r.desc));
+      c.appendChild(el("div", "d", usd(r.equity) + " · " + r.sales + " ventas" + (r.sales ? ", " + r.wins + " con ganancia" : "") + " · " + r.open + " abiertas" + (r.since && !r.me ? " · desde el " + dt(r.since) : "")));
+      var bar = el("div", "bar"), sp = el("span");
+      var w = Math.abs(r.totalPct) / maxAbs * 50;
+      sp.style.left = r.totalPct >= 0 ? "50%" : (50 - w) + "%"; sp.style.width = w + "%"; sp.style.background = r.totalPct >= 0 ? "var(--pass)" : "var(--fail)";
+      bar.appendChild(sp); c.appendChild(bar);
+      cmp.appendChild(c);
+    });
+    s.appendChild(cmp);
+  }
   if (C.watch && C.watch.length) s.appendChild(el("p", "note", "Esperando retroceso en " + C.watch.length + " token" + (C.watch.length > 1 ? "s" : "") + "."));
 
   h2(s, "Posiciones abiertas");
@@ -445,7 +562,7 @@ function renderCartera() {
   if (!C.closed.length) s.appendChild(el("div", "empty", "Todavía no vendió nada."));
   else {
     var hist = el("div", "hist");
-    var R = { orden: "Decisión de Claude", objetivo: "Objetivo", stop: "Stop", tiempo: "Plazo cumplido", "sin liquidez": "Sin liquidez" };
+    var R = { orden: "Decisión de Claude", salida: "Señal de salida", objetivo: "Objetivo", stop: "Stop", tiempo: "Plazo cumplido", "sin liquidez": "Sin liquidez" };
     C.closed.forEach(function (c) {
       var row = el("div", "h");
       row.appendChild(el("b", null, "$" + c.symbol + (c.partial ? " (parte)" : "")));
@@ -493,8 +610,11 @@ function renderComo() {
     "<li>Los 10 mayores tenedores juntos tienen menos de " + (th.maxTop10 || 25) + "%, ninguno más de " + (th.maxTop1 || 5) + "% y el creador menos de " + (th.maxCreator || 3) + "% (sin contar el pool).</li>" +
     "<li>RugCheck no detecta un grupo de billeteras conectadas entre sí ni otras alertas graves.</li>" +
     "<li>Para avisar, además, tiene que ser de nicho y reciente: capitalización de hasta " + usdK(th.maxMcapAlert || 5000000) + " y graduado hace menos de " + (th.maxAgeAlertH || 24) + " horas. Los más grandes o más viejos se muestran igual, marcados «Sin aviso».</li>" +
-    "<li>Tiene al menos " + usdK(th.minLiq || 15000) + " de liquidez, " + (th.minBuyers || 120) + " compradores distintos en la última hora, más compradores que vendedores y no cae más de " + Math.abs(th.maxDrop1h || 40) + "% en la hora.</li></ul>" +
+    "<li>Tiene al menos " + usdK(th.minLiq || 15000) + " de liquidez, " + (th.minBuyers || 120) + " compradores distintos en la última hora, más compradores que vendedores y no cae más de " + Math.abs(th.maxDrop1h || 40) + "% en la hora.</li>" +
+    "<li>No hay compras coordinadas: redes de billeteras conectadas con " + (th.maxNetworkPct || 10) + "% o más del total, o un creador que ya lanzó " + (th.maxCreatorLaunches || 5) + " tokens o más (lanzador en serie). Tampoco puede cobrar impuesto en cada transferencia.</li></ul>" +
     "<p>Tener redes o página se muestra, pero no es obligatorio. Los números se pueden cambiar desde el bot con /controles.</p>" +
+    "<h3>Señales de salida</h3><p>Durante las 48 horas siguientes a un aviso, el Radar sigue mirando el token y te avisa una vez por motivo si aparece una razón para irse: cae " + (th.exitDrop || 50) + "% o más desde su máximo, la liquidez baja " + (th.exitLiqDrop || 40) + "%, hay muchos más vendedores que compradores, el creador vende, la tenencia se concentra o aparecen billeteras conectadas. Se apagan con /salidas no.</p>" +
+    "<h3>Estrategias en paralelo y aprendizaje</h3><p>Al lado de la cartera de Claude corren carteras fantasma con otras reglas (vender todo en x2, esperar un retroceso, aguantar 24 horas, salir con la señal) sobre los mismos avisos. Y el Radar compara los rasgos de los avisos que salieron bien y mal: cuando encuentra una diferencia clara, te avisa.</p>" +
     "<h3>Qué no te dicen</h3><p>Los controles descartan las trampas técnicas más comunes. No dicen si el token va a subir: casi todos los tokens de pump.fun pierden casi todo su valor en días, incluidos muchos que se gradúan. La pestaña Avisos mide cómo les fue a los avisados para saber si los controles sirven de algo.</p>" +
     "<h3>Desde Fomo</h3><p>Si ves un token en Fomo, copiá su dirección y pegala arriba o mandásela al bot: te muestro sus controles al instante.</p>" +
     "<h3>La cartera de Claude</h3><p>Claude define una estrategia automática (cuándo comprar, cuánto, cuándo vender) que el Radar aplica cada minuto, y revisa los resultados varias veces por día para ajustarla o hacer operaciones a mano. Es dinero ficticio: sirve para medir, antes de arriesgar plata de verdad, si alguna forma de operar estos tokens da positiva.</p>";

@@ -17,6 +17,9 @@ const COMMANDS = [
   ["ultimos", "Los últimos avisos y cómo les fue"],
   ["cartera", "Cartera de prueba de Claude: /cartera, /cartera depositar 500, /cartera reset 1000"],
   ["avisos", "Prender o apagar los avisos: /avisos si o /avisos no"],
+  ["salidas", "Prender o apagar las señales de salida: /salidas si o /salidas no"],
+  ["comparar", "Cómo le va a cada estrategia en paralelo"],
+  ["aprendizaje", "Qué rasgos tenían los avisos que mejor salieron"],
   ["silencio", "Pausar los avisos: /silencio 2h, /silencio 30m o /silencio no"],
   ["controles", "Ver o cambiar los controles: /controles liquidez 20000"],
   ["estado", "Cómo está el Radar de tokens"],
@@ -28,6 +31,8 @@ const TH_NAMES = {
   minutos: ["minAgeMin", "minutos desde la graduación"], horas: ["maxAgeH", "horas máximas desde la graduación para seguirlo"], top10: ["maxTop10", "% máximo de los 10 mayores"],
   mayor: ["maxTop1", "% máximo del mayor tenedor"], creador: ["maxCreator", "% máximo del creador"], conectadas: ["maxInsiders", "billeteras conectadas máximas"],
   caida: ["maxDrop1h", "caída máxima en 1 hora (negativo, en %)"], balance: ["minBuyRatio", "compradores / vendedores mínimo"],
+  redes: ["maxNetworkPct", "% máximo en redes de billeteras conectadas"], serial: ["maxCreatorLaunches", "tokens lanzados antes por el creador (máximo)"],
+  salidacaida: ["exitDrop", "señal de salida: caída desde el máximo (%)"], salidaliquidez: ["exitLiqDrop", "señal de salida: baja de la liquidez (%)"], salidaventas: ["exitSellRatio", "señal de salida: vendedores por comprador"],
   capmax: ["maxMcapAlert", "capitalización máxima en US$ para avisar"], horasaviso: ["maxAgeAlertH", "horas máximas desde la graduación para avisar"]
 };
 
@@ -63,6 +68,27 @@ async function command(text, site) {
     if (/^(no|off)$/.test(a)) { await saveSettings({ alerts: false }); return { html: "Listo: no te mando más avisos de tokens (la cartera de Claude te sigue avisando sus operaciones). Los volvés a prender con /avisos si." }; }
     const s = await engine.settings();
     return { html: "Los avisos están " + (s.alerts !== false ? "<b>prendidos</b>" : "<b>apagados</b>") + ". /avisos si o /avisos no." };
+  }
+  if (cmd === "salidas") {
+    const a = (args[0] || "").toLowerCase();
+    if (/^(si|sí|on)$/.test(a)) { await saveSettings({ exits: true }); return { html: "Listo: te aviso cuando un token avisado muestre motivos para salir." }; }
+    if (/^(no|off)$/.test(a)) { await saveSettings({ exits: false }); return { html: "Listo: no te mando más señales de salida. Las volvés a prender con /salidas si." }; }
+    const s = await engine.settings();
+    return { html: "Las señales de salida están " + (s.exits !== false ? "<b>prendidas</b>" : "<b>apagadas</b>") + ". Te llegan durante las 48 horas siguientes a cada aviso: caída fuerte desde el máximo, liquidez que se va, más vendedores que compradores, el creador que vende o billeteras conectadas nuevas." };
+  }
+  if (cmd === "comparar") {
+    const g = store.parse(await store.cmd(["GET", engine.GHOSTS])) || {};
+    const rows = Object.keys(g).map(function (k) { const v = demo.view(g[k], null, now); return { k: k, v: v }; });
+    const st = await store.getJSON(demo.KEY);
+    const real = demo.view(st, null, now);
+    const names = {}; require("./_extra").DEFAULT_GHOSTS.forEach(function (x) { names[x.id] = x.name; });
+    if (!rows.length) return { html: "Las estrategias en paralelo arrancan con el próximo aviso." };
+    return { html: "<b>Estrategias en paralelo</b> (US$1.000 cada una, los mismos avisos)\n\n• Claude: " + demo.usd(real.equity) + " (" + demo.pctS(real.totalPct) + ")\n" + rows.map(function (r) { return "• " + esc(names[r.k] || r.k) + ": " + demo.usd(r.v.equity) + " (" + demo.pctS(r.v.totalPct) + "), " + r.v.stats.sales + " ventas, " + r.v.stats.wins + " con ganancia"; }).join("\n") + (site ? "\n\nDetalle: " + esc(site) + "#cartera" : "") };
+  }
+  if (cmd === "aprendizaje") {
+    const L = store.parse(await store.cmd(["GET", engine.LEARN]));
+    if (!L || !L.findings || !L.findings.length) return { html: "Todavía no aprendí nada firme. Necesito al menos " + ((L && L.min) || 8) + " avisos con resultado a las 6 horas de cada lado de cada rasgo" + (L ? " (hay " + L.n + " avisos con resultado)" : "") + ". Te aviso cuando encuentre algo." };
+    return { html: "<b>Lo que aprendió el Radar de tokens</b> (con " + L.n + " avisos)\n\n" + L.findings.map(function (f) { return "• " + esc(f.text); }).join("\n\n") };
   }
   if (cmd === "silencio") {
     const a = (args[0] || "").toLowerCase();

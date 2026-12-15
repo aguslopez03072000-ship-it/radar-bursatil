@@ -1,0 +1,71 @@
+{
+  "nota": "Estrategias en paralelo: carteras fantasma de US$1.000 con reglas distintas sobre los mismos avisos, para medir cuál rinde. No mandan avisos por Telegram. Las puede cambiar Claude (ver demo/INSTRUCCIONES.md); si cambia las reglas de una, esa vuelve a empezar de cero.",
+  "estrategias": [
+    {
+      "id": "x2",
+      "name": "Vende todo en x2",
+      "desc": "Compra en el aviso y vende todo apenas duplica; corta en −40% o a las 24 horas.",
+      "entrada": "aviso",
+      "pct": 4,
+      "tp": [
+        {
+          "x": 2,
+          "pct": 100
+        }
+      ],
+      "stop": 0.6,
+      "maxHoras": 24
+    },
+    {
+      "id": "retroceso",
+      "name": "Espera un retroceso",
+      "desc": "Después del aviso espera que caiga 30% desde el máximo (hasta 6 horas) y recién ahí compra; mismas ventas que Claude.",
+      "entrada": "retroceso",
+      "retroceso": 30,
+      "ventanaHoras": 6,
+      "pct": 4,
+      "tp": [
+        {
+          "x": 2,
+          "pct": 50
+        },
+        {
+          "x": 5,
+          "pct": 30
+        },
+        {
+          "x": 10,
+          "pct": 100
+        }
+      ],
+      "stop": 0.5,
+      "maxHoras": 72
+    },
+    {
+      "id": "24h",
+      "name": "Compra y espera 24 horas",
+      "desc": "Compra en el aviso y vende todo a las 24 horas, sin objetivos ni stop.",
+      "entrada": "aviso",
+      "pct": 4,
+      "tp": [],
+      "stop": null,
+      "maxHoras": 24
+    },
+    {
+      "id": "salida",
+      "name": "Sale con la señal de salida",
+      "desc": "Compra en el aviso, vende la mitad en x3 y el resto cuando llega una señal de salida (o a los 3 días).",
+      "entrada": "aviso",
+      "pct": 4,
+      "tp": [
+        {
+          "x": 3,
+          "pct": 50
+        }
+      ],
+      "stop": null,
+      "maxHoras": 72,
+      "salirConSenal": true
+    }
+  ]
+}

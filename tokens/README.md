@@ -8,6 +8,11 @@ Página aparte del Radar bursátil para seguir los tokens de Solana que se grad�
 - `/api/data`: lo que muestra la página. `/api/token?mint=<dirección>`: análisis a pedido (buscador de la página y bot).
 - `/api/telegram`: el bot nuevo. Comandos: /token, /ultimos, /cartera, /avisos, /silencio, /controles, /estado, /ayuda. Pegarle una dirección sola también la analiza.
 - Controles (`api/_checks.js`, se cambian con /controles): graduado y con 15 minutos en un pool real; sin permiso de emitir ni de congelar; 10 mayores < 25%, mayor < 5%, creador < 3% (sin contar el pool); sin grupo de billeteras conectadas ni alertas graves de RugCheck; liquidez ≥ US$15.000; 120+ compradores distintos en la última hora, más compradores que vendedores y sin caída de más de 40% en la hora. Para avisar (y para que compre la estrategia), además: capitalización de hasta US$5 millones y graduado hace menos de 24 horas.
+- Señales de salida (`api/_extra.js`): durante 48 horas después de cada aviso, una vez por motivo: caída de 50% desde el máximo, liquidez que baja 40%, 1,5 vendedores por comprador, el creador que vende, tenencia que se concentra, billeteras conectadas nuevas o estafa en RugCheck. /salidas si|no.
+- Control de compras coordinadas: redes de billeteras conectadas de RugCheck (menos de 10% del total), creador con menos de 5 tokens lanzados antes y sin impuesto a la transferencia.
+- Estrategias en paralelo: carteras fantasma (`demo/comparar.json`) con otras reglas sobre los mismos avisos. /comparar.
+- Aprendizaje: rasgos de cada aviso (compradores, liquidez, capitalización, edad, suba previa, concentración, tenedores, redes) contra el resultado a las 6 horas; avisa cuando encuentra una diferencia clara. /aprendizaje.
+- Gráfico de precio por token (velas de GeckoTerminal, `/api/token?mint=…&chart=6h`) con el aviso, las compras y ventas de Claude y las señales de salida.
 - Cartera de prueba de Claude (`api/_demo.js`): compra directa del token, 1% de comisión por lado y deslizamiento según la liquidez del pool. La mueven la estrategia automática (`demo/estrategia.json`), las órdenes de Claude (`demo/orders.json`) y Agus desde el bot. Reglas en `demo/INSTRUCCIONES.md`.
 
 ## Variables de Vercel (proyecto del Radar de tokens)
@@ -21,4 +26,4 @@ Después de publicar, abrir una vez `/api/telegram?setup=1` para conectar el bot
 
 ## Memoria (Upstash)
 
-`tok:feed` (tokens seguidos), `tok:alerts` (avisos y su resultado, 45 días), `tok:settings` (avisos, silencio, controles), `tok:scan` (última revisión), `tok:outbox` (avisos por reenviar), `tok:demo`, `tok:demo:inbox`, `tok:an:<dirección>` (análisis, 1 minuto).
+`tok:ghosts` (estrategias en paralelo), `tok:learn` (aprendizaje), `tok:ch:<dirección>:<período>` (gráfico, 1 minuto), `tok:feed` (tokens seguidos), `tok:alerts` (avisos y su resultado, 45 días), `tok:settings` (avisos, silencio, controles), `tok:scan` (última revisión), `tok:outbox` (avisos por reenviar), `tok:demo`, `tok:demo:inbox`, `tok:an:<dirección>` (análisis, 1 minuto).

@@ -5,10 +5,15 @@ const src = require("./_src");
 module.exports = async function handler(req, res) {
   const host = req.headers && (req.headers["x-forwarded-host"] || req.headers.host);
   const site = host ? "https://" + host : null;
-  let strategy = null;
-  if (site) { try { strategy = await src.getJson(site + "/demo/estrategia.json?t=" + Math.floor(Date.now() / 300000), 4000); } catch (e) { strategy = null; } }
+  let strategy = null, ghostRaw = null;
+  if (site) {
+    const t = Math.floor(Date.now() / 300000);
+    const r = await Promise.allSettled([src.getJson(site + "/demo/estrategia.json?t=" + t, 4000), src.getJson(site + "/demo/comparar.json?t=" + t, 4000)]);
+    strategy = r[0].status === "fulfilled" ? r[0].value : null;
+    ghostRaw = r[1].status === "fulfilled" ? r[1].value : null;
+  }
   try {
-    const d = await engine.pageData(Date.now(), strategy);
+    const d = await engine.pageData(Date.now(), strategy, ghostRaw);
     res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=45");
     res.status(200).json(d);
   } catch (e) {

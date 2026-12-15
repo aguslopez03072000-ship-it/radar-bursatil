@@ -15,6 +15,11 @@ const DEFAULTS = {
   minBuyRatio: 0.85,  // compradores / vendedores en la última hora
   // Topes para AVISAR (y para que compre la estrategia): tokens de nicho y recién graduados. Los demás se siguen
   // mostrando en la página, sin aviso.
+  maxNetworkPct: 10,     // % del total que tienen las redes de billeteras conectadas
+  maxCreatorLaunches: 5, // tokens que lanzó antes el creador (más es un lanzador en serie)
+  exitDrop: 50,          // aviso de salida: caída desde el máximo después del aviso (%)
+  exitLiqDrop: 40,       // aviso de salida: baja de la liquidez desde su máximo (%)
+  exitSellRatio: 1.5,    // aviso de salida: vendedores / compradores en la última hora
   maxMcapAlert: 5000000, // capitalización máxima en US$
   maxAgeAlertH: 24       // horas máximas desde la graduación
 };
@@ -100,8 +105,13 @@ function evaluate(m, rug, nowMs, th) {
   add("creador", "El creador tiene menos de " + T.maxCreator + "%", rug && rug.creatorPct != null ? rug.creatorPct < T.maxCreator : (rug ? true : null), rug && rug.creatorPct != null ? "Tiene " + pct(rug.creatorPct, 2) : (rug ? "No figura con saldo" : "sin dato"));
   const ins = rug ? (rug.insidersDetected != null ? rug.insidersDetected : rug.insiderHolders) : null;
   add("insiders", "Sin grupo de billeteras conectadas", ins == null ? null : ins <= T.maxInsiders && (!rug || rug.insiderHolders <= 1), ins == null ? "sin dato" : ins === 0 ? "No se detectaron" : ins + " billeteras conectadas");
+  add("coordinadas", "Sin compras coordinadas entre billeteras", rug ? (rug.networkPct || 0) < T.maxNetworkPct && (rug.networkMax || 0) < 20 : null,
+    rug ? (rug.networks ? rug.networks + (rug.networks === 1 ? " red" : " redes") + " de billeteras conectadas con " + pct(rug.networkPct) + " del total" + (rug.networkMax ? " (la mayor, de " + rug.networkMax + " billeteras)" : "") : "RugCheck no detectó redes") : "sin dato");
+  add("serial", "El creador no lanza tokens en serie", rug ? (rug.creatorLaunches == null || rug.creatorLaunches < T.maxCreatorLaunches) : null,
+    rug ? (rug.creatorLaunches == null ? "Sin antecedentes en RugCheck" : "Lanzó " + rug.creatorLaunches + " token" + (rug.creatorLaunches === 1 ? "" : "s") + " antes") : "sin dato");
   const dz = extraDangers(rug, m);
-  add("alertas", "RugCheck sin alertas graves", rug ? (!rug.rugged && !dz.length) : null, rug ? (rug.rugged ? "RugCheck lo marca como estafa" : dz.length ? dz.map(function (r) { return r.name; }).join(", ") : "Ninguna") : "sin dato");
+  const taxed = rug && rug.transferFeePct > 0;
+  add("alertas", "RugCheck sin alertas graves", rug ? (!rug.rugged && !dz.length && !taxed) : null, rug ? (rug.rugged ? "RugCheck lo marca como estafa" : taxed ? "Cobra " + pct(rug.transferFeePct) + " en cada transferencia" : dz.length ? dz.map(function (r) { return r.name; }).join(", ") : "Ninguna") : "sin dato");
   add("liquidez", "Liquidez de al menos " + usdK(T.minLiq), m.liq == null ? null : m.liq >= T.minLiq, usdK(m.liq));
   const actOk = m.buyers1h != null ? m.buyers1h >= T.minBuyers : (m.buys1h != null ? m.buys1h >= T.minBuysTx : null);
   add("actividad", "Actividad real: " + T.minBuyers + "+ compradores en la última hora", actOk,

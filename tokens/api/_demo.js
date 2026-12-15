@@ -143,7 +143,7 @@ function sell(st, p, frac, price, liq, nowMs, reason, why, notes, extra) {
   st.closed.unshift(rec);
   st.closed = st.closed.slice(0, KEEP_CLOSED);
   if (full) st.positions = st.positions.filter(function (x) { return x !== p; });
-  const head = { orden: "Vendí", objetivo: "🎯 Objetivo: vendí", stop: "🛑 Stop: vendí", tiempo: "⏱️ Se cumplió el plazo: vendí", "sin liquidez": "💥 Se quedó sin liquidez: vendí" }[reason] || "Vendí";
+  const head = { orden: "Vendí", salida: "🚪 Señal de salida: vendí", objetivo: "🎯 Objetivo: vendí", stop: "🛑 Stop: vendí", tiempo: "⏱️ Se cumplió el plazo: vendí", "sin liquidez": "💥 Se quedó sin liquidez: vendí" }[reason] || "Vendí";
   const lines = [];
   lines.push(head + " " + (full ? "todo " : Math.round(frac * 100) + "% de ") + esc(p.symbol) + " a " + px(f.avg) + " (x" + (rec.x ? (Math.round(rec.x * 100) / 100).toLocaleString("es-AR") : "?") + " desde mi entrada)." + (extra ? " " + esc(extra) : ""));
   lines.push("Resultado de esta venta: " + sgn(pnl) + " (" + pctS(rec.pnlPct) + ") sobre " + usd(costPart) + ". Deslizamiento " + (Math.round(f.impact * 1000) / 10).toLocaleString("es-AR") + "%, comisión " + usd(f.fee) + ".");
@@ -214,6 +214,13 @@ function step(st, ctx) {
     if (p.maxHours && nowMs - p.openedAt >= p.maxHours * 3600000) sell(st, p, 1, q.price, q.liqMain, nowMs, "tiempo", null, notes);
   });
 
+  // 1b) Señales de salida: la estrategia que lo pide vende lo suyo
+  if (ctx.strategy && ctx.strategy.salirConSenal && ctx.exitNow) st.positions.slice().forEach(function (p) {
+    if (p.by !== "estrategia" || !ctx.exitNow[p.mint]) return;
+    const q = quotes[p.mint];
+    if (q && q.price > 0) sell(st, p, 1, q.price, q.liqMain, nowMs, "salida", null, notes, ctx.exitNow[p.mint]);
+  });
+
   // 2) Órdenes de Claude
   (ctx.orders || []).forEach(function (o) {
     if (!o || !o.id || st.done[o.id]) return;
@@ -275,7 +282,8 @@ function step(st, ctx) {
       if (q.price > w.peak) w.peak = q.price;
       const drop = w.peak ? (1 - q.price / w.peak) * 100 : 0;
       const rec = (ctx.feed || {})[mint];
-      if (drop >= (+S.retroceso || 30) && (!rec || rec.status === "pasa" || rec.status === "casi")) {
+      const stt = rec && (rec.ev ? rec.ev.status : rec.status);
+      if (drop >= (+S.retroceso || 30) && (!stt || stt === "pasa" || stt === "casi")) {
         if (auto(mint, "pasó todos los controles y esperé que retrocediera " + Math.round(drop) + "% desde el máximo después del aviso.")) delete st.watch[mint];
       }
     });
