@@ -44,6 +44,13 @@ async function analyze(mint, nowMs) {
   if (!m.image) m.image = (gt && gt.image) || (rug && rug.image) || null;
   if (m.symbol) { try { twins = await src.dsSearchSymbol(m.symbol); } catch (e) { twins = null; } }
   const ev = chk.evaluate(m, rug, nowMs, S.th, twins);
+  // Si el token ya está en la lista de la página, se guarda lo encontrado para que la tarjeta diga lo mismo que el detalle.
+  if (twins && store.enabled()) {
+    try {
+      const f = store.parse(await store.cmd(["HGET", FEED, mint]));
+      if (f) { f.twins = twins.slice(0, 12); f.twinsAt = nowMs; if (rug) f.rug = slimRug(rug); const e2 = chk.evaluate(f.m || m, f.rug || null, nowMs, Object.assign({}, chk.DEFAULTS, S.th || {}), twins); f.ev = { passed: e2.passed, total: e2.total, status: e2.status, missing: e2.missing, unknown: e2.unknown, checks: e2.checks }; await store.cmd(["HSET", FEED, mint, JSON.stringify(f)]); }
+    } catch (e) { /* lo corrige la próxima revisión */ }
+  }
   return { mint: mint, found: true, market: m, rug: rug ? slimRug(rug) : null, eval: ev, twins: twins ? twins.slice(0, 8) : null, at: nowMs };
 }
 
@@ -239,9 +246,12 @@ async function scan(opts) {
   Object.keys(markets).forEach(function (k) { const m = markets[k]; addTwin(k, m.symbol, m.mcap, m.bornAt); });
   const searchWant = Object.keys(markets).filter(function (mint) {
     const f = feed[mint], m = markets[mint];
-    if (!m.symbol || (f && f.alert) || (f && f.twinsAt && nowMs - f.twinsAt < 6 * 3600000)) return false;
+    if (!m.symbol) return false;
+    // Avisados de las últimas 48 horas: se vuelve a buscar cada 2 horas (pueden aparecer copias o el original).
+    if (f && f.alert) return nowMs - f.alert.at < extra.EXIT_WINDOW && (!f.twinsAt || nowMs - f.twinsAt > 2 * 3600000);
+    if (f && f.twinsAt && nowMs - f.twinsAt < 6 * 3600000) return false;
     return !!((f && f.rug) || rugs[mint]) && marketOk(m);
-  }).slice(0, 3);
+  }).sort(function (a, b) { return ((feed[a] && feed[a].twinsAt) || 0) - ((feed[b] && feed[b].twinsAt) || 0); }).slice(0, 3);
   const searched = {};
   (await Promise.allSettled(searchWant.map(function (mint) { return src.dsSearchSymbol(markets[mint].symbol); }))).forEach(function (r, i) {
     if (r.status === "fulfilled") searched[searchWant[i]] = r.value.slice(0, 12);

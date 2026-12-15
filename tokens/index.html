@@ -745,7 +745,7 @@ function renderDetail(body, t, fresh) {
   var v = el("div", "verdict " + ev.status);
   v.appendChild(el("span", "big num", ev.passed + "/" + ev.total));
   var fails = (ev.checks || []).filter(function (c) { return c.ok === false && !c.info; });
-  v.appendChild(el("span", null, ev.status === "pasa" ? "Pasa todos los controles" + (t.skip && !t.alert ? ", pero no se avisa: " + t.skip : "") + ". Igual puede caer." : ev.status === "pendiente" ? "Faltan datos para algunos controles." : "No pasa: " + fails.map(function (c) { return c.label.charAt(0).toLowerCase() + c.label.slice(1); }).slice(0, 2).join("; ") + (fails.length > 2 ? " y " + (fails.length - 2) + " más" : "") + "."));
+  v.appendChild(el("span", null, ev.status === "pasa" ? "Pasa todos los controles" + (t.skip && !t.alert ? ", pero no se avisa: " + t.skip : "") + ". Igual puede caer." : ev.status === "pendiente" ? "Faltan datos para algunos controles." : "No pasa. " + fails.map(function (c) { return c.detail; }).slice(0, 2).join(". ") + (fails.length > 2 ? ". Y " + (fails.length - 2) + " control" + (fails.length > 3 ? "es" : "") + " más" : "") + "."));
   body.appendChild(v);
 
   var ex = exitList(t);

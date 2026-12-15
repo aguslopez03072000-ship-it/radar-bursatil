@@ -131,7 +131,8 @@ async function dsSearchSymbol(sym) {
     if (x.createdAt && (!b.createdAt || x.createdAt < b.createdAt)) b.createdAt = x.createdAt;
     by[x.mint] = b;
   });
-  return Object.keys(by).map(function (k) { const b = by[k]; delete b.liq; return b; });
+  // Los de más capitalización primero: son los que importan para decidir si este es una copia.
+  return Object.keys(by).map(function (k) { const b = by[k]; delete b.liq; return b; }).sort(function (a, b) { return (b.mcap || 0) - (a.mcap || 0); });
 }
 
 // Tokens de Solana que pagaron perfil o publicidad en DexScreener (suelen ser los que tienen comunidad detrás).
