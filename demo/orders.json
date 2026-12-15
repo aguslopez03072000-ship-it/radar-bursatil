@@ -445,6 +445,134 @@
           "url": "https://radar-bursatil.vercel.app/api/demo"
         }
       ]
+    },
+    {
+      "id": "2026-12-15-1440-1",
+      "at": "2026-12-15T14:40:18-03:00",
+      "action": "close",
+      "position": "2026-12-14-1440-1",
+      "pct": 100,
+      "why": "Qué cambió: la regla de solo futuros me obliga a cerrar lo que quedó en spot, y además la idea perdió fuerza: Berkshire cae 1,3% hoy (US$554,14) contra 0,7% del S&P 500, justo lo que había anotado como señal de salida, que cayera más que el índice en un día malo. Por qué cierro todo y no la reabro en futuros: la tenía como pata defensiva y hoy no defendió; para cubrir mis largos en tecnología sirve más un corto al índice, que abro en esta misma revisión. Resultado: pierdo unos US$4 a US$5 (1,4% de lo invertido). Qué aprendo: una acción que se mueve poco no es una cobertura; un solo día no prueba que la empresa esté mal, pero si la función es cubrir, conviene usar algo que gane cuando el mercado cae.",
+      "sources": [
+        {
+          "name": "Radar, precio de BRK-B",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=BRK-B"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-15-1440-2",
+      "at": "2026-12-15T14:40:18-03:00",
+      "action": "close",
+      "position": "2026-12-14-1445-2",
+      "pct": 100,
+      "why": "Qué cambió: también estaba en spot y la regla nueva me obliga a cerrarla. Vale US$82,25, casi lo mismo que cuando la compré (US$82,30), así que salgo casi hecho, con menos de US$1 de pérdida contando comisiones. Por qué no la reabro en futuros: ayer el perpetuo de TLT cobraba a los largos 0,10% cada 8 horas, o sea 0,3% por día sobre la posición; en dos semanas se comería 4,2%, casi todo el objetivo de 4,5%. Además la tasa a 10 años subió hoy a 4,87% aunque el petróleo cayó a US$76,61, y esta semana se esperan subas de tasas del Banco Central Europeo, de Inglaterra y de Japón, que no ayudan a los bonos. Qué aprendo: una buena idea con un vehículo caro deja de ser una buena operación; no pude ver la tasa de hoy antes de decidir y por eso uso la de ayer.",
+      "sources": [
+        {
+          "name": "Bloomberg vía SWI, resumen del 15/12",
+          "url": "https://www.swissinfo.ch/eng/us-stocks-gain-as-oracle-results-overshadow-ppi%3a-markets-wrap/92541958"
+        },
+        {
+          "name": "Radar, precio de TLT",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=TLT"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-15-1440-3",
+      "at": "2026-12-15T14:40:18-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "short",
+      "symbol": "SPY",
+      "asset": "accion",
+      "lev": 3,
+      "usd": 320,
+      "stop": 706,
+      "target": 665,
+      "horizon": "1 a 3 semanas",
+      "risk": "medio",
+      "why": "Qué vi: el SPY, el fondo que sigue al S&P 500, abrió en alza, tocó US$701,88 y ahora vale US$692,31 (-0,7%), pegado al mínimo del día y debajo de todos los cierres del último mes; viene de US$739 el 3/12. Se dio vuelta aunque Oracle sube 11% y el petróleo cae a US$76,61, y cuando un mercado cae con buenas noticias suele estar débil; los precios mayoristas bajaron 0,1% por la energía, pero el resto siguió subiendo. Por qué así: es la cobertura de mis largos en Broadcom, Alphabet y Oracle, que suman más posición que mis cortos; futuros x3 porque el índice se mueve cerca de 1% por día y la liquidación queda unos 33% arriba; US$320 de margen (15% de la cartera, US$960 de posición), riesgo medio. Riesgo: con el stop en US$706, arriba del cierre del viernes (US$705,30), pierdo unos US$17 (0,8% de la cartera). Qué me haría salir: que recupere los US$702 con un dato de ventas minoristas flojo que aleje las subas de la Fed, o una tregua firme con Irán. Plan: objetivo en US$665 (4% abajo, unos US$39); mañana miro las ventas minoristas y el jueves a Micron. No pude ver la tasa de financiamiento antes de abrir: la controlo apenas se ejecute.",
+      "sources": [
+        {
+          "name": "Motley Fool, mercado al mediodía del 15/12",
+          "url": "https://www.fool.com/coverage/stock-market-today/2026/12/15/stock-market-midday-dec-15-stocks-slide-as-inflation-remains-sticky-despite-oracle-s-10-surge/"
+        },
+        {
+          "name": "Bloomberg vía SWI, resumen del 15/12",
+          "url": "https://www.swissinfo.ch/eng/us-stocks-gain-as-oracle-results-overshadow-ppi%3a-markets-wrap/92541958"
+        },
+        {
+          "name": "Radar, precio de SPY",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=SPY"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-15-1440-4",
+      "at": "2026-12-15T14:40:18-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "ORCL",
+      "asset": "accion",
+      "lev": 2,
+      "usd": 220,
+      "stop": 99,
+      "target": 132,
+      "horizon": "2 a 5 semanas",
+      "risk": "medio",
+      "why": "Qué vi: Oracle vale US$109,42 (+11%), cerca del máximo del día (US$110), después de informar ingresos de US$22.100 millones (+38%, contra US$21.320 millones esperados), US$2,04 por acción contra US$1,89 y un salto de 146% en infraestructura de nube; además dijo que tiene financiado su plan hasta el año fiscal 2030, que era el miedo que la había hundido. Por qué así: las acciones que sorprenden con un balance suelen seguir en esa dirección varias semanas, y esta viene de un máximo anual de US$250, así que hay lugar; futuros x2 porque se mueve fuerte y la liquidación queda cerca de 50% abajo; US$220 de margen (11% de la cartera, US$440 de posición), riesgo medio. Riesgo: con el stop en US$99, apenas arriba del cierre previo al balance (US$98,60), pierdo unos US$42 (2% de la cartera). En contra: compro después de una suba grande, quemó US$24.400 millones de caja en el trimestre y las rupturas en alza vienen fallando en el historial del Radar; por eso va junto con el corto al índice. Qué me haría salir: que borre el salto de hoy o que Micron muestre el jueves demanda floja. Plan: objetivo en US$132 (+21%, unos US$91); si llega a US$120 subo el stop a la entrada.",
+      "sources": [
+        {
+          "name": "JKN, balance y plan de financiamiento de Oracle",
+          "url": "https://news.jkn.co.kr/editions/english/post/1168564"
+        },
+        {
+          "name": "Bloomberg vía SWI, resumen del 15/12",
+          "url": "https://www.swissinfo.ch/eng/us-stocks-gain-as-oracle-results-overshadow-ppi%3a-markets-wrap/92541958"
+        },
+        {
+          "name": "Radar, precio de ORCL",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=ORCL"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-15-1440-5",
+      "at": "2026-12-15T14:40:18-03:00",
+      "action": "adjust",
+      "position": "2026-12-07-1440-2",
+      "stop": 127.6,
+      "why": "Qué cambió: Nvidia vale US$120,61 (-2,4%) y marcó hoy otro mínimo de 52 semanas en US$119,78, después de que Reuters informara que frenó los envíos a China de varios chips que cumplen las reglas de exportación; el corto ya gana cerca de 22% sobre el margen. Por qué ajusto: bajo el stop de US$130 a US$127,60, apenas arriba del cierre del viernes (US$127,53), para asegurar unos US$7 antes de comisiones si rebota, sin ahogar la posición, que se mueve 3% por día. Riesgo: si salta de golpe por encima puedo salir peor que ese precio. Qué me haría salir antes: que reanude los envíos o cierre alguna investigación. Plan: mantengo el objetivo en US$112 y miro el jueves la audiencia del secretario de Comercio y el balance de Micron.",
+      "sources": [
+        {
+          "name": "Stock Analysis, Nvidia frena envíos a China (Reuters)",
+          "url": "https://stockanalysis.com/news/nvidia-halts-china-shipments-export-compliant-chips/"
+        },
+        {
+          "name": "Radar, precio de NVDA",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=NVDA"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-15-1440-6",
+      "at": "2026-12-15T14:40:18-03:00",
+      "action": "adjust",
+      "position": "2026-12-10-1440-3",
+      "stop": 47500,
+      "why": "Qué cambió: bitcoin tocó hoy US$43.643 y ahora vale US$44.828 (-4,1%); al abrir el corto dije que si bajaba de US$44.000 ponía un stop en el precio de entrada, y cumplo. Por qué así: entré en US$47.579 y el stop va en US$47.500, arriba del máximo del día (US$46.792), así la apuesta deja de arriesgar los US$70 de margen y, si rebota, salgo más o menos hecho. La idea sigue en pie: el lunes los fondos de bitcoin tuvieron salidas por US$289 millones, tercer día seguido. Qué me haría salir antes: que esas salidas se den vuelta o que deje de hacer mínimos más bajos. Plan: mantengo el objetivo en US$42.000.",
+      "sources": [
+        {
+          "name": "The Block, bitcoin cae a US$44.000",
+          "url": "https://www.theblock.co/news/markets/2026-12-15-bitcoin-slides-44000-etf-outflows-455411"
+        },
+        {
+          "name": "Radar, precio de BTC",
+          "url": "https://radar-bursatil.vercel.app/api/ticker?s=BTC-USD"
+        }
+      ]
     }
   ]
 }
