@@ -113,7 +113,15 @@ async function requestCode(nowMs, send) {
   if (n > CODES_PER_HOUR) throw new Error("Pediste muchos códigos en esta hora. Probá más tarde.");
   const code = String(require("crypto").randomInt(0, 1000000)).padStart(6, "0");
   await store.setJSON(CODE, { code: code, until: nowMs + CODE_TTL, tries: 0 }, CODE_TTL);
-  await send("Tu código para entrar al Radar desde otro navegador: " + code + "\n\nVence en 10 minutos. Si no lo pediste vos, ignoralo: sin el código nadie puede entrar.");
+  // La conexión con Telegram a veces falla un instante desde el servidor: hasta 3 intentos antes de rendirse.
+  let last = null;
+  for (let i = 0; i < 3; i++) {
+    try { await send("Tu código para entrar al Radar desde otro navegador: " + code + "\n\nVence en 10 minutos. Si no lo pediste vos, ignoralo: sin el código nadie puede entrar."); return; }
+    catch (e) { last = e; await new Promise(function (r) { setTimeout(r, 1500); }); }
+  }
+  await store.pipeline([["DEL", CODE], ["DEL", CODE + ":wait"]]).catch(function () {});
+  const why = last && last.cause && last.cause.code ? " (" + last.cause.code + ")" : "";
+  throw new Error("No pude mandarte el código por Telegram" + why + ". Probá de nuevo en un momento.");
 }
 
 async function checkCode(given, nowMs) {
