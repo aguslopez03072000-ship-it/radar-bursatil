@@ -56,7 +56,17 @@ async function connect(key, secret) {
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(key) || !/^[A-Za-z0-9_-]{16,128}$/.test(secret)) throw new Error("Las claves no tienen el formato de BingX. Copialas de nuevo, sin espacios.");
   let bal;
   try { bal = await call("GET", "/openApi/swap/v2/user/balance", {}, true, { key: key, secret: secret }); }
-  catch (e) { throw new Error("BingX no aceptó la clave: " + (e && e.message || e) + ". Revisá que tenga permiso de futuros perpetuos y la IP 157.151.157.152."); }
+  catch (e) {
+    // "Incorrect apiKey" (100413) casi siempre es que se pegaron al revés: se prueba dando vuelta las dos.
+    let ok = false;
+    if (+e.code === 100413) { try { bal = await call("GET", "/openApi/swap/v2/user/balance", {}, true, { key: secret, secret: key }); const t = key; key = secret; secret = t; ok = true; } catch (e2) { /* sigue el error original */ } }
+    if (!ok) {
+      const why = +e.code === 100413 ? "BingX no reconoce esa API Key (error 100413). Copiala de nuevo desde Gestión de API: es la que se ve en la lista, no la secreta. Si la acabás de crear, esperá un par de minutos y probá otra vez."
+        : /ip/i.test(String(e.message)) ? "BingX rechazó la IP: revisá que la clave tenga la IP 157.151.157.152."
+        : "BingX no aceptó la clave: " + (e && e.message || e) + ". Revisá que tenga permiso de futuros perpetuos y la IP 157.151.157.152.";
+      throw new Error(why);
+    }
+  }
   await store.setJSON(CRED, Object.assign(seal({ key: key, secret: secret }), { at: Date.now() }));
   // Se copian solo las posiciones que se abran desde este momento (no las que se abrieron mientras estaba desconectada).
   const E = (await store.getJSON(KEY).catch(function () { return null; })) || { pos: {}, failed: {} };
