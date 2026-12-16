@@ -4,6 +4,7 @@ Reemplaza a Vercel: una máquina chica con Ubuntu atiende las dos páginas, las 
 
 - `servidor.js`: atiende un radar (`bursatil` o `tokens`). Corre un proceso por radar, cada uno con su bot y sus claves.
 - `instalar.sh`: deja todo funcionando en Ubuntu. Se puede volver a correr para cambiar claves.
+- `memoria.js` y `memoria.sh`: pasan la memoria de Upstash a la propia máquina (ver abajo).
 
 ## Direcciones (desde el 16/12/2026)
 
@@ -34,6 +35,19 @@ Pide las claves que estaban en Vercel y al final muestra las direcciones nuevas 
 6. Abrir una vez `/api/telegram?setup=1` en cada dirección para conectar los bots.
 
 Las claves quedan solo en la máquina, en `/etc/radar/`. Nunca van al repositorio, que es público.
+
+## Memoria en la propia máquina
+
+Upstash gratis permite 500.000 operaciones por mes y los dos radares, revisando cada minuto, gastan bastante más. Después de instalar:
+
+```
+sudo bash /opt/radar/servidor/memoria.sh
+```
+
+Instala Redis (solo accesible desde la máquina), frena los radares un momento, copia todo, compara clave por clave y recién ahí los cambia de base. Si algo falla, vuelven a arrancar con Upstash. Cada día guarda en Upstash un respaldo comprimido (`radar:respaldo`, una operación).
+
+- Volver a cargar el respaldo en una máquina nueva: con la memoria local vacía y los radares apagados, `node memoria.js restaurar` con las variables de `/etc/radar/memoria.env`.
+- Volver a Vercel: Upstash tiene los datos del día del cambio más el respaldo; hay que copiar los datos de vuelta antes de prenderlo.
 
 ## Uso diario
 
