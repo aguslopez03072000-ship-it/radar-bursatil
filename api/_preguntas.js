@@ -93,4 +93,40 @@ function message(item) {
   return { title: "«" + (item.q.length > 140 ? item.q.slice(0, 137) + "…" : item.q) + "»", text: (head ? head + "\n\n" : "") + item.answer.text + src };
 }
 
-module.exports = { KEY: KEY, MAX_LEN: MAX_LEN, ownerOk: ownerOk, all: all, add: add, view: view, ingest: ingest, markSent: markSent, message: message };
+// ---------- Entrar con un código de Telegram ----------
+// Para marcar un dispositivo como de Agus sin copiar el enlace de /enlace: la página pide un código, el bot se lo manda
+// solo a Agus (TELEGRAM_CHAT_ID) y al escribirlo la página recibe la misma clave de dueño que da /enlace.
+const CODE = "radar:owner:code";
+const CODE_TTL = 10 * 60000, CODE_TRIES = 5, CODES_PER_HOUR = 6;
+
+async function ownerToken() {
+  let o = await store.getJSON("radar:owner");
+  if (!o || !o.token) { o = { token: require("crypto").randomBytes(12).toString("base64url"), created: Date.now() }; await store.setJSON("radar:owner", o); }
+  return o.token;
+}
+
+async function requestCode(nowMs, send) {
+  if (!store.enabled()) throw new Error("La memoria del servidor no responde.");
+  if (!(await store.once(CODE + ":wait", 45000))) throw new Error("Ya te mandé un código hace un momento. Esperá unos segundos.");
+  const hk = CODE + ":h:" + Math.floor(nowMs / 3600000);
+  const n = await store.cmd(["INCR", hk]); if (n === 1) await store.cmd(["PEXPIRE", hk, 3600000]);
+  if (n > CODES_PER_HOUR) throw new Error("Pediste muchos códigos en esta hora. Probá más tarde.");
+  const code = String(require("crypto").randomInt(0, 1000000)).padStart(6, "0");
+  await store.setJSON(CODE, { code: code, until: nowMs + CODE_TTL, tries: 0 }, CODE_TTL);
+  await send("Tu código para entrar al Radar desde otro navegador: " + code + "\n\nVence en 10 minutos. Si no lo pediste vos, ignoralo: sin el código nadie puede entrar.");
+}
+
+async function checkCode(given, nowMs) {
+  const c = await store.getJSON(CODE);
+  if (!c || c.until < nowMs) throw new Error("El código venció o no pediste ninguno. Pedí uno nuevo.");
+  if (String(given || "").replace(/\D/g, "") !== c.code) {
+    c.tries = (c.tries || 0) + 1;
+    if (c.tries >= CODE_TRIES) { await store.del(CODE); throw new Error("Código equivocado demasiadas veces. Pedí uno nuevo."); }
+    await store.setJSON(CODE, c, Math.max(1000, c.until - nowMs));
+    throw new Error("Ese código no es. Te quedan " + (CODE_TRIES - c.tries) + " intentos.");
+  }
+  await store.del(CODE);
+  return ownerToken();
+}
+
+module.exports = { requestCode: requestCode, checkCode: checkCode, KEY: KEY, MAX_LEN: MAX_LEN, ownerOk: ownerOk, all: all, add: add, view: view, ingest: ingest, markSent: markSent, message: message };

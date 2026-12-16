@@ -19,6 +19,7 @@ const HEADERS = {
   posicion: "📌 TU POSICIÓN",
   demo: "🤖 CARTERA DE CLAUDE (dinero de prueba)",
   respuesta: "💬 CLAUDE TE RESPONDE",
+  codigo: "🔐 CÓDIGO PARA LA PÁGINA",
   prueba: "✅ PRUEBA"
 };
 
