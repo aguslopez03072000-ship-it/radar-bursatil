@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14T09:40:00-03:00",
+  "updated": "2026-12-16T09:37:36-03:00",
   "items": [
     {
       "ticker": "DELL",
@@ -110,7 +110,7 @@
         "quarter": "1T fiscal 2027",
         "hour": "16:30"
       },
-      "expect": "Micron guió ingresos de US$61.500 millones y una ganancia de US$38,15 por acción; el consenso de analistas espera US$38,29 por acción e ingresos de US$61.830 millones (353% más que un año antes). Las opciones descuentan un movimiento de entre 9% y 14% para el día después del reporte, según la fuente (13,5% según TipRanks el 11/12; 8,7% según Investing.com el 10/12). En el trimestre anterior facturó US$54.200 millones, 379% más que un año antes, con un margen bruto de 87%. Reporta el jueves 17/12 después del cierre; la empresa solo publicó la hora de la conferencia (14:30 de Mountain, 16:30 de Nueva York), que se toma como referencia.",
+      "expect": "Micron guió ingresos de US$61.500 millones y una ganancia de US$38,15 por acción; el consenso espera US$38,28 por acción e ingresos de unos US$61.900 millones. Las opciones descuentan un movimiento de alrededor de 10% para el día después del reporte, aunque el cálculo varía según la fuente (9,8% según Earnings Watcher el 15/12; 11,5% según Day Trading Toolkit con el cierre del 11/12; 13,5% según TipRanks el 11/12). En el trimestre anterior facturó US$54.200 millones, 379% más que un año antes, con un margen bruto de 87%. Reporta el jueves 17/12 después del cierre: los resultados se esperan después de las 16:00 de Nueva York, poco antes de la conferencia de las 16:30, que es la única hora que publicó la empresa y se toma como referencia.",
       "sources": [
         {
           "name": "Quiver Quant",
@@ -129,8 +129,16 @@
           "url": "https://www.tipranks.com/news/micron-price-forecast-options-traders-brace-for-a-big-swing-in-mu-stock-after-december-17-earnings"
         },
         {
-          "name": "Investing.com (movimiento implícito, 10/12)",
-          "url": "https://www.investing.com/news/stock-market-news/micron-options-signal-87-move-ahead-of-dec-17-earnings-93CH-5079850"
+          "name": "Tradestie (consenso, 11/12)",
+          "url": "https://tradestie.com/news/mu-earnings-dec-17-61-expected-move-3828-eps-est-20261217/"
+        },
+        {
+          "name": "Earnings Watcher (movimiento implícito, 15/12)",
+          "url": "https://earnings-watcher.com/wiki/mu-earnings-december-2026"
+        },
+        {
+          "name": "Day Trading Toolkit (horario y movimiento implícito)",
+          "url": "https://daytradingtoolkit.com/market-insights/micron-earnings-december-2026"
         }
       ]
     },
@@ -244,12 +252,21 @@
       "name": "TSMC",
       "next": {
         "date": null,
-        "window": "mediados de enero de 2027 (estimada)",
+        "window": "entre el 14 y el 21 de enero de 2027 (estimada)",
         "confirmed": false,
         "quarter": "4T 2026"
       },
       "expect": "",
-      "sources": []
+      "sources": [
+        {
+          "name": "Wall Street Horizon (fecha sin confirmar)",
+          "url": "https://www.wallstreethorizon.com/taiwan-semiconductor-earnings-calendar"
+        },
+        {
+          "name": "Clearthesis (21/1, sin confirmar)",
+          "url": "https://www.clearthesis.ai/earnings/TSM"
+        }
+      ]
     },
     {
       "ticker": "GOOGL",

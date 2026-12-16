@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-15T20:33:08-03:00",
+  "updated": "2026-12-16T09:37:36-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Martes 15/12, después del cierre: no se encontró ningún movimiento de 10% o más en acciones con perpetuo confirmado en BingX; los que hubo fueron en empresas cuyo perpetuo no se pudo confirmar. En la rueda, SELLAS (SLS) bajó 19,6%, a US$11,38, y fue el único de 15% o más con perpetuo confirmado. No se pudieron consultar en directo los precios de BingX, las listas completas de movimientos ni las suspensiones de Nasdaq.",
+  "note": "Miércoles 16/12, pre-apertura: ninguna acción con perpetuo en BingX se mueve 10% o más. Lo más fuerte entre ellas es GRAIL (GRAL), +8,1% en BingX, y STMicroelectronics (STM), +7,6%, por un acuerdo de varios años con Amazon para proveer láseres a centros de datos. Se mueven más Praxis (PRAX), Endeavour Silver (EXK), SEALSQ (LAES), Worthington (WOR) y Annexon (ANNX), pero no se les encontró perpetuo en BingX. No se pudo consultar la lista de suspensiones de Nasdaq.",
   "items": [
     {
       "date": "2026-12-15",
@@ -481,66 +481,6 @@
       "source": {
         "name": "Unusual Whales (pre-apertura 2/12, 7:45 de Nueva York)",
         "url": "https://unusualwhales.com/news/premarket-brief-stocks-mongodb-credo-marvell-2026-12-02"
-      }
-    },
-    {
-      "date": "2026-12-01",
-      "label": "Mar 1/12",
-      "ticker": "SMMT",
-      "name": "Summit Therapeutics",
-      "change": 15.04,
-      "price": "US$23,48",
-      "session": "cierre",
-      "reason": "Cerró con suba de 15%, sumando a la de 92% del lunes, tras los resultados del estudio de fase 3 HARMONi-3 de ivonescimab contra Keytruda en cáncer de pulmón escamoso; Barclays subió su precio objetivo a US$22 y Leerink a US$13.",
-      "futures": "BingX",
-      "source": {
-        "name": "Stocktwits (14:06 de Nueva York) y Business Upturn (cierre)",
-        "url": "https://stocktwits.com/news-articles/markets/equity/summit-s-cancer-trial-success-boosts-cbio-stock-with-guggenheim-calling-it-a-key-de-risking-event/cNP6mrQR9Yd"
-      }
-    },
-    {
-      "date": "2026-12-01",
-      "label": "Mar 1/12",
-      "ticker": "CBRS",
-      "name": "Cerebras Systems",
-      "change": 17.29,
-      "price": "US$116,77",
-      "session": "cierre",
-      "reason": "Cerró con suba de 17,3% (llegó a ganar cerca de 27% en la rueda) por su acuerdo de varios años con Nvidia para inferencia de inteligencia artificial, que combina los sistemas GB300 NVL72 de Nvidia con sus equipos CS-3.",
-      "futures": "BingX",
-      "source": {
-        "name": "Business Upturn (cierre, 16:25 de Nueva York)",
-        "url": "https://businessupturn.com/usa/money/us-markets/us-stock-movers-bloom-energy-and-cerebras-surge-as-vaxcyte-tumbles-1-december-2026"
-      }
-    },
-    {
-      "date": "2026-12-01",
-      "label": "Mar 1/12",
-      "ticker": "HUT",
-      "name": "Hut 8",
-      "change": 15.23,
-      "price": "US$64,93",
-      "session": "cierre",
-      "reason": "Cerró la rueda con una suba de 15,2% tras firmar un contrato de alquiler por 18 años y US$7.200 millones para un centro de datos de inteligencia artificial con un desarrollador de modelos de IA de frontera que no fue nombrado.",
-      "futures": "BingX",
-      "source": {
-        "name": "The Motley Fool (cotización de HUT)",
-        "url": "https://www.fool.com/quote/NASDAQ/HUT"
-      }
-    },
-    {
-      "date": "2026-12-01",
-      "label": "Mar 1/12",
-      "ticker": "CBRS",
-      "name": "Cerebras Systems",
-      "change": 19.0,
-      "price": null,
-      "session": "pre-apertura",
-      "reason": "Anunció una colaboración de varios años con Nvidia para inferencia de inteligencia artificial, que combina los sistemas GB300 NVL72 de Nvidia con sus equipos CS-3.",
-      "futures": "BingX",
-      "source": {
-        "name": "TheStreet Pro (pre-apertura 9:10 de Nueva York)",
-        "url": "https://pro.thestreet.com/dougs-daily-diary/2026-12-01#tuesdays-premarket-movers-1796132401"
       }
     },
     {
