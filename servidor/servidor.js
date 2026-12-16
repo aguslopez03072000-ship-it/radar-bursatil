@@ -183,6 +183,42 @@ async function tick() {
   else if (lastBad) console.log("La revisión volvió a andar (" + (Date.now() - t0) + " ms)");
   lastBad = bad;
 }
+// ---------- Control de fallas, cada 5 minutos ----------
+// El proceso bursátil corre su propio /api/health, que avisa por Telegram. El de tokens vigila desde afuera que el
+// bursátil responda y siga revisando, y si no, avisa con su propio bot: un proceso caído no puede avisar por sí mismo.
+// Si se apaga la máquina entera no avisa ninguno de los dos: para eso hace falta un control externo.
+const WATCH_MIN = 5, WATCH_FAILS = 3, WATCH_REPEAT = 2 * 3600000;
+let watching = false, watchFails = 0, watchAlertedAt = 0;
+async function watchSelf() {
+  const out = await run(apiFile("health"), { method: "GET", url: "/", headers: { host: HOST, "x-forwarded-host": HOST }, query: {}, body: undefined });
+  if (out.status !== 200) throw new Error("HTTP " + out.status);
+}
+async function watchOther() {
+  const tg = require(path.join(ROOT, "api", "_tg.js")), cfg = tg.config();
+  let bad = "";
+  try {
+    const r = await fetch("http://127.0.0.1:" + SITES.bursatil.port + "/api/health?dry=1", { signal: AbortSignal.timeout(20000) });
+    const j = await r.json();
+    if (!r.ok) bad = "responde con error (HTTP " + r.status + ")";
+    else if (j.lastRun && j.lastRun.at && Date.now() - j.lastRun.at > 15 * 60000) bad = "no revisa el mercado desde hace " + Math.round((Date.now() - j.lastRun.at) / 60000) + " minutos";
+  } catch (e) { bad = "no responde"; }
+  watchFails = bad ? watchFails + 1 : 0;
+  if (!cfg.token || !cfg.chat) return;
+  if (watchFails >= WATCH_FAILS && Date.now() - watchAlertedAt > WATCH_REPEAT) {
+    await tg.notify(cfg.token, cfg.chat, "error", "El Radar bursátil tiene un problema", tg.esc("El Radar bursátil " + bad + ". Lo detectó el Radar de tokens, que sigue andando en el mismo servidor. Probá reiniciarlo desde Oracle (Compute > Instances > radares > Reboot)."));
+    watchAlertedAt = Date.now();
+  } else if (!bad && watchAlertedAt) {
+    await tg.notify(cfg.token, cfg.chat, "info", "El Radar bursátil volvió a funcionar", "");
+    watchAlertedAt = 0;
+  }
+}
+async function watch() {
+  if (closing || watching) return;
+  watching = true;
+  try { await (NAME === "bursatil" ? watchSelf() : watchOther()); } catch (e) { console.error("Control de fallas con error:", String(e && e.message || e)); }
+  watching = false;
+}
+
 function schedule() { setTimeout(function () { if (closing) return; schedule(); tick(); }, 60000 - Date.now() % 60000 + 500); }
 
 // ---------- Arranque y apagado ----------
@@ -203,5 +239,5 @@ server.listen(PORT, "127.0.0.1", function () {
   const on = process.env.REVISAR !== "no";
   console.log("Radar " + NAME + " en el puerto " + PORT + (HOST ? " para https://" + HOST : "") + (on ? ", revisando cada minuto" : ", sin revisión automática"));
   if (on && !HOST) console.error("Falta PUBLIC_HOST: la revisión no va a poder leer las órdenes ni la estrategia");
-  if (on) schedule();
+  if (on) { schedule(); setInterval(watch, WATCH_MIN * 60000); }
 });
