@@ -61,7 +61,16 @@ async function connect(key, secret) {
     let ok = false;
     if (+e.code === 100413) { try { bal = await call("GET", "/openApi/swap/v2/user/balance", {}, true, { key: secret, secret: key }); const t = key; key = secret; secret = t; ok = true; } catch (e2) { /* sigue el error original */ } }
     if (!ok) {
-      const why = +e.code === 100413 ? "BingX no reconoce esa API Key (error 100413). Copiala de nuevo desde Gestión de API: es la que se ve en la lista, no la secreta. Si la acabás de crear, esperá un par de minutos y probá otra vez."
+      // ¿La cuenta demo acepta claves de la cuenta principal? Se prueba con la de solo lectura que ya está en el servidor
+      // (una consulta de saldo, en la demo: no opera nada).
+      let ro = null;
+      if (+e.code === 100413 && process.env.BINGX_API_KEY && process.env.BINGX_API_SECRET) {
+        try { await call("GET", "/openApi/swap/v2/user/balance", {}, true, { key: process.env.BINGX_API_KEY, secret: process.env.BINGX_API_SECRET }); ro = "ok"; }
+        catch (e3) { ro = +e3.code === 100413 ? "no" : "otro: " + e3.message; }
+      }
+      const why = +e.code === 100413 && ro === "no" ? "La cuenta demo de BingX no acepta claves de la cuenta principal (probé también con tu clave de solo lectura y da el mismo error 100413). Hace falta una clave propia de la demo: avisale a Claude."
+        : +e.code === 100413 && ro === "ok" ? "La cuenta demo sí acepta claves de tu cuenta (tu clave de solo lectura entra), así que el problema es la clave nueva: BingX no la reconoce (error 100413). Revisá que esté activa en Gestión de API y copiala de nuevo, o creá otra."
+        : +e.code === 100413 ? "BingX no reconoce esa API Key (error 100413). Copiala de nuevo desde Gestión de API: es la que se ve en la lista, no la secreta. Si la acabás de crear, esperá un par de minutos y probá otra vez."
         : /ip/i.test(String(e.message)) ? "BingX rechazó la IP: revisá que la clave tenga la IP 157.151.157.152."
         : "BingX no aceptó la clave: " + (e && e.message || e) + ". Revisá que tenga permiso de futuros perpetuos y la IP 157.151.157.152.";
       throw new Error(why);
