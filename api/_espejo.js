@@ -6,8 +6,8 @@
 //   - cierre total o parcial en la página (por decisión, stop, objetivo o liquidación) → cierra lo mismo en BingX demo.
 // Solo copia las posiciones abiertas después de activarse (las de antes quedan solo en la página).
 //
-// SEGURIDAD: las direcciones de BingX de este archivo son SOLO las de la cuenta demo (open-api-vst). No hay forma de que
-// este código opere con plata real. Usa su propia clave (BINGX_DEMO_KEY y BINGX_DEMO_SECRET, en /etc/radar/bursatil.env
+// SEGURIDAD: las órdenes van SOLO a la cuenta demo (open-api-vst). No hay forma de que este código opere con plata real.
+// La única consulta a la dirección principal es la de permisos de la clave, para diagnosticar un error al conectar. Usa su propia clave (BINGX_DEMO_KEY y BINGX_DEMO_SECRET, en /etc/radar/bursatil.env
 // del servidor), distinta de la de solo lectura. Esa clave tiene que estar limitada a la IP del servidor y sin permiso
 // de retiro ni de transferencias.
 
@@ -68,6 +68,21 @@ async function connect(key, secret) {
         try { await call("GET", "/openApi/swap/v2/user/balance", {}, true, { key: process.env.BINGX_API_KEY, secret: process.env.BINGX_API_SECRET }); ro = "ok"; }
         catch (e3) { ro = +e3.code === 100413 ? "no" : "otro: " + e3.message; }
       }
+      // Diagnóstico: ¿la clave existe en la cuenta? Se consulta SOLO qué permisos tiene la clave (no saldo ni órdenes)
+      // en la dirección principal de BingX. Es la única consulta de este archivo fuera de la demo y no puede operar.
+      let perm = null;
+      if (+e.code === 100413) {
+        try {
+          const all = { timestamp: Date.now(), recvWindow: 5000 };
+          const qs = Object.keys(all).sort().map(function (k) { return k + "=" + all[k]; }).join("&");
+          const r = await fetch("https://open-api.bingx.com/openApi/v1/account/apiPermissions?" + qs + "&signature=" + crypto.createHmac("sha256", secret).update(qs).digest("hex"), { headers: { "X-BX-APIKEY": key, "X-SOURCE-KEY": "BX-AI-SKILL" }, redirect: "error", signal: AbortSignal.timeout(8000) });
+          const j = parseBig(await r.text());
+          perm = j && j.code === 0 ? { ok: true, data: j.data } : { ok: false, code: j && j.code, msg: j && j.msg };
+        } catch (e4) { perm = { ok: false, msg: String(e4 && e4.message || e4) }; }
+      }
+      if (perm && perm.ok) throw new Error("La clave es válida en tu cuenta de BingX, pero la cuenta demo no la acepta (error 100413). Avisale a Claude: hay que buscar otra forma de conectar la demo.");
+      if (perm && !perm.ok && +perm.code === 100413) throw new Error("BingX no reconoce esa API Key en ninguna cuenta (error 100413): está mal copiada o no se terminó de crear. Fijate en Gestión de API que \"Radar demo\" aparezca en la lista y copiá de nuevo la API Key desde ahí.");
+      if (perm && !perm.ok && perm.code) throw new Error("BingX respondió " + perm.code + ": " + perm.msg + ".");
       const why = +e.code === 100413 && ro === "no" ? "La cuenta demo de BingX no acepta claves de la cuenta principal (probé también con tu clave de solo lectura y da el mismo error 100413). Hace falta una clave propia de la demo: avisale a Claude."
         : +e.code === 100413 && ro === "ok" ? "La cuenta demo sí acepta claves de tu cuenta (tu clave de solo lectura entra), así que el problema es la clave nueva: BingX no la reconoce (error 100413). Revisá que esté activa en Gestión de API y copiala de nuevo, o creá otra."
         : +e.code === 100413 ? "BingX no reconoce esa API Key (error 100413). Copiala de nuevo desde Gestión de API: es la que se ve en la lista, no la secreta. Si la acabás de crear, esperá un par de minutos y probá otra vez."
