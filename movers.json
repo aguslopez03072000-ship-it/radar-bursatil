@@ -1,21 +1,21 @@
 {
-  "updated": "2026-12-16T15:27:27-03:00",
+  "updated": "2026-12-16T18:24:22-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Miércoles 16/12, rueda abierta: SEALSQ (LAES) cae 28,1% por su venta de acciones nuevas a US$3,00 y Fervo Energy (FRVO) sube 22,4% por un préstamo federal condicional de hasta US$4.800 millones; las dos tienen perpetuo en BingX. Jabil (JBL) sube 14,6%, apenas por debajo del umbral, y también se mueven fuerte Alkermes (ALKS), Xenon (XENE), Annexon (ANNX) y Worthington (WOR), que no tienen perpetuo en BingX.",
+  "note": "Miércoles 16/12, cierre: SEALSQ (LAES) cayó 25,1% por su venta de acciones nuevas, y subieron Fervo Energy (FRVO) 22,6%, Jabil (JBL) 21%, Cerebras (CBRS) 17,1% y Fluence (FLNC) 16,1%; las cinco tienen perpetuo en BingX. Después del cierre lo más fuerte es MillerKnoll (MLKN), que cae 17,6% tras su balance, sin perpetuo confirmado en BingX.",
   "items": [
     {
       "date": "2026-12-16",
       "label": "Mié 16/12",
       "ticker": "LAES",
       "name": "SEALSQ",
-      "change": -28.1,
-      "price": "US$2,88",
-      "session": "intradiario",
-      "reason": "Profundiza en la rueda la baja de la pre-apertura: vende 50 millones de acciones nuevas a US$3,00 cada una para juntar US$150 millones, y además bajó de US$9,25 a US$5,60 el precio de ejercicio de opciones de compra ya emitidas, lo que sumaría más acciones en circulación.",
+      "change": -25.1,
+      "price": "US$3,00",
+      "session": "cierre",
+      "reason": "Cerró con baja de 25,1% (de US$4,01 a US$3,00), justo en el precio al que vende 50 millones de acciones nuevas para juntar US$150 millones. Además bajó de US$9,25 a US$5,60 el precio de ejercicio de opciones de compra ya emitidas, lo que sumaría más acciones en circulación.",
       "futures": "BingX",
       "source": {
-        "name": "Benzinga (rueda del 16/12); motivo según Investing.com",
+        "name": "Yahoo Finance (cierre del 16/12); motivo según Benzinga e Investing.com",
         "url": "https://www.benzinga.com/trading-ideas/movers/26/12/64216130/12-information-technology-stocks-moving-wednesday-s-intraday-session"
       }
     },
@@ -24,14 +24,59 @@
       "label": "Mié 16/12",
       "ticker": "FRVO",
       "name": "Fervo Energy",
-      "change": 22.4,
-      "price": "US$16,52",
-      "session": "intradiario",
-      "reason": "El Departamento de Energía de Estados Unidos le otorgó un compromiso condicional de préstamo de hasta US$4.800 millones para sumar 1 gigavatio de energía geotérmica en su proyecto Cape Station, en Utah. Todavía falta que se cumplan las condiciones de cierre.",
+      "change": 22.6,
+      "price": "US$16,55",
+      "session": "cierre",
+      "reason": "Cerró con suba de 22,6% (de US$13,50 a US$16,55) porque el Departamento de Energía de Estados Unidos le otorgó un compromiso condicional de préstamo de hasta US$4.800 millones para ampliar su proyecto geotérmico Cape Station, en Utah. Todavía falta que se cumplan las condiciones de cierre.",
       "futures": "BingX",
       "source": {
-        "name": "Benzinga (rueda del 16/12)",
+        "name": "Yahoo Finance (cierre del 16/12); motivo según Benzinga",
         "url": "https://www.benzinga.com/markets/market-summary/26/12/64220291/crude-oil-surges-3-annexon-shares-plunge"
+      }
+    },
+    {
+      "date": "2026-12-16",
+      "label": "Mié 16/12",
+      "ticker": "JBL",
+      "name": "Jabil",
+      "change": 21.0,
+      "price": "US$287,42",
+      "session": "cierre",
+      "reason": "Cerró con suba de 21% (de US$237,56 a US$287,42) por su primer trimestre fiscal 2027: ganó US$4,96 por acción, US$0,91 más de lo esperado, y subió la guía anual a US$50.400 millones de ingresos y US$22,25 por acción. Espera que sus ingresos ligados a la inteligencia artificial crezcan 92%, a US$27.600 millones.",
+      "futures": "BingX",
+      "source": {
+        "name": "Yahoo Finance (cierre del 16/12); motivo según The Motley Fool",
+        "url": "https://www.fool.com/investing/2026/12/16/why-jabil-rocketed-over-20-today/"
+      }
+    },
+    {
+      "date": "2026-12-16",
+      "label": "Mié 16/12",
+      "ticker": "CBRS",
+      "name": "Cerebras Systems",
+      "change": 17.1,
+      "price": "US$127,61",
+      "session": "cierre",
+      "reason": "Cerró con suba de 17,1% (de US$108,97 a US$127,61) después de que Susquehanna empezara a cubrirla con recomendación positiva y un precio objetivo de US$150, por la demanda de sus chips de inteligencia artificial de respuesta rápida. El martes ya había subido casi 7%.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Yahoo Finance (cierre del 16/12); motivo según Benzinga",
+        "url": "https://www.benzinga.com/trading-ideas/movers/26/12/64220967/cerebras-stock-jumps-as-analyst-backs-its-fast-ai-chips-whats-going-on"
+      }
+    },
+    {
+      "date": "2026-12-16",
+      "label": "Mié 16/12",
+      "ticker": "FLNC",
+      "name": "Fluence Energy",
+      "change": 16.1,
+      "price": "US$6,26",
+      "session": "cierre",
+      "reason": "Cerró con suba de 16,1% (de US$5,39 a US$6,26) sin una noticia puntual identificada: extiende la recuperación de las últimas semanas, en una rueda en la que también subieron fuerte otras empresas de energía como GE Vernova (+8,6%) y Bloom Energy (+7,8%).",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Yahoo Finance (cierre del 16/12); contexto según GuruFocus",
+        "url": "https://www.gurufocus.com/news/9259817/fluence-energy-flnc-stock-jumps-12-amid-houston-production-challenges"
       }
     },
     {
