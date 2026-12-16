@@ -17,6 +17,10 @@ const store = require("./_store");
 const VST_HOSTS = ["https://open-api-vst.bingx.com", "https://open-api-vst.bingx.pro"];
 const KEY = "radar:espejo";
 const MAX_TRIES = 4;
+// Topes duros, por si algo saliera mal en la página: la cartera de Claude es de US$1.000 y opera hasta x5.
+const MAX_NOTIONAL = 5000;   // tamaño máximo de una posición (margen × apalancamiento), en USDT
+const MAX_MARGIN = 1500;     // margen total abierto en la demo, en USDT
+const MAX_OPENS_DAY = 15;    // aperturas por día
 
 function conf() { return { key: process.env.BINGX_DEMO_KEY || "", secret: process.env.BINGX_DEMO_SECRET || "" }; }
 function enabled() { const c = conf(); return !!(c.key && c.secret) && store.enabled(); }
@@ -106,10 +110,18 @@ async function step(positions, nowMs) {
       if (!c) { fail("ese contrato no está en la cuenta demo de BingX", true); continue; }
       const qty = roundQty(p.qty, c.prec);
       if (!(qty > 0) || qty < c.minQty) { fail("la cantidad (" + p.qty + ") es menor que el mínimo de BingX (" + c.minQty + ")", true); continue; }
+      const notional = qty * p.entry, margin = notional / p.lev;
+      const openMargin = Object.keys(E.pos).reduce(function (s, k) { return s + (E.pos[k].margin || 0) * (E.pos[k].qty / E.pos[k].qty0); }, 0);
+      const day = new Date(nowMs - 3 * 3600000).toISOString().slice(0, 10);
+      if (E.day !== day) { E.day = day; E.opens = 0; }
+      if (!(notional <= MAX_NOTIONAL)) { fail("la posición sería de " + Math.round(notional) + " USDT y el tope es " + MAX_NOTIONAL, true); continue; }
+      if (openMargin + margin > MAX_MARGIN) { fail("con esta pasaría de " + MAX_MARGIN + " USDT de margen abierto en la demo", true); continue; }
+      if (E.opens >= MAX_OPENS_DAY) { fail("ya abrí " + MAX_OPENS_DAY + " posiciones hoy en la demo", true); continue; }
       try {
         const d = await openOn(p.perp, p.side, p.lev, qty, dual);
         const fp = fillPrice(d);
-        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, at: nowMs, price: fp };
+        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, at: nowMs, price: fp, margin: margin };
+        E.opens = (E.opens || 0) + 1;
         delete E.failed[p.id]; changed = true;
         out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "Copié en tu cuenta demo la posición de la página: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + (fp ? " a " + px(fp) : "") + " (en la página entró a " + px(p.entry) + "), margen aislado." });
       } catch (e) { fail(String(e && e.message || e)); }
