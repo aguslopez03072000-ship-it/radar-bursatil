@@ -349,7 +349,7 @@ var WIDE = window.matchMedia("(min-width: 1100px)");
 function nf(d) { return new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
 function usd(x, sign) { if (x == null || !isFinite(x)) return "—"; return (x < 0 ? "−" : sign ? "+" : "") + "US$" + nf(2).format(Math.abs(x)); }
 function usdK(x) { if (x == null || !isFinite(x)) return "—"; if (x >= 1e9) return "US$" + nf(1).format(x / 1e9) + " mil M"; if (x >= 1e6) return "US$" + nf(1).format(x / 1e6) + " M"; if (x >= 1e3) return "US$" + nf(0).format(x / 1e3) + " mil"; return "US$" + nf(0).format(x); }
-function px(p) { if (p == null || !isFinite(p)) return "—"; if (p >= 1) return "US$" + nf(p >= 100 ? 2 : 4).format(p); var d = Math.min(12, Math.max(2, -Math.floor(Math.log10(p)) + 3)); return "US$" + new Intl.NumberFormat("es-AR", { maximumFractionDigits: d }).format(p); }
+function px(p) { if (p == null || !isFinite(p)) return "—"; if (p < 0) return "−" + px(-p); if (p >= 1) return "US$" + nf(p >= 100 ? 2 : 4).format(p); var d = Math.min(12, Math.max(2, -Math.floor(Math.log10(p)) + 3)); return "US$" + new Intl.NumberFormat("es-AR", { maximumFractionDigits: d }).format(p); }
 function pct(x) { if (x == null || !isFinite(x)) return "—"; return (x > 0 ? "+" : x < 0 ? "−" : "") + nf(Math.abs(x) >= 100 ? 0 : 1).format(Math.abs(x)) + "%"; }
 function xx(x) { return x == null || !isFinite(x) ? "—" : "x" + nf(x >= 10 ? 1 : 2).format(x); }
 function cls(x) { return x > 0 ? "up" : x < 0 ? "down" : ""; }
@@ -818,10 +818,18 @@ function renderDetail(body, t, fresh) {
 
 var CHART_CACHE = {};
 function drawPrice(host, t) {
-  var tf = CHART_TF, kind = CHART_KIND, key = t.mint + tf;
+  var tf = CHART_TF, kind = CHART_KIND, key = t.mint + tf, tries = 0;
   function go(j) {
     if (tf !== CHART_TF || kind !== CHART_KIND) return;
     var pts = (j.points || []).filter(function (p) { return p[4] > 0; });
+    if (pts.length < 2 && j.error && j.error !== "Sin pool") {
+      host.innerHTML = "";
+      if (tries >= 3) { host.appendChild(el("div", "note", "GeckoTerminal no está respondiendo. Probá de nuevo en unos minutos.")); return; }
+      tries++;
+      host.appendChild(el("div", "note", "GeckoTerminal recibió demasiados pedidos. Vuelvo a probar en unos segundos…"));
+      setTimeout(function () { if (tf === CHART_TF && kind === CHART_KIND && document.body.contains(host)) ask(); }, 12000);
+      return;
+    }
     if (pts.length < 2) { host.innerHTML = ""; host.appendChild(el("div", "note", "GeckoTerminal no tiene velas de este período todavía.")); return; }
     var up = pts[pts.length - 1][4] >= pts[0][4], col = up ? "var(--pass)" : "var(--fail)";
     var t0 = pts[0][0], t1 = pts[pts.length - 1][0], marks = [], C = D && D.demo;
@@ -857,10 +865,13 @@ function drawPrice(host, t) {
     host.appendChild(leg);
   }
   if (CHART_CACHE[key] && Date.now() - CHART_CACHE[key].at < 60000) { go(CHART_CACHE[key].j); return; }
+  ask();
+  function ask() {
   host.innerHTML = ""; var sk = el("div", "skel"); sk.style.height = "240px"; host.appendChild(sk);
   fetch("/api/token?mint=" + encodeURIComponent(t.mint) + "&chart=" + tf + (t.m && t.m.pool ? "&pool=" + encodeURIComponent(t.m.pool) : "")).then(function (r) { return r.json(); })
-    .then(function (j) { CHART_CACHE[key] = { at: Date.now(), j: j }; go(j); })
+    .then(function (j) { if (!j.error) CHART_CACHE[key] = { at: Date.now(), j: j }; go(j); })
     .catch(function () { host.innerHTML = ""; host.appendChild(el("div", "note", "No pude traer el gráfico ahora.")); });
+  }
 }
 
 // ---------- Avisos ----------

@@ -4,6 +4,19 @@ const engine = require("./_engine");
 const store = require("./_store");
 const src = require("./_src");
 
+// GeckoTerminal permite pocos pedidos por minuto y la revisión también los usa. Si dice que son demasiados (429), espera
+// y reintenta, salvo que ya haya un gráfico guardado para mostrar.
+async function ohlcv(pool, tf, haveCopy) {
+  const waits = haveCopy ? [] : [4000, 8000];
+  for (let i = 0; ; i++) {
+    try { return await src.gtOhlcv(pool, tf); }
+    catch (e) {
+      if (i >= waits.length || !/HTTP 429/.test(String(e && e.message))) throw e;
+      await new Promise(function (r) { setTimeout(r, waits[i]); });
+    }
+  }
+}
+
 module.exports = async function handler(req, res) {
   const mint = String((req.query || {}).mint || "").trim();
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) { res.status(400).json({ error: "Esa no parece una dirección de Solana" }); return; }
@@ -13,20 +26,29 @@ module.exports = async function handler(req, res) {
     const tf = ["1h", "6h", "24h", "7d"].indexOf(q.chart) >= 0 ? q.chart : "6h";
     let pool = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q.pool || "") ? q.pool : null;
     const kc = "tok:ch:" + mint + ":" + tf;
+    // Las velas de 24 horas y 7 días cambian poco: se piden menos seguido.
+    const fresh = tf === "24h" || tf === "7d" ? 5 * 60000 : 60000;
+    let last = null;
     try {
-      if (store.enabled()) { const c = await store.getJSON(kc).catch(function () { return null; }); if (c) { res.setHeader("Cache-Control", "public, s-maxage=60"); res.status(200).json(c); return; } }
+      if (store.enabled()) last = await store.getJSON(kc).catch(function () { return null; });
+      if (last && last.at && Date.now() - last.at < fresh) { res.setHeader("Cache-Control", "public, s-maxage=30"); res.status(200).json(last); return; }
       if (!pool) {
         const ds = await src.dsTokens([mint]);
         const main = (ds[mint] || []).filter(function (p) { return p.dex !== "pumpfun"; }).sort(function (a, b) { return (b.liq || 0) - (a.liq || 0); })[0];
         pool = main && main.pool;
       }
       if (!pool) { res.status(200).json({ mint: mint, tf: tf, points: [], error: "Sin pool" }); return; }
-      const pts = await src.gtOhlcv(pool, tf);
-      const out = { mint: mint, pool: pool, tf: tf, points: pts };
-      if (store.enabled() && pts.length) await store.setJSON(kc, out, 60000).catch(function () {});
-      res.setHeader("Cache-Control", "public, s-maxage=60");
+      const pts = await ohlcv(pool, tf, !!last);
+      const out = { mint: mint, pool: pool, tf: tf, at: Date.now(), points: pts };
+      // Queda guardado un día: si después GeckoTerminal no responde, se muestra el último.
+      if (store.enabled() && pts.length) await store.setJSON(kc, out, 86400000).catch(function () {});
+      res.setHeader("Cache-Control", "public, s-maxage=30");
       res.status(200).json(out);
-    } catch (e) { res.setHeader("Cache-Control", "no-store"); res.status(200).json({ mint: mint, tf: tf, points: [], error: String(e && e.message || e) }); }
+    } catch (e) {
+      res.setHeader("Cache-Control", "no-store");
+      if (last && last.points && last.points.length) { res.status(200).json(Object.assign({}, last, { stale: true })); return; }
+      res.status(200).json({ mint: mint, tf: tf, points: [], error: String(e && e.message || e) });
+    }
     return;
   }
   const ck = "tok:an:" + mint;
