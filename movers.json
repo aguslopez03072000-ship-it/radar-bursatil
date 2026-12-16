@@ -1,9 +1,39 @@
 {
-  "updated": "2026-12-16T11:27:47-03:00",
+  "updated": "2026-12-16T15:27:27-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Miércoles 16/12, pre-apertura: Jabil (JBL) sube 19,6% por su balance y la suba de la guía anual, y SEALSQ (LAES) cae 23,6% por una venta de acciones nuevas a US$3,00; las dos tienen perpetuo en BingX, que abre recién a las 11:30. También se mueven fuerte Xenon (XENE), Annexon (ANNX), Worthington (WOR), Endeavour Silver (EXK), Alkermes (ALKS) y Praxis (PRAX), pero no tienen perpetuo en BingX.",
+  "note": "Miércoles 16/12, rueda abierta: SEALSQ (LAES) cae 28,1% por su venta de acciones nuevas a US$3,00 y Fervo Energy (FRVO) sube 22,4% por un préstamo federal condicional de hasta US$4.800 millones; las dos tienen perpetuo en BingX. Jabil (JBL) sube 14,6%, apenas por debajo del umbral, y también se mueven fuerte Alkermes (ALKS), Xenon (XENE), Annexon (ANNX) y Worthington (WOR), que no tienen perpetuo en BingX.",
   "items": [
+    {
+      "date": "2026-12-16",
+      "label": "Mié 16/12",
+      "ticker": "LAES",
+      "name": "SEALSQ",
+      "change": -28.1,
+      "price": "US$2,88",
+      "session": "intradiario",
+      "reason": "Profundiza en la rueda la baja de la pre-apertura: vende 50 millones de acciones nuevas a US$3,00 cada una para juntar US$150 millones, y además bajó de US$9,25 a US$5,60 el precio de ejercicio de opciones de compra ya emitidas, lo que sumaría más acciones en circulación.",
+      "futures": "BingX",
+      "source": {
+        "name": "Benzinga (rueda del 16/12); motivo según Investing.com",
+        "url": "https://www.benzinga.com/trading-ideas/movers/26/12/64216130/12-information-technology-stocks-moving-wednesday-s-intraday-session"
+      }
+    },
+    {
+      "date": "2026-12-16",
+      "label": "Mié 16/12",
+      "ticker": "FRVO",
+      "name": "Fervo Energy",
+      "change": 22.4,
+      "price": "US$16,52",
+      "session": "intradiario",
+      "reason": "El Departamento de Energía de Estados Unidos le otorgó un compromiso condicional de préstamo de hasta US$4.800 millones para sumar 1 gigavatio de energía geotérmica en su proyecto Cape Station, en Utah. Todavía falta que se cumplan las condiciones de cierre.",
+      "futures": "BingX",
+      "source": {
+        "name": "Benzinga (rueda del 16/12)",
+        "url": "https://www.benzinga.com/markets/market-summary/26/12/64220291/crude-oil-surges-3-annexon-shares-plunge"
+      }
+    },
     {
       "date": "2026-12-16",
       "label": "Mié 16/12",
