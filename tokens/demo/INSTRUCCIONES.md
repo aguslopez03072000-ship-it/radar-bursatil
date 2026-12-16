@@ -74,7 +74,7 @@ Al lado de tu cartera corren carteras fantasma de US$1.000 con otras reglas sobr
 
 ## Qué mirar en cada revisión
 
-- `https://radar-tokens.vercel.app/api/data` (si el proyecto tiene otro nombre, la dirección de la página): tus posiciones, ventas cerradas, rechazos, la estrategia vigente, los tokens que se siguen con sus controles y cómo les fue a los avisados (`alertStats`: múltiplo a 1, 6 y 24 horas y el máximo).
+- `https://tokens.157-151-157-152.sslip.io/api/data` (si el proyecto tiene otro nombre, la dirección de la página): tus posiciones, ventas cerradas, rechazos, la estrategia vigente, los tokens que se siguen con sus controles y cómo les fue a los avisados (`alertStats`: múltiplo a 1, 6 y 24 horas y el máximo).
 - `/api/token?mint=<dirección>` para analizar un token puntual.
 - DexScreener (`https://dexscreener.com/solana/<dirección>`), RugCheck (`https://rugcheck.xyz/tokens/<dirección>`) y noticias o redes con WebSearch cuando un token tenga una historia detrás.
 

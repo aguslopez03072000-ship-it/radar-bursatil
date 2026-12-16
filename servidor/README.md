@@ -5,6 +5,13 @@ Reemplaza a Vercel: una máquina chica con Ubuntu atiende las dos páginas, las 
 - `servidor.js`: atiende un radar (`bursatil` o `tokens`). Corre un proceso por radar, cada uno con su bot y sus claves.
 - `instalar.sh`: deja todo funcionando en Ubuntu. Se puede volver a correr para cambiar claves.
 
+## Direcciones (desde el 16/12/2026)
+
+- Radar bursátil: https://bursatil.157-151-157-152.sslip.io
+- Radar de tokens: https://tokens.157-151-157-152.sslip.io
+
+Salen de la dirección IP de la máquina: si se crea otra máquina, cambian y hay que actualizarlas en `.github/workflows/`, en los `INSTRUCCIONES.md` y en las tareas programadas de Claude.
+
 ## Regla importante: una sola revisión a la vez
 
 Los dos radares guardan todo en la misma base Upstash. Si Vercel y este servidor revisan al mismo tiempo, se pueden repetir compras y avisos. Mientras se use este servidor, las tareas de cron-job.org quedan desactivadas. Para volver a Vercel: primero apagar acá (`sudo systemctl disable --now radar@bursatil radar@tokens`), después activar cron-job.org y por último abrir `/api/telegram?setup=1` en las direcciones de Vercel para devolverles los bots.

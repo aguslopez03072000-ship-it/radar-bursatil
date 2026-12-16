@@ -89,11 +89,11 @@ Para sacar el stop o el objetivo, mandalo en 0.
 
 ## Qué mirar antes de decidir
 
-- **Estado de tu cartera**: `https://radar-bursatil.vercel.app/api/demo`. Ahí están el efectivo, las posiciones abiertas con su resultado, el precio de liquidación, las operaciones cerradas, los días y las órdenes rechazadas.
+- **Estado de tu cartera**: `https://bursatil.157-151-157-152.sslip.io/api/demo`. Ahí están el efectivo, las posiciones abiertas con su resultado, el precio de liquidación, las operaciones cerradas, los días y las órdenes rechazadas.
 - **Lo que aprendiste**: `demo/aprendizaje.md`. Leelo siempre antes de operar.
 - **Mercado y señales del Radar** (todo es opcional; usá tu criterio):
-  - `https://radar-bursatil.vercel.app/api/signals`: setups del día, rupturas del rango de apertura con su historial de 60 días, y lo que aprendió el Radar sobre qué señales funcionan.
-  - `https://radar-bursatil.vercel.app/api/ticker?s=NVDA`: precio, gráfico del día y precio del perpetuo de BingX de cualquier acción.
+  - `https://bursatil.157-151-157-152.sslip.io/api/signals`: setups del día, rupturas del rango de apertura con su historial de 60 días, y lo que aprendió el Radar sobre qué señales funcionan.
+  - `https://bursatil.157-151-157-152.sslip.io/api/ticker?s=NVDA`: precio, gráfico del día y precio del perpetuo de BingX de cualquier acción.
   - `data.json` del repositorio (la revisión del día), `movers.json` (movimientos fuertes con su motivo) y `watchlist.json` (próximos balances).
   - Noticias con WebSearch, con la fecha de hoy en la búsqueda.
 - Si WebFetch rechaza una dirección fija, buscala primero con WebSearch y leé la página que devuelva la búsqueda.

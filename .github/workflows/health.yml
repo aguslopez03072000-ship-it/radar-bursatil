@@ -11,5 +11,5 @@ jobs:
     steps:
       - name: Revisar el Radar
         run: |
-          code=$(curl -s -m 90 -o resp.json -w '%{http_code}' "https://radar-bursatil.vercel.app/api/health")
+          code=$(curl -s -m 90 -o resp.json -w '%{http_code}' "https://bursatil.157-151-157-152.sslip.io/api/health")
           echo "HTTP $code"; cat resp.json; echo
