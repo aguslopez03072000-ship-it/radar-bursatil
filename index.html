@@ -549,6 +549,28 @@ details.more-info > div { display: grid; gap: 10px; }
   .wrap { max-width: 1320px; padding-left: 20px; padding-right: 20px; }
 }
 @media (min-width: 1320px) { .tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+
+/* Gráficos de la cartera: datos de cada día al pasar el mouse o tocar */
+.dm-plot { position: relative; }
+.dm-plot svg { cursor: crosshair; touch-action: pan-y; border-radius: 8px; }
+.dm-plot svg:focus { outline: none; }
+.dm-plot svg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dm-plot svg rect { transition: opacity .12s ease; }
+.dm-tip { position: absolute; top: 4px; z-index: 5; pointer-events: none; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 11px; box-shadow: 0 12px 28px -12px rgba(0, 0, 0, .6); font-size: 0.8rem; display: grid; gap: 3px; white-space: nowrap; }
+.dm-tip[hidden] { display: none; }
+.dm-tip .d { font-size: 0.78rem; margin-bottom: 1px; }
+.dm-tip div { display: flex; justify-content: space-between; gap: 14px; }
+.dm-tip .k { color: var(--muted); }
+.dm-tip .k i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+.dm-tip .n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.dm-legend.toggles { gap: 4px; flex-wrap: wrap; }
+.dm-legend.toggles button { font: inherit; color: inherit; background: none; border: 0; border-radius: 999px; padding: 4px 8px; cursor: pointer; }
+@media (max-width: 899px) { .dm-legend.toggles { gap: 0; } .dm-legend.toggles button { padding: 6px 5px; font-size: 0.76rem; } }
+.dm-legend.toggles button:hover { background: var(--surface-2); color: var(--ink); }
+.dm-legend.toggles button[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+/* Números de los recuadros, más grandes */
+.dm-stats .v { font-size: 1.4rem; letter-spacing: -0.02em; line-height: 1.15; }
+@media (min-width: 900px) { .dm-stats .v { font-size: 2rem; } .dm-stats .lb { font-size: 0.84rem; } .dm-stats .s { font-size: 0.82rem; } }
 </style>
 <script>
   // Modo claro u oscuro elegido a mano: se aplica antes de pintar la página, para que no parpadee.
@@ -1535,7 +1557,7 @@ details.more-info > div { display: grid; gap: 10px; }
   }
 
   // ---------- Cartera de Claude (dinero de prueba, ver api/_demo.js) ----------
-  var DM = { data: null, range: "30", mode: "graf", month: null, loading: false };
+  var DM = { data: null, range: "30", mode: "graf", month: null, loading: false, off: {}, plots: [], hover: false, pending: false };
   function dmUsd(x, sign) {
     if (typeof x !== "number") return "—";
     var s = "US$" + nf(2).format(Math.abs(x));
@@ -1551,7 +1573,7 @@ details.more-info > div { display: grid; gap: 10px; }
     if (DM.loading) return;
     DM.loading = true;
     fetch("/api/demo?t=" + Math.floor(Date.now() / 30000)).then(function (r) { return r.json(); })
-      .then(function (d) { DM.data = d; renderDemo(); })
+      .then(function (d) { DM.data = d; if (DM.hover) DM.pending = true; else renderDemo(); })
       .catch(function () { if (!DM.data) { var root = document.getElementById("dm-root"); root.textContent = ""; root.appendChild(el("p", "empty", "No pude cargar la cartera. Probá de nuevo en un rato.")); } })
       .then(function () { DM.loading = false; });
   }
@@ -1569,6 +1591,72 @@ details.more-info > div { display: grid; gap: 10px; }
     var a = Math.floor(lo / step) * step, b = Math.ceil(hi / step) * step, out = [];
     for (var v = a; v <= b + step / 2; v += step) out.push(Math.round(v * 1e6) / 1e6);
     return { lo: a, hi: b, ticks: out };
+  }
+  function dmDayLong(d) {
+    var t = new Date(d + "T12:00:00Z").toLocaleDateString("es-AR", { weekday: "long", timeZone: "UTC" });
+    return t.charAt(0).toUpperCase() + t.slice(1) + " " + dmDayLabel(d);
+  }
+  // Plata que Agus depositó ese día (para explicar los saltos de la línea).
+  function dmDeposited(date) {
+    var f = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" });
+    return ((DM.data && DM.data.depositsList) || []).reduce(function (a, x) { return a + (x.at && f.format(new Date(x.at)) === date ? +x.usd || 0 : 0); }, 0);
+  }
+  // Interacción de un gráfico: al pasar el mouse, tocar o usar las flechas muestra los datos de ese día, y los otros
+  // gráficos marcan el mismo día. o: { W, H, T, B, x(i), dots(i) -> [{ y, color }], rows(i) -> [[texto, valor, clase, color]], bars }
+  function dmHover(svg, days, o) {
+    var plot = el("div", "dm-plot"), tip = el("div", "dm-tip"); tip.hidden = true;
+    plot.appendChild(svg); plot.appendChild(tip);
+    var line = dmNode("line", { y1: o.T, y2: o.H - o.B, stroke: "var(--muted)", "stroke-width": 1, "stroke-dasharray": "3 3" }), g = dmNode("g", { "pointer-events": "none", visibility: "hidden" });
+    g.appendChild(line); svg.appendChild(g);
+    var cur = -1, timer = null, me = { days: days, mark: mark, release: function () { cur = -1; tip.hidden = true; if (timer) { clearTimeout(timer); timer = null; } } };
+    function mark(i) {
+      while (g.childNodes.length > 1) g.removeChild(g.lastChild);
+      if (o.bars) o.bars.forEach(function (b, k) { b.setAttribute("opacity", i < 0 || k === i ? 1 : 0.35); });
+      if (i < 0) { g.setAttribute("visibility", "hidden"); tip.hidden = true; return; }
+      line.setAttribute("x1", o.x(i)); line.setAttribute("x2", o.x(i));
+      o.dots(i).forEach(function (d) { g.appendChild(dmNode("circle", { cx: o.x(i), cy: d.y, r: 4.5, fill: d.color, stroke: "var(--surface)", "stroke-width": 2 })); });
+      g.setAttribute("visibility", "visible");
+    }
+    function show(i) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      DM.hover = me;
+      if (i === cur) return;
+      // Este gráfico pasa a mandar: los demás sueltan su dato y solo marcan el mismo día.
+      DM.plots.forEach(function (p) { if (p !== me) p.release(); if (p.days === days) p.mark(i); });
+      cur = i;
+      tip.textContent = "";
+      tip.appendChild(el("b", "d", dmDayLong(days[i].date)));
+      o.rows(i).forEach(function (r) {
+        var row = el("div"), k = el("span", "k");
+        if (r[3]) { var dot = el("i"); dot.style.background = r[3]; k.appendChild(dot); }
+        k.appendChild(document.createTextNode(r[0])); row.appendChild(k); row.appendChild(el("span", "n " + (r[2] || ""), r[1])); tip.appendChild(row);
+      });
+      tip.hidden = false;
+      var w = plot.clientWidth, px = o.x(i) / o.W * w, tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(w - tw, px + 14 + tw <= w ? px + 14 : px - 14 - tw)) + "px";
+    }
+    function hide() {
+      if (DM.hover !== me) return;
+      me.release(); DM.hover = false;
+      DM.plots.forEach(function (p) { if (p.days === days) p.mark(-1); });
+      if (DM.pending) { DM.pending = false; renderDemo(); }
+    }
+    function at(e) {
+      var b = svg.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * o.W, best = 0;
+      days.forEach(function (d, i) { if (Math.abs(o.x(i) - px) < Math.abs(o.x(best) - px)) best = i; });
+      show(best);
+    }
+    svg.addEventListener("pointermove", at); svg.addEventListener("pointerdown", at);
+    // Con el dedo, el dato queda un rato a la vista después de soltar.
+    svg.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hide(); else { if (timer) clearTimeout(timer); timer = setTimeout(hide, 3000); } });
+    svg.setAttribute("tabindex", "0");
+    svg.addEventListener("keydown", function (e) {
+      var n = days.length - 1, k = { ArrowLeft: cur < 0 ? n : Math.max(0, cur - 1), ArrowRight: cur < 0 ? n : Math.min(n, cur + 1), Home: 0, End: n }[e.key];
+      if (k != null) { e.preventDefault(); show(k); } else if (e.key === "Escape") hide();
+    });
+    svg.addEventListener("blur", function () { if (cur >= 0) hide(); });
+    DM.plots.push(me);
+    return plot;
   }
   function dmChart(days, key, kind, title, note) {
     var box = el("div", "dm-chart");
@@ -1593,14 +1681,14 @@ details.more-info > div { display: grid; gap: 10px; }
       svg.appendChild(dmNode("line", { x1: L, x2: W - R, y1: y(gv), y2: y(gv), stroke: Math.abs(gv) < 1e-9 && (kind === "bar" || key === "cum") ? "var(--muted)" : "var(--line)", "stroke-width": 1, opacity: Math.abs(gv) < 1e-9 ? 0.6 : 1 }));
       svg.appendChild(dmNode("text", { x: L - 6, y: y(gv) + 4, "text-anchor": "end", class: "ax" }, dmShort(gv)));
     });
+    var bars = [];
     if (kind === "bar") {
       var bw = Math.max(3, Math.min(26, (W - L - R) / vals.length * 0.6));
       if (vals.length > 1) x = function (i) { return L + bw / 2 + i * (W - L - R - bw) / (vals.length - 1); };
       vals.forEach(function (v, i) {
         var y0 = y(0), y1 = y(v);
         var r = dmNode("rect", { x: x(i) - bw / 2, y: Math.min(y0, y1), width: bw, height: Math.max(1, Math.abs(y1 - y0)), rx: Math.min(4, bw / 2), fill: v >= 0 ? "var(--up)" : "var(--down)" });
-        r.appendChild(dmNode("title", {}, dmDayLabel(days[i].date) + ": " + dmUsd(v, true)));
-        svg.appendChild(r);
+        svg.appendChild(r); bars.push(r);
       });
     } else {
       var pts = vals.map(function (v, i) { return x(i).toFixed(1) + "," + y(v).toFixed(1); });
@@ -1616,7 +1704,18 @@ details.more-info > div { display: grid; gap: 10px; }
     var first = days[0].date, last = days[days.length - 1].date;
     svg.appendChild(dmNode("text", { x: L, y: H - 6, class: "ax" }, dmDayLabel(first)));
     if (last !== first) svg.appendChild(dmNode("text", { x: W - R, y: H - 6, "text-anchor": "end", class: "ax" }, dmDayLabel(last)));
-    box.appendChild(svg);
+    svg.setAttribute("aria-label", title + ". Usá las flechas para ver cada día.");
+    box.appendChild(dmHover(svg, days, {
+      W: W, H: H, T: T, B: B, x: x, bars: kind === "bar" ? bars : null,
+      dots: function (i) { return kind === "bar" ? [] : [{ y: y(vals[i]), color: key === "cum" ? (vals[i] >= 0 ? "var(--up)" : "var(--down)") : "var(--accent)" }]; },
+      rows: function (i) {
+        var d = days[i], base = d.end - d.pnl, r = [];
+        if (kind === "bar") { r.push([d.pnl >= 0 ? "Ganancia" : "Pérdida", dmUsd(d.pnl, true), dmCls(d.pnl)]); if (base > 0) r.push(["Del día", dmPct(d.pnl / base * 100), dmCls(d.pnl)]); }
+        else if (key === "cum") { r.push(["Acumulado", dmUsd(d.cum, true), dmCls(d.cum)]); r.push(["Ese día", dmUsd(d.pnl, true), dmCls(d.pnl)]); }
+        r.push(["Cartera", dmUsd(d.end)]);
+        return r;
+      }
+    }));
     if (kind === "bar" || key === "cum") {
       var lg = el("div", "dm-legend");
       [["var(--up)", "Ganancia"], ["var(--down)", "Pérdida"]].forEach(function (p) { var s = el("span"); var i = el("i"); i.style.background = p[0]; s.appendChild(i); s.appendChild(document.createTextNode(p[1])); lg.appendChild(s); });
@@ -1629,6 +1728,7 @@ details.more-info > div { display: grid; gap: 10px; }
     var series = [{ key: "end", label: "Mi cartera", color: "var(--accent)", w: 2.6 }, { key: "goal", label: "Meta x3", color: "var(--up)", w: 1.4, dash: "8 5" }, { key: "spy", label: "S&P 500", color: "var(--muted)", w: 1.8, dash: "5 4" }, { key: "btc", label: "Bitcoin", color: "var(--warn)", w: 1.8, dash: "2 4" }]
       .filter(function (s) { return days.some(function (d) { return typeof d[s.key] === "number"; }); });
     if (series.length < 2) return dmChart(days, "end", "line", "Valor de la cartera", "En US$, al cierre de cada día");
+    var all = series; series = all.filter(function (s) { return !DM.off[s.key]; });
     var box = el("div", "dm-chart");
     var h4 = el("h4", null, "Contra el mercado"); h4.appendChild(el("span", null, "Misma plata, en US$")); box.appendChild(h4);
     var wide = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
@@ -1649,9 +1749,25 @@ details.more-info > div { display: grid; gap: 10px; }
     });
     svg.appendChild(dmNode("text", { x: L, y: H - 6, class: "ax" }, dmDayLabel(days[0].date)));
     if (days.length > 1) svg.appendChild(dmNode("text", { x: W - R, y: H - 6, "text-anchor": "end", class: "ax" }, dmDayLabel(days[days.length - 1].date)));
-    box.appendChild(svg);
-    var lg = el("div", "dm-legend");
-    series.forEach(function (s) { var sp = el("span"); var i = el("i"); i.style.background = s.color; sp.appendChild(i); sp.appendChild(document.createTextNode(s.label)); lg.appendChild(sp); });
+    svg.setAttribute("aria-label", "Cartera contra el mercado. Usá las flechas para ver cada día.");
+    box.appendChild(dmHover(svg, days, {
+      W: W, H: H, T: T, B: B, x: x,
+      dots: function (i) { return series.filter(function (s) { return typeof days[i][s.key] === "number"; }).map(function (s) { return { y: y(days[i][s.key]), color: s.color }; }); },
+      rows: function (i) {
+        var dep = dmDeposited(days[i].date);
+        return series.filter(function (s) { return typeof days[i][s.key] === "number"; }).map(function (s) { return [s.label, dmUsd(days[i][s.key]), "", s.color]; })
+          .concat(dep > 0 ? [["Depositaste", dmUsd(dep, true)]] : []);
+      }
+    }));
+    // Tocar un nombre saca o vuelve a poner esa línea, y la escala se ajusta a lo que queda.
+    var lg = el("div", "dm-legend toggles");
+    all.forEach(function (s) {
+      var on = !DM.off[s.key], b = el("button"), i = el("i"); b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.title = on ? (series.length > 1 ? "Ocultar " : "") + s.label : "Mostrar " + s.label;
+      i.style.background = s.color; b.appendChild(i); b.appendChild(document.createTextNode(s.label));
+      b.addEventListener("click", function () { if (on && series.length < 2) return; DM.off[s.key] = on; renderDemo(); });
+      lg.appendChild(b);
+    });
     box.appendChild(lg);
     // Si dos líneas van pegadas, una tapa a la otra: se aclara.
     var same = function (k) { return days.every(function (d) { return typeof d[k] !== "number" || Math.abs(d[k] - d.end) < 0.5; }); };
@@ -1849,6 +1965,7 @@ details.more-info > div { display: grid; gap: 10px; }
       var days = D.days.slice();
       if (DM.range !== "all") { var from = new Date(Date.parse(todayIso + "T12:00:00Z") - (+DM.range - 1) * 86400000).toISOString().slice(0, 10); days = days.filter(function (d) { return d.date >= from; }); }
       var cum = 0; var withCum = days.map(function (d) { cum += d.pnl; return Object.assign({}, d, { cum: Math.round(cum * 100) / 100 }); });
+      DM.plots = []; DM.hover = false; DM.pending = false;
       var charts = el("div", "dm-charts");
       charts.appendChild(dmCompare(withCum));
       charts.appendChild(dmChart(withCum, "pnl", "bar", "Ganancia y pérdida diaria", "En US$"));
