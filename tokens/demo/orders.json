@@ -66,6 +66,34 @@
       "stop": 0.75,
       "maxHours": 6,
       "why": "Achico el riesgo de Zach: vendo la mitad en x1,25 y el resto en x2, corto en −25% y salgo a las 6 horas. El plan anterior esperaba x2 para empezar a vender y 72 horas, y casi todos los avisos se desplomaron antes de las 6."
+    },
+    {
+      "id": "2026-12-16-0109-1",
+      "at": "2026-12-16T01:09:55-03:00",
+      "action": "sell",
+      "mint": "9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
+      "pct": 100,
+      "why": "Vendo todo BitBalls, aun con pérdida. El control nuevo de Solana Tracker muestra que billeteras recién creadas tienen 80,2% del token (16.741 billeteras): los miles de compradores que parecían actividad real probablemente no lo sean. Con este dato nunca lo habría comprado.",
+      "sources": [
+        {
+          "name": "DexScreener",
+          "url": "https://dexscreener.com/solana/9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-16-0109-2",
+      "at": "2026-12-16T01:09:55-03:00",
+      "action": "sell",
+      "mint": "3QX2tBDRVPBTFpiLKXU41KAKJSk3hWArgVBsKjg7pump",
+      "pct": 100,
+      "why": "Vendo todo Zach con cerca de 13% de ganancia. El control nuevo muestra que 1.028 billeteras que compraron en bloque al lanzarse todavía tienen 28,6% del token, casi el triple del máximo que acepto. Si venden juntas, se desploma: prefiero asegurar la ganancia.",
+      "sources": [
+        {
+          "name": "DexScreener",
+          "url": "https://dexscreener.com/solana/3QX2tBDRVPBTFpiLKXU41KAKJSk3hWArgVBsKjg7pump"
+        }
+      ]
     }
   ]
 }
