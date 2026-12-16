@@ -24,7 +24,7 @@ const TASKS = [
   { id: "bitcoin", name: "Alerta bitcoin ±10% (diaria)", days: ALL, times: ["8:17"] },
   { id: "cartera", name: "Cartera de Claude", days: ALL, times: ["14:37", "17:37"] },
   { id: "tokens", name: "Cartera de tokens de Claude", days: ALL, times: ["11:43", "17:43", "23:43"] },
-  { id: "preguntas", name: "Preguntas a Claude", days: ALL, times: hourlyAsk, since: Date.parse("2026-12-17T08:00:00-03:00") },
+  { id: "preguntas", name: "Preguntas a Claude", days: ALL, times: hourlyAsk, since: Date.parse("2026-12-16T17:20:00-03:00") },
   // Esta no manda latido: se nota que corrió porque actualiza data.json.
   { id: "diario", name: "Radar bursátil diario", days: WEEK, times: ["8:40"], file: "data.json" }
 ];
