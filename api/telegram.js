@@ -273,7 +273,7 @@ async function command(text, site) {
   }
 
   if (cmd === "bingxdemo") {
-    if (!espejo.enabled()) return { text: "Todavía no tengo la clave de tu cuenta demo de BingX. Cuando la crees, corré de nuevo el instalador en el servidor (sudo bash /opt/radar/servidor/instalar.sh) y pegala en BINGX_DEMO_KEY y BINGX_DEMO_SECRET; en lo demás, Enter." };
+    if (!(await espejo.enabled())) return { text: "Todavía no tengo la clave de tu cuenta demo de BingX. Cargala en la página: pestaña Claude, recuadro \"Copia en tu BingX demo\" (desde un navegador tuyo). No la mandes por acá." };
     const s = await espejo.status();
     const lines = [];
     const b = s.balance && (s.balance.balance || s.balance);

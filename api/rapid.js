@@ -713,7 +713,7 @@ module.exports = async function handler(req, res) {
       if (keep.length) await store.cmd(["RPUSH", OUT].concat(keep.map(function (m) { if (!m.queuedAt) m.queuedAt = nowMs; return JSON.stringify(m); }))).catch(function () {});
     } catch (e) { journalErrs.push("Cartera de Claude: " + String(e && e.message || e)); }
     // Copia de la cartera en la cuenta demo de BingX de Agus (solo si cargó BINGX_DEMO_KEY y BINGX_DEMO_SECRET).
-    if (dm && espejo.enabled()) {
+    if (dm && await espejo.enabled().catch(function () { return false; })) {
       try {
         const em = await espejo.step(dm.positionsList, nowMs);
         for (const m of em.messages) {

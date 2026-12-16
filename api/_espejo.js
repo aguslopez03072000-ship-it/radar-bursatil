@@ -22,13 +22,60 @@ const MAX_NOTIONAL = 5000;   // tamaño máximo de una posición (margen × apal
 const MAX_MARGIN = 1500;     // margen total abierto en la demo, en USDT
 const MAX_OPENS_DAY = 15;    // aperturas por día
 
-function conf() { return { key: process.env.BINGX_DEMO_KEY || "", secret: process.env.BINGX_DEMO_SECRET || "" }; }
-function enabled() { const c = conf(); return !!(c.key && c.secret) && store.enabled(); }
+// La clave sale de las variables del servidor o, si no están, de la que Agus pegó en la página (pestaña Claude). Esa se
+// guarda cifrada en la memoria con una llave que sale de las variables del servidor (TELEGRAM_TOKEN y la de la base),
+// así que ni la memoria ni su respaldo diario la tienen legible.
+const CRED = "radar:espejo:clave";
+let credCache = { at: 0, c: null };
+function boxKey() { return crypto.createHash("sha256").update("espejo|" + (process.env.TELEGRAM_TOKEN || "") + "|" + (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "")).digest(); }
+function seal(obj) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", boxKey(), iv);
+  const data = Buffer.concat([c.update(JSON.stringify(obj), "utf8"), c.final()]);
+  return { iv: iv.toString("base64"), tag: c.getAuthTag().toString("base64"), data: data.toString("base64") };
+}
+function unseal(b) {
+  const d = crypto.createDecipheriv("aes-256-gcm", boxKey(), Buffer.from(b.iv, "base64"));
+  d.setAuthTag(Buffer.from(b.tag, "base64"));
+  return JSON.parse(Buffer.concat([d.update(Buffer.from(b.data, "base64")), d.final()]).toString("utf8"));
+}
+async function conf() {
+  if (process.env.BINGX_DEMO_KEY && process.env.BINGX_DEMO_SECRET) return { key: process.env.BINGX_DEMO_KEY, secret: process.env.BINGX_DEMO_SECRET, from: "servidor" };
+  if (!store.enabled()) return { key: "", secret: "" };
+  if (Date.now() - credCache.at > 60000) {
+    let c = null;
+    try { const b = await store.getJSON(CRED); c = b ? Object.assign(unseal(b), { from: "pagina", at: b.at }) : null; } catch (e) { c = null; }
+    credCache = { at: Date.now(), c: c };
+  }
+  return credCache.c || { key: "", secret: "" };
+}
+async function enabled() { const c = await conf(); return !!(c.key && c.secret) && store.enabled(); }
+
+// Conectar desde la página: prueba la clave contra la cuenta demo y, si anda, la guarda cifrada.
+async function connect(key, secret) {
+  key = String(key || "").trim(); secret = String(secret || "").trim();
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(key) || !/^[A-Za-z0-9_-]{16,128}$/.test(secret)) throw new Error("Las claves no tienen el formato de BingX. Copialas de nuevo, sin espacios.");
+  let bal;
+  try { bal = await call("GET", "/openApi/swap/v2/user/balance", {}, true, { key: key, secret: secret }); }
+  catch (e) { throw new Error("BingX no aceptó la clave: " + (e && e.message || e) + ". Revisá que tenga permiso de futuros perpetuos y la IP 157.151.157.152."); }
+  await store.setJSON(CRED, Object.assign(seal({ key: key, secret: secret }), { at: Date.now() }));
+  // Se copian solo las posiciones que se abran desde este momento (no las que se abrieron mientras estaba desconectada).
+  const E = (await store.getJSON(KEY).catch(function () { return null; })) || { pos: {}, failed: {} };
+  E.since = Date.now(); await store.setJSON(KEY, E);
+  credCache = { at: 0, c: null };
+  const b = bal && (bal.balance || bal);
+  return { balance: b ? +b.equity || +b.balance || 0 : null, asset: b && b.asset || "VST" };
+}
+async function disconnect() { await store.del(CRED); credCache = { at: 0, c: null }; }
+async function info() {
+  const c = await conf();
+  const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
+  return { connected: !!(c.key && c.secret), from: c.from || null, since: E.since || null, copying: Object.keys(E.pos || {}).length };
+}
 
 function parseBig(text) { return JSON.parse(String(text).replace(/([:\[,]\s*)(\d{16,})(?=\s*[,\}\]])/g, '$1"$2"')); }
 
-async function call(method, path, params, signed) {
-  const c = conf();
+async function call(method, path, params, signed, creds) {
+  const c = creds || await conf();
   const all = Object.assign({}, params || {}, signed ? { timestamp: Date.now(), recvWindow: 5000 } : {});
   const qs = Object.keys(all).sort().map(function (k) { return k + "=" + all[k]; }).join("&");
   const url = path + "?" + qs + (signed ? "&signature=" + crypto.createHmac("sha256", c.secret).update(qs).digest("hex") : "");
@@ -82,7 +129,7 @@ function px(x) { return "US$" + (x >= 1 ? n(x, 2) : Number(x).toPrecision(4).rep
 // positions: las posiciones abiertas de la cartera de la página (st.positions de _demo.js).
 async function step(positions, nowMs) {
   const out = { messages: [], error: null };
-  if (!enabled()) return out;
+  if (!(await enabled())) return out;
   let E = await store.getJSON(KEY);
   if (!E) { E = { since: nowMs, pos: {}, failed: {} }; await store.setJSON(KEY, E); } // desde acá se copian las nuevas
   E.pos = E.pos || {}; E.failed = E.failed || {};
@@ -149,7 +196,7 @@ async function step(positions, nowMs) {
 
 // Para /bingxdemo: saldo, posiciones abiertas en la cuenta demo y lo que sigue el espejo.
 async function status() {
-  if (!enabled()) return { enabled: false };
+  if (!(await enabled())) return { enabled: false };
   const E = (await store.getJSON(KEY)) || { pos: {}, failed: {} };
   const [bal, pos] = await Promise.all([
     call("GET", "/openApi/swap/v2/user/balance", {}, true).catch(function (e) { return { error: e.message }; }),
@@ -158,4 +205,4 @@ async function status() {
   return { enabled: true, since: E.since || null, tracked: E.pos, failed: E.failed, balance: bal, positions: pos };
 }
 
-module.exports = { enabled: enabled, step: step, status: status, VST_HOSTS: VST_HOSTS };
+module.exports = { enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, info: info, VST_HOSTS: VST_HOSTS };

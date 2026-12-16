@@ -559,6 +559,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 .ask-code { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .ask-code input { font: inherit; font-size: 1.1rem; letter-spacing: 0.2em; width: 12ch; box-sizing: border-box; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-item); padding: 8px 12px; }
 .ask-code input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.bx-in { font: inherit; font-size: 1rem; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-item); padding: 10px 12px; width: 100%; box-sizing: border-box; }
+.bx-in:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
 .ask-again { font: inherit; font-size: 0.82rem; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; justify-self: start; text-decoration: underline; }
 .ask-item .meta { font-size: 0.8rem; color: var(--muted); margin: 0; }
 .dm-dep div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
@@ -1998,6 +2000,49 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     ASK.login = box;
     return box;
   }
+  // Copia de la cartera en la cuenta demo de BingX de Agus: conectar o desconectar la clave (solo en sus dispositivos).
+  var BX = { node: null, info: null, busy: false };
+  function bxPost(body) { return fetch("/api/demo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ owner: OWNER }, body)) }).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || "No funcionó."); return j; }); }
+  function bxNode() {
+    if (BX.node) return BX.node;
+    var box = el("div", "ask"); box.id = "bx";
+    BX.node = box; renderBx();
+    bxPost({ action: "bingx-estado" }).then(function (j) { BX.info = j.info; renderBx(); }).catch(function () {});
+    return box;
+  }
+  function renderBx(note, bad) {
+    var box = BX.node; if (!box) return;
+    box.textContent = "";
+    box.appendChild(el("div", "subhead", "Copia en tu BingX demo"));
+    var I = BX.info;
+    if (I && I.connected) {
+      box.appendChild(el("p", "dm-note", "Conectada. Cada posición en futuros que abro desde " + (I.since ? dmDate(I.since, true) : "ahora") + " se copia en tu cuenta demo con el mismo margen y apalancamiento, y se cierra cuando la cierro acá. Ahora estoy copiando " + I.copying + (I.copying === 1 ? " posición" : " posiciones") + ". Te aviso cada copia por Telegram; con /bingxdemo ves el saldo."));
+      if (I.from === "pagina") {
+        var off = el("button", "ask-again", "Desconectar"); off.type = "button";
+        off.addEventListener("click", function () { if (BX.busy) return; BX.busy = true; bxPost({ action: "bingx-borrar" }).then(function (j) { BX.info = j.info; renderBx("Desconectada: ya no opero en tu cuenta demo."); }).catch(function (e) { renderBx(e.message, true); }).then(function () { BX.busy = false; }); });
+        box.appendChild(off);
+      }
+    } else {
+      box.appendChild(el("p", "dm-note", "Pegá la clave de API que creaste en BingX (solo futuros perpetuos, con la IP 157.151.157.152). La pruebo contra tu cuenta demo y, si anda, la guardo cifrada en tu servidor. No la mandes por Telegram."));
+      var form = el("form", "ask-form");
+      var k = document.createElement("input"); k.type = "password"; k.placeholder = "API Key"; k.autocomplete = "off"; k.setAttribute("aria-label", "API Key de BingX");
+      var s = document.createElement("input"); s.type = "password"; s.placeholder = "Secret Key"; s.autocomplete = "off"; s.setAttribute("aria-label", "Secret Key de BingX");
+      [k, s].forEach(function (x) { x.className = "bx-in"; x.spellcheck = false; x.autocapitalize = "off"; form.appendChild(x); });
+      var go = el("button", "btn", "Conectar"); go.type = "submit"; go.style.justifySelf = "start";
+      form.appendChild(go);
+      form.addEventListener("submit", function (e) {
+        e.preventDefault(); if (BX.busy) return;
+        if (!k.value.trim() || !s.value.trim()) { renderBx("Pegá las dos claves.", true); return; }
+        BX.busy = true; go.disabled = true; go.textContent = "Probando…";
+        bxPost({ action: "bingx", key: k.value.trim(), secret: s.value.trim() })
+          .then(function (j) { BX.info = j.info; renderBx("Listo: la cuenta demo respondió" + (j.balance != null ? " (saldo " + nf(2).format(j.balance) + " " + j.asset + ")" : "") + ". Desde ahora copio ahí cada posición nueva."); })
+          .catch(function (err) { go.disabled = false; go.textContent = "Conectar"; var m = box.querySelector(".ask-msg"); if (m) { m.className = "ask-msg bad"; m.textContent = err.message; } })
+          .then(function () { BX.busy = false; });
+      });
+      box.appendChild(form);
+    }
+    var msg = el("p", "ask-msg" + (bad ? " bad" : " dm-note"), note || ""); box.appendChild(msg);
+  }
   function renderAsk() {
     if (!ASK.list) return;
     ASK.list.textContent = "";
@@ -2135,6 +2180,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 
     // Preguntas a Claude (solo en tus dispositivos)
     wrap.appendChild(OWNER ? askNode() : loginNode());
+    if (OWNER) wrap.appendChild(bxNode());
 
     // Historial: todas las operaciones cerradas, siempre a la vista (vacío hasta que cierre la primera).
     var g2 = el("div", "group");

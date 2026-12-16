@@ -11,6 +11,7 @@
 const demo = require("./_demo");
 const preguntas = require("./_preguntas");
 const tg = require("./_telegram");
+const espejo = require("./_espejo");
 
 module.exports = async function handler(req, res) {
   const q = req.query || {};
@@ -26,6 +27,13 @@ module.exports = async function handler(req, res) {
           if (!cfg.token || !cfg.chat) throw new Error("El bot de Telegram no está configurado.");
           await preguntas.requestCode(Date.now(), function (text) { return tg.send(cfg.token, cfg.chat, "codigo", null, text); });
           return res.status(200).json({ ok: true });
+        }
+        if (body.action === "bingx" || body.action === "bingx-borrar" || body.action === "bingx-estado") {
+          if (!(await preguntas.ownerOk(body.owner))) return res.status(403).json({ ok: false, error: "Solo desde un dispositivo tuyo." });
+          if (body.action === "bingx-borrar") { await espejo.disconnect(); return res.status(200).json({ ok: true, info: await espejo.info() }); }
+          if (body.action === "bingx-estado") return res.status(200).json({ ok: true, info: await espejo.info() });
+          const r = await espejo.connect(body.key, body.secret);
+          return res.status(200).json({ ok: true, balance: r.balance, asset: r.asset, info: await espejo.info() });
         }
         if (body.action === "entrar") return res.status(200).json({ ok: true, owner: await preguntas.checkCode(body.code, Date.now()) });
         if (!(await preguntas.ownerOk(body.owner))) return res.status(403).json({ ok: false, error: "Solo se puede preguntar desde un dispositivo tuyo (marcalo con /enlace en el bot)." });
