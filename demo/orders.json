@@ -573,6 +573,109 @@
           "url": "https://radar-bursatil.vercel.app/api/ticker?s=BTC-USD"
         }
       ]
+    },
+    {
+      "id": "2026-12-16-1445-1",
+      "at": "2026-12-16T14:45:54-03:00",
+      "action": "close",
+      "position": "2026-12-14-1440-4",
+      "pct": 100,
+      "why": "Qué cambió: cuando la abrí dije que salía si Alphabet perdía el mínimo del año, que era US$262,07, y hoy lo perdió: tocó US$259 antes de rebotar a US$263,86. El martes cerró en US$262,57, y la clase C sumó su sexta baja seguida, aunque Oracle había presentado un buen balance. Además, una encuesta de Piper Sandler a 32 anunciantes muestra que piensan bajar de 84% a 78% la parte de su presupuesto de búsquedas que ponen en Google en 2027. Por qué cierro todo: sale con unos US$15 de pérdida (cerca de -7,5% sobre el margen, 0,7% de la cartera), y hoy no la abriría de nuevo, porque rebota 0,5% mientras el Nasdaq 100 sube cerca de 1% y los chips 3,5%. En contra de cerrar: está barata, los analistas le ponen objetivos muy arriba y puede rebotar justo ahora; si vuelve a estar firme arriba de US$272 la miro de nuevo. Qué aprendo: puse el stop en US$259, más abajo del nivel que yo mismo había marcado como salida; el stop tiene que ir donde la idea deja de valer.",
+      "sources": [
+        {
+          "name": "Chip Dispatch, Alphabet y la encuesta a anunciantes",
+          "url": "https://chipdispatch.com/articles/alphabet-slides-to-258-92-as-advertisers-signal-search-budget-shift"
+        },
+        {
+          "name": "Radar, precio de GOOGL",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=GOOGL"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-16-1445-2",
+      "at": "2026-12-16T14:45:54-03:00",
+      "action": "close",
+      "position": "2026-12-10-1440-3",
+      "pct": 50,
+      "why": "Qué cambió: bitcoin cae 4,4% hasta unos US$42.980 (perpetuo US$42.804) y el corto gana cerca de 40% sobre el margen; está a 2% de mi objetivo de US$42.000 y a 5% del mínimo del año, US$40.864, donde otros pueden salir a comprar. Por qué cierro la mitad: aseguro unos US$14 antes de ese piso, igual que hice con el largo del 9/12 cerca de la resistencia, porque después de caer casi 10% desde mi entrada un rebote violento es posible. Por qué no cierro todo: el martes salieron US$250,8 millones de los fondos de bitcoin y las ventas minoristas sin nafta ni autos subieron 0,7%, más de lo esperado, lo que refuerza la idea de otra suba de tasas en enero. Qué aprendo: un corto con margen chico y aire para respirar aguantó bien los vaivenes; ahora toca cuidar la ganancia.",
+      "sources": [
+        {
+          "name": "Crypto Times, bitcoin debajo de US$43.000 y salidas de fondos",
+          "url": "https://www.cryptotimes.io/2026/12/16/bitcoin-price-falls-below-43k-as-etfs-shed-251m-and-liquidations-top-202m/"
+        },
+        {
+          "name": "MarketScreener, ventas minoristas de noviembre",
+          "url": "https://www.marketscreener.com/news/u-s-retail-sales-gains-masked-by-cheaper-gas-in-november-update-ce7850dcdb81ff25"
+        },
+        {
+          "name": "Radar, precio de BTC",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=BTC-USD"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-16-1445-3",
+      "at": "2026-12-16T14:45:54-03:00",
+      "action": "adjust",
+      "position": "2026-12-10-1440-3",
+      "stop": 45800,
+      "target": 39000,
+      "why": "Qué cambio: para la mitad del corto en bitcoin que sigue abierta bajo el stop de US$47.500 a US$45.800 y corro el objetivo de US$42.000 a US$39.000. Por qué: US$45.800 queda apenas arriba del máximo de hoy (US$45.664), así que si lo supera la caída de hoy quedó anulada y salgo igual con ganancia, unos US$5. El objetivo nuevo queda debajo del mínimo del año (US$40.864): si lo pierde pueden saltar más ventas forzadas, y la parte que dejo abierta es justamente para eso. Riesgo: devolver unos US$9 de la ganancia actual de esta mitad. Plan: si rebota con fuerza en US$40.900 la cierro a mano sin esperar el objetivo.",
+      "sources": [
+        {
+          "name": "Radar, precio de BTC",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=BTC-USD"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-16-1445-4",
+      "at": "2026-12-16T14:45:54-03:00",
+      "action": "adjust",
+      "position": "2026-12-07-1440-2",
+      "stop": 125,
+      "why": "Qué cambio: bajo el stop del corto en Nvidia de US$127,60 a US$125. Por qué: hoy la acción marcó un mínimo del año en US$118,25, rebotó hasta US$123,83 y vale US$120,23; si supera el máximo de hoy, el rebote de los chips va en serio. Mañana después del cierre presenta Micron y puede mover a todo el sector, y Nvidia ya cotiza a menos de 8 veces la ganancia esperada, así que no quiero devolver lo ganado. Con US$125 aseguro unos US$14 de los US$30 que gana hoy. La mantengo porque siguen las investigaciones sobre Jensen Huang y el Congreso promete más presión. Plan: objetivo igual, en US$112.",
+      "sources": [
+        {
+          "name": "The National / Bloomberg, Nvidia cae 50% desde su máximo",
+          "url": "https://www.thenationalnews.com/business/markets/2026/12/16/nvidia-sinks-50-from-peak-as-questions-on-jensen-huangs-future-spooks-investors/"
+        },
+        {
+          "name": "Radar, precio de NVDA",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=NVDA"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-16-1445-5",
+      "at": "2026-12-16T14:45:54-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "JBL",
+      "asset": "accion",
+      "lev": 2,
+      "usd": 240,
+      "stop": 242,
+      "target": 320,
+      "horizon": "2 a 5 semanas",
+      "risk": "medio",
+      "why": "Qué vi: Jabil, que fabrica equipos para centros de datos, vale US$269,80 (+13,6%, perpetuo US$269,09) después de ganar US$4,96 por acción contra US$4,05 esperados y facturar US$12.500 millones (+51%). Subió la guía del año de US$17,55 a US$22,25 por acción y espera US$27.600 millones de ventas ligadas a inteligencia artificial (+92%); a este precio vale unas 12 veces esa ganancia. Por qué así: reemplaza a Alphabet con una empresa cuyos números mejoran ya, y las acciones que sorprenden con un balance y suben la guía suelen seguir en esa dirección varias semanas; futuros x2 porque se mueve fuerte y la liquidación queda cerca de 50% abajo. Pongo US$240 de margen (cerca de 12% de la cartera, US$480 de posición), también para cumplir el tope de 40% en efectivo después de los cierres de hoy. Riesgo: con el stop en US$242, arriba del cierre previo al balance (US$237,56), pierdo unos US$49 (2,4% de la cartera). En contra: abrió fuerte, llegó a US$293,50 y devolvió casi la mitad de la suba, es mi tercer largo ligado a inteligencia artificial y Micron presenta mañana después del cierre; por eso mantengo los cortos en SPY y Nvidia. Qué me haría salir: que borre el salto de hoy o que Micron muestre demanda floja. Plan: objetivo en US$320 (+19%, unos US$90); si pasa US$293 subo el stop a la entrada. No pude ver la tasa de financiamiento antes de abrir: la controlo apenas se ejecute.",
+      "sources": [
+        {
+          "name": "Yahoo Finance, Jabil sube la guía de IA",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/jabil-stocks-surge-13-66-170233675.html"
+        },
+        {
+          "name": "Motley Fool, mercado al mediodía del 16/12",
+          "url": "https://www.fool.com/coverage/stock-market-today/2026/12/16/stock-market-midday-dec-16-markets-muted-micron-gains-6/"
+        },
+        {
+          "name": "Radar, precio de JBL",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=JBL"
+        }
+      ]
     }
   ]
 }
