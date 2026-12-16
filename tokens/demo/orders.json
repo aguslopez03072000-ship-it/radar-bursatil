@@ -1,4 +1,71 @@
 {
   "nota": "Órdenes de la cartera de prueba de Claude en tokens (dinero ficticio). Las escribe Claude en sus revisiones; /api/scan las ejecuta al precio del momento. Ver INSTRUCCIONES.md.",
-  "orders": []
+  "orders": [
+    {
+      "id": "2026-12-16-0043-1",
+      "at": "2026-12-16T00:43:41-03:00",
+      "action": "sell",
+      "mint": "hSY5sC7GLoKL7YYF48gTDHYF1rftuNErqSq9t5apump",
+      "pct": 100,
+      "why": "Vendo todo GTFS con cerca de 8% de ganancia. Es de antes de la regla de hasta US$5 millones (valía US$579 millones al aviso) y hoy no lo compraría. Los dos USOV, también de cientos de millones, se fueron a cero en horas: prefiero asegurar la ganancia.",
+      "sources": [
+        {
+          "name": "DexScreener",
+          "url": "https://dexscreener.com/solana/hSY5sC7GLoKL7YYF48gTDHYF1rftuNErqSq9t5apump"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-16-0043-2",
+      "at": "2026-12-16T00:43:41-03:00",
+      "action": "sell",
+      "mint": "wz7JHJpFPbWLipimUoLtzvCHihLkvRk1RAjZrrupump",
+      "pct": 100,
+      "why": "Vendo todo DOOMSDAY con cerca de 17% de ganancia. También quedó de antes de la regla (valía US$30 millones al aviso), y ninguno de los 12 avisos llegó a x1,4: esperar el x2 del plan es apostar contra lo que muestran los números.",
+      "sources": [
+        {
+          "name": "DexScreener",
+          "url": "https://dexscreener.com/solana/wz7JHJpFPbWLipimUoLtzvCHihLkvRk1RAjZrrupump"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-16-0043-3",
+      "at": "2026-12-16T00:43:41-03:00",
+      "action": "adjust",
+      "mint": "9yABYQpocMmrJq3HNvLUKeN3MdHsxeaj1XUY5x6Ppump",
+      "tp": [
+        {
+          "x": 1.25,
+          "pct": 50
+        },
+        {
+          "x": 2,
+          "pct": 100
+        }
+      ],
+      "stop": 0.75,
+      "maxHours": 6,
+      "why": "Achico el riesgo de BitBalls: vendo la mitad en x1,25 y el resto en x2, corto en −25% y salgo a las 6 horas. El plan anterior esperaba x2 para empezar a vender y 72 horas, y casi todos los avisos se desplomaron antes de las 6."
+    },
+    {
+      "id": "2026-12-16-0043-4",
+      "at": "2026-12-16T00:43:41-03:00",
+      "action": "adjust",
+      "mint": "3QX2tBDRVPBTFpiLKXU41KAKJSk3hWArgVBsKjg7pump",
+      "tp": [
+        {
+          "x": 1.25,
+          "pct": 50
+        },
+        {
+          "x": 2,
+          "pct": 100
+        }
+      ],
+      "stop": 0.75,
+      "maxHours": 6,
+      "why": "Achico el riesgo de Zach: vendo la mitad en x1,25 y el resto en x2, corto en −25% y salgo a las 6 horas. El plan anterior esperaba x2 para empezar a vender y 72 horas, y casi todos los avisos se desplomaron antes de las 6."
+    }
+  ]
 }

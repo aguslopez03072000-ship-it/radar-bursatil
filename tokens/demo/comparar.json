@@ -66,6 +66,42 @@
       "stop": null,
       "maxHoras": 72,
       "salirConSenal": true
+    },
+    {
+      "id": "rapida",
+      "name": "Entra y sale en una hora",
+      "desc": "Compra en el aviso, vende todo en x1,25 y corta en −20% o a la hora.",
+      "entrada": "aviso",
+      "pct": 4,
+      "tp": [
+        {
+          "x": 1.25,
+          "pct": 100
+        }
+      ],
+      "stop": 0.8,
+      "maxHoras": 1
+    },
+    {
+      "id": "liquidez",
+      "name": "Solo con mucha liquidez",
+      "desc": "Compra en el aviso solo si el pool tiene US$75.000 o más; vende la mitad en x1,5 y el resto en x3, corta en −30%, con señal de salida o a las 24 horas.",
+      "entrada": "aviso",
+      "pct": 4,
+      "minLiq": 75000,
+      "tp": [
+        {
+          "x": 1.5,
+          "pct": 50
+        },
+        {
+          "x": 3,
+          "pct": 100
+        }
+      ],
+      "stop": 0.7,
+      "maxHoras": 24,
+      "salirConSenal": true
     }
   ]
 }
