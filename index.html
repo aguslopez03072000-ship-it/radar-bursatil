@@ -552,6 +552,10 @@ details.more-info > div { display: grid; gap: 10px; }
 .ask-view.down { background: var(--down-soft); color: var(--down); }
 .ask-a { font-size: 0.9rem; line-height: 1.55; margin: 0; white-space: pre-line; }
 .ask-wait { font-size: 0.86rem; color: var(--muted); margin: 0; }
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.more-btn { font: inherit; font-size: 0.84rem; font-weight: 700; color: var(--accent); background: none; border: 0; padding: 2px 0; cursor: pointer; justify-self: start; text-align: left; }
+details.info .more-btn { display: block; margin: -2px 0 8px; }
+.dpos .why.clamp { padding-bottom: 0; border-bottom: 9px solid var(--surface-2); } /* que no asome la quinta línea en el relleno */
 .ask-code { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .ask-code input { font: inherit; font-size: 1.1rem; letter-spacing: 0.2em; width: 12ch; box-sizing: border-box; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-item); padding: 8px 12px; }
 .ask-code input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
@@ -1861,10 +1865,25 @@ details.more-info > div { display: grid; gap: 10px; }
     if (p.horizon) add("Plazo pensado", p.horizon);
     if (p.market !== "spot") add("Financiamiento", (p.funding ? dmUsd(-p.funding, true) + (p.funding > 0 ? " pagado" : " cobrado") : "Nada todavía") + (typeof p.fundRate === "number" ? " · tasa " + nf(3).format(p.fundRate * 100) + "%" : ""));
     c.appendChild(dl);
-    if (p.why) { var w = el("p", "why"); w.appendChild(el("b", null, "Por qué lo hice: ")); w.appendChild(document.createTextNode(p.why)); w.style.whiteSpace = "pre-line"; c.appendChild(w); }
+    if (p.why) { var w = el("p", "why"); w.appendChild(el("b", null, "Por qué lo hice: ")); w.appendChild(document.createTextNode(p.why)); w.style.whiteSpace = "pre-line"; dmMore(c, w, "pos:" + p.id); }
     dmSources(c, p.sources);
     c.appendChild(el("span", "meta", (p.perp ? "Perpetuo " + p.perp + " de BingX · " : "") + "Comisión de entrada " + dmUsd(p.fees) + " (ya descontada) · precio de las " + hhmm(new Date(p.priceAt).toISOString())));
     return c;
+  }
+  // Textos largos (por qué entré, por qué salí, respuestas): se ven las primeras líneas y un botón "Ver más".
+  // Lo que abriste queda abierto aunque la cartera se actualice sola.
+  var DM_OPEN = {};
+  function dmMore(parent, p, key) {
+    parent.appendChild(p);
+    if ((p.textContent || "").length < 260) return;
+    if (!DM_OPEN[key]) p.classList.add("clamp");
+    var b = el("button", "more-btn", DM_OPEN[key] ? "Ver menos" : "Ver más"); b.type = "button"; b.setAttribute("aria-expanded", DM_OPEN[key] ? "true" : "false");
+    b.addEventListener("click", function () {
+      DM_OPEN[key] = !DM_OPEN[key];
+      p.classList.toggle("clamp", !DM_OPEN[key]);
+      b.textContent = DM_OPEN[key] ? "Ver menos" : "Ver más"; b.setAttribute("aria-expanded", DM_OPEN[key] ? "true" : "false");
+    });
+    parent.appendChild(b);
   }
   function dmSources(parent, list) {
     if (!list || !list.length) return;
@@ -1891,9 +1910,10 @@ details.more-info > div { display: grid; gap: 10px; }
     if (t.why || t.whyClose) {
       var d = document.createElement("details"); d.className = "info";
       d.appendChild(el("summary", null, "Por qué entré y salí"));
-      if (t.why) d.appendChild(el("p", null, "Entrada: " + t.why));
+      var tk = t.id || (t.symbol + t.openedAt + "-" + t.closedAt);
+      if (t.why) dmMore(d, el("p", null, "Entrada: " + t.why), "in:" + tk);
       dmSources(d, t.sources);
-      if (t.whyClose) d.appendChild(el("p", null, "Salida: " + t.whyClose));
+      if (t.whyClose) dmMore(d, el("p", null, "Salida: " + t.whyClose), "out:" + tk);
       dmSources(d, t.sourcesClose);
       c.appendChild(d);
     }
@@ -1992,7 +2012,7 @@ details.more-info > div { display: grid; gap: 10px; }
       meta.appendChild(el("span", null, "Preguntaste el " + dmDate(x.at, true) + (x.answer ? " · respondí el " + dmDate(x.answer.at, true) : "")));
       it.appendChild(meta);
       it.appendChild(el("p", "ask-q", x.q));
-      if (x.answer) { it.appendChild(el("p", "ask-a", x.answer.text)); dmSources(it, x.answer.sources); }
+      if (x.answer) { dmMore(it, el("p", "ask-a", x.answer.text), "ask:" + x.id); dmSources(it, x.answer.sources); }
       else it.appendChild(el("p", "ask-wait", "Todavía sin respuesta: la contesto en la próxima revisión."));
       ASK.list.appendChild(it);
     });
