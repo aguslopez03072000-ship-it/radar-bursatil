@@ -348,7 +348,7 @@ var WIDE = window.matchMedia("(min-width: 1100px)");
 // ---------- Formatos ----------
 function nf(d) { return new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
 function usd(x, sign) { if (x == null || !isFinite(x)) return "—"; return (x < 0 ? "−" : sign ? "+" : "") + "US$" + nf(2).format(Math.abs(x)); }
-function usdK(x) { if (x == null || !isFinite(x)) return "—"; if (x >= 1e9) return "US$" + nf(1).format(x / 1e9) + " mil M"; if (x >= 1e6) return "US$" + nf(1).format(x / 1e6) + " M"; if (x >= 1e3) return "US$" + nf(0).format(x / 1e3) + " mil"; return "US$" + nf(0).format(x); }
+function usdK(x) { if (x == null || !isFinite(x)) return "—"; if (x >= 1e9) return "US$" + nf(1).format(x / 1e9) + " mil M"; if (x >= 1e6) return "US$" + nf(x >= 1e8 ? 0 : 1).format(x / 1e6) + " M"; if (x >= 1e3) return "US$" + nf(0).format(x / 1e3) + " mil"; return "US$" + nf(0).format(x); }
 function px(p) { if (p == null || !isFinite(p)) return "—"; if (p < 0) return "−" + px(-p); if (p >= 1) return "US$" + nf(p >= 100 ? 2 : 4).format(p); var d = Math.min(12, Math.max(2, -Math.floor(Math.log10(p)) + 3)); return "US$" + new Intl.NumberFormat("es-AR", { maximumFractionDigits: d }).format(p); }
 function pct(x) { if (x == null || !isFinite(x)) return "—"; return (x > 0 ? "+" : x < 0 ? "−" : "") + nf(Math.abs(x) >= 100 ? 0 : 1).format(Math.abs(x)) + "%"; }
 function xx(x) { return x == null || !isFinite(x) ? "—" : "x" + nf(x >= 10 ? 1 : 2).format(x); }
@@ -522,18 +522,27 @@ function sparkline(hist, fallbackUp) {
   return box;
 }
 
+// Por qué un token no es "de nicho", con los datos de ahora (vacío si lo es). Mismos topes que usan los avisos.
+function nicheWhy(t) {
+  var th = D.settings.th, m = t.m || {}, g = m.gradAt || t.gradAt;
+  if (m.mcap != null && m.mcap > (th.maxMcapAlert || 5000000)) return "capitalización de más de " + usdK(th.maxMcapAlert || 5000000);
+  if (m.mcap == null || m.mcap < (th.minMcapAlert || 100000)) return "capitalización de menos de " + usdK(th.minMcapAlert || 100000);
+  if (!g || Date.now() - g > (th.maxAgeAlertH || 24) * 3600000) return "se graduó hace más de " + (th.maxAgeAlertH || 24) + " horas";
+  return "";
+}
+
 // ---------- Resumen y encabezado ----------
 function renderHeader() {
   var p = $("pulse"); p.innerHTML = "";
   if (!D || !D.ok) { for (var i = 0; i < 5; i++) { var sk = el("div", "tile skel"); sk.style.height = "78px"; p.appendChild(sk); } return; }
   var toks = D.tokens, today = arDay(Date.now());
-  var pass = toks.filter(function (t) { return t.ev.status === "pasa" && !t.skip; }).length;
+  var pass = toks.filter(function (t) { return t.ev.status === "pasa" && !nicheWhy(t); }).length;
   var alertsToday = D.alerts.filter(function (a) { return arDay(a.at) === today; }).length;
   var best = D.alerts.filter(function (a) { return Date.now() - a.at < 7 * 86400000 && a.track && a.track.peakX; }).sort(function (a, b) { return b.track.peakX - a.track.peakX; })[0];
   var C = D.demo;
   function tile(l, v, s, vc, go) { var t = el(go ? "button" : "div", "tile"); t.appendChild(el("div", "l", l)); t.appendChild(el("div", "v num " + (vc || ""), v)); t.appendChild(el("div", "s", s)); if (go) t.onclick = go; p.appendChild(t); }
   tile("Siguiendo ahora", String(toks.length), "graduados de las últimas " + (D.settings.th.maxAgeH || 72) + " h", "", function () { FILTER = "todos"; setTab("ahora"); });
-  tile("Pasan todo y son de nicho", String(pass), pass ? "tocá para verlos" : "ninguno en este momento", pass ? "up" : "", function () { FILTER = "pasa"; setTab("ahora"); });
+  tile("Pasan todo y son de nicho", String(pass), pass ? "tocá para verlos" : "ninguno en este momento", pass ? "up" : "", function () { FILTER = pass ? "nicho" : "pasa"; setTab("ahora"); });
   tile("Cartera de Claude", usd(C.equity), pct(C.totalPct) + " desde el inicio", cls(C.totalPct), function () { setTab("cartera"); });
   tile("Avisos de hoy", String(alertsToday), (D.alertStats.total || 0) + " en los últimos 45 días", "", function () { setTab("avisos"); });
   tile("Mejor aviso (7 días)", best ? xx(best.track.peakX) : "—", best ? "$" + best.symbol + " en su máximo" : "todavía sin avisos", best && best.track.peakX > 1 ? "up" : "", best ? function () { openToken(best.mint); } : null);
@@ -567,12 +576,13 @@ function markSeen() {
 }
 
 // ---------- Ahora ----------
-var FILTERS = [["todos", "Todos"], ["pasa", "Pasan todo"], ["casi", "Les falta poco"], ["avisados", "Avisados"], ["salida", "Señal de salida"]];
+var FILTERS = [["todos", "Todos"], ["pasa", "Pasan todo"], ["nicho", "De nicho"], ["casi", "Les falta poco"], ["avisados", "Avisados"], ["salida", "Señal de salida"]];
 function filtered() {
   var q = QTXT.toLowerCase();
   var list = D.tokens.filter(function (t) {
     if (q && ((t.symbol || "") + " " + (t.name || "") + " " + t.mint).toLowerCase().indexOf(q) < 0) return false;
     if (FILTER === "pasa") return t.ev.status === "pasa";
+    if (FILTER === "nicho") return t.ev.status === "pasa" && !nicheWhy(t);
     if (FILTER === "casi") return t.ev.status === "casi" || t.ev.status === "pendiente";
     if (FILTER === "avisados") return !!t.alert;
     if (FILTER === "salida") return exitList(t).length > 0;
@@ -612,8 +622,8 @@ function renderAhora() {
 }
 function drawChips() {
   var chips = $("chips"); if (!chips) return; chips.innerHTML = "";
-  var counts = { todos: D.tokens.length, pasa: 0, casi: 0, avisados: 0, salida: 0 };
-  D.tokens.forEach(function (t) { if (t.ev.status === "pasa") counts.pasa++; if (t.ev.status === "casi" || t.ev.status === "pendiente") counts.casi++; if (t.alert) counts.avisados++; if (exitList(t).length) counts.salida++; });
+  var counts = { todos: D.tokens.length, pasa: 0, nicho: 0, casi: 0, avisados: 0, salida: 0 };
+  D.tokens.forEach(function (t) { if (t.ev.status === "pasa") { counts.pasa++; if (!nicheWhy(t)) counts.nicho++; } if (t.ev.status === "casi" || t.ev.status === "pendiente") counts.casi++; if (t.alert) counts.avisados++; if (exitList(t).length) counts.salida++; });
   FILTERS.forEach(function (o) {
     if (o[0] === "salida" && !counts.salida) return;
     var b = el("button", "chip-btn"); b.appendChild(document.createTextNode(o[1])); b.appendChild(el("em", null, String(counts[o[0]])));
@@ -753,7 +763,7 @@ function renderDetail(body, t, fresh) {
   var v = el("div", "verdict " + ev.status);
   v.appendChild(el("span", "big num", ev.passed + "/" + ev.total));
   var fails = (ev.checks || []).filter(function (c) { return c.ok === false && !c.info; });
-  v.appendChild(el("span", null, ev.status === "pasa" ? "Pasa todos los controles" + (t.skip && !t.alert ? ", pero no se avisa: " + t.skip : "") + ". Igual puede caer." : ev.status === "pendiente" ? "Faltan datos para algunos controles." : "No pasa. " + fails.map(function (c) { return c.detail; }).slice(0, 2).join(". ") + (fails.length > 2 ? ". Y " + (fails.length - 2) + " control" + (fails.length > 3 ? "es" : "") + " más" : "") + "."));
+  v.appendChild(el("span", null, ev.status === "pasa" ? "Pasa todos los controles" + (nicheWhy(t) ? ", pero no es de nicho: " + nicheWhy(t) : "") + ". Igual puede caer." : ev.status === "pendiente" ? "Faltan datos para algunos controles." : "No pasa. " + fails.map(function (c) { return c.detail; }).slice(0, 2).join(". ") + (fails.length > 2 ? ". Y " + (fails.length - 2) + " control" + (fails.length > 3 ? "es" : "") + " más" : "") + "."));
   body.appendChild(v);
 
   var ex = exitList(t);

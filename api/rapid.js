@@ -455,10 +455,10 @@ module.exports = async function handler(req, res) {
     if (ch.tgToken && !ch.tgChat) {
       let chats = [];
       try { chats = await telegramChats(ch.tgToken); } catch (e) { res.status(200).json({ error: "No pude leer el bot de Telegram: " + String(e && e.message || e) }); return; }
-      res.status(200).json({ telegram: chats.length ? "Copiá el chatId en la variable TELEGRAM_CHAT_ID de Vercel y hacé Redeploy" : "Mandale un mensaje cualquiera a tu bot en Telegram y volvé a abrir esta dirección", chats: chats });
+      res.status(200).json({ telegram: chats.length ? "Copiá el chatId en la variable TELEGRAM_CHAT_ID corriendo de nuevo el instalador del servidor" : "Mandale un mensaje cualquiera a tu bot en Telegram y volvé a abrir esta dirección", chats: chats });
       return;
     }
-    if (!hasChannel) { res.status(400).json({ error: "Falta NTFY_TOPIC o TELEGRAM_TOKEN y TELEGRAM_CHAT_ID en Vercel" }); return; }
+    if (!hasChannel) { res.status(400).json({ error: "Falta NTFY_TOPIC o TELEGRAM_TOKEN y TELEGRAM_CHAT_ID en el servidor" }); return; }
     const errs = await notify(ch, "prueba", "Radar bursátil", "Los avisos están funcionando.", false, site);
     res.status(200).json({ ok: !errs.length, sent: "prueba", ntfy: !!ch.topic, telegram: !!(ch.tgToken && ch.tgChat), errors: errs });
     return;

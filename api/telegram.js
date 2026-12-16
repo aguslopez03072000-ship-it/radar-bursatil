@@ -85,7 +85,7 @@ async function addLevel(ticker, dir, price, note) {
 }
 
 const HELP = "Comandos del Radar:\n\n" + COMMANDS.map(function (c) { return "/" + c[0] + " — " + c[1]; }).join("\n");
-const NEED_STORE = "Para guardar eso necesito la memoria fija: en Vercel, Storage → Upstash for Redis, conectala al proyecto y hacé Redeploy.";
+const NEED_STORE = "Para guardar eso necesito la memoria del servidor, que no está configurada. Se arregla corriendo de nuevo el instalador (servidor/README.md).";
 
 async function command(text, site) {
   const parts = text.trim().split(/\s+/);
@@ -144,25 +144,20 @@ async function command(text, site) {
 
   if (cmd === "clave") {
     const rk = await store.getJSON("radar:rapidkey");
-    const base = site ? site + "api/rapid" : "https://radar-bursatil.vercel.app/api/rapid";
-    const steps = function (k) {
-      return "En cron-job.org, editá la tarea que llama al Radar cada minuto y cambiá la dirección por esta:\n\n<code>" + esc(base + "?key=" + k) + "</code>\n\n" +
-        "Guardá. Apenas cron-job.org la use, la clave queda activa y cualquier llamada sin ella se rechaza. Hasta entonces, el Radar sigue funcionando igual que antes, así que no se corta nada.";
-    };
     if (rk && rk.key && rk.active && !/^nueva$/i.test(args[0] || "")) return { text: "🔒 La revisión de cada minuto ya está protegida con clave desde " + fmtAR(rk.since || Date.now()) + ". Si necesitás cambiarla, mandá /clave nueva." };
-    if (rk && rk.key && !rk.active && !/^nueva$/i.test(args[0] || "")) return { text: "La clave todavía no se activó: cron-job.org aún no la usó.\n\n" + steps(rk.key) };
+    if (rk && rk.key && !rk.active && !/^nueva$/i.test(args[0] || "")) return { text: "La clave todavía no se activó. Tu servidor la toma solo en la próxima revisión: esperá un minuto y mirá /estado." };
     const key = require("crypto").randomBytes(12).toString("base64url");
     await store.setJSON("radar:rapidkey", { key: key, old: rk && rk.key ? rk.key : null, active: false, created: Date.now() });
-    return { text: "Generé una clave nueva." + (rk && rk.key ? " La anterior sigue valiendo hasta que se active esta." : "") + "\n\n" + steps(key) };
+    return { text: "Generé una clave nueva." + (rk && rk.key ? " La anterior sigue valiendo hasta que se active esta." : "") + " No tenés que hacer nada: tu servidor la usa solo desde la próxima revisión." };
   }
 
   if (cmd === "posiciones") {
-    if (!positions.enabled()) return { text: "Para ver tus posiciones necesito una clave de API de BingX de solo lectura: cargala en Vercel como BINGX_API_KEY y BINGX_API_SECRET y hacé Redeploy." };
+    if (!positions.enabled()) return { text: "Para ver tus posiciones necesito una clave de API de BingX de solo lectura: corré de nuevo el instalador en tu servidor (sudo bash instalar.sh) y pegala cuando pida BINGX_API_KEY y BINGX_API_SECRET. En las demás, Enter." };
     return { text: esc(positions.describe(await positions.snapshot())) };
   }
 
   if (cmd === "comision" && /^auto/i.test(args[0] || "")) {
-    if (!positions.enabled()) return { text: "Para traer tu comisión de BingX necesito la clave de solo lectura (BINGX_API_KEY y BINGX_API_SECRET en Vercel)." };
+    if (!positions.enabled()) return { text: "Para traer tu comisión de BingX necesito la clave de solo lectura (BINGX_API_KEY y BINGX_API_SECRET): se carga corriendo de nuevo el instalador en tu servidor." };
     const f = await positions.takerFee();
     if (!(f >= 0)) return { text: "BingX no me dio la comisión. Cargala a mano: /comision 0,05" };
     await saveSettings({ fee: f * 100 });
@@ -272,7 +267,7 @@ async function command(text, site) {
       o = { token: require("crypto").randomBytes(12).toString("base64url"), created: Date.now() };
       await store.setJSON("radar:owner", o);
     }
-    const url = (site || "https://radar-bursatil.vercel.app/") + "#yo=" + o.token;
+    const url = (site || "https://bursatil.157-151-157-152.sslip.io/") + "#yo=" + o.token;
     return { text: (fresh ? "Enlace nuevo: los dispositivos que marcaste antes ya no se ven como tuyos (en unos minutos). " : "") + "En cada celular o compu que uses, copiá este enlace (mantenelo apretado) y pegalo en el navegador donde abrís la página, una sola vez. Si lo tocás acá, se abre en el navegador de Telegram y queda marcado solo ese:\n\n" + url + "\n\nDesde ahí, en la ficha de cada acción vas a ver el botón \"Crear aviso en Telegram\". En cualquier otro dispositivo ese botón no aparece. No lo compartas; si se te escapa, mandá /enlace nuevo." };
   }
 
@@ -303,7 +298,7 @@ async function command(text, site) {
       if (last) lines.push("Última revisión: " + fmtAR(last.at) + " (hace " + Math.round((Date.now() - last.at) / 60000) + " min)" + (last.problems && last.problems.length ? ". Problemas: " + esc(last.problems.join("; ")) : ", sin problemas") + ".");
       else lines.push("Todavía no hay revisiones guardadas.");
       const rk = await store.getJSON("radar:rapidkey").catch(function () { return null; });
-      lines.push(process.env.RAPID_KEY || (rk && rk.active) ? "Revisión de cada minuto: protegida con clave." : rk && rk.key ? "Revisión de cada minuto: clave creada, falta que cron-job.org la use (/clave)." : "Revisión de cada minuto: sin clave (/clave para protegerla).");
+      lines.push(process.env.RAPID_KEY || (rk && rk.active) ? "Revisión de cada minuto: protegida con clave." : rk && rk.key ? "Revisión de cada minuto: clave creada, se activa sola en la próxima revisión." : "Revisión de cada minuto: sin clave (/clave para protegerla).");
       lines.push("Avisos de rupturas: " + (s.orbAlerts === true || s.orbAlerts === "todas" ? "todas" : s.orbAlerts === false || s.orbAlerts === "no" ? "ninguna" : "solo las mejores") + " (/rupturas para cambiarlo).");
       lines.push("Filtro por historial: " + (s.filter ? "activado" : "desactivado") + ".");
       const ls = await learn.getState();

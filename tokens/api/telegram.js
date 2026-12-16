@@ -3,7 +3,7 @@
 // GET  /api/telegram?setup=1   conecta el bot a la página (abrirlo una vez después de publicar)
 // GET  /api/telegram           estado de la conexión
 // Solo le responde al chat de TELEGRAM_CHAT_ID. Si todavía no está esa variable, le dice a quien le escriba cuál es su
-// número de chat, para poder cargarlo en Vercel.
+// número de chat, para poder cargarlo en el servidor.
 
 const tg = require("./_tg");
 const store = require("./_store");
@@ -213,7 +213,7 @@ async function command(text, site) {
   if (cmd === "estado") {
     const sc = await store.getJSON(engine.SCAN);
     const s = await engine.settings();
-    if (!sc) return { html: "Todavía no corrió ninguna revisión. Fijate que cron-job.org esté llamando a /api/scan cada minuto." };
+    if (!sc) return { html: "Todavía no corrió ninguna revisión. El servidor revisa solo cada minuto: si en unos minutos sigue igual, reinicialo desde Oracle." };
     const mins = Math.round((now - sc.at) / 60000);
     return { html: "<b>Radar de tokens</b>\nÚltima revisión: " + fmtAR(sc.at) + (mins > 3 ? " ⚠️ (hace " + mins + " min)" : "") + ", tardó " + Math.round(sc.ms / 100) / 10 + " s.\nCandidatos: " + sc.candidates + " · medidos: " + sc.measured + " · informes de RugCheck: " + sc.rugchecks + "." +
       "\nAvisos: " + (s.alerts !== false ? "prendidos" : "apagados") + (s.muteUntil > now ? " (en silencio hasta las " + fmtAR(s.muteUntil) + ")" : "") + "." +
@@ -255,7 +255,7 @@ module.exports = async function handler(req, res) {
   if (!msg || !msg.text) { res.status(200).json({ ok: true }); return; }
   const chat = msg.chat && msg.chat.id;
   if (!cfg.chat) {
-    await tg.sendHtml(cfg.token, chat, "Tu número de chat es <code>" + esc(String(chat)) + "</code>. Cargalo en Vercel como TELEGRAM_CHAT_ID (proyecto del Radar de tokens) y volvé a publicar.").catch(function () {});
+    await tg.sendHtml(cfg.token, chat, "Tu número de chat es <code>" + esc(String(chat)) + "</code>. Cargalo como TELEGRAM_CHAT_ID corriendo de nuevo el instalador del servidor.").catch(function () {});
     res.status(200).json({ ok: true }); return;
   }
   if (String(chat) !== String(cfg.chat)) { res.status(200).json({ ok: true, ignored: true }); return; }

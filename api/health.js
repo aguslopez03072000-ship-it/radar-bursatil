@@ -4,7 +4,7 @@
 // Lo llama la acción de GitHub .github/workflows/health.yml cada 15 minutos.
 //
 // Con la memoria fija (Upstash) mira la última revisión de /api/rapid: avisa si no corre hace más de 8 minutos
-// (cron-job.org dejó de llamar o Vercel falla) o si las últimas 10 revisiones seguidas tuvieron errores.
+// (la revisión del servidor se frenó) o si las últimas 10 revisiones seguidas tuvieron errores.
 // Avisa una vez y, si el problema sigue, repite cada 2 horas. Cuando se arregla, avisa que volvió a funcionar.
 // Sin la memoria fija solo puede probar que Yahoo, BingX y Telegram respondan, y avisa como mucho una vez por hora.
 
@@ -43,10 +43,10 @@ module.exports = async function handler(req, res) {
     mode = "memoria fija";
     try {
       [last, streak] = await Promise.all([store.getJSON("radar:lastRun"), store.cmd(["GET", "radar:errStreak"]).then(function (x) { return parseInt(x || "0", 10) || 0; })]);
-    } catch (e) { problems.push("No pude leer la memoria fija (Upstash): " + String(e && e.message || e)); }
+    } catch (e) { problems.push("No pude leer la memoria del servidor: " + String(e && e.message || e)); }
     if (last && last.at) {
       const age = Math.round((nowMs - last.at) / 60000);
-      if (age > STALE_MIN) problems.push("El Radar no revisa el mercado desde hace " + age + " minutos (última revisión: " + fmtAR(last.at) + "). Revisá que la tarea de cron-job.org siga activa y que Vercel no muestre errores.");
+      if (age > STALE_MIN) problems.push("El Radar no revisa el mercado desde hace " + age + " minutos (última revisión: " + fmtAR(last.at) + "). El servidor responde, pero la revisión está frenada: probá reiniciarlo desde Oracle (Compute > Instances > radares > Reboot).");
       const crit = last.critical || last.problems || [];
       if (streak >= STREAK && crit.length) problems.push("Las últimas " + streak + " revisiones tuvieron errores. El último: " + crit.slice(0, 3).join("; ") + ".");
     } else if (!problems.length) {
