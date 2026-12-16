@@ -14,6 +14,7 @@ const positions = require("./_positions");
 const learn = require("./_learn");
 const demo = require("./_demo");
 const preguntas = require("./_preguntas");
+const espejo = require("./_espejo");
 
 const SETTINGS = "radar:settings", LEVELS = "radar:levels";
 const DEFAULTS = { learn: true, filter: false, muteUntil: 0, capital: null, marginPct: 10, lev: 5, fee: 0.05 };
@@ -36,6 +37,7 @@ const COMMANDS = [
   ["demo", "Cartera de prueba de Claude: /demo, /demo depositar 500 o /demo reset 1000"],
   ["pregunta", "Preguntarle a Claude por una operación: /pregunta ¿cómo ves un largo x3 en NVDA?"],
   ["preguntas", "Tus últimas preguntas a Claude y sus respuestas"],
+  ["bingxdemo", "La copia de mi cartera en tu cuenta demo de BingX"],
   ["enlace", "Marcar tu celular o tu compu como tuyos en la página (para ver el botón de Telegram)"],
   ["clave", "Proteger la revisión de cada minuto con una clave"],
   ["estado", "Cómo está el Radar"],
@@ -268,6 +270,22 @@ async function command(text, site) {
     try { await preguntas.add(body, "telegram", Date.now()); }
     catch (e) { return { text: esc(String(e && e.message || e)) }; }
     return { text: "Anotada. Te contesto acá en la próxima revisión (corre cada hora, de 8 a 24) y la respuesta también queda en la página, pestaña Claude." };
+  }
+
+  if (cmd === "bingxdemo") {
+    if (!espejo.enabled()) return { text: "Todavía no tengo la clave de tu cuenta demo de BingX. Cuando la crees, corré de nuevo el instalador en el servidor (sudo bash /opt/radar/servidor/instalar.sh) y pegala en BINGX_DEMO_KEY y BINGX_DEMO_SECRET; en lo demás, Enter." };
+    const s = await espejo.status();
+    const lines = [];
+    const b = s.balance && (s.balance.balance || s.balance);
+    if (s.balance && s.balance.error) lines.push("Saldo: no pude leerlo (" + s.balance.error + ").");
+    else if (b) lines.push("Saldo de la cuenta demo: " + n2(+b.equity || +b.balance || 0) + " " + (b.asset || "VST") + (b.unrealizedProfit != null ? " (resultado abierto " + n2(+b.unrealizedProfit) + ")" : "") + ".");
+    const pos = Array.isArray(s.positions) ? s.positions.filter(function (p) { return +p.positionAmt; }) : [];
+    lines.push(pos.length ? "Posiciones abiertas en la demo:\n" + pos.map(function (p) { return p.symbol + " " + (p.positionSide === "SHORT" ? "corto" : "largo") + " x" + p.leverage + ": " + n2(+p.unrealizedProfit) + " de resultado"; }).join("\n") : "Sin posiciones abiertas en la demo.");
+    const ids = Object.keys(s.tracked || {});
+    lines.push(ids.length ? "Copiando " + ids.length + " posición(es) de la página." : "Por ahora no hay posiciones de la página para copiar: copio las que abra desde " + (s.since ? fmtAR(s.since) : "ahora") + ".");
+    const fails = Object.keys(s.failed || {}).filter(function (k) { return s.failed[k].final; });
+    if (fails.length) lines.push("No pude copiar " + fails.length + ": " + fails.map(function (k) { return s.failed[k].why; }).join("; ") + ".");
+    return { text: esc(lines.join("\n\n")) };
   }
 
   if (cmd === "preguntas") {

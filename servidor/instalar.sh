@@ -93,6 +93,8 @@ KV_REST_API_TOKEN|clave de la base Upstash|si
 RAPID_KEY|solo si la tenías en Vercel|no
 BINGX_API_KEY|BingX, solo lectura|no
 BINGX_API_SECRET|BingX, solo lectura|no
+BINGX_DEMO_KEY|BingX demo, la clave que opera la cuenta demo|no
+BINGX_DEMO_SECRET|BingX demo, su clave secreta|no
 SEC_USER_AGENT|nombre y mail para la SEC|no
 NTFY_TOPIC|solo si usabas ntfy|no
 V

@@ -598,6 +598,7 @@ async function step(opts) {
   if (out.changed || nowMs - (st.savedAt || 0) >= SAVE_EVERY) await save(st, nowMs);
   out.equity = r2(equity(st));
   out.positions = st.positions.length;
+  out.positionsList = st.positions; // para el espejo en la cuenta demo de BingX (_espejo.js)
   return out;
 }
 

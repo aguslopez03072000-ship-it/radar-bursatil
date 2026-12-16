@@ -238,6 +238,7 @@ const REGULAR_EXTRA_GAP = 3 * 60000;
 const DAY_TTL = 20 * 3600000, PERP_TTL = 3 * 3600000;
 const movers = require("./movers");
 const preguntas = require("./_preguntas");
+const espejo = require("./_espejo");
 
 // Escalón de un movimiento fuerte: 0 debajo del umbral; 1 al llegar al umbral y uno más cada 10 puntos. Con signo.
 function strongLevel(pct, thr, step) {
@@ -711,6 +712,16 @@ module.exports = async function handler(req, res) {
       }
       if (keep.length) await store.cmd(["RPUSH", OUT].concat(keep.map(function (m) { if (!m.queuedAt) m.queuedAt = nowMs; return JSON.stringify(m); }))).catch(function () {});
     } catch (e) { journalErrs.push("Cartera de Claude: " + String(e && e.message || e)); }
+    // Copia de la cartera en la cuenta demo de BingX de Agus (solo si cargó BINGX_DEMO_KEY y BINGX_DEMO_SECRET).
+    if (dm && espejo.enabled()) {
+      try {
+        const em = await espejo.step(dm.positionsList, nowMs);
+        for (const m of em.messages) {
+          if (ch.tgToken && ch.tgChat) { try { await tg.send(ch.tgToken, ch.tgChat, "espejo", m.title, m.text, null); sent = true; } catch (e) { errsAll.push(String(e && e.message || e)); } }
+        }
+        if (em.error) journalErrs.push(em.error);
+      } catch (e) { journalErrs.push("BingX demo: " + String(e && e.message || e)); }
+    }
     // Respuestas a las preguntas de Agus: llegan aunque los avisos estén en silencio, porque las pidió él.
     try {
       const doc = await loadAnswers(site, nowMs).catch(function () { return null; });

@@ -1,0 +1,149 @@
+// Espejo de la cartera de Claude en la cuenta DEMO de BingX de Agus (USDT virtual, "VST"). Empieza con "_": no es ruta.
+//
+// Cada minuto, después de ejecutar las órdenes de la cartera de prueba (_demo.js), compara las posiciones en futuros de
+// la página con las que abrió en BingX demo y corrige la diferencia con órdenes de mercado:
+//   - posición nueva en la página → la abre en BingX demo con el mismo margen, apalancamiento (margen aislado) y lado;
+//   - cierre total o parcial en la página (por decisión, stop, objetivo o liquidación) → cierra lo mismo en BingX demo.
+// Solo copia las posiciones abiertas después de activarse (las de antes quedan solo en la página).
+//
+// SEGURIDAD: las direcciones de BingX de este archivo son SOLO las de la cuenta demo (open-api-vst). No hay forma de que
+// este código opere con plata real. Usa su propia clave (BINGX_DEMO_KEY y BINGX_DEMO_SECRET, en /etc/radar/bursatil.env
+// del servidor), distinta de la de solo lectura. Esa clave tiene que estar limitada a la IP del servidor y sin permiso
+// de retiro ni de transferencias.
+
+const crypto = require("crypto");
+const store = require("./_store");
+
+const VST_HOSTS = ["https://open-api-vst.bingx.com", "https://open-api-vst.bingx.pro"];
+const KEY = "radar:espejo";
+const MAX_TRIES = 4;
+
+function conf() { return { key: process.env.BINGX_DEMO_KEY || "", secret: process.env.BINGX_DEMO_SECRET || "" }; }
+function enabled() { const c = conf(); return !!(c.key && c.secret) && store.enabled(); }
+
+function parseBig(text) { return JSON.parse(String(text).replace(/([:\[,]\s*)(\d{16,})(?=\s*[,\}\]])/g, '$1"$2"')); }
+
+async function call(method, path, params, signed) {
+  const c = conf();
+  const all = Object.assign({}, params || {}, signed ? { timestamp: Date.now(), recvWindow: 5000 } : {});
+  const qs = Object.keys(all).sort().map(function (k) { return k + "=" + all[k]; }).join("&");
+  const url = path + "?" + qs + (signed ? "&signature=" + crypto.createHmac("sha256", c.secret).update(qs).digest("hex") : "");
+  let lastErr;
+  for (const host of VST_HOSTS) {
+    let r;
+    try {
+      r = await fetch(host + url, { method: method, headers: Object.assign({ "X-SOURCE-KEY": "BX-AI-SKILL" }, signed ? { "X-BX-APIKEY": c.key } : {}), redirect: "error", signal: AbortSignal.timeout(8000) });
+    } catch (e) { lastErr = e; if (method !== "GET") break; continue; } // una orden no se repite en el otro dominio
+    const j = parseBig(await r.text());
+    if (!r.ok || (j && j.code !== 0)) { const e = new Error((j && j.msg) || ("HTTP " + r.status)); e.code = j && j.code; throw e; }
+    return j.data;
+  }
+  throw lastErr || new Error("BingX demo no respondió");
+}
+
+// Reglas de cada contrato (decimales de la cantidad y mínimo), una vez por hora.
+let contractsCache = { at: 0, map: null };
+async function contracts() {
+  if (contractsCache.map && Date.now() - contractsCache.at < 3600000) return contractsCache.map;
+  const list = await call("GET", "/openApi/swap/v2/quote/contracts", {}, false);
+  const map = {};
+  (list || []).forEach(function (c) { if (c && c.symbol) map[c.symbol] = { prec: +c.quantityPrecision || 0, minQty: +c.tradeMinQuantity || 0, minUsd: +c.tradeMinUSDT || 0 }; });
+  contractsCache = { at: Date.now(), map: map };
+  return map;
+}
+function roundQty(q, prec) { const f = Math.pow(10, prec); return Math.floor(q * f + 1e-9) / f; }
+
+async function dualMode() {
+  try { const d = await call("GET", "/openApi/swap/v1/positionSide/dual", {}, true); return String(d && d.dualSidePosition) !== "false"; }
+  catch (e) { return true; } // por defecto BingX usa largos y cortos separados
+}
+
+async function openOn(sym, side, lev, qty, dual) {
+  const ps = side === "short" ? "SHORT" : "LONG";
+  try { await call("POST", "/openApi/swap/v2/trade/marginType", { symbol: sym, marginType: "ISOLATED" }, true); } catch (e) { /* ya estaba en aislado o tiene posición */ }
+  await call("POST", "/openApi/swap/v2/trade/leverage", { symbol: sym, side: dual ? ps : "BOTH", leverage: lev }, true);
+  const o = { symbol: sym, side: side === "short" ? "SELL" : "BUY", positionSide: dual ? ps : "BOTH", type: "MARKET", quantity: qty };
+  return call("POST", "/openApi/swap/v2/trade/order", o, true);
+}
+async function closeOn(sym, side, qty, dual) {
+  const o = { symbol: sym, side: side === "short" ? "BUY" : "SELL", positionSide: dual ? (side === "short" ? "SHORT" : "LONG") : "BOTH", type: "MARKET", quantity: qty };
+  if (!dual) o.reduceOnly = "true";
+  return call("POST", "/openApi/swap/v2/trade/order", o, true);
+}
+function fillPrice(d) { const o = d && (d.order || d); const p = +(o && (o.avgPrice || o.price)); return p > 0 ? p : null; }
+
+function n(x, d) { return Number(x).toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function px(x) { return "US$" + (x >= 1 ? n(x, 2) : Number(x).toPrecision(4).replace(".", ",")); }
+
+// positions: las posiciones abiertas de la cartera de la página (st.positions de _demo.js).
+async function step(positions, nowMs) {
+  const out = { messages: [], error: null };
+  if (!enabled()) return out;
+  let E = await store.getJSON(KEY);
+  if (!E) { E = { since: nowMs, pos: {}, failed: {} }; await store.setJSON(KEY, E); } // desde acá se copian las nuevas
+  E.pos = E.pos || {}; E.failed = E.failed || {};
+  const futs = (positions || []).filter(function (p) { return p.market === "futuros" && p.perp; });
+  const want = futs.filter(function (p) { return p.openedAt >= E.since && !E.pos[p.id] && !(E.failed[p.id] && E.failed[p.id].final); });
+  const byId = {}; futs.forEach(function (p) { byId[p.id] = p; });
+  const toFix = Object.keys(E.pos).filter(function (id) {
+    const m = E.pos[id], p = byId[id];
+    if (!p) return true;
+    const target = m.qty0 * (p.qty / m.page0);
+    return m.qty - target > Math.max(m.minQty || 0, m.qty0 * 0.02);
+  });
+  if (!want.length && !toFix.length) return out;
+  let changed = false;
+  try {
+    const cmap = await contracts();
+    const dual = E.dual != null && nowMs - (E.dualAt || 0) < 6 * 3600000 ? E.dual : (E.dual = await dualMode(), E.dualAt = nowMs, E.dual);
+    for (const p of want) {
+      const c = cmap[p.perp];
+      const fail = function (why, final) {
+        const f = E.failed[p.id] = E.failed[p.id] || { tries: 0 };
+        f.tries++; f.why = why; f.final = final || f.tries >= MAX_TRIES; changed = true;
+        if (f.final) out.messages.push({ title: "No pude copiar " + p.symbol, text: "La posición de la página (" + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.perp + ") no se abrió en tu cuenta demo: " + why + "." });
+      };
+      if (!c) { fail("ese contrato no está en la cuenta demo de BingX", true); continue; }
+      const qty = roundQty(p.qty, c.prec);
+      if (!(qty > 0) || qty < c.minQty) { fail("la cantidad (" + p.qty + ") es menor que el mínimo de BingX (" + c.minQty + ")", true); continue; }
+      try {
+        const d = await openOn(p.perp, p.side, p.lev, qty, dual);
+        const fp = fillPrice(d);
+        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, at: nowMs, price: fp };
+        delete E.failed[p.id]; changed = true;
+        out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "Copié en tu cuenta demo la posición de la página: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + (fp ? " a " + px(fp) : "") + " (en la página entró a " + px(p.entry) + "), margen aislado." });
+      } catch (e) { fail(String(e && e.message || e)); }
+    }
+    for (const id of toFix) {
+      const m = E.pos[id], p = byId[id];
+      const target = p ? roundQty(m.qty0 * (p.qty / m.page0), m.prec) : 0;
+      const qty = p ? roundQty(m.qty - target, m.prec) : m.qty;
+      try {
+        const d = await closeOn(m.symbol, m.side, qty, dual);
+        const fp = fillPrice(d);
+        if (p) { m.qty = roundQty(m.qty - qty, m.prec); E.pos[id] = m; } else delete E.pos[id];
+        changed = true;
+        out.messages.push({ title: (p ? "Cerré una parte de " : "Cerré ") + m.symbol.replace(/^NCSK|2USD-USDT$|-USDT$/g, ""), text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + " en tu cuenta demo" + (fp ? " a " + px(fp) : "") + (m.price && fp ? " (había entrado a " + px(m.price) + ")" : "") + "." });
+      } catch (e) {
+        // Si BingX dice que no hay posición (por ejemplo, la liquidó antes), se deja de seguir.
+        if (/position|posición|not exist|no position|insufficient/i.test(String(e && e.message))) { delete E.pos[id]; changed = true; out.messages.push({ title: "Dejé de seguir " + m.symbol, text: "BingX demo ya no tenía esa posición (" + e.message + "); puede que la haya liquidado antes que la página." }); }
+        else { m.errors = (m.errors || 0) + 1; changed = true; out.error = "BingX demo: " + (e && e.message || e); }
+      }
+    }
+  } catch (e) { out.error = "BingX demo: " + String(e && e.message || e); }
+  if (changed) await store.setJSON(KEY, E);
+  return out;
+}
+
+// Para /bingxdemo: saldo, posiciones abiertas en la cuenta demo y lo que sigue el espejo.
+async function status() {
+  if (!enabled()) return { enabled: false };
+  const E = (await store.getJSON(KEY)) || { pos: {}, failed: {} };
+  const [bal, pos] = await Promise.all([
+    call("GET", "/openApi/swap/v2/user/balance", {}, true).catch(function (e) { return { error: e.message }; }),
+    call("GET", "/openApi/swap/v2/user/positions", {}, true).catch(function (e) { return { error: e.message }; })
+  ]);
+  return { enabled: true, since: E.since || null, tracked: E.pos, failed: E.failed, balance: bal, positions: pos };
+}
+
+module.exports = { enabled: enabled, step: step, status: status, VST_HOSTS: VST_HOSTS };
