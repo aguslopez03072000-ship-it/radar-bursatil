@@ -541,6 +541,66 @@ details.more-info > div { display: grid; gap: 10px; }
   .dpos dl { grid-template-columns: repeat(4, 1fr); }
   .dm-list.two .dpos dl { grid-template-columns: repeat(3, 1fr); }
 }
+/* ---------- Columnas: una sola en el celular, dos en la computadora ---------- */
+.cols, .col { display: grid; gap: 22px; align-content: start; min-width: 0; }
+.cols > *, .col > * { min-width: 0; }
+.movers-live > .empty { grid-column: 1 / -1; }
+.movers-live > .btn { grid-column: 1 / -1; justify-self: start; }
+.calc-in { display: grid; gap: 16px; align-content: start; }
+.view > .seg, .calc .seg { justify-self: start; }
+
+/* Computadora: se usa el ancho de la pantalla, en columnas (los renglones siguen cortos para leer cómodo) */
+@media (min-width: 1280px) {
+  .topbar-in, .tabs-in { max-width: 1640px; }
+  .wrap { max-width: 1672px; padding-top: 22px; }
+  .view { gap: 26px; }
+  .view-head p { max-width: none; }
+
+  .hero-wrap { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; }
+  .hero h1 { font-size: 2.2rem; }
+  .news:not([hidden]) { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: 168px 168px; align-items: stretch; }
+  .news-main { aspect-ratio: auto; }
+  .news-main, .news-small:nth-child(2):last-child { grid-row: 1 / span 2; }
+  .news-small { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; padding: 8px 8px 12px; min-height: 0; }
+  .news-small .ph { width: 100%; height: 100%; min-height: 0; max-height: 300px; }
+  .news-small > div { padding: 0 6px; }
+  .tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .tile { padding: 12px; }
+  .tile .val { font-size: 1.12rem; }
+  .cols-hoy { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); align-items: start; gap: 14px; }
+
+  .cols-mv { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 28px; }
+  .cols-mv .mvw-item { grid-template-columns: 170px 96px 1fr; }
+  .cols-sig { grid-template-columns: minmax(0, 1fr) 400px; align-items: start; gap: 28px; }
+  .cards, .wl { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; }
+
+  .calc { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 36px; padding: 22px; max-width: 1280px; }
+  .calc-grid { grid-template-columns: repeat(2, 1fr); }
+  .calc > details.info { grid-column: 1 / -1; }
+  .calc-out { align-content: start; }
+
+  .dm-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .dm-stats { grid-template-columns: repeat(3, 1fr); }
+  .dm-stats div { align-content: center; gap: 4px; padding: 12px 16px; }
+  .dm-stats .v { font-size: 1.35rem; }
+  .dm-list.two { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+}
+@media (min-width: 1280px) and (max-width: 1499px) {
+  .hero-wrap { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  .news:not([hidden]) { grid-template-columns: 1fr; }
+  .news:not([hidden]) { grid-template-rows: none; }
+  .news-main { aspect-ratio: 16 / 10; }
+  .news-main, .news-small:nth-child(2):last-child { grid-row: auto; }
+  .news-small { grid-template-columns: 88px 1fr; grid-template-rows: none; gap: 12px; padding: 8px; }
+  .news-small .ph { width: 88px; height: 62px; }
+  .news-small > div { padding: 0; }
+  .tile .val { font-size: 1.02rem; }
+  .cols-mv .mvw-item { grid-template-columns: 1fr auto; }
+  .cols-mv .mvw-item > * { grid-row: auto; }
+  .cols-mv .mvw-item > :nth-child(n+3) { grid-column: 1 / -1; }
+  .cols-sig { grid-template-columns: minmax(0, 1fr) 340px; }
+  .dm-list.two .dpos dl { grid-template-columns: repeat(2, 1fr); }
+}
 </style>
 <script>
   // Modo claro u oscuro elegido a mano: se aplica antes de pintar la página, para que no parpadee.
@@ -593,6 +653,7 @@ details.more-info > div { display: grid; gap: 10px; }
       <div class="tiles" id="tiles"></div>
     </div>
 
+    <div class="cols cols-hoy">
     <details class="fold" id="agenda-sec">
       <summary>Qué mirar en los próximos días</summary>
       <div class="fold-body"><div class="agenda" id="agenda"></div></div>
@@ -602,12 +663,15 @@ details.more-info > div { display: grid; gap: 10px; }
       <summary>Lo que marcó el Radar esta semana</summary>
       <div class="fold-body"><div class="hist"><table><thead><tr><th>Día</th><th>Clima</th><th>Lectura</th><th>Marcadas</th></tr></thead><tbody id="histbody"></tbody></table></div></div>
     </details>
+    </div>
   </section>
 
   <!-- ===================== MOVIMIENTOS ===================== -->
   <section class="view" id="view-movimientos" role="tabpanel" aria-labelledby="tab-movimientos" hidden>
     <div class="view-head" id="movimientos"><h2>Movimientos fuertes</h2><p>Acciones con perpetuo en BingX que se mueven 15% o más en la rueda, o 10% fuera de horario. Los avisos te llegan por Telegram.</p></div>
 
+    <div class="cols cols-mv">
+    <div class="col">
     <div class="group">
       <div class="subhead" id="mv-live-head">En la rueda de Wall Street <span id="mv-live-time" class="sub"></span></div>
       <div class="movers-live" id="mv-live"><p class="empty">Buscando movimientos en vivo…</p></div>
@@ -619,6 +683,7 @@ details.more-info > div { display: grid; gap: 10px; }
       <div class="movers-live" id="ext-live"><p class="empty">Buscando precios fuera de horario…</p></div>
     </div>
 
+    </div>
     <details class="fold" open>
       <summary>Esta semana, con el motivo</summary>
       <div class="fold-body">
@@ -626,12 +691,14 @@ details.more-info > div { display: grid; gap: 10px; }
         <div class="mvw" id="mv-body"></div>
       </div>
     </details>
+    </div>
   </section>
 
   <!-- ===================== SEÑALES ===================== -->
   <section class="view" id="view-senales" role="tabpanel" aria-labelledby="tab-senales" hidden>
     <div class="view-head" id="senales"><h2>Señales técnicas</h2><p>Acciones con perpetuo en BingX cuyo gráfico diario cumple una regla. Son un punto de partida para investigar, no recomendaciones.</p></div>
 
+    <div class="cols cols-sig">
     <div class="group">
       <div class="subhead">Setups del día <span id="sig-set-time" class="sub"></span></div>
       <details class="info"><summary>¿Qué significa cada setup?</summary><p>▲ Máximo de 20 ruedas: cerró arriba de todos los cierres del último mes. ▲ Bandera alcista: subió más de 10% y después se quedó quieta en un rango de menos de 5%. ▲ Recuperó la media de 20: venía debajo de su promedio de 20 ruedas y cerró arriba.</p><p>▼ Mínimo de 20 ruedas: cerró debajo de todos los cierres del último mes. ▼ Perdió la media de 20: venía arriba de su promedio y cerró abajo.</p><p>Sobrevendida (RSI debajo de 30) y sobrecomprada (RSI arriba de 70) miden si cayó o subió demasiado rápido; suelen anticipar un respiro, no un cambio de tendencia. Rebote desde sobreventa: estaba sobrevendida y el último cierre fue en suba.</p></details>
@@ -639,6 +706,7 @@ details.more-info > div { display: grid; gap: 10px; }
       <div class="movers-live" id="sig-set"><p class="empty">Revisando los gráficos diarios…</p></div>
     </div>
 
+    <div class="col">
     <div class="group">
       <div class="subhead">Lo que aprendió el Radar</div>
       <details class="info"><summary>¿Cómo aprende?</summary><p>Mira cómo terminaron los setups de los últimos 45 días, agrupados por tipo. Si un tipo viene perdiendo de forma clara, deja de avisártelo y lo marca con 📉; si viene ganando, lo marca con 🔥. Lo apagás o prendés con /aprendizaje no o /aprendizaje si.</p></details>
@@ -649,6 +717,8 @@ details.more-info > div { display: grid; gap: 10px; }
       <div class="subhead">Tus niveles de precio</div>
       <details class="info"><summary>¿Cómo cargo uno?</summary><p>Mandale al bot, por ejemplo, /nivel TSLA 400. Te avisa cuando el precio cruza el nivel.</p></details>
       <div class="movers-live" id="sig-lvl"><p class="empty">Cargando niveles…</p></div>
+    </div>
+    </div>
     </div>
   </section>
 
@@ -680,6 +750,7 @@ details.more-info > div { display: grid; gap: 10px; }
   <section class="view" id="view-calc" role="tabpanel" aria-labelledby="tab-calc" hidden>
     <div class="view-head" id="calculadora"><h2>Calculadora</h2><p>Margen aislado, sin stop loss: cuánto queda la posición y dónde te liquida.</p></div>
     <div class="calc">
+      <div class="calc-in">
       <div class="seg" role="group" aria-label="Dirección">
         <button type="button" class="lg" id="c-long" aria-pressed="true">Largo</button>
         <button type="button" class="sh" id="c-short" aria-pressed="false">Corto</button>
@@ -690,6 +761,7 @@ details.more-info > div { display: grid; gap: 10px; }
         <label>Entrada (US$)<input id="c-entry" inputmode="decimal" autocomplete="off" placeholder="364,18"></label>
         <label>Apalancamiento (x)<input id="c-lev" inputmode="decimal" autocomplete="off" value="5"></label>
         <label>Comisión por lado (%)<input id="c-fee" inputmode="decimal" autocomplete="off" value="0,05"></label>
+      </div>
       </div>
       <div class="calc-out" id="c-out" aria-live="polite"><p class="empty">Completá capital y entrada. Desde una ruptura podés tocar "Usar en la calculadora".</p></div>
       <details class="info"><summary>¿De dónde sale la liquidación?</summary><p>Se calcula como en BingX, con un margen de mantenimiento de 0,4%. El financiamiento la puede mover un poco. La comisión depende de tu cuenta: con /comision auto el bot la trae de BingX.</p></details>
@@ -2211,6 +2283,9 @@ details.more-info > div { display: grid; gap: 10px; }
     var t = tk.getAttribute("data-ticker");
     if (t) openSheet(t);
   });
+
+  // En la computadora hay lugar: la agenda y el historial arrancan abiertos. Si los cerrás, quedan cerrados.
+  if (window.matchMedia("(min-width: 1280px)").matches) ["agenda-sec", "historial"].forEach(function (id) { document.getElementById(id).open = true; });
 
   // ---------- Noticias del día (computadora) ----------
   var WIDE = window.matchMedia("(min-width: 900px)"), newsLoaded = false;
