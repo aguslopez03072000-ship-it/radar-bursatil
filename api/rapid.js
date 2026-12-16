@@ -237,6 +237,7 @@ const STRONG_REGULAR = 15, STRONG_EXTENDED = 10, STRONG_STEP = 10, STRONG_LOOKBA
 const REGULAR_EXTRA_GAP = 3 * 60000;
 const DAY_TTL = 20 * 3600000, PERP_TTL = 3 * 3600000;
 const movers = require("./movers");
+const preguntas = require("./_preguntas");
 
 // Escalón de un movimiento fuerte: 0 debajo del umbral; 1 al llegar al umbral y uno más cada 10 puntos. Con signo.
 function strongLevel(pct, thr, step) {
@@ -354,6 +355,13 @@ async function loadOrders(site, nowMs) {
   if (!site) return null;
   const base = site.replace(/#.*$/, "").replace(/\/$/, "");
   return getJson(base + "/demo/orders.json?t=" + Math.floor(nowMs / 60000));
+}
+
+// Respuestas de Claude a las preguntas de Agus (demo/respuestas.json, ver _preguntas.js).
+async function loadAnswers(site, nowMs) {
+  if (!site) return null;
+  const base = site.replace(/#.*$/, "").replace(/\/$/, "");
+  return getJson(base + "/demo/respuestas.json?t=" + Math.floor(nowMs / 60000));
 }
 
 async function loadWatchlist(site, nowMs) {
@@ -703,6 +711,18 @@ module.exports = async function handler(req, res) {
       }
       if (keep.length) await store.cmd(["RPUSH", OUT].concat(keep.map(function (m) { if (!m.queuedAt) m.queuedAt = nowMs; return JSON.stringify(m); }))).catch(function () {});
     } catch (e) { journalErrs.push("Cartera de Claude: " + String(e && e.message || e)); }
+    // Respuestas a las preguntas de Agus: llegan aunque los avisos estén en silencio, porque las pidió él.
+    try {
+      const doc = await loadAnswers(site, nowMs).catch(function () { return null; });
+      const fresh = await preguntas.ingest(doc, nowMs);
+      for (const it of fresh) {
+        const m = preguntas.message(it);
+        let ok = false;
+        if (ch.tgToken && ch.tgChat) { try { await tg.send(ch.tgToken, ch.tgChat, "respuesta", m.title, m.text, site ? site.replace(/#.*$/, "") + "#claude" : null); ok = true; } catch (e) { errsAll.push(String(e && e.message || e)); } }
+        await preguntas.markSent(it, ok);
+        if (ok) sent = true;
+      }
+    } catch (e) { journalErrs.push("Preguntas a Claude: " + String(e && e.message || e)); }
   }
   if (errsAll.length) sendError = errsAll.join("; ");
 

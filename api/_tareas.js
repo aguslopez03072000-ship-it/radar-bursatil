@@ -15,6 +15,8 @@ const ALL = [0, 1, 2, 3, 4, 5, 6], WEEK = [1, 2, 3, 4, 5], WEEKEND = [0, 6];
 
 const hourly = [];
 for (let h = 10; h <= 22; h++) hourly.push(h + ":07");
+const hourlyAsk = [];
+for (let h = 8; h <= 23; h++) hourlyAsk.push(h + ":27");
 const TASKS = [
   { id: "lista", name: "Alerta horaria de la lista", days: WEEK, times: hourly },
   { id: "movimientos", name: "Alertas ±15% y reportes de la lista", days: WEEK, times: ["9:20", "11:20", "15:20", "18:20", "20:20"] },
@@ -22,6 +24,7 @@ const TASKS = [
   { id: "bitcoin", name: "Alerta bitcoin ±10% (diaria)", days: ALL, times: ["8:17"] },
   { id: "cartera", name: "Cartera de Claude", days: ALL, times: ["14:37", "17:37"] },
   { id: "tokens", name: "Cartera de tokens de Claude", days: ALL, times: ["11:43", "17:43", "23:43"] },
+  { id: "preguntas", name: "Preguntas a Claude", days: ALL, times: hourlyAsk, since: Date.parse("2026-12-16T17:00:00-03:00") },
   // Esta no manda latido: se nota que corrió porque actualiza data.json.
   { id: "diario", name: "Radar bursátil diario", days: WEEK, times: ["8:40"], file: "data.json" }
 ];
@@ -40,7 +43,7 @@ function lastDue(task, nowMs) {
     if (task.days.indexOf(new Date(midnight).getUTCDay()) < 0) continue;
     const slots = task.times.map(function (t) { const p = t.split(":"); return midnight - AR_MS + (+p[0] * 60 + +p[1]) * 60000; })
       .filter(function (s) { return s <= limit; });
-    if (slots.length) { const s = Math.max.apply(null, slots); return s >= SINCE ? s : null; }
+    if (slots.length) { const s = Math.max.apply(null, slots); return s >= Math.max(SINCE, task.since || 0) ? s : null; }
   }
   return null;
 }

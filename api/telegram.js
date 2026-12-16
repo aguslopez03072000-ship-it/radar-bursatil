@@ -13,6 +13,7 @@ const calc = require("./_calc");
 const positions = require("./_positions");
 const learn = require("./_learn");
 const demo = require("./_demo");
+const preguntas = require("./_preguntas");
 
 const SETTINGS = "radar:settings", LEVELS = "radar:levels";
 const DEFAULTS = { learn: true, filter: false, muteUntil: 0, capital: null, marginPct: 10, lev: 5, fee: 0.05 };
@@ -33,6 +34,8 @@ const COMMANDS = [
   ["rupturas", "Qué rupturas te avisa: /rupturas mejores, /rupturas si (todas) o /rupturas no"],
   ["aprendizaje", "Qué tipos de señal vienen funcionando y cuáles dejé de mandarte (/aprendizaje no para apagarlo)"],
   ["demo", "Cartera de prueba de Claude: /demo, /demo depositar 500 o /demo reset 1000"],
+  ["pregunta", "Preguntarle a Claude por una operación: /pregunta ¿cómo ves un largo x3 en NVDA?"],
+  ["preguntas", "Tus últimas preguntas a Claude y sus respuestas"],
   ["enlace", "Marcar tu celular o tu compu como tuyos en la página (para ver el botón de Telegram)"],
   ["clave", "Proteger la revisión de cada minuto con una clave"],
   ["estado", "Cómo está el Radar"],
@@ -91,7 +94,7 @@ async function command(text, site) {
   const parts = text.trim().split(/\s+/);
   const cmd = parts[0].replace(/^\//, "").replace(/@.*$/, "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const args = parts.slice(1);
-  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje", "enlace", "demo", "rupturas"];
+  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje", "enlace", "demo", "rupturas", "pregunta", "preguntas"];
   if (needs.indexOf(cmd) !== -1 && !store.enabled()) return { text: NEED_STORE };
 
   if (cmd === "start" || cmd === "ayuda" || cmd === "help") return { text: HELP };
@@ -257,6 +260,22 @@ async function command(text, site) {
     else lines.push("\nSin posiciones abiertas.");
     lines.push("\nOperaciones cerradas: " + v.trades.closed + " (" + v.trades.wins + " ganadas, " + v.trades.losses + " perdidas). Detalle en la página, pestaña Claude.");
     return { text: esc(lines.join("\n")) };
+  }
+
+  if (cmd === "pregunta") {
+    const body = text.trim().replace(/^\S+\s*/, "");
+    if (!body) return { text: "Escribí la pregunta después del comando, por ejemplo:\n/pregunta ¿cómo ves un largo x3 en NVDA a 180?" };
+    try { await preguntas.add(body, "telegram", Date.now()); }
+    catch (e) { return { text: esc(String(e && e.message || e)) }; }
+    return { text: "Anotada. Te contesto acá en la próxima revisión (corre cada hora, de 8 a 24) y la respuesta también queda en la página, pestaña Claude." };
+  }
+
+  if (cmd === "preguntas") {
+    const items = (await preguntas.all()).slice(0, 5);
+    if (!items.length) return { text: "Todavía no me hiciste ninguna pregunta. Probá con /pregunta ¿cómo ves un largo x3 en NVDA?" };
+    return { text: esc(items.map(function (x) {
+      return fmtAR(x.at) + " — " + x.q + "\n" + (x.answer ? (x.answer.view ? "Mi opinión: " + x.answer.view + ". " : "") + (x.answer.text.length > 300 ? x.answer.text.slice(0, 297) + "…" : x.answer.text) : "Todavía sin responder.");
+    }).join("\n\n")) };
   }
 
   if (cmd === "enlace") {

@@ -42,7 +42,7 @@ Las señales dicen que un gráfico cumplió una regla; no son recomendaciones de
 
 ## Bot de Telegram en las dos direcciones
 - `api/telegram.js`: recibe los comandos y los botones del bot (solo del chat de `TELEGRAM_CHAT_ID`, con una clave secreta derivada del token). Después de publicar, abrir una vez `https://radar-bursatil.vercel.app/api/telegram?setup=1` para conectar el webhook y cargar la lista de comandos.
-- Comandos: /nivel TSLA 400 (o >400, <350, con nota), /niveles, /borrar, /calc TSLA entrada stop objetivo, /capital, /riesgo, /apalancamiento, /comision, /filtro, /silencio 2h, /diario, /aprendizaje, /demo, /enlace, /estado, /ayuda. Los niveles y ajustes se guardan en la memoria fija.
+- Comandos: /nivel TSLA 400 (o >400, <350, con nota), /niveles, /borrar, /calc TSLA entrada stop objetivo, /capital, /riesgo, /apalancamiento, /comision, /filtro, /silencio 2h, /diario, /aprendizaje, /demo, /pregunta, /preguntas, /enlace, /estado, /ayuda. Los niveles y ajustes se guardan en la memoria fija.
 - Las rupturas traen botones: 🧮 Calcular (tamaño de posición con tu capital y riesgo guardados) y 🔔 Avisar en el objetivo.
 - `api/_calc.js`: la cuenta del tamaño de posición, la misma que la calculadora de la página.
 
@@ -72,6 +72,7 @@ Agus opera los perpetuos sin stop loss ni take profit y con margen aislado, así
 - `/api/rapid` (cada minuto, `api/_demo.js`) ejecuta las órdenes nuevas al precio del momento (solo futuros desde el 15/12/2026: perpetuo de BingX, hasta x5, margen aislado; las órdenes en spot se rechazan y las posiciones en spot de antes solo se cierran), valúa la cartera, liquida, cierra por stop u objetivo, guarda el valor de cada día (`radar:demo`) y avisa todo por Telegram ("CARTERA DE CLAUDE").
 - Realismo: financiamiento de los perpetuos con la tasa de BingX (sale del margen y mueve la liquidación); liquidación, stop y objetivo con el máximo y el mínimo de las velas (1 minuto en futuros, 5 en spot).
 - Meta: x3 en un año desde que arrancó (`goal` en `/api/demo`): barra de avance, camino esperado en el gráfico y en el boletín semanal.
+- Preguntas a Claude: desde la pestaña Claude (solo en los dispositivos marcados con /enlace) o con `/pregunta` en el bot, Agus pregunta por una operación ("¿cómo ves un largo x3 en NVDA?"). Se guardan en `radar:preguntas` (`api/_preguntas.js`; `GET /api/demo?preguntas=1` muestra las pendientes, y todo con la clave de dueño; `POST /api/demo` las anota). La tarea programada "Preguntas a Claude" corre cada hora de 8:27 a 23:27, responde en `demo/respuestas.json` siguiendo `demo/PREGUNTAS.md`, y `/api/rapid` manda cada respuesta nueva por Telegram ("CLAUDE TE RESPONDE"), aunque los avisos estén en silencio. `/preguntas` muestra las últimas. `/api/ticker?s=X&fund=1` suma el financiamiento del perpetuo.
 - Contra el mercado: cada depósito también se "invierte" en SPY y en bitcoin al precio del momento, para comparar.
 - Boletín semanal por Telegram los domingos desde las 20 (resultado, contra el mercado, ganadas y perdidas, mejor y peor, por riesgo, caída máxima, aprendizajes de la semana).
 - Solo Agus pone plata, desde el bot: /demo, /demo depositar 500, /demo reset 1000 (cola `radar:demo:inbox`).

@@ -532,6 +532,27 @@ details.more-info > div { display: grid; gap: 10px; }
 .dpos.closed .ticker { font-size: 0.98rem; }
 .dm-note { font-size: 0.8rem; color: var(--muted); line-height: 1.5; margin: 0; }
 .dm-dep { display: grid; gap: 6px; font-size: 0.86rem; }
+.ask { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 16px; display: grid; gap: 12px; }
+.ask-form { display: grid; gap: 10px; }
+.ask-form textarea { font: inherit; font-size: 0.95rem; line-height: 1.45; color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-item); padding: 11px 13px; resize: vertical; min-height: 76px; width: 100%; box-sizing: border-box; }
+.ask-form textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.ask-ex { display: flex; gap: 6px; flex-wrap: wrap; }
+.ask-ex button { font: inherit; font-size: 0.8rem; color: var(--accent); background: var(--accent-soft); border: 0; border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.ask-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ask-bar .dm-note { flex: 1 1 200px; }
+.ask-bar .btn:disabled { opacity: .55; cursor: default; }
+.ask-msg { font-size: 0.84rem; margin: 0; }
+.ask-msg.bad { color: var(--down); }
+.ask-list { display: grid; gap: 10px; }
+.ask-item { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; }
+.ask-q { font-weight: 700; font-size: 0.95rem; line-height: 1.4; margin: 0; }
+.ask-meta { font-size: 0.76rem; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ask-view { font-size: 0.72rem; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); }
+.ask-view.up { background: var(--up-soft); color: var(--up); }
+.ask-view.down { background: var(--down-soft); color: var(--down); }
+.ask-a { font-size: 0.9rem; line-height: 1.55; margin: 0; white-space: pre-line; }
+.ask-wait { font-size: 0.86rem; color: var(--muted); margin: 0; }
+.ask-item .meta { font-size: 0.8rem; color: var(--muted); margin: 0; }
 .dm-dep div { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
 @media (min-width: 900px) {
   .dm-top { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; align-items: stretch; }
@@ -1874,6 +1895,76 @@ details.more-info > div { display: grid; gap: 10px; }
     }
     return c;
   }
+  // Preguntas a Claude (solo en los dispositivos de Agus). El recuadro se crea una sola vez y se vuelve a poner en cada
+  // render de la cartera, así no se pierde lo que estás escribiendo cuando la cartera se actualiza.
+  var ASK = { node: null, list: null, items: null, loading: false, sending: false };
+  var ASK_EX = ["¿Cómo ves un largo x3 en NVDA?", "¿Cerrarías mi corto en TSLA?", "¿Entrarías en BTC x2 hoy?"];
+  function askNode() {
+    if (ASK.node) return ASK.node;
+    var box = el("div", "ask"); box.id = "ask";
+    var h = el("div", "subhead", "Preguntale a Claude"); box.appendChild(h);
+    box.appendChild(el("p", "dm-note", "Preguntame por una operación tuya o una idea y te digo qué haría yo, con los precios del momento. Te contesto en la próxima revisión (cada hora, de 8 a 24) acá y por Telegram."));
+    var form = el("form", "ask-form");
+    var ta = document.createElement("textarea"); ta.name = "q"; ta.maxLength = 800; ta.rows = 3; ta.placeholder = "Por ejemplo: ¿cómo ves hacer un largo x3 en NVDA a 180?"; ta.setAttribute("aria-label", "Tu pregunta");
+    form.appendChild(ta);
+    var ex = el("div", "ask-ex");
+    ASK_EX.forEach(function (t) { var b = el("button", null, t); b.type = "button"; b.addEventListener("click", function () { ta.value = t; ta.focus(); }); ex.appendChild(b); });
+    form.appendChild(ex);
+    var bar = el("div", "ask-bar");
+    var msg = el("p", "ask-msg dm-note", "");
+    var send = el("button", "btn", "Preguntar"); send.type = "submit";
+    bar.appendChild(msg); bar.appendChild(send);
+    form.appendChild(bar);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var q = ta.value.trim();
+      if (q.length < 6) { msg.className = "ask-msg bad"; msg.textContent = "Escribí la pregunta completa."; return; }
+      if (ASK.sending) return;
+      ASK.sending = true; send.disabled = true; send.textContent = "Enviando…"; msg.className = "ask-msg dm-note"; msg.textContent = "";
+      fetch("/api/demo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ owner: OWNER, q: q }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          if (!j.ok) throw new Error(j.error || "No pude anotarla.");
+          ta.value = ""; msg.className = "ask-msg dm-note"; msg.textContent = "Anotada. Te contesto en la próxima revisión.";
+          ASK.items = [Object.assign({ answer: null }, j.item)].concat(ASK.items || []); renderAsk(); loadAsk();
+        })
+        .catch(function (err) { msg.className = "ask-msg bad"; msg.textContent = err && err.message ? err.message : "No pude mandarla. Probá de nuevo."; })
+        .then(function () { ASK.sending = false; send.disabled = false; send.textContent = "Preguntar"; });
+    });
+    box.appendChild(form);
+    ASK.list = el("div", "ask-list"); box.appendChild(ASK.list);
+    ASK.node = box;
+    renderAsk();
+    return box;
+  }
+  function renderAsk() {
+    if (!ASK.list) return;
+    ASK.list.textContent = "";
+    var items = ASK.items || [];
+    items.slice(0, 12).forEach(function (x) {
+      var it = el("div", "ask-item");
+      var meta = el("div", "ask-meta");
+      if (x.answer && x.answer.view) {
+        var v = x.answer.view, cls = v === "a favor" ? " up" : v === "en contra" ? " down" : "";
+        meta.appendChild(el("span", "ask-view" + cls, v.charAt(0).toUpperCase() + v.slice(1)));
+      }
+      meta.appendChild(el("span", null, "Preguntaste el " + dmDate(x.at, true) + (x.answer ? " · respondí el " + dmDate(x.answer.at, true) : "")));
+      it.appendChild(meta);
+      it.appendChild(el("p", "ask-q", x.q));
+      if (x.answer) { it.appendChild(el("p", "ask-a", x.answer.text)); dmSources(it, x.answer.sources); }
+      else it.appendChild(el("p", "ask-wait", "Todavía sin respuesta: la contesto en la próxima revisión."));
+      ASK.list.appendChild(it);
+    });
+  }
+  function loadAsk() {
+    if (!OWNER || ASK.loading) return;
+    ASK.loading = true;
+    fetch("/api/demo?preguntas=1&owner=" + encodeURIComponent(OWNER) + "&t=" + Date.now()).then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok && j.owner) { ASK.items = j.items; renderAsk(); } })
+      .catch(function () {})
+      .then(function () { ASK.loading = false; });
+  }
+
   function renderDemo() {
     var root = document.getElementById("dm-root"), D = DM.data;
     root.textContent = "";
@@ -1981,6 +2072,9 @@ details.more-info > div { display: grid; gap: 10px; }
     else { var l1 = el("div", "dm-list" + (D.positions.length > 1 ? " two" : "")); D.positions.forEach(function (p) { l1.appendChild(dmPosCard(p)); }); g1.appendChild(l1); }
     wrap.appendChild(g1);
 
+    // Preguntas a Claude (solo en tus dispositivos)
+    if (OWNER) wrap.appendChild(askNode());
+
     // Historial: todas las operaciones cerradas, siempre a la vista (vacío hasta que cierre la primera).
     var g2 = el("div", "group");
     var closedAll = D.closed || [];
@@ -2079,7 +2173,7 @@ details.more-info > div { display: grid; gap: 10px; }
     if (name === "ideas" && sub) showIdeas(sub);
     if (typeof markSeen === "function") markSeen(name);
     if (name === "hoy") requestAnimationFrame(checkSummary);
-    if (name === "claude" && typeof loadDemo === "function") loadDemo();
+    if (name === "claude" && typeof loadDemo === "function") { loadDemo(); loadAsk(); }
     try { localStorage.setItem("radar-view", name); } catch (e) {}
     if (!fromHash) { try { history.replaceState(null, "", "#" + (name === "hoy" ? "hoy" : name)); } catch (e) {} }
     window.scrollTo(0, 0);
@@ -2456,7 +2550,7 @@ details.more-info > div { display: grid; gap: 10px; }
   }
 
   setInterval(function () { if (document.visibilityState === "visible") loadLive(); }, 60000);
-  setInterval(function () { if (document.visibilityState === "visible" && !document.getElementById("view-claude").hidden) loadDemo(); }, 60000);
+  setInterval(function () { if (document.visibilityState === "visible" && !document.getElementById("view-claude").hidden) { loadDemo(); loadAsk(); } }, 60000);
   setInterval(function () { if (document.visibilityState === "visible") { loadMovers(); loadExtended(); loadSignals(); } }, 120000);
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { loadLive(); loadMovers(); loadExtended(); loadSignals(); } });
 

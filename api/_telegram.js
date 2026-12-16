@@ -18,6 +18,7 @@ const HEADERS = {
   diario: "📒 DIARIO DE SEÑALES",
   posicion: "📌 TU POSICIÓN",
   demo: "🤖 CARTERA DE CLAUDE (dinero de prueba)",
+  respuesta: "💬 CLAUDE TE RESPONDE",
   prueba: "✅ PRUEBA"
 };
 

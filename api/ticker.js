@@ -71,6 +71,15 @@ module.exports = async function handler(req, res) {
     if (c && price && Math.abs(c.price / price - 1) < 0.05) bx = c;
   } else if (maps.bingx) bx = futures.match(maps.bingx, s, price) || signals.directPerp(maps.bingx, s, price);
   if (bx) perp = { symbol: bx.symbol, price: bx.price, pct: m.regularMarketPrice ? (bx.price / m.regularMarketPrice - 1) * 100 : null, change24h: isFinite(bx.change24h) ? bx.change24h : null };
+  // Con &fund=1 (lo usa Claude para responder preguntas): tasa de financiamiento vigente del perpetuo, en % cada 8 horas.
+  if (perp && q.fund === "1") {
+    try {
+      const r = await fetch("https://open-api.bingx.com/openApi/swap/v2/quote/premiumIndex?symbol=" + encodeURIComponent(perp.symbol), { signal: AbortSignal.timeout(5000) });
+      const j = await r.json(); const d = Array.isArray(j && j.data) ? j.data[0] : j && j.data;
+      const rate = parseFloat(d && d.lastFundingRate), next = +(d && d.nextFundingTime);
+      if (isFinite(rate)) { perp.fundRatePct = Math.round(rate * 1e6) / 1e4; perp.fundNext = next > 0 ? next : null; }
+    } catch (e) { /* sin dato de financiamiento */ }
+  }
 
   // Historial de la ruptura del rango de apertura (pesado: solo en la primera carga de la ficha).
   let history = null;
