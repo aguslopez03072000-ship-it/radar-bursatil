@@ -1,9 +1,39 @@
 {
-  "updated": "2026-12-16T09:37:36-03:00",
+  "updated": "2026-12-16T11:27:47-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Miércoles 16/12, pre-apertura: ninguna acción con perpetuo en BingX se mueve 10% o más. Lo más fuerte entre ellas es GRAIL (GRAL), +8,1% en BingX, y STMicroelectronics (STM), +7,6%, por un acuerdo de varios años con Amazon para proveer láseres a centros de datos. Se mueven más Praxis (PRAX), Endeavour Silver (EXK), SEALSQ (LAES), Worthington (WOR) y Annexon (ANNX), pero no se les encontró perpetuo en BingX. No se pudo consultar la lista de suspensiones de Nasdaq.",
+  "note": "Miércoles 16/12, pre-apertura: Jabil (JBL) sube 19,6% por su balance y la suba de la guía anual, y SEALSQ (LAES) cae 23,6% por una venta de acciones nuevas a US$3,00; las dos tienen perpetuo en BingX, que abre recién a las 11:30. También se mueven fuerte Xenon (XENE), Annexon (ANNX), Worthington (WOR), Endeavour Silver (EXK), Alkermes (ALKS) y Praxis (PRAX), pero no tienen perpetuo en BingX.",
   "items": [
+    {
+      "date": "2026-12-16",
+      "label": "Mié 16/12",
+      "ticker": "JBL",
+      "name": "Jabil",
+      "change": 19.58,
+      "price": "US$284,08",
+      "session": "pre-apertura",
+      "reason": "Sube 19,6% antes de la apertura (cierre anterior de US$237,56) por su primer trimestre fiscal 2027: ganó US$4,96 por acción contra US$4,05 esperados, con ingresos de US$12.500 millones contra US$10.890 millones. Además subió la guía anual a US$50.400 millones de ingresos y US$22,25 por acción, por encima de lo que esperaba el mercado.",
+      "futures": "BingX",
+      "source": {
+        "name": "Stock Analysis (pre-apertura del 16/12); resultados según Investing.com en Yahoo Finance",
+        "url": "https://www.stockanalysis.com/markets/premarket/gainers/"
+      }
+    },
+    {
+      "date": "2026-12-16",
+      "label": "Mié 16/12",
+      "ticker": "LAES",
+      "name": "SEALSQ",
+      "change": -23.6,
+      "price": "US$3,06",
+      "session": "pre-apertura",
+      "reason": "Cae 23,6% antes de la apertura porque acordó vender 50 millones de acciones nuevas a US$3,00 cada una, muy por debajo del último cierre, para juntar US$150 millones.",
+      "futures": "BingX",
+      "source": {
+        "name": "Stock Analysis (pre-apertura del 16/12); motivo según Benzinga",
+        "url": "https://www.stockanalysis.com/markets/premarket/losers/"
+      }
+    },
     {
       "date": "2026-12-15",
       "label": "Mar 15/12",
