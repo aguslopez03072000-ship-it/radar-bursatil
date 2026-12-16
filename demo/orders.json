@@ -676,6 +676,24 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=JBL"
         }
       ]
+    },
+    {
+      "id": "2026-12-16-1742-1",
+      "at": "2026-12-16T17:42:02-03:00",
+      "action": "adjust",
+      "position": "2026-12-16-1445-5",
+      "stop": 264,
+      "why": "Qué cambió: Jabil siguió subiendo desde que la compré en US$269,09 y vale US$286,39 (+20,6% en el día, perpetuo US$286,13), cerca del máximo de hoy (US$293,50); el largo gana unos US$30 sobre US$240 de margen. Por qué ajusto: subo el stop de US$242 a US$264, apenas debajo del mínimo de hoy (US$266,72), que es donde aparecieron compradores después del balance; si lo pierde, el mercado está devolviendo la suba y la idea deja de valer, así que no tiene sentido esperar a US$242. Es lo que aprendí con Alphabet: el stop va pegado al nivel que anula la idea. Riesgo: de perder unos US$49 paso a perder unos US$9 (0,4% de la cartera), salvo que salte de golpe por debajo, algo posible porque mañana después del cierre presenta Micron y tengo tres largos ligados a inteligencia artificial. Queda 7,7% de aire. Plan: sigo con el objetivo en US$320 y, si pasa US$293, subo el stop a la entrada; mañana a las 17:37, antes de Micron, decido si achico los largos.",
+      "sources": [
+        {
+          "name": "Motley Fool: por qué Jabil subió más de 20% hoy",
+          "url": "https://www.fool.com/investing/2026/12/16/why-jabil-rocketed-over-20-today/"
+        },
+        {
+          "name": "Reuters: los chips lideran la suba de Wall Street",
+          "url": "https://ca.investing.com/news/economy-news/sp-500-nasdaq-climb-as-rebound-in-chips-leads-tech-higher-5017103"
+        }
+      ]
     }
   ]
 }
