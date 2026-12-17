@@ -528,6 +528,8 @@ details.more-info > div { display: grid; gap: 10px; }
 .dpos .why { font-size: 0.86rem; line-height: 1.45; background: var(--surface-2); border-radius: var(--r-small); padding: 9px 11px; margin: 0; }
 .dpos .why b { font-weight: 700; }
 .dpos .meta { font-size: 0.76rem; color: var(--muted); }
+.bx-note { margin: 0; font-size: 0.8rem; line-height: 1.45; color: var(--muted); padding: 7px 10px; border-radius: var(--r-item); background: var(--surface-2); }
+.bx-note.warn { color: var(--warn); background: var(--warn-soft); }
 .dpos.closed { gap: 8px; padding: 12px 14px; }
 .dpos.closed .ticker { font-size: 0.98rem; }
 .dm-note { font-size: 0.8rem; color: var(--muted); line-height: 1.5; margin: 0; }
@@ -1870,6 +1872,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (p.why) { var w = el("p", "why"); w.appendChild(el("b", null, "Por qué lo hice: ")); w.appendChild(document.createTextNode(p.why)); w.style.whiteSpace = "pre-line"; dmMore(c, w, "pos:" + p.id); }
     dmSources(c, p.sources);
     c.appendChild(el("span", "meta", (p.perp ? "Perpetuo " + p.perp + " de BingX · " : "") + "Comisión de entrada " + dmUsd(p.fees) + " (ya descontada) · precio de las " + hhmm(new Date(p.priceAt).toISOString())));
+    dmBxPos(c, p);
     return c;
   }
   // Textos largos (por qué entré, por qué salí, respuestas): se ven las primeras líneas y un botón "Ver más".
@@ -1893,6 +1896,24 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     list.forEach(function (x, i) { if (i) p.appendChild(document.createTextNode(" · ")); var a = el("a", null, x.name); a.href = x.url; a.target = "_blank"; a.rel = "noopener"; p.appendChild(a); });
     parent.appendChild(p);
   }
+  // Copia en tu BingX demo: avisos cuando el precio o la hora allá pueden ser distintos a los de la página.
+  function dmBxPos(c, p) {
+    var b = p.bx; if (!b) return;
+    var txt = null, warn = false;
+    if (b.open === false) { txt = "En tu BingX demo este contrato no se puede operar ahora (mercado cerrado). Si se cierra acá antes de que abra, allá se cierra en la apertura y puede quedar a otro precio."; warn = true; }
+    else if (b.waitingOpen) { txt = "Todavía no está en tu BingX demo: el mercado estaba cerrado y se copia cuando abra."; warn = true; }
+    else if (b.notCopied) txt = "No está en tu BingX demo: " + b.notCopied + ".";
+    else if (b.copied && b.entry && Math.abs(b.entry / p.entry - 1) > 0.0005) txt = "En tu BingX demo entró a " + dmPx(b.entry) + ".";
+    if (txt) c.appendChild(el("p", "bx-note" + (warn ? " warn" : ""), txt));
+  }
+  function dmBxClosed(c, t) {
+    var b = t.bx; if (!b) return;
+    if (b.pending) { c.appendChild(el("p", "bx-note warn", "En tu BingX demo todavía no se cerró: el mercado de ese contrato estaba cerrado. Se cierra en la apertura, a ese precio.")); return; }
+    if (!b.exit) return;
+    var late = b.at - t.closedAt > 5 * 60000, diff = Math.abs(b.exit / t.exit - 1) > 0.0005;
+    if (!late && !diff) return;
+    c.appendChild(el("p", "bx-note" + (late ? " warn" : ""), "En tu BingX demo se cerró a " + dmPx(b.exit) + (late ? ", el " + dmDate(b.at, true) + ", porque allá el mercado estaba cerrado" : "") + "."));
+  }
   var DM_REASON = { orden: "Cerrada por mí", stop: "Tocó el stop", objetivo: "Llegó al objetivo", "liquidación": "Liquidada", reseteo: "Reseteo" };
   function dmClosedCard(t) {
     var c = el("article", "dpos closed");
@@ -1909,6 +1930,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     res.appendChild(el("span", "pc " + dmCls(t.pnl), dmPct(t.pnlPct)));
     head.appendChild(left); head.appendChild(res); c.appendChild(head);
     c.appendChild(el("span", "meta", dmPx(t.entry) + " → " + dmPx(t.exit) + " · " + (t.market === "spot" ? "invertido " : "margen ") + dmUsd(t.invested) + " · comisiones " + dmUsd(t.fees) + (t.funding ? " · financiamiento " + dmUsd(-t.funding, true) : "") + " · " + dmDate(t.openedAt, true) + " a " + dmDate(t.closedAt, true)));
+    dmBxClosed(c, t);
     if (t.why || t.whyClose) {
       var d = document.createElement("details"); d.className = "info";
       d.appendChild(el("summary", null, "Por qué entré y salí"));

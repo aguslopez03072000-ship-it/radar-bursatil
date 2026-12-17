@@ -664,6 +664,23 @@ async function getView(nowMs) {
     const real = v.closed.filter(function (c) { return c.reason !== "reseteo"; });
     v.trades = { closed: real.length, wins: real.filter(function (c) { return c.pnl > 0; }).length, losses: real.filter(function (c) { return c.pnl < 0; }).length, realized: r2(real.reduce(function (a, c) { return a + c.pnl; }, 0)), fees: r2(real.reduce(function (a, c) { return a + (c.fees || 0); }, 0)) };
   }
+  // Copia en la demo de BingX: precio de entrada allá, si ahora se puede operar ese contrato y a qué precio se cerró.
+  if (v.started && await espejo.enabled().catch(function () { return false; })) {
+    try {
+      const bx = await espejo.viewInfo();
+      for (const p of v.positions || []) {
+        if (p.market !== "futuros" || !p.perp) continue;
+        const m = bx.pos[p.id], f = bx.failed[p.id];
+        p.bx = { copied: !!m, entry: m && m.price || null, waitingOpen: !!(f && f.waiting && !m), notCopied: f && f.final ? f.why : (!m && bx.since && p.openedAt < bx.since ? "abierta antes de conectar la demo" : null), open: await espejo.demoOpen(p.perp, nowMs) };
+      }
+      (v.closed || []).forEach(function (c) {
+        if (c.market !== "futuros" || !c.posId || (bx.since && c.openedAt < bx.since)) return;
+        const hit = bx.log.filter(function (l) { return l.posId === c.posId && l.at >= c.closedAt - 60000; }).sort(function (a, b) { return a.at - b.at; })[0];
+        if (hit) c.bx = { exit: hit.price, at: hit.at, entry: hit.entry };
+        else if (bx.pos[c.posId] && bx.pos[c.posId].waitClose) c.bx = { pending: true };
+      });
+    } catch (e) { /* sin dato de la copia */ }
+  }
   return v;
 }
 

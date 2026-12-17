@@ -225,6 +225,8 @@ async function step(positions, nowMs) {
         const d = await closeOn(m.symbol, m.side, qty, dual);
         const fp = fillPrice(d);
         if (p) { m.qty = roundQty(m.qty - qty, m.prec); m.waitClose = false; E.pos[id] = m; } else delete E.pos[id];
+        // Registro de cierres en la demo, para mostrar en la página a qué precio se cerró allá.
+        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: fp, qty: qty, part: !!p, entry: m.price || null }]).slice(-150);
         changed = true;
         out.messages.push({ title: (p ? "Cerré una parte de " : "Cerré ") + m.symbol.replace(/^NCSK|2USD-USDT$|-USDT$/g, ""), text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + " en tu cuenta demo" + (fp ? " a " + px(fp) : "") + (m.price && fp ? " (había entrado a " + px(m.price) + ")" : "") + "." });
       } catch (e) {
@@ -270,4 +272,10 @@ async function demoOpen(symbol, nowMs) {
   return open;
 }
 
-module.exports = { demoOpen: demoOpen, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, info: info, VST_HOSTS: VST_HOSTS };
+// Para la página: qué se copió en la demo (precio de entrada, cierres y lo que espera la apertura).
+async function viewInfo() {
+  const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
+  return { pos: E.pos || {}, failed: E.failed || {}, log: E.log || [], since: E.since || null };
+}
+
+module.exports = { viewInfo: viewInfo, demoOpen: demoOpen, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, info: info, VST_HOSTS: VST_HOSTS };
