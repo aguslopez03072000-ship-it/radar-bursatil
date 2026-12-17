@@ -1,13 +1,6 @@
 {
   "messages": [
     {
-      "id": "prueba-2026-11-24T17:08:07-03:00",
-      "at": "2026-11-24T17:08:07-03:00",
-      "kind": "prueba",
-      "title": "Avisos de las tareas de Claude",
-      "text": "Si te llegó esto, los avisos de las tareas programadas ya llegan por Telegram."
-    },
-    {
       "id": "movimientos-2026-11-24-1820",
       "at": "2026-11-24T18:45:00-03:00",
       "kind": "motivo",
@@ -342,6 +335,20 @@
       "kind": "motivo",
       "title": "Por qué se movieron",
       "text": "BOT (RoboStrategy): +25,4% en la rueda, a US$24,41. Motivo: no encontré un anuncio propio de hoy. Es un fondo que invierte en empresas privadas de robótica (Standard Bots, Dyna Robotics, Apptronik, Figure) y acompaña el rebote tecnológico; otra del sector, Agility Robotics, gana cerca de 21% por un informe sobre su cartera de clientes.\nMRNA (Moderna): +20,7% en la rueda, a US$266,53. Motivo: el mismo de la mañana, los datos de su vacuna contra el cáncer de vejiga hecha con Merck; sostiene casi toda la suba de la pre-apertura.\nBMNR (BitMine): +15,2% en la rueda, a US$12,28. Motivo: sube con todas las acciones ligadas a las criptomonedas, sin noticia propia; bitcoin rebota cerca de 7% junto con las tecnológicas.\nPrecios de sus perpetuos en BingX a las 15:23. Ninguna está en tu lista."
+    },
+    {
+      "id": "reportes-2026-12-17-1820",
+      "at": "2026-12-17T18:23:07-03:00",
+      "kind": "reporte",
+      "title": "MU (Micron) reportó: superó lo esperado, pero baja cerca de 5%",
+      "text": "MU (Micron, en tu lista) ganó US$39,93 por acción contra unos US$38,50 esperados, con ingresos récord de US$63.610 millones contra unos US$62.280 millones esperados. Para el trimestre en curso guió ingresos de US$68.000 millones (se esperaban US$67.640 millones) y una ganancia de US$43,50 por acción (se esperaban US$42,25), con el margen bruto estable en torno de 87%. También amplió en US$36.000 millones su recompra de acciones. Igual baja 4,8% después del cierre, a US$818,35 a las 18:22 (cerró en US$859,81); todavía no encontré una explicación publicada de la baja. La conferencia es a las 18:30."
+    },
+    {
+      "id": "movimientos-2026-12-17-1820",
+      "at": "2026-12-17T18:23:07-03:00",
+      "kind": "motivo",
+      "title": "Por qué se movieron",
+      "text": "BOT (RoboStrategy): +26,0% al cierre de la rueda, a US$24,54. Motivo: no encontré un anuncio propio; es un fondo de empresas privadas de robótica y acompañó la suba del sector (Agility Robotics, +23,8%).\nBMNR (BitMine): +17,4% al cierre de la rueda, a US$12,51. Motivo: subió con todas las acciones ligadas a las criptomonedas, sin noticia propia.\nGLXY (Galaxy Digital): +16,2% al cierre de la rueda, a US$10,48. Motivo: el rebote de bitcoin y menos temor a que la computación cuántica vulnere la seguridad de las criptomonedas.\nCRDO (Credo Technology): +15,7% al cierre de la rueda, a US$107,14. Motivo: segundo día seguido de suba fuerte de los chips; además, esta semana Piper Sandler empezó a cubrirla con recomendación positiva y precio objetivo de US$115.\nLas cuatro tienen perpetuo en BingX y ninguna está en tu lista; GLXY y CRDO son nuevas respecto del aviso de las 15:20. MRNA (Moderna) aflojó y cerró en +9,6%, a US$242,05."
     }
   ]
 }

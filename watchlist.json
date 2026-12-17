@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16T09:37:36-03:00",
+  "updated": "2026-12-17T18:23:07-03:00",
   "items": [
     {
       "ticker": "DELL",
@@ -104,43 +104,34 @@
       "ticker": "MU",
       "name": "Micron Technology",
       "next": {
-        "date": "2026-12-17",
-        "time": "después del cierre",
-        "confirmed": true,
-        "quarter": "1T fiscal 2027",
-        "hour": "16:30"
+        "date": null,
+        "window": "mediados de marzo de 2027 (estimada)",
+        "confirmed": false,
+        "quarter": "2T fiscal 2027"
       },
-      "expect": "Micron guió ingresos de US$61.500 millones y una ganancia de US$38,15 por acción; el consenso espera US$38,28 por acción e ingresos de unos US$61.900 millones. Las opciones descuentan un movimiento de alrededor de 10% para el día después del reporte, aunque el cálculo varía según la fuente (9,8% según Earnings Watcher el 15/12; 11,5% según Day Trading Toolkit con el cierre del 11/12; 13,5% según TipRanks el 11/12). En el trimestre anterior facturó US$54.200 millones, 379% más que un año antes, con un margen bruto de 87%. Reporta el jueves 17/12 después del cierre: los resultados se esperan después de las 16:00 de Nueva York, poco antes de la conferencia de las 16:30, que es la única hora que publicó la empresa y se toma como referencia.",
+      "expect": "",
       "sources": [
         {
-          "name": "Quiver Quant",
-          "url": "https://www.quiverquant.com/news/Micron+Technology+Announces+Date+for+Fiscal+First+Quarter+2026+Earnings+Conference+Call"
+          "name": "Micron (comunicado de resultados, 17/12)",
+          "url": "https://www.sec.gov/Archives/edgar/data/0000723125/000072312526000042/a2027q1ex991-pressrelease.htm"
         },
         {
-          "name": "MarketBeat",
-          "url": "https://www.marketbeat.com/instant-alerts/transcript-micron-technology-q4-earnings-call-highlights-2026-09-30/"
+          "name": "TipRanks (resultados contra lo esperado, 17/12)",
+          "url": "https://www.tipranks.com/news/micron-stock-mu-slips-despite-a-strong-q1-report"
         },
         {
-          "name": "Micron vía Finviz (anuncio de fecha)",
-          "url": "https://finviz.com/news/425476/micron-technology-to-report-fiscal-first-quarter-results-on-december-17-2026"
+          "name": "PiQ (guía contra lo esperado, 17/12)",
+          "url": "https://piqmarkets.com/story/micron-forecasts-second-quarter-revenue-of-68b-above-lseg-estimate"
         },
         {
-          "name": "TipRanks (consenso y movimiento implícito, 11/12)",
-          "url": "https://www.tipranks.com/news/micron-price-forecast-options-traders-brace-for-a-big-swing-in-mu-stock-after-december-17-earnings"
-        },
-        {
-          "name": "Tradestie (consenso, 11/12)",
-          "url": "https://tradestie.com/news/mu-earnings-dec-17-61-expected-move-3828-eps-est-20261217/"
-        },
-        {
-          "name": "Earnings Watcher (movimiento implícito, 15/12)",
-          "url": "https://earnings-watcher.com/wiki/mu-earnings-december-2026"
-        },
-        {
-          "name": "Day Trading Toolkit (horario y movimiento implícito)",
-          "url": "https://daytradingtoolkit.com/market-insights/micron-earnings-december-2026"
+          "name": "days.to (fecha estimada del próximo reporte)",
+          "url": "https://days.to/micron-earnings/q2-fy2027"
         }
-      ]
+      ],
+      "last": {
+        "date": "2026-12-17",
+        "text": "1T fiscal 2027: ganó US$39,93 por acción (ajustado) contra unos US$38,50 esperados, con ingresos récord de US$63.610 millones contra unos US$62.280 millones esperados (un año antes había facturado US$13.640 millones) y un margen bruto de 87%. Para el trimestre en curso guió ingresos de US$68.000 millones, más o menos US$1.500 millones, contra US$67.640 millones esperados, y una ganancia de US$43,50 por acción, más o menos US$1,00, contra US$42,25 esperados, con un margen bruto que se mantiene en torno de 87%. También amplió en US$36.000 millones su programa de recompra de acciones. La acción había cerrado en US$859,81 y a las 18:22 bajaba 4,8% después del cierre, a US$818,35."
+      }
     },
     {
       "ticker": "NVDA",
