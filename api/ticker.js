@@ -35,6 +35,18 @@ async function ownerOk(given) {
   return !!ownerCache.token && String(given) === ownerCache.token;
 }
 
+// Lista pública de contratos de BingX (una vez por hora). Devuelve los campos del contrato pedido.
+let contractsCache = { at: 0, map: null };
+async function bingxContract(symbol) {
+  if (!contractsCache.map || Date.now() - contractsCache.at > 3600000) {
+    const r = await fetch("https://open-api.bingx.com/openApi/swap/v2/quote/contracts", { signal: AbortSignal.timeout(8000) });
+    const j = await r.json();
+    const map = {}; (j && j.data || []).forEach(function (c) { if (c && c.symbol) map[c.symbol] = c; });
+    contractsCache = { at: Date.now(), map: map };
+  }
+  return contractsCache.map[symbol] || null;
+}
+
 module.exports = async function handler(req, res) {
   const q = req.query || {};
   const s = String(q.s || "").toUpperCase().trim();
@@ -79,6 +91,8 @@ module.exports = async function handler(req, res) {
       const rate = parseFloat(d && d.lastFundingRate), next = +(d && d.nextFundingTime);
       if (isFinite(rate)) { perp.fundRatePct = Math.round(rate * 1e6) / 1e4; perp.fundNext = next > 0 ? next : null; }
     } catch (e) { /* sin dato de financiamiento */ }
+    // Datos públicos del contrato en BingX (estado y horario), para saber si se puede operar fuera de la rueda.
+    try { perp.contract = await bingxContract(perp.symbol); } catch (e) { /* sin dato del contrato */ }
   }
 
   // Historial de la ruptura del rango de apertura (pesado: solo en la primera carga de la ficha).
