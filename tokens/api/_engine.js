@@ -11,7 +11,7 @@ const chk = require("./_checks");
 const demo = require("./_demo");
 const tg = require("./_tg");
 const extra = require("./_extra");
-const GHOSTS = "tok:ghosts", LEARN = "tok:learn";
+const GHOSTS = "tok:ghosts", LEARN = "tok:learn", TURNS = "tok:turns";
 const mineMod = require("./_mine");
 
 const FEED = "tok:feed", ALERTS = "tok:alerts", SETTINGS = "tok:settings", SCAN = "tok:scan", OUTBOX = "tok:outbox";
@@ -193,10 +193,10 @@ async function scan(opts) {
   const minute = Math.floor(nowMs / 60000);
 
   // Memoria
-  let feed = {}, alerts = {}, st = null, inbox = [], ghosts = {}, learned = null, mine = {}, levels = {};
+  let feed = {}, alerts = {}, st = null, inbox = [], ghosts = {}, learned = null, mine = {}, levels = {}, turns = {};
   if (store.enabled()) {
-    const r = await store.pipeline([["HGETALL", FEED], ["HGETALL", ALERTS], ["GET", demo.KEY], ["LRANGE", demo.INBOX, 0, -1], ["DEL", demo.INBOX], ["GET", GHOSTS], ["GET", LEARN], ["HGETALL", mineMod.MINE], ["HGETALL", mineMod.LEVELS]]);
-    ghosts = store.parse(r[5]) || {}; learned = store.parse(r[6]);
+    const r = await store.pipeline([["HGETALL", FEED], ["HGETALL", ALERTS], ["GET", demo.KEY], ["LRANGE", demo.INBOX, 0, -1], ["DEL", demo.INBOX], ["GET", GHOSTS], ["GET", LEARN], ["HGETALL", mineMod.MINE], ["HGETALL", mineMod.LEVELS], ["GET", TURNS]]);
+    ghosts = store.parse(r[5]) || {}; learned = store.parse(r[6]); turns = store.parse(r[9]) || {};
     const pr = function (a) { const o = {}; for (let i = 0; a && i + 1 < a.length; i += 2) { const v = store.parse(a[i + 1]); if (v) o[a[i]] = v; } return o; };
     mine = pr(r[7]); levels = pr(r[8]);
     const pairs = function (a) { const o = {}; for (let i = 0; a && i + 1 < a.length; i += 2) { const v = store.parse(a[i + 1]); if (v) o[a[i]] = v; } return o; };
@@ -239,8 +239,9 @@ async function scan(opts) {
   const mineMints = Object.keys(mine).map(function (k) { return mine[k].mint; }).concat(Object.keys(levels).map(function (k) { return levels[k].mint; }));
   const needDemo = mineMints.concat(demo.wanted(st, orderList), extra.ghostsWanted(ghosts));
   const newOnes = Object.keys(cand).filter(function (k) { return !feed[k]; });
-  let universe = Array.from(new Set(needDemo.concat(keepFeed.filter(function (k) { return feed[k].alert; }), newOnes, keepFeed)));
-  universe = universe.slice(0, 119);
+  // Entran 119 por minuto (cuatro pedidos a DexScreener, con SOL). Si no alcanzan para todos, se miden por turnos.
+  const universe = extra.pickTurns({ must: needDemo, fresh: newOnes, keep: keepFeed, feed: feed, turns: turns, nowMs: nowMs, max: 119 });
+  turns = extra.nextTurns(turns, universe, nowMs);
   universe.push(SOL);
   const ds = await src.dsTokens(universe).catch(function (e) { errors.push("DexScreener: " + e.message); return {}; });
   if (!Object.keys(ds).length && universe.length > 1) errors.push("DexScreener no devolvió datos");
@@ -434,7 +435,7 @@ async function scan(opts) {
     return ((fb.alert ? 1 : 0) - (fa.alert ? 1 : 0)) || ((fb.updated || 0) - (fa.updated || 0));
   }).forEach(function (k, i) {
     const f = allFeed[k];
-    const stale = f.alert ? nowMs - f.alert.at > TRACK_DAYS * 86400000 : nowMs - (f.gradAt || f.firstSeen) > th.maxAgeH * 3600000 || nowMs - (f.updated || f.firstSeen) > 12 * 3600000;
+    const stale = f.alert ? nowMs - f.alert.at > TRACK_DAYS * 86400000 : nowMs - (f.gradAt || f.firstSeen) > th.maxAgeH * 3600000 || nowMs - (f.lastActive || f.firstSeen) > 6 * 3600000 || nowMs - (f.updated || f.firstSeen) > 12 * 3600000;
     if (!stale && i < FEED_MAX) keepSet[k] = true;
   });
   const drop = Object.keys(feed).filter(function (k) { return !keepSet[k]; });
@@ -447,6 +448,7 @@ async function scan(opts) {
     if (dropAlerts.length) cmds.push(["HDEL", ALERTS].concat(dropAlerts));
     cmds.push(["SET", demo.KEY, JSON.stringify(d.state)]);
     cmds.push(["SET", GHOSTS, JSON.stringify(ghostsNew)]);
+    cmds.push(["SET", TURNS, JSON.stringify(turns)]);
     Object.keys(mine).forEach(function (k) { cmds.push(["HSET", mineMod.MINE, k, JSON.stringify(mine[k])]); });
     if (mres.delLevels.length) cmds.push(["HDEL", mineMod.LEVELS].concat(mres.delLevels));
     if (learnNew) cmds.push(["SET", LEARN, JSON.stringify(learnNew)]);

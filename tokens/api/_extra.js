@@ -156,4 +156,45 @@ function learnNews(prev, cur) {
   return cur.findings.filter(function (f) { return !old[f.id + "|" + f.better]; });
 }
 
-module.exports = { exitCheck: exitCheck, exitMessage: exitMessage, DEFAULT_GHOSTS: DEFAULT_GHOSTS, ghostCfg: ghostCfg, ghostsStep: ghostsStep, ghostsWanted: ghostsWanted, ghostsView: ghostsView, features: features, learn: learn, learnNews: learnNews, EXIT_WINDOW: EXIT_WINDOW };
+// ---------- Turnos para medir ----------
+// Primero lo que no puede esperar (carteras, tokens de Agus y avisados de las últimas 48 horas). Lo demás se reparte entre
+// los tokens nuevos, los que tienen movimiento y los que se quedaron sin operaciones; en cada grupo va primero el que
+// hace más que no se mide, así ninguno queda congelado.
+const DEAD_EVERY = 15 * 60000;
+function isDead(m) { return !!m && m.buys1h != null && !(m.buys1h > 0) && !(m.sells1h > 0); }
+
+function pickTurns(o) {
+  const feed = o.feed, turns = o.turns || {}, used = {}, out = [];
+  const take = function (list, n) {
+    let c = 0;
+    for (const k of list) { if (c >= n || out.length >= o.max) break; if (used[k]) continue; used[k] = true; out.push(k); c++; }
+    return c;
+  };
+  const last = function (k) { return turns[k] || (feed[k] && feed[k].updated) || 0; };
+  const byWait = function (a, b) { return last(a) - last(b); };
+  const urgent = function (k) { const a = feed[k] && feed[k].alert; return !!a && o.nowMs - a.at < EXIT_WINDOW; };
+  take(o.must, o.max);
+  take(o.keep.filter(urgent), o.max);
+  const free = function (k) { return !used[k]; };
+  const fresh = o.fresh.filter(free).sort(byWait);
+  const rest = o.keep.filter(free);
+  const live = rest.filter(function (k) { return !isDead(feed[k].m); }).sort(byWait);
+  const dead = rest.filter(function (k) { return isDead(feed[k].m) && o.nowMs - last(k) >= DEAD_EVERY - 30000; }).sort(byWait);
+  const room = o.max - out.length;
+  take(dead, Math.floor(room * 0.1));
+  take(fresh, Math.floor(room * 0.45));
+  take(live, o.max);
+  take(fresh, o.max);
+  take(dead, o.max);
+  return out;
+}
+
+// Cuándo se midió por última vez cada token (se olvida a las 12 horas).
+function nextTurns(turns, measured, nowMs) {
+  const out = {};
+  Object.keys(turns || {}).forEach(function (k) { if (nowMs - turns[k] < 12 * 3600000) out[k] = turns[k]; });
+  measured.forEach(function (k) { out[k] = nowMs; });
+  return out;
+}
+
+module.exports = { pickTurns: pickTurns, nextTurns: nextTurns, isDead: isDead, exitCheck: exitCheck, exitMessage: exitMessage, DEFAULT_GHOSTS: DEFAULT_GHOSTS, ghostCfg: ghostCfg, ghostsStep: ghostsStep, ghostsWanted: ghostsWanted, ghostsView: ghostsView, features: features, learn: learn, learnNews: learnNews, EXIT_WINDOW: EXIT_WINDOW };

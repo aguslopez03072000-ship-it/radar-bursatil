@@ -109,6 +109,7 @@ nav.tabs .cnt { font-size: 11px; background: var(--accent-soft); color: var(--ac
 .spark { grid-column: 1 / 4; height: 50px; margin-top: 10px; position: relative; }
 .spark svg { width: 100%; height: 100%; display: block; }
 .spark .chg { position: absolute; left: 0; top: -2px; font-size: 11.5px; font-weight: 600; }
+.spark .chg.quiet { color: var(--muted); }
 .metrics { grid-column: 1 / 4; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
 .metrics div { background: var(--raised); border-radius: 8px; padding: 5px 8px; min-width: 0; }
 .metrics span { display: block; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -505,20 +506,24 @@ function chart(host, opts) {
   return host;
 }
 
-function sparkline(hist, fallbackUp) {
+// Sin compras ni ventas en la última hora.
+function noTrades(m) { return !!m && m.buys1h != null && !(m.buys1h > 0) && !(m.sells1h > 0); }
+function sparkline(hist, fallbackUp, dead) {
   var box = el("div", "spark");
   if (!hist || hist.length < 3) { box.style.display = "none"; return box; }
   var W = 300, H = 50, ys = hist.map(function (p) { return p[1]; });
-  var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys); if (hi <= lo) { hi = lo * 1.01 + 1e-12; lo = lo * 0.99; }
+  var lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys);
+  // El alto del gráfico cubre al menos 20% de variación: un cambio de 1% se tiene que ver chico.
+  var mid = (hi + lo) / 2, span = mid * 0.2 || 1e-12; if (hi - lo < span) { hi = mid + span / 2; lo = mid - span / 2; }
   var t0 = hist[0][0], t1 = hist[hist.length - 1][0];
   var X = function (t) { return (t - t0) / Math.max(1, t1 - t0) * W; }, Y = function (v) { return 14 + (1 - (v - lo) / (hi - lo)) * (H - 16); };
   var d = hist.map(function (p, i) { return (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }).join("");
   var ch = (ys[ys.length - 1] / ys[0] - 1) * 100, up = hist.length > 1 ? ch >= 0 : fallbackUp;
-  var col = up ? "var(--pass)" : "var(--fail)", id = "s" + Math.random().toString(36).slice(2, 7);
+  var col = dead && Math.abs(ch) < 10 ? "var(--muted)" : up ? "var(--pass)" : "var(--fail)", id = "s" + Math.random().toString(36).slice(2, 7);
   box.innerHTML = "<svg viewBox='0 0 " + W + " " + H + "' preserveAspectRatio='none' aria-hidden='true'><defs><linearGradient id='" + id + "' x1='0' x2='0' y1='0' y2='1'><stop offset='0' stop-color='" + col + "' stop-opacity='.22'/><stop offset='1' stop-color='" + col + "' stop-opacity='0'/></linearGradient></defs>" +
     "<path d='" + d + "L" + W + " " + H + "L0 " + H + "Z' fill='url(#" + id + ")'/><path d='" + d + "' fill='none' stroke='" + col + "' stroke-width='1.8' vector-effect='non-scaling-stroke' stroke-linejoin='round'/></svg>";
   var hrs = Math.round((t1 - t0) / 360000) / 10;
-  box.appendChild(el("span", "chg " + cls(ch), pct(ch) + " en " + (hrs < 1 ? Math.round(hrs * 60) + " min" : nf(hrs % 1 ? 1 : 0).format(hrs) + " h")));
+  box.appendChild(el("span", "chg " + (dead && Math.abs(ch) < 10 ? "quiet" : cls(ch)), (dead ? "Sin operaciones · " : "") + pct(ch) + " en " + (hrs < 1 ? Math.round(hrs * 60) + " min" : nf(hrs % 1 ? 1 : 0).format(hrs) + " h")));
   return box;
 }
 
@@ -653,13 +658,14 @@ function tokCard(t) {
   if (exitList(t).length) tags.appendChild(el("span", "badge exit", "Señal de salida"));
   if (t.alert) tags.appendChild(el("span", "badge", "Avisado " + hhmm(t.alert.at)));
   else if (t.skip && ev.status === "pasa") { var sk = el("span", "badge mute", "Sin aviso"); sk.title = "Pasa los controles pero no se avisa: " + t.skip; tags.appendChild(sk); }
+  if (t.updated && Date.now() - t.updated > 5 * 60000) { var ol = el("span", "badge mute", "Datos de hace " + ago(t.updated)); ol.title = "Los tokens sin operaciones se miden cada 15 minutos; los demás, por turnos"; tags.appendChild(ol); }
   var sc = el("div", "score"); var fr = el("div", "frac num"); fr.innerHTML = ev.passed + "<span>/" + ev.total + "</span>"; sc.appendChild(fr); sc.appendChild(el("div", "st " + ev.status, ST[ev.status] || "")); b.appendChild(sc);
   b.appendChild(el("div", "sub", (t.name || "") + (t.gradAt ? " · graduado hace " + ago(t.gradAt) : "")));
   if (tags.childNodes.length) b.appendChild(tags);
   var g = el("div", "gauge"); g.setAttribute("aria-label", ev.passed + " de " + ev.total + " controles");
   (ev.checks || []).forEach(function (c) { var i = el("i", (c.ok === true ? "ok" : c.ok === false ? "no" : "") + (c.info ? " info" : "")); i.title = c.label + ": " + c.detail; g.appendChild(i); });
   b.appendChild(g);
-  b.appendChild(sparkline(t.hist, (m.change && m.change.h1) >= 0));
+  b.appendChild(sparkline(t.hist, (m.change && m.change.h1) >= 0, noTrades(m)));
   var mt = el("div", "metrics");
   [["Cap.", usdK(m.mcap), ""], ["Liquidez", usdK(m.liq), ""], ["1 hora", pct(m.change && m.change.h1), cls(m.change && m.change.h1)],
    t.alert && t.track && t.track.lastX ? ["Desde aviso", xx(t.track.lastX), cls(t.track.lastX - 1)] : ["Compran/h", m.buyers1h != null ? nf(0).format(m.buyers1h) : m.buys1h != null ? nf(0).format(m.buys1h) : "—", ""]]
