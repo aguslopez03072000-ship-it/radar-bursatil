@@ -28,7 +28,13 @@ const FEE = { futuros: 0.0005, spot: 0.001 };
 const MIN_USD = 10;
 const ORDER_MAX_AGE = 4 * 86400000;       // una orden que no se pudo ejecutar en 4 días se rechaza
 const SPOT_REFRESH = 5 * 60000;           // precios de spot cada 5 minutos
-const SAVE_EVERY = 5 * 60000;
+const SAVE_EVERY = 50000;                 // se guarda en cada revisión, para que la página muestre el precio del minuto
+const PRICE_MAX_AGE = 90000;              // con un precio de BingX más viejo que esto no se opera ni se valúa
+const FILL_MAX_LAG = 3 * 60000;           // la copia en la demo cuenta como "la misma operación" hasta 3 minutos después
+const FILL_MAX_DIFF = 0.03;               // si la demo ejecutó a más de 3% del mercado, la página conserva su precio
+// Correcciones puntuales del precio de entrada (se aplican una sola vez). MU: la página la abrió con un precio guardado
+// de minutos antes y en BingX demo entró a 851,55 (pedido de Agus del 17/12/2026).
+const ENTRY_FIXES = { "2026-12-17-1740-4": 851.55 };
 const GOAL_X = 3;               // meta que puso Agus: multiplicar el capital por 3 en un año
 const KEEP_CLOSED = 50;          // las últimas en el estado; el registro completo va aparte, en radar:demo:closed
 
@@ -118,9 +124,11 @@ function liqOf(p) {
 }
 // Futuros: el perpetuo de BingX. Acción: contrato NCSK<TICKER>2USD (o el que coincida con el precio de Yahoo).
 // Cripto: el contrato <SIGLA>-USDT.
+// Precios de BingX de hace más de PRICE_MAX_AGE: no sirven para operar ni para valuar.
+function stale(maps) { return !!(maps && maps.bingxAt && Date.now() - maps.bingxAt > PRICE_MAX_AGE); }
 async function perpFor(sym, asset, maps) {
   const map = maps && maps.bingx;
-  if (!map) throw new Error("BingX no respondió");
+  if (!map || stale(maps)) throw new Error("BingX no respondió");
   const S = String(sym).toUpperCase().replace(/-USDT?$/, "");
   if (asset === "cripto") {
     const hit = map[S];
@@ -221,6 +229,67 @@ function closeText(rec, st) {
   return { kind: "demo", title: title, text: lines.join("\n\n") };
 }
 
+// ---------- Precio real de la copia en BingX demo ----------
+// Cambia el precio de entrada de un futuro abierto, con la misma cantidad: el margen, la comisión y la liquidación se
+// recalculan como en BingX (margen = cantidad × entrada / apalancamiento) y la diferencia sale del efectivo.
+function setEntry(st, p, price) {
+  const m0 = p.margin0 != null ? p.margin0 : p.margin;
+  const fee = p.qty * price * FEE.futuros;
+  let dm = p.qty * price / p.lev - m0;
+  if (dm + fee - p.entryFee > st.cash) dm = 0; // sin efectivo para más margen: cambia solo la entrada
+  st.cash -= dm + fee - p.entryFee;
+  p.entry = price; p.entryFee = fee; p.margin += dm; p.margin0 = m0 + dm;
+  p.liq = liqOf(p);
+}
+// Lo mismo con el precio de salida de una operación ya cerrada.
+function setExit(st, rec, price) {
+  const d = rec.side === "short" ? -1 : 1;
+  const dFee = rec.qty * (price - rec.exit) * FEE.futuros;
+  const dPnl = rec.qty * (price - rec.exit) * d - dFee;
+  st.cash += dPnl;
+  rec.exit = price; rec.fees = r2(rec.fees + dFee); rec.pnl = r2(rec.pnl + dPnl);
+  rec.pnlPct = rec.invested ? r2(rec.pnl / rec.invested * 100) : 0;
+}
+// fills: lo que la copia ejecutó en esta revisión ([{ id, kind: "open" | "close", price, qty, at }]). La página se queda
+// con ese precio, así coincide con BingX demo. Devuelve las que cambió, para el aviso.
+async function applyFills(fills, nowMs) {
+  const out = {};
+  if (!fills || !fills.length) return out;
+  const st = await load(nowMs);
+  for (const f of fills) {
+    if (!(f.price > 0)) continue;
+    const near = function (ref) { return ref > 0 && Math.abs(f.price / ref - 1) <= FILL_MAX_DIFF; };
+    if (f.kind === "open") {
+      const p = st.positions.find(function (x) { return x.id === f.id; });
+      if (!p || p.market !== "futuros" || f.at - p.openedAt > FILL_MAX_LAG || !near(p.entry)) continue;
+      setEntry(st, p, f.price);
+      out[f.id] = { kind: "open" };
+    } else {
+      // Una sola operación cerrada en estos minutos y sin corregir; si hubo varias partes juntas no se sabe cuál corregir. En una
+      // liquidación se pierde el margen, sea cual sea el precio.
+      const recs = st.closed.filter(function (c) { return c.posId === f.id && !c.bxFill && f.at - c.closedAt >= 0 && f.at - c.closedAt <= FILL_MAX_LAG; });
+      const rec = recs.length === 1 ? recs[0] : null;
+      if (!rec || rec.market !== "futuros" || rec.reason === "liquidación" || rec.reason === "reseteo" || !near(rec.exit)) continue;
+      setExit(st, rec, f.price);
+      rec.bxFill = true; // ya tiene el precio de la demo
+      (st.newClosed = st.newClosed || []).push(rec);
+      out[f.id] = { kind: "close", pnl: rec.pnl };
+    }
+  }
+  if (Object.keys(out).length) { touchDay(st, nowMs).end = r2(equity(st)); await save(st, nowMs); }
+  return out;
+}
+function fixEntries(st, nowMs, out) {
+  Object.keys(ENTRY_FIXES).forEach(function (id) {
+    if (st.fixed && st.fixed[id]) return;
+    const p = st.positions.find(function (x) { return x.id === id; });
+    if (!p) return;
+    setEntry(st, p, ENTRY_FIXES[id]);
+    (st.fixed = st.fixed || {})[id] = nowMs;
+    out.changed = true;
+  });
+}
+
 // ---------- Órdenes ----------
 function validOpen(o) {
   const market = o.market === "spot" ? "spot" : o.market === "futuros" ? "futuros" : null;
@@ -302,7 +371,7 @@ async function execClose(st, o, nowMs, maps) {
   } else {
     if (await espejo.enabled().catch(function () { return false; }) && !(await espejo.demoOpen(p.perp, nowMs))) return { wait: "mercado cerrado en BingX para " + p.perp };
     const m = maps && maps.bingx && maps.bingx[p.perpKey];
-    if (!m) return { wait: "BingX no respondió" };
+    if (!m || stale(maps)) return { wait: "BingX no respondió" };
     price = m.price;
   }
   p.last = price; p.lastAt = nowMs;
@@ -385,7 +454,7 @@ async function markToMarket(st, nowMs, maps, out) {
   for (const p of st.positions) {
     if (p.market === "futuros") {
       const m = maps && maps.bingx && maps.bingx[p.perpKey];
-      if (m) { p.last = m.price; p.lastAt = nowMs; }
+      if (m && !stale(maps)) { p.last = m.price; p.lastAt = maps.bingxAt || nowMs; }
     } else if (!p.lastAt || nowMs - p.lastAt >= SPOT_REFRESH - 20000) spotSyms[p.symbol] = true;
   }
   const quotes = {};
@@ -585,6 +654,7 @@ async function step(opts) {
   touchDay(st, nowMs);
   await benchPrices(st, nowMs, opts.maps);
   await drainInbox(st, nowMs, out);
+  fixEntries(st, nowMs, out);
   await processOrders(st, opts.orders, nowMs, opts.maps, out);
   await markToMarket(st, nowMs, opts.maps, out);
   const day = touchDay(st, nowMs);
@@ -687,4 +757,4 @@ async function getView(nowMs) {
 // Desde el bot: plata nueva o reseteo (se aplica en la próxima revisión de /api/rapid, en menos de un minuto).
 async function enqueue(item) { await store.cmd(["LPUSH", INBOX, JSON.stringify(Object.assign({ at: Date.now() }, item))]); }
 
-module.exports = { step: step, view: view, getView: getView, enqueue: enqueue, equity: equity, fresh: fresh, arDate: arDate, usd: usd, KEY: KEY, INBOX: INBOX, MAX_LEV: MAX_LEV, _test: { closePos: closePos, upnl: upnl, execOpen: execOpen, perpFor: perpFor, spotQuote: spotQuote } };
+module.exports = { step: step, applyFills: applyFills, sgnUsd: sgnUsd, view: view, getView: getView, enqueue: enqueue, equity: equity, fresh: fresh, arDate: arDate, usd: usd, KEY: KEY, INBOX: INBOX, MAX_LEV: MAX_LEV, _test: { closePos: closePos, upnl: upnl, execOpen: execOpen, perpFor: perpFor, spotQuote: spotQuote } };

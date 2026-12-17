@@ -694,7 +694,9 @@ module.exports = async function handler(req, res) {
   if (!dry && store.enabled()) {
     try {
       const orders = await loadOrders(site, nowMs).catch(function () { return null; });
-      dm = await demo.step({ nowMs: nowMs, maps: maps, orders: orders, lessonsUrl: site ? site.replace(/#.*$/, "").replace(/\/$/, "") + "/demo/aprendizaje.md?t=" + Math.floor(nowMs / 60000) : null });
+      // La cartera opera y se valúa con el precio de este momento, no con el listado guardado de hasta 10 minutos.
+      const dmMaps = await futures.futuresMaps(5000);
+      dm = await demo.step({ nowMs: nowMs, maps: dmMaps, orders: orders, lessonsUrl: site ? site.replace(/#.*$/, "").replace(/\/$/, "") + "/demo/aprendizaje.md?t=" + Math.floor(nowMs / 60000) : null });
       const demoSite = site ? site.replace(/#.*$/, "") + "#claude" : null;
       // Cada operación tiene que llegar: si Telegram falla, o si los avisos están en silencio (/silencio), el aviso
       // queda en una cola y sale en la próxima revisión que pueda mandarlo (se descarta tras 30 intentos fallidos).
@@ -716,6 +718,13 @@ module.exports = async function handler(req, res) {
     if (dm && await espejo.enabled().catch(function () { return false; })) {
       try {
         const em = await espejo.step(dm.positionsList, nowMs);
+        // La página se queda con el precio al que ejecutó BingX demo, para que coincidan.
+        let used = {};
+        try { used = await demo.applyFills(em.fills, nowMs); } catch (e) { journalErrs.push("Precio de BingX demo: " + String(e && e.message || e)); }
+        em.messages.forEach(function (m) {
+          const u = m.fill && used[m.fill];
+          if (u) m.text += u.kind === "close" ? " La página quedó con ese precio de salida: resultado " + demo.sgnUsd(u.pnl) + "." : " La página quedó con ese precio de entrada.";
+        });
         for (const m of em.messages) {
           let ok = false;
           if (ch.tgToken && ch.tgChat) { try { await tg.send(ch.tgToken, ch.tgChat, "espejo", m.title, m.text, null); sent = true; ok = true; } catch (e) { errsAll.push(String(e && e.message || e)); } }

@@ -163,7 +163,7 @@ function px(x) { return "US$" + (x >= 1 ? n(x, 2) : Number(x).toPrecision(4).rep
 
 // positions: las posiciones abiertas de la cartera de la página (st.positions de _demo.js).
 async function step(positions, nowMs) {
-  const out = { messages: [], error: null };
+  const out = { messages: [], fills: [], error: null }; // fills: precios reales, para que la página use los mismos
   if (!(await enabled())) return out;
   let E = await store.getJSON(KEY);
   if (!E) { E = { since: nowMs, pos: {}, failed: {} }; await store.setJSON(KEY, E); } // desde acá se copian las nuevas
@@ -204,8 +204,9 @@ async function step(positions, nowMs) {
         const fp = fillPrice(d);
         E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, at: nowMs, price: fp, margin: margin };
         E.opens = (E.opens || 0) + 1;
+        if (fp) out.fills.push({ id: p.id, kind: "open", price: fp, qty: qty, at: nowMs });
         delete E.failed[p.id]; changed = true;
-        out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "Copié en tu cuenta demo la posición de la página: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + (fp ? " a " + px(fp) : "") + " (en la página entró a " + px(p.entry) + "), margen aislado." });
+        out.messages.push({ fill: p.id, title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "Copié en tu cuenta demo la posición de la página: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + (fp ? " a " + px(fp) : "") + " (en la página entró a " + px(p.entry) + "), margen aislado." });
       } catch (e) {
         // Mercado cerrado o contrato suspendido (los perpetuos de la mayoría de las acciones siguen el horario de Wall
         // Street): no cuenta como intento; se vuelve a probar cada minuto hasta que abra, por hasta 3 días.
@@ -225,10 +226,11 @@ async function step(positions, nowMs) {
         const d = await closeOn(m.symbol, m.side, qty, dual);
         const fp = fillPrice(d);
         if (p) { m.qty = roundQty(m.qty - qty, m.prec); m.waitClose = false; E.pos[id] = m; } else delete E.pos[id];
+        if (fp) out.fills.push({ id: id, kind: "close", price: fp, qty: qty, at: nowMs });
         // Registro de cierres en la demo, para mostrar en la página a qué precio se cerró allá.
         E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: fp, qty: qty, part: !!p, entry: m.price || null }]).slice(-150);
         changed = true;
-        out.messages.push({ title: (p ? "Cerré una parte de " : "Cerré ") + m.symbol.replace(/^NCSK|2USD-USDT$|-USDT$/g, ""), text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + " en tu cuenta demo" + (fp ? " a " + px(fp) : "") + (m.price && fp ? " (había entrado a " + px(m.price) + ")" : "") + "." });
+        out.messages.push({ fill: id, title: (p ? "Cerré una parte de " : "Cerré ") + m.symbol.replace(/^NCSK|2USD-USDT$|-USDT$/g, ""), text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + " en tu cuenta demo" + (fp ? " a " + px(fp) : "") + (m.price && fp ? " (había entrado a " + px(m.price) + ")" : "") + "." });
       } catch (e) {
         // Si BingX dice que no hay posición (por ejemplo, la liquidó antes), se deja de seguir.
         if (/position|posición|not exist|no position|insufficient/i.test(String(e && e.message))) { delete E.pos[id]; changed = true; out.messages.push({ title: "Dejé de seguir " + m.symbol, text: "BingX demo ya no tenía esa posición (" + e.message + "); puede que la haya liquidado antes que la página." }); }

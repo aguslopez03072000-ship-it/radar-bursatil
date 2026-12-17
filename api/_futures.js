@@ -1,6 +1,7 @@
 // Futuros perpetuos de acciones en Bitget y BingX, para el Radar bursátil.
 // Agus solo quiere avisos de acciones que tengan un perpetuo en alguno de los dos exchanges.
-// Los listados completos se piden una vez y se guardan 10 minutos en memoria de la función.
+// Los listados completos se piden una vez y se guardan 10 minutos en memoria de la función. La cartera de Claude pide el
+// de BingX con una antigüedad máxima de segundos (maxAgeMs), porque opera y se valúa con esos precios.
 // El archivo empieza con "_" para que Vercel no lo publique como ruta.
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
@@ -8,14 +9,14 @@ const TTL = 10 * 60 * 1000;
 const cache = { bingx: null, bitget: null };
 
 async function getJson(url) {
-  const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+  const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error("HTTP " + r.status);
   return r.json();
 }
 
-async function cached(key, loader) {
+async function cached(key, loader, maxAgeMs) {
   const c = cache[key];
-  if (c && Date.now() - c.at < TTL) return c.map;
+  if (c && Date.now() - c.at < (maxAgeMs == null ? TTL : maxAgeMs)) return c.map;
   try {
     const map = await loader();
     cache[key] = { at: Date.now(), map: map };
@@ -55,13 +56,14 @@ async function loadBitget() {
   return map;
 }
 
-// Devuelve los dos listados; si un exchange no responde, su mapa queda en null.
-async function futuresMaps() {
+// Devuelve los dos listados; si un exchange no responde, su mapa queda en null (o en el último que se pudo leer).
+// maxAgeMs: antigüedad máxima aceptada para el de BingX. bingxAt dice de cuándo son esos precios.
+async function futuresMaps(maxAgeMs) {
   const [bx, bg] = await Promise.all([
-    cached("bingx", loadBingx).then(function (m) { return { map: m }; }, function (e) { return { error: String(e && e.message || e) }; }),
+    cached("bingx", loadBingx, maxAgeMs).then(function (m) { return { map: m }; }, function (e) { return { error: String(e && e.message || e) }; }),
     cached("bitget", loadBitget).then(function (m) { return { map: m }; }, function (e) { return { error: String(e && e.message || e) }; })
   ]);
-  return { bingx: bx.map || null, bitget: bg.map || null, bingxError: bx.error || null, bitgetError: bg.error || null };
+  return { bingxAt: bx.map && cache.bingx ? cache.bingx.at : null, bingx: bx.map || null, bitget: bg.map || null, bingxError: bx.error || null, bitgetError: bg.error || null };
 }
 
 // Los nombres de los contratos varían (NVDA, NVDAX, NVDAUS, NVDAON...), así que se acepta
