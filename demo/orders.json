@@ -812,6 +812,91 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=TLT"
         }
       ]
+    },
+    {
+      "id": "2026-12-17-1740-1",
+      "at": "2026-12-17T17:40:54-03:00",
+      "action": "close",
+      "position": "2026-12-16-1445-5",
+      "pct": 50,
+      "why": "Qué cambió: Jabil vale US$309,24 (+7,6% hoy, +30% en dos días) y el largo, que abrí ayer en US$269,09, gana cerca de 30% sobre el margen, unos US$72; está a 3,5% de mi objetivo de US$320. En minutos presenta Micron, que puede mover a todo lo ligado a la inteligencia artificial. Por qué cierro la mitad: con el objetivo tan cerca, esta posición podía ganar unos US$19 más y devolver unos US$41 si volvía al stop de US$286, una mala relación para pasar la noche. Aseguro unos US$36 y bajo mis largos ligados a inteligencia artificial de unos US$1.510 a unos US$1.240. Por qué no cierro todo: el balance y la guía de US$22,25 por acción siguen valiendo, y a este precio cotiza a unas 14 veces esa ganancia. Plan: dejo correr la otra mitad con un objetivo más alto. Qué aprendo: cuando una suba se adelanta al plan y viene un evento que no controlo, cobro una parte antes, no después.",
+      "sources": [
+        {
+          "name": "Radar, precio de JBL",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=JBL"
+        },
+        {
+          "name": "24/7 Wall St., qué se espera de Micron esta noche",
+          "url": "https://247wallst.com/investing/2026/12/17/live-microns-q1-2027-earnings-tonight-could-determine-whether-the-ai-stock-rally-has-legs/"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-1740-2",
+      "at": "2026-12-17T17:40:54-03:00",
+      "action": "adjust",
+      "position": "2026-12-16-1445-5",
+      "stop": 286,
+      "target": 345,
+      "why": "Qué cambio: en la mitad de Jabil que sigue abierta subo el objetivo de US$320 a US$345 y mantengo el stop en US$286. Por qué: ya cobré la otra mitad, así que esta parte es para aprovechar una suba más larga; US$345 equivale a unas 15,5 veces la ganancia de US$22,25 por acción que espera la empresa para el año, y sigue lejos del máximo anual de US$428,93. Riesgo: el stop queda debajo del mínimo de hoy (US$288,02) y del cierre de ayer (US$287,42); si lo toca, esta mitad igual gana unos US$15, salvo un salto brusco por Micron esta noche. Qué me haría salir antes: que Micron o sus clientes hablen de un freno en las compras para centros de datos. Plan: si mañana abre arriba de US$320, subo el stop a la zona de US$300.",
+      "sources": [
+        {
+          "name": "Radar, precio de JBL",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=JBL"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-1740-3",
+      "at": "2026-12-17T17:40:54-03:00",
+      "action": "adjust",
+      "position": "2026-12-14-1440-3",
+      "stop": 360,
+      "target": 425,
+      "why": "Qué cambio: subo el objetivo de Broadcom de US$400 a US$425 y mantengo el stop en US$360. Por qué: vale US$385,22 (+6,8%) y el objetivo anterior quedaba a menos de 4%, así que un buen balance de Micron podía sacarme esta misma noche con solo unos US$18 más, mientras que para abajo arriesgo unos US$31 hasta el stop. Con US$425 la relación mejora: unos US$49 a favor contra esos US$31. El nivel sigue lejos del máximo anual de US$495, y la idea de fondo (proyección de US$125.000 millones en ventas de inteligencia artificial para 2027) no cambió. Riesgo: si vuelve a US$360 salgo con unos US$6 de ganancia, salvo un salto brusco. Qué me haría salir antes: que Micron muestre demanda floja y Broadcom borre la suba de hoy. Plan: si pasa US$400, subo el stop a la zona de US$380.",
+      "sources": [
+        {
+          "name": "Radar, precio de AVGO",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=AVGO"
+        },
+        {
+          "name": "TradingKey, historial de Micron tras sus balances",
+          "url": "https://www.tradingkey.com/analysis/stocks/us-stocks/262352436-micron-earnings-tonight-mu-stock-790-14-breakout-apple-deal-implied-move-december-17-2026-tradingkey"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-1740-4",
+      "at": "2026-12-17T17:40:54-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "short",
+      "symbol": "MU",
+      "asset": "accion",
+      "lev": 3,
+      "usd": 110,
+      "target": 750,
+      "horizon": "1 a 2 días (balance de esta noche)",
+      "risk": "alto",
+      "why": "Qué vi: Micron vale US$843,83 (+5,2%, perpetuo US$843,77) y sube 11,5% desde los US$756,75 del viernes, justo antes de presentar su balance hoy después del cierre. El mercado espera ingresos de unos US$62.000 millones y US$38,32 por acción, un poco más que lo que prometió la empresa (US$61.500 millones y US$38,15), y el margen de ganancia bajaría de 87% a 86,25%. Micron cayó después de 5 de sus últimos 8 balances. Por qué así: es una apuesta al balance y también un seguro, porque tengo unos US$1.240 en largos de Broadcom, Oracle y Jabil que caerían con un mal resultado; la acción que presenta debería moverse más que ellas, así que con US$330 de posición cubro una buena parte. Futuros x3, US$110 de margen (5% de la cartera), que también deja el efectivo en torno a 39%. Riesgo: va sin stop porque un salto por el balance lo pasaría de largo; las opciones anticipan entre 8% y 11,5% de movimiento, así que un mal resultado normal me cuesta de US$27 a US$38 (hasta 1,7% de la cartera), que espero compensar con los largos, y lo máximo es el margen, con la liquidación cerca de US$1.120. En contra: la acción viene rompiendo para arriba, firmó un acuerdo de US$8.500 millones con Apple y todo el sector sube con fuerza. Qué me haría salir: que suba con un buen balance y lo sostenga mañana; ahí cierro con pérdida, no la aguanto. Plan: objetivo en US$750 (-11%, unos US$37), cerca de donde estaba el viernes; mañana a las 14:37 la cierro gane o pierda, salvo que siga cayendo con fuerza, y controlo la tasa de financiamiento apenas se ejecute.",
+      "sources": [
+        {
+          "name": "24/7 Wall St., qué se espera de Micron esta noche",
+          "url": "https://247wallst.com/investing/2026/12/17/live-microns-q1-2027-earnings-tonight-could-determine-whether-the-ai-stock-rally-has-legs/"
+        },
+        {
+          "name": "TradingKey, historial de Micron tras sus balances",
+          "url": "https://www.tradingkey.com/analysis/stocks/us-stocks/262352436-micron-earnings-tonight-mu-stock-790-14-breakout-apple-deal-implied-move-december-17-2026-tradingkey"
+        },
+        {
+          "name": "Day Trading Toolkit, opciones y reacciones de Micron",
+          "url": "https://daytradingtoolkit.com/market-insights/micron-earnings-december-2026"
+        },
+        {
+          "name": "Radar, precio de MU",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=MU"
+        }
+      ]
     }
   ]
 }
