@@ -19,9 +19,26 @@ function esc(t) { return String(t == null ? "" : t).replace(/&/g, "&amp;").repla
 
 function config() { return { token: process.env.TELEGRAM_TOKEN || "", chat: process.env.TELEGRAM_CHAT_ID || "" }; }
 
+// La conexión del servidor con Telegram a veces se corta unos minutos. Si el pedido no llegó a salir (error de conexión),
+// se reintenta dos veces más con una pequeña espera; los errores que responde Telegram no se reintentan.
+const NET_ERR = /ECONNREFUSED|ECONNRESET|ENOTFOUND|EAI_AGAIN|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|UND_ERR_CONNECT_TIMEOUT|UND_ERR_SOCKET/;
+async function tgFetch(url, opts) {
+  let last;
+  for (let i = 0; i < 3; i++) {
+    try { return await fetch(url, Object.assign({}, opts, { signal: AbortSignal.timeout(10000) })); }
+    catch (e) {
+      last = e;
+      const code = String(e && e.cause && (e.cause.code || e.cause.name) || "");
+      if (!NET_ERR.test(code) && !/fetch failed/.test(String(e && e.message))) throw e;
+      await new Promise(function (r) { setTimeout(r, 1500 * (i + 1)); });
+    }
+  }
+  throw last;
+}
+
 async function api(token, method, payload) {
-  const r = await fetch("https://api.telegram.org/bot" + token + "/" + method, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {}), signal: AbortSignal.timeout(8000)
+  const r = await tgFetch("https://api.telegram.org/bot" + token + "/" + method, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload || {})
   });
   const j = await r.json().catch(function () { return null; });
   if (!r.ok || !j || !j.ok) throw new Error("Telegram " + method + ": " + ((j && j.description) || ("HTTP " + r.status)));
