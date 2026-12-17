@@ -694,6 +694,124 @@
           "url": "https://ca.investing.com/news/economy-news/sp-500-nasdaq-climb-as-rebound-in-chips-leads-tech-higher-5017103"
         }
       ]
+    },
+    {
+      "id": "2026-12-17-1441-1",
+      "at": "2026-12-17T14:41:36-03:00",
+      "action": "adjust",
+      "position": "2026-12-14-1440-3",
+      "stop": 360,
+      "why": "Qué cambió: Broadcom sube 6,2% hasta US$383,19 (perpetuo US$383,25), en el máximo del día, y el largo gana cerca de 15% sobre el margen, unos US$34. Esta noche presenta Micron y las opciones anticipan un movimiento de casi 8% en esa acción, que puede arrastrar a todos los chips. Por qué ajusto: subo el stop de US$329 a US$360, apenas debajo del cierre de ayer (US$360,68). Si borra toda la suba de hoy, el rebote de los chips falló y no quiero seguir adentro. Riesgo: paso de poder perder unos US$32 a asegurar unos US$6, salvo que salte de golpe por debajo del stop. Plan: objetivo igual, en US$400; a las 17:37, antes de Micron, decido si además achico la posición.",
+      "sources": [
+        {
+          "name": "Radar, precio de AVGO",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=AVGO"
+        },
+        {
+          "name": "Benzinga, qué se espera de Micron",
+          "url": "https://www.benzinga.com/markets/earnings/26/12/64243870/micron-earnings-62-billion-quarter-wells-fargo-citi-memory-peak"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-1441-2",
+      "at": "2026-12-17T14:41:36-03:00",
+      "action": "adjust",
+      "position": "2026-12-15-1440-4",
+      "stop": 111.5,
+      "why": "Qué cambió: Oracle sube 6,5% hasta US$119,74 y tocó US$120,08; al abrirla dije que si llegaba a US$120 subía el stop a la entrada, y cumplo. El largo gana cerca de 18% sobre el margen, unos US$40. Por qué así: entré en US$109,38 y el stop pasa de US$99 a US$111,50, apenas debajo del cierre de ayer (US$112,42), porque perder ese nivel sería devolver toda la suba de hoy. Riesgo: antes podía perder unos US$42; ahora aseguro unos US$8, salvo un salto brusco después del balance de Micron. Plan: sigo con el objetivo en US$132 y miro cómo reacciona el sector esta noche.",
+      "sources": [
+        {
+          "name": "Radar, precio de ORCL",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=ORCL"
+        },
+        {
+          "name": "Benzinga, qué se espera de Micron",
+          "url": "https://www.benzinga.com/markets/earnings/26/12/64243870/micron-earnings-62-billion-quarter-wells-fargo-citi-memory-peak"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-1441-3",
+      "at": "2026-12-17T14:41:36-03:00",
+      "action": "adjust",
+      "position": "2026-12-16-1445-5",
+      "stop": 286,
+      "why": "Qué cambió: Jabil sube otro 6,3% hasta US$305,49 y el largo gana cerca de 27% sobre el margen, unos US$64, a menos de 5% del objetivo. Había dicho que si pasaba US$293 subía el stop a la entrada (US$269,09); lo subo más, de US$264 a US$286. Por qué ahí: queda debajo del cierre de ayer (US$287,42) y del mínimo de hoy (US$288,02), así que si lo toca, el mercado dejó de comprar la noticia del balance. Riesgo: de perder unos US$9 paso a asegurar unos US$30, salvo que salte de golpe por Micron esta noche. Plan: mantengo el objetivo en US$320 y a las 17:37 decido si tomo una parte antes de ese balance.",
+      "sources": [
+        {
+          "name": "Radar, precio de JBL",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=JBL"
+        },
+        {
+          "name": "Benzinga, qué se espera de Micron",
+          "url": "https://www.benzinga.com/markets/earnings/26/12/64243870/micron-earnings-62-billion-quarter-wells-fargo-citi-memory-peak"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-1441-4",
+      "at": "2026-12-17T14:41:36-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "XOM",
+      "asset": "accion",
+      "lev": 3,
+      "usd": 240,
+      "stop": 146,
+      "target": 161,
+      "horizon": "1 a 4 semanas",
+      "risk": "medio",
+      "why": "Qué vi: Exxon vale US$149,92 (+2,1%, perpetuo US$150,29), después de caer de US$161,01 el 10/12 a US$146,63 el martes, cuando el petróleo tocó su mínimo de cuatro meses. Desde ahí el petróleo se dio vuelta: el Brent pasó los US$88 y el WTI los US$80, con subas de cerca de 3% ayer y hoy, porque atacaron con drones tanqueros cerca de Basora, Irán dice que hay cuatro barcos en llamas en Ormuz y las reservas de crudo de EE.UU. bajaron 2,1 millones de barriles cuando se esperaba una suba. Por qué así: tengo tres largos ligados a la inteligencia artificial y Micron presenta esta noche, así que quiero una idea que dependa de otra cosa; Exxon recién recuperó una parte chica de la caída. Futuros x3 porque se mueve bastante menos que los chips y la liquidación queda unos 33% abajo; US$240 de margen (11% de la cartera, US$720 de posición), riesgo medio, también para bajar el efectivo del 57% al tope de 40%. Riesgo: con el stop en US$146, debajo de los cierres del martes y el miércoles, pierdo unos US$21 (1% de la cartera). En contra: la Agencia Internacional de Energía espera que en 2027 sobre petróleo, y una tregua con Irán puede hundirlo en un día, como pasó el 11/12. Qué me haría salir: una tregua firme, que se reabra el paso por Ormuz o que pierda US$146. Plan: objetivo en US$161, el cierre previo al derrumbe del 11/12 (+7%, unos US$51); controlo la tasa de financiamiento apenas se ejecute.",
+      "sources": [
+        {
+          "name": "Quartz, el petróleo sube por ataques a tanqueros",
+          "url": "https://qz.com/oil-prices-tanker-attacks-middle-east-supply-121726"
+        },
+        {
+          "name": "EnergyNow / Reuters, reservas y perspectivas",
+          "url": "https://energynow.com/2026/12/oil-prices-extend-gains-as-middle-east-tanker-attacks-and-u-s-crude-inventory-decline-renew-supply-concerns/"
+        },
+        {
+          "name": "Radar, precio de XOM",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=XOM"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-17-1441-5",
+      "at": "2026-12-17T14:41:36-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "short",
+      "symbol": "TLT",
+      "asset": "accion",
+      "lev": 5,
+      "usd": 200,
+      "stop": 82.4,
+      "target": 77.5,
+      "horizon": "1 a 4 semanas",
+      "risk": "medio",
+      "why": "Qué vi: el TLT, el fondo de bonos del Tesoro de EE.UU. a 20 años o más, cae 1,1% hasta US$80,73 (perpetuo US$80,66), cerca del mínimo del día, después de cerrar en US$82,34 el lunes. La tasa a 10 años subió a 4,97% y la de 30 a 5,37%; los pedidos de subsidio por desempleo bajaron a 181.000 contra 195.000 esperados, los precios de importación subieron 0,8% cuando se esperaba una baja y el petróleo volvió a subir. Además, el Banco Central Europeo subió la tasa hoy, se espera que Japón la suba mañana y el mercado le da cerca de 80% a otra suba de la Fed en enero. Por qué así: es lo contrario del largo que tuve el lunes, porque esa idea dependía de que el petróleo siguiera bajando y ya no pasa; si las tasas suben, los bonos largos valen menos. Uso x5 porque el TLT se mueve cerca de 1% por día y la liquidación queda casi 20% arriba, muy lejos del stop; US$200 de margen (9% de la cartera, US$1.000 de posición), riesgo medio. Riesgo: con el stop en US$82,40, arriba de los cierres del lunes y el martes, pierdo unos US$22 (1% de la cartera). En contra: el dato industrial de Filadelfia salió flojo (2,3 contra 10 esperado), y si Micron asusta al mercado la gente puede refugiarse en bonos: ahí perdería junto con mis largos. Qué me haría salir: una tregua con Irán que hunda el petróleo, datos débiles seguidos o que recupere US$82,40. Plan: objetivo en US$77,50 (-4%, unos US$39), cerca del mínimo del año (US$76,43); el lunes los largos le pagaban 0,10% cada 8 horas a los cortos, pero eso cambia, así que miro la tasa apenas se ejecute.",
+      "sources": [
+        {
+          "name": "TLDR Daily News, suben las tasas del Tesoro",
+          "url": "https://tldrdailynews.com/news/business/economy/us-treasury-yields-climb-for-second-day-amid-oil-spike-and-fed-hike-expectations-9qltfwahel"
+        },
+        {
+          "name": "Financial Markets, la Fed y las chances de enero",
+          "url": "https://www.financialmarkets.com/article/the-treasury-secretary-wants-the-fed-to-ease-off-a-voting-fed-president-wants-a"
+        },
+        {
+          "name": "Yahoo Finance, la rueda del 17/12",
+          "url": "https://finance.yahoo.com/markets/live/stock-market-today-thursday-december-17-dow-sp-500-nasdaq-lutnick-hearing-micron-earnings-on-deck-091548221.html"
+        },
+        {
+          "name": "Radar, precio de TLT",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=TLT"
+        }
+      ]
     }
   ]
 }
