@@ -283,7 +283,11 @@ async function scan(opts) {
   if (ST_KEY()) {
     const stWant = Object.keys(markets).filter(function (mint) {
       const f = feed[mint], m = markets[mint];
-      if (!m.graduated || (f && f.alert) || (f && f.bundle && nowMs - f.bundle.at < 30 * 60000)) return false;
+      if (!m.graduated || (f && f.alert)) return false;
+      // Solo los que entran en los topes del aviso: los demás nunca se avisarían y gastaban el cupo diario.
+      if (m.mcap == null || m.mcap < th.minMcapAlert || m.mcap > th.maxMcapAlert || !m.gradAt || nowMs - m.gradAt > th.maxAgeAlertH * 3600000) return false;
+      // Dato reciente: no se repite. Si ya falló este control (los grupos tienen mucho), se vuelve a mirar recién a las 3 horas.
+      if (f && f.bundle && nowMs - f.bundle.at < (f.bundle.held >= th.maxBundleHeld ? 3 * 3600000 : 30 * 60000)) return false;
       const rug = rugs[mint] ? slimRug(rugs[mint]) : (f && f.rug && nowMs - f.rug.at < RUG_REFRESH * 2 ? f.rug : null);
       if (!rug) return false;
       const ev0 = chk.evaluate(m, rug, nowMs, th, twinsOf(mint, Object.assign({}, f, searched[mint] ? { twins: searched[mint] } : {})), null);
