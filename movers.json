@@ -1,9 +1,54 @@
 {
-  "updated": "2026-12-17T11:31:54-03:00",
+  "updated": "2026-12-17T15:23:48-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Jueves 17/12, pre-apertura (11:27): Moderna (MRNA) sube 21,4% por los datos de su vacuna contra el cáncer de vejiga, hecha con Merck, y tiene perpetuo en BingX; a las 9:20 ganaba 27,2%. Tempus AI (TEM) aflojó a 7,8% y quedó debajo del umbral. Sin perpetuo en BingX, Wolfspeed (WOLF) sube 31,1% porque Micron invierte US$200 millones en sus acciones, dentro de un acuerdo de US$600 millones.",
+  "note": "Jueves 17/12, rueda abierta (15:23): RoboStrategy (BOT) sube 25,4%, Moderna (MRNA) 20,7% y BitMine (BMNR) 15,2%, las tres con perpetuo en BingX. Sin llegar al umbral, Nvidia (NVDA) gana 12% porque el secretario de Comercio defendió en el Senado los controles a la venta de chips a China; Micron (MU) sube antes de presentar su balance hoy después del cierre.",
   "items": [
+    {
+      "date": "2026-12-17",
+      "label": "Jue 17/12",
+      "session": "intradiario",
+      "futures": "Bitget y BingX",
+      "ticker": "BOT",
+      "name": "RoboStrategy",
+      "change": 25.4,
+      "price": "US$24,41",
+      "reason": "Sube 25,4% en la rueda (cierre anterior de US$19,47; perpetuo de BingX a las 15:23) sin un anuncio propio identificado. Es un fondo que invierte en empresas privadas de robótica, como Standard Bots, Dyna Robotics, Apptronik y Figure, y sube en un día de rebote tecnológico en el que otra del sector, Agility Robotics (AGLT), gana cerca de 21% por un informe sobre su cartera de clientes.",
+      "source": {
+        "name": "Yahoo Finance (BOT, 17/12)",
+        "url": "https://finance.yahoo.com/quote/BOT/latest-news/"
+      }
+    },
+    {
+      "date": "2026-12-17",
+      "label": "Jue 17/12",
+      "session": "intradiario",
+      "futures": "Bitget y BingX",
+      "ticker": "MRNA",
+      "name": "Moderna",
+      "change": 20.7,
+      "price": "US$266,53",
+      "reason": "Sube 20,7% en la rueda (cierre anterior de US$220,83; perpetuo de BingX a las 15:23) y sostiene casi toda la suba de la pre-apertura: su vacuna personalizada contra el cáncer, combinada con Keytruda de Merck, alcanzó el umbral de eficacia previsto en un estudio de fase 2 en cáncer de vejiga.",
+      "source": {
+        "name": "The Motley Fool (mediodía, 17/12)",
+        "url": "https://www.fool.com/coverage/stock-market-today/2026/12/17/stock-market-midday-dec-17-markets-rally-as-tech-megacaps-rebound-on-chip-optimism/"
+      }
+    },
+    {
+      "date": "2026-12-17",
+      "label": "Jue 17/12",
+      "session": "intradiario",
+      "futures": "Bitget y BingX",
+      "ticker": "BMNR",
+      "name": "BitMine Immersion",
+      "change": 15.2,
+      "price": "US$12,28",
+      "reason": "Sube 15,2% en la rueda (cierre anterior de US$10,66; perpetuo de BingX a las 15:23) con todas las acciones ligadas a las criptomonedas, sin noticia propia: bitcoin rebota cerca de 7% junto con las tecnológicas, después de tocar el miércoles su mínimo en dos semanas.",
+      "source": {
+        "name": "GuruFocus (17/12)",
+        "url": "https://www.gurufocus.com/news/9262175/bitmine-immersion-bmnr-jumps-11-as-crypto-stocks-rally-on-thursday"
+      }
+    },
     {
       "date": "2026-12-17",
       "label": "Jue 17/12",
