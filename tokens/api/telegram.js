@@ -88,7 +88,7 @@ async function command(text, site) {
     const prev = store.parse(await store.cmd(["HGET", mineMod.MINE, addr]));
     let p;
     if (prev) { const q0 = prev.usd / prev.entry, q1 = usdIn / entry; p = Object.assign(prev, { usd: prev.usd + usdIn, entry: (prev.usd + usdIn) / (q0 + q1) }); }
-    else p = { mint: addr, symbol: a.market.symbol, usd: usdIn, entry: entry, at: now, stop: 0.5, peakX: a.market.price / entry, maxLiq: a.market.liq, creatorPct0: a.rug ? a.rug.creatorPct : null, top100: a.rug ? a.rug.top10 : null };
+    else p = { mint: addr, symbol: a.market.symbol, usd: usdIn, entry: entry, at: now, stop: 0.5, peakX: a.market.price / entry, maxLiq: a.market.liq, creatorPct0: a.rug && !chk.rugEmpty(a.rug) ? a.rug.creatorPct : null, top100: a.rug && a.rug.holdersKnown ? a.rug.top10 : null };
     await store.cmd(["HSET", mineMod.MINE, addr, JSON.stringify(p)]);
     return { html: "Listo, sigo <b>$" + esc(p.symbol || "?") + "</b>: " + demo.usd(p.usd) + " a " + esc(demo.px(p.entry)) + (prev ? " promedio" : "") + ".\n\nTe aviso cuando llegue a x2, x3, x5 y x10, si cae a la mitad (tu stop) y si aparece una señal de salida: caída fuerte desde el máximo, liquidez que se va, más vendedores que compradores, el creador que vende o billeteras conectadas.\n\nControles ahora: " + a.eval.passed + " de " + a.eval.total + (a.eval.status === "pasa" ? " ✅" : " (" + a.eval.checks.filter(function (c) { return c.ok === false && !c.info; }).map(function (c) { return esc(c.label.toLowerCase()); }).slice(0, 3).join("; ") + ")") + ".\n\nCuando vendas: /vendi " + esc(p.symbol || addr.slice(0, 6)) + "." };
   }

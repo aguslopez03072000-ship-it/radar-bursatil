@@ -99,6 +99,10 @@ function copyOf(m, twins) {
   }).sort(function (a, b) { return (b.mcap || 0) - (a.mcap || 0); });
 }
 
+// RugCheck a veces tarda horas en cargar un token nuevo y mientras tanto devuelve un informe vacío (todo en cero y sin tenedores).
+function rugEmpty(rug) { return !!rug && !rug.holdersKnown && !rug.totalHolders; }
+const RUG_IDS = ["mint", "freeze", "top10", "top1", "creador", "insiders", "coordinadas", "serial", "alertas"];
+
 function evaluate(m, rug, nowMs, th, twins, bundle) {
   const T = Object.assign({}, DEFAULTS, th || {});
   const now = nowMs || Date.now();
@@ -133,6 +137,8 @@ function evaluate(m, rug, nowMs, th, twins, bundle) {
   const dz = extraDangers(rug, m);
   const taxed = rug && rug.transferFeePct > 0;
   add("alertas", "RugCheck sin alertas graves", rug ? (!rug.rugged && !dz.length && !taxed) : null, rug ? (rug.rugged ? "RugCheck lo marca como estafa" : taxed ? "Cobra " + pct(rug.transferFeePct) + " en cada transferencia" : dz.length ? dz.map(function (r) { return r.name; }).join(", ") : "Ninguna") : "sin dato");
+  // Con el informe vacío ningún control de RugCheck se puede dar por bueno (si algo falla, queda como falla).
+  if (rugEmpty(rug)) c.forEach(function (x) { if (RUG_IDS.indexOf(x.id) >= 0 && x.ok !== false) { x.ok = null; x.detail = "sin dato: RugCheck todavía no cargó este token"; } });
   add("liquidez", "Liquidez de al menos " + usdK(T.minLiq), m.liq == null ? null : m.liq >= T.minLiq, usdK(m.liq));
   const actOk = m.buyers1h != null ? m.buyers1h >= T.minBuyers : (m.buys1h != null ? m.buys1h >= T.minBuysTx : null);
   add("actividad", "Actividad real: " + T.minBuyers + "+ compradores en la última hora", actOk,
@@ -152,4 +158,4 @@ function evaluate(m, rug, nowMs, th, twins, bundle) {
   return { checks: c, passed: passed, total: must.length, status: status, missing: failed.map(function (x) { return x.id; }), unknown: unknown.map(function (x) { return x.id; }) };
 }
 
-module.exports = { copyOf: copyOf, DEFAULTS: DEFAULTS, market: market, evaluate: evaluate, usdK: usdK, pct: pct, ago: ago, isPumpMint: isPumpMint };
+module.exports = { rugEmpty: rugEmpty, copyOf: copyOf, DEFAULTS: DEFAULTS, market: market, evaluate: evaluate, usdK: usdK, pct: pct, ago: ago, isPumpMint: isPumpMint };

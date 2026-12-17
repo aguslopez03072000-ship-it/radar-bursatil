@@ -47,8 +47,8 @@ function step(mine, levels, markets, feed, th, nowMs) {
     // Señales de salida (las mismas que en los avisos, mientras lo tengas)
     const f = { mint: p.mint, symbol: p.symbol, name: m.name, m: m, rug: feed[p.mint] && feed[p.mint].rug, exits: p.exits || {},
       alert: { at: p.at, price: p.entry, maxLiq: p.maxLiq, creatorPct: p.creatorPct0, top10: p.top100 }, track: { peakX: p.peakX, lastX: x } };
-    if (p.creatorPct0 == null && f.rug && f.rug.creatorPct != null) p.creatorPct0 = f.alert.creatorPct = f.rug.creatorPct;
-    if (p.top100 == null && f.rug && f.rug.top10 != null) p.top100 = f.alert.top10 = f.rug.top10;
+    if (p.creatorPct0 == null && f.rug && !chk.rugEmpty(f.rug) && f.rug.creatorPct != null) p.creatorPct0 = f.alert.creatorPct = f.rug.creatorPct;
+    if (p.top100 == null && f.rug && f.rug.holdersKnown && f.rug.top10 != null) p.top100 = f.alert.top10 = f.rug.top10;
     const ex = extra.exitCheck(f, m, th, nowMs, Infinity);
     p.maxLiq = f.alert.maxLiq; p.exits = f.exits;
     if (ex.length) {

@@ -781,7 +781,7 @@ function renderDetail(body, t, fresh) {
 
   var kv = el("div", "kv");
   [["Capitalización", usdK(m.mcap)], ["Liquidez", usdK(m.liq)], ["Volumen 24 h", usdK(m.vol && m.vol.h24)],
-   ["Compradores 1 h", m.buyers1h != null ? nf(0).format(m.buyers1h) : m.buys1h != null ? nf(0).format(m.buys1h) + " compras" : "—"], ["Vendedores 1 h", m.sellers1h != null ? nf(0).format(m.sellers1h) : m.sells1h != null ? nf(0).format(m.sells1h) + " ventas" : "—"], ["Tenedores", t.rug && t.rug.totalHolders != null ? nf(0).format(t.rug.totalHolders) : "—"]]
+   ["Compradores 1 h", m.buyers1h != null ? nf(0).format(m.buyers1h) : m.buys1h != null ? nf(0).format(m.buys1h) + " compras" : "—"], ["Vendedores 1 h", m.sellers1h != null ? nf(0).format(m.sellers1h) : m.sells1h != null ? nf(0).format(m.sells1h) + " ventas" : "—"], ["Tenedores", t.rug && t.rug.totalHolders ? nf(0).format(t.rug.totalHolders) : "—"]]
     .forEach(function (p) { var d = el("div"); d.appendChild(el("span", null, p[0])); d.appendChild(el("b", "num", p[1])); kv.appendChild(d); });
   body.appendChild(kv);
 
@@ -809,7 +809,7 @@ function renderDetail(body, t, fresh) {
     });
     body.appendChild(ul);
   });
-  if (t.rug && t.rug.risks && t.rug.risks.length) body.appendChild(el("p", "note", "Alertas de RugCheck: " + t.rug.risks.map(function (r) { return r.name + (r.value ? " (" + r.value + ")" : ""); }).join(" · ")));
+  if (t.rug && t.rug.totalHolders && t.rug.risks && t.rug.risks.length) body.appendChild(el("p", "note", "Alertas de RugCheck: " + t.rug.risks.map(function (r) { return r.name + (r.value ? " (" + r.value + ")" : ""); }).join(" · ")));
   var buy = el("div", "buy");
   // Sin "de dónde venís": Fomo cierra la sesión si detecta que llegaste desde otro sitio.
   var fa = el("a", "main", "Abrir en Fomo"); fa.href = "https://fomo.family/coin?address=" + t.mint + "&chainId=1399811149"; fa.target = "_blank"; fa.rel = "noopener noreferrer"; fa.referrerPolicy = "no-referrer"; buy.appendChild(fa);
