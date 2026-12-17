@@ -1,1 +1,28 @@
-{"answers": []}
+{
+  "answers": [
+    {
+      "id": "p-20261217-1357-aqrk",
+      "at": "2026-12-17T14:29:22-03:00",
+      "view": "con cambios",
+      "text": "Así como lo planteás, no: el largo en HUT me gusta, pero no a este precio, ni con US$500 de margen sin stop. La acción está en US$61,12 (+6,9% hoy) y el perpetuo en US$61,01. Hoy ayudan el salto de bitcoin, de casi 8% hasta US$46.200, el rebote fuerte de las tecnológicas y una noticia propia: se confirmó un paso clave para conectar a la red su centro de datos de Beacon Point, en Texas. Además, a principios de mes firmó un alquiler de US$7.200 millones a 18 años con una empresa de inteligencia artificial. En contra, todavía le falta conseguir más de US$5.000 millones para construir todo lo que prometió, y hoy después del cierre presenta balance Micron, que puede estirar o cortar el rebote de todo el sector.\n\nTomo los US$500 como margen, o sea una posición de US$1.000 (si es el total, dividí las pérdidas por dos). Con margen aislado la liquidación queda cerca de US$30,75, un 50% abajo y por debajo del mínimo del año (US$38,36), así que a 2x el peligro no es tanto que te liquiden sino quedarte atrapado en una caída larga: el 20 de noviembre cayó 17,7% en un solo día, que serían unos US$175 menos, y si volviera al mínimo del año perderías unos US$370. El financiamiento no pesa: 0,005% cada 8 horas, unos 15 centavos por día.\n\nYo esperaría el balance de Micron y entraría cerca de US$58, con US$250 de margen a 2x, stop en US$53,50 (abajo del cierre del lunes) y objetivo en US$68, donde cerró el 2 de diciembre: arriesgás unos US$39 para ganar unos US$86. Entrando ahora con ese mismo stop y objetivo arriesgás 12% para ganar 11%, y no me cierra. Si igual no querés poner stop, que el margen sea plata que aceptás perder entera, y por eso no pasaría de US$250. Entraría sin esperar la baja si mañana, ya digerido lo de Micron, se sostiene arriba de US$63,20, el máximo de hoy, con bitcoin firme sobre US$45.000; y descartaría la idea si bitcoin vuelve a perder los US$42.500 o si Hut 8 anuncia una emisión de acciones para financiarse.",
+      "sources": [
+        {
+          "name": "Crypto Briefing, Beacon Point y la conexión a la red de Texas",
+          "url": "https://cryptobriefing.com/hut-8-beacon-point-ercot-base-load/"
+        },
+        {
+          "name": "Market Analysis, el alquiler de US$7.200 millones y lo que falta financiar",
+          "url": "https://marketanalysis.com/hut-8-ai-data-center-lease-7-2-billion-financing/"
+        },
+        {
+          "name": "The Motley Fool, por qué sube bitcoin hoy",
+          "url": "https://www.fool.com/investing/2026/12/17/why-bitcoin-is-up-today/"
+        },
+        {
+          "name": "Kitco, suba de los chips y balance de Micron",
+          "url": "https://www.kitco.com/news/off-the-wire/2026-12-17/sp-500-nasdaq-jump-2-chips-extend-rally-lutnick-testimony-focus"
+        }
+      ]
+    }
+  ]
+}
