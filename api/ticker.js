@@ -93,6 +93,16 @@ module.exports = async function handler(req, res) {
     } catch (e) { /* sin dato de financiamiento */ }
     // Datos públicos del contrato en BingX (estado y horario), para saber si se puede operar fuera de la rueda.
     try { perp.contract = await bingxContract(perp.symbol); } catch (e) { /* sin dato del contrato */ }
+    // ¿Se puede operar ahora? BingX no publica el horario de cada contrato, así que se mira la última operación del
+    // perpetuo (si nadie operó en media hora, casi seguro está cerrado) y si la copia en la demo vio "mercado cerrado".
+    try {
+      const r = await fetch("https://open-api.bingx.com/openApi/swap/v2/quote/trades?symbol=" + encodeURIComponent(perp.symbol) + "&limit=1", { signal: AbortSignal.timeout(5000) });
+      const j = await r.json(); const t = Array.isArray(j && j.data) ? j.data[0] : null;
+      const at = t ? +t.time : 0;
+      if (at > 0) { perp.lastTradeAt = at; perp.lastTradeMin = Math.round((Date.now() - at) / 60000); }
+    } catch (e) { /* sin dato */ }
+    try { const c = await store.getJSON("radar:espejo:cerrado:" + perp.symbol); if (c) perp.closedSeen = c; } catch (e) { /* sin dato */ }
+    perp.mercado = perp.lastTradeMin == null ? "sin dato" : perp.lastTradeMin <= 10 ? "abierto" : perp.lastTradeMin >= 30 ? "cerrado" : "dudoso";
   }
 
   // Historial de la ruptura del rango de apertura (pesado: solo en la primera carga de la ficha).

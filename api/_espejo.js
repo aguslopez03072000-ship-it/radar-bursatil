@@ -210,6 +210,7 @@ async function step(positions, nowMs) {
         // Mercado cerrado o contrato suspendido (los perpetuos de la mayoría de las acciones siguen el horario de Wall
         // Street): no cuenta como intento; se vuelve a probar cada minuto hasta que abra, por hasta 3 días.
         const msg = String(e && e.message || e);
+        if (CLOSED.test(msg)) await store.setJSON("radar:espejo:cerrado:" + p.perp, { at: nowMs, msg: msg.slice(0, 120) }, 7 * 86400000).catch(function () {});
         if (CLOSED.test(msg) && nowMs - p.openedAt < 3 * 86400000) {
           const f = E.failed[p.id] = E.failed[p.id] || { tries: 0 };
           if (!f.waiting) { f.waiting = true; changed = true; out.messages.push({ title: "Espero la apertura para copiar " + p.symbol, text: "BingX no deja operar " + p.perp + " ahora (" + msg + "). La copio en tu cuenta demo apenas abra el mercado; el precio puede ser distinto al de la página." }); }
@@ -230,6 +231,7 @@ async function step(positions, nowMs) {
         // Si BingX dice que no hay posición (por ejemplo, la liquidó antes), se deja de seguir.
         if (/position|posición|not exist|no position|insufficient/i.test(String(e && e.message))) { delete E.pos[id]; changed = true; out.messages.push({ title: "Dejé de seguir " + m.symbol, text: "BingX demo ya no tenía esa posición (" + e.message + "); puede que la haya liquidado antes que la página." }); }
         else if (CLOSED.test(String(e && e.message))) {
+          await store.setJSON("radar:espejo:cerrado:" + m.symbol, { at: nowMs, msg: String(e.message).slice(0, 120) }, 7 * 86400000).catch(function () {});
           if (!m.waitClose) { m.waitClose = true; changed = true; out.messages.push({ title: "Espero la apertura para cerrar " + m.symbol, text: "En la página ya la cerré, pero BingX no deja operar " + m.symbol + " ahora (" + e.message + "). La cierro en tu cuenta demo apenas abra el mercado." }); }
         }
         else { m.errors = (m.errors || 0) + 1; changed = true; out.error = "BingX demo: " + (e && e.message || e); }
