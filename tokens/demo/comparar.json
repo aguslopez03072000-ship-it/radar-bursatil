@@ -52,20 +52,26 @@
       "maxHoras": 24
     },
     {
-      "id": "salida",
-      "name": "Sale con la señal de salida",
-      "desc": "Compra en el aviso, vende la mitad en x3 y el resto cuando llega una señal de salida (o a los 3 días).",
-      "entrada": "aviso",
+      "id": "caida-fuerte",
+      "name": "Compra la caída fuerte",
+      "desc": "Después del aviso espera una caída de 60% desde el máximo (hasta 12 horas) y compra solo si el pool conserva US$25.000 o más; vende la mitad en x1,5 y el resto en x2,5, corta en −40% o a las 24 horas.",
+      "entrada": "retroceso",
+      "retroceso": 60,
+      "ventanaHoras": 12,
       "pct": 4,
+      "minLiq": 25000,
       "tp": [
         {
-          "x": 3,
+          "x": 1.5,
           "pct": 50
+        },
+        {
+          "x": 2.5,
+          "pct": 100
         }
       ],
-      "stop": null,
-      "maxHoras": 72,
-      "salirConSenal": true
+      "stop": 0.6,
+      "maxHoras": 24
     },
     {
       "id": "rapida",
