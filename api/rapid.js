@@ -717,7 +717,10 @@ module.exports = async function handler(req, res) {
       try {
         const em = await espejo.step(dm.positionsList, nowMs);
         for (const m of em.messages) {
-          if (ch.tgToken && ch.tgChat) { try { await tg.send(ch.tgToken, ch.tgChat, "espejo", m.title, m.text, null); sent = true; } catch (e) { errsAll.push(String(e && e.message || e)); } }
+          let ok = false;
+          if (ch.tgToken && ch.tgChat) { try { await tg.send(ch.tgToken, ch.tgChat, "espejo", m.title, m.text, null); sent = true; ok = true; } catch (e) { errsAll.push(String(e && e.message || e)); } }
+          // Si Telegram no responde, el aviso va a la misma cola que los de la cartera y sale en la próxima revisión.
+          if (!ok) await store.cmd(["RPUSH", "radar:demo:outbox", JSON.stringify({ kind: "espejo", title: m.title, text: m.text, queuedAt: nowMs })]).catch(function () {});
         }
         if (em.error) journalErrs.push(em.error);
       } catch (e) { journalErrs.push("BingX demo: " + String(e && e.message || e)); }
