@@ -33,8 +33,9 @@ const PRICE_MAX_AGE = 90000;              // con un precio de BingX más viejo q
 const FILL_MAX_LAG = 3 * 60000;           // la copia en la demo cuenta como "la misma operación" hasta 3 minutos después
 const FILL_MAX_DIFF = 0.03;               // si la demo ejecutó a más de 3% del mercado, la página conserva su precio
 // Correcciones puntuales del precio de entrada (se aplican una sola vez). MU: la página la abrió con un precio guardado
-// de minutos antes y en BingX demo entró a 851,55 (pedido de Agus del 17/12/2026).
-const ENTRY_FIXES = { "2026-12-17-1740-4": 851.55 };
+// de minutos antes y en BingX demo entró a 851,55. TLT y XOM: lo mismo, entraron a 80,738 y 150,35 (pedidos de Agus del
+// 17/12/2026).
+const ENTRY_FIXES = { "2026-12-17-1740-4": 851.55, "2026-12-17-1441-5": 80.738, "2026-12-17-1441-4": 150.35 };
 const GOAL_X = 3;               // meta que puso Agus: multiplicar el capital por 3 en un año
 const KEEP_CLOSED = 50;          // las últimas en el estado; el registro completo va aparte, en radar:demo:closed
 
