@@ -32,6 +32,18 @@ module.exports = async function handler(req, res) {
     try {
       if (store.enabled()) last = await store.getJSON(kc).catch(function () { return null; });
       if (last && last.at && Date.now() - last.at < fresh) { res.setHeader("Cache-Control", "public, s-maxage=30"); res.status(200).json(last); return; }
+      // Al instante, con los precios de cada minuto que guarda el escaneo (si este token se viene siguiendo). Las velas
+      // de GeckoTerminal, con volumen, se piden aparte sin hacer esperar a nadie y reemplazan a estas en el próximo pedido.
+      const own = await engine.pxCandles(mint, tf, Date.now()).catch(function () { return null; });
+      const need = { "1h": 20, "6h": 12, "24h": 12 }[tf];
+      if (own && need && own.length >= need) {
+        if (pool && (await store.once("tok:chq:" + mint + ":" + tf, 60000).catch(function () { return false; }))) {
+          ohlcv(pool, tf, true).then(function (pts) { if (pts.length) return store.setJSON(kc, { mint: mint, pool: pool, tf: tf, at: Date.now(), points: pts }, 86400000); }).catch(function () {});
+        }
+        res.setHeader("Cache-Control", "no-store");
+        res.status(200).json({ mint: mint, pool: pool, tf: tf, at: Date.now(), points: own, source: "radar" });
+        return;
+      }
       if (!pool) {
         const ds = await src.dsTokens([mint]);
         const main = (ds[mint] || []).filter(function (p) { return p.dex !== "pumpfun"; }).sort(function (a, b) { return (b.liq || 0) - (a.liq || 0); })[0];

@@ -56,6 +56,31 @@ async function analyze(mint, nowMs) {
   return { mint: mint, found: true, market: m, rug: rug ? slimRug(rug) : null, bundle: bundle ? slimBundle(bundle) : null, bundleKeys: bundle ? bundle.keys : null, bundleErr: bundleErr, eval: ev, twins: twins ? twins.slice(0, 8) : null, at: nowMs };
 }
 
+const PX = "tok:px:";
+// Velas armadas con los precios de cada minuto que guarda el escaneo. tf: 1h (velas de 1 minuto), 6h (5) o 24h (15).
+const PX_TF = { "1h": [60000, 60], "6h": [300000, 72], "24h": [900000, 96] };
+async function pxCandles(mint, tf, nowMs) {
+  const cfg = PX_TF[tf];
+  if (!cfg || !store.enabled()) return null;
+  const raw = (await store.cmd(["LRANGE", PX + mint, "0", "-1"]).catch(function () { return null; })) || [];
+  const from = Math.floor(nowMs / cfg[0]) * cfg[0] - (cfg[1] - 1) * cfg[0];
+  const pts = raw.map(function (s) { const a = String(s).split(","); return [+a[0], +a[1]]; }).filter(function (p) { return p[1] > 0; });
+  const buckets = [];
+  let prevClose = null, cur = null;
+  pts.forEach(function (p) {
+    const b = Math.floor(p[0] / cfg[0]) * cfg[0];
+    if (b < from) { prevClose = p[1]; return; }
+    if (p[0] > nowMs + 60000) return;
+    if (!cur || cur[0] !== b) {
+      if (cur) { buckets.push(cur); prevClose = cur[4]; }
+      const o = prevClose != null ? prevClose : p[1];
+      cur = [b, o, Math.max(o, p[1]), Math.min(o, p[1]), p[1], null];
+    } else { cur[2] = Math.max(cur[2], p[1]); cur[3] = Math.min(cur[3], p[1]); cur[4] = p[1]; }
+  });
+  if (cur) buckets.push(cur);
+  return buckets;
+}
+
 function slimBundle(b) { return b ? { at: b.at, held: b.held, snipers: b.snipers, bundlers: b.bundlers, fresh: b.fresh, insiders: b.insiders, devPct: b.devPct, score: b.score } : null; }
 
 // Solana Tracker: clave y tope diario de consultas (el plan gratis trae 2.500 por mes).
@@ -231,6 +256,19 @@ async function scan(opts) {
     if (!m.symbol && pumpInfo[mint]) { m.symbol = pumpInfo[mint].symbol; m.name = pumpInfo[mint].name; m.image = m.image || pumpInfo[mint].image; }
     markets[mint] = m;
   });
+
+  // Precio de cada minuto de los tokens que se miden, para dibujar los gráficos sin esperar a GeckoTerminal
+  // (que comparte su tope de pedidos con este escaneo). Se guarda el último día: tok:px:<mint> = ["ms,precio", ...].
+  if (store.enabled()) {
+    const pxOps = [], tMin = Math.floor(nowMs / 60000) * 60000;
+    Object.keys(markets).forEach(function (k) {
+      const p = markets[k].price;
+      if (!(p > 0)) return;
+      const key = PX + k;
+      pxOps.push(["RPUSH", key, tMin + "," + p], ["LTRIM", key, "-1500", "-1"], ["PEXPIRE", key, String(2 * 86400000)]);
+    });
+    if (pxOps.length) await store.pipeline(pxOps).catch(function (e) { errors.push("Precios por minuto: " + String(e && e.message || e)); });
+  }
 
   // ¿A quiénes vale la pena pedirles RugCheck? A los graduados que ya cumplen lo de mercado.
   const marketOk = function (m) {
@@ -470,4 +508,4 @@ async function pageData(nowMs, strategy, ghostRaw) {
   };
 }
 
-module.exports = { summary: summary, LEARN: LEARN, GHOSTS: GHOSTS, scan: scan, analyze: analyze, analysisMessage: analysisMessage, pageData: pageData, settings: settings, deliver: deliver, SETTINGS: SETTINGS, SCAN: SCAN, FEED: FEED, ALERTS: ALERTS, _test: { alertMessage: alertMessage, checksHtml: checksHtml } };
+module.exports = { pxCandles: pxCandles, summary: summary, LEARN: LEARN, GHOSTS: GHOSTS, scan: scan, analyze: analyze, analysisMessage: analysisMessage, pageData: pageData, settings: settings, deliver: deliver, SETTINGS: SETTINGS, SCAN: SCAN, FEED: FEED, ALERTS: ALERTS, _test: { alertMessage: alertMessage, checksHtml: checksHtml } };

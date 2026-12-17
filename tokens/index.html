@@ -856,7 +856,7 @@ function drawPrice(host, t) {
       height: 240, pad: [14, 66, 22, 4], logY: hiP / loP > 4,
       series: [{ name: "", color: col, pts: pts.map(function (p) { return [p[0], p[4]]; }), fill: kind !== "velas", hidden: kind === "velas", dotColor: col }],
       candles: kind === "velas" ? pts : null,
-      bars: pts.map(function (p) { return [p[0], p[5], p[4] >= p[1] ? "var(--pass)" : "var(--fail)"]; }),
+      bars: pts.some(function (p) { return p[5] > 0; }) ? pts.map(function (p) { return [p[0], p[5], p[4] >= p[1] ? "var(--pass)" : "var(--fail)"]; }) : null,
       markers: marks, yFmt: function (v) { return px(v).replace("US$", "$"); }, xFmt: tf === "7d" ? dm : hhmm,
       tip: function (best) {
         var c = pts.find(function (p) { return p[0] === best[0]; }) || [best[0], null, null, null, best[1]];
@@ -879,7 +879,12 @@ function drawPrice(host, t) {
   function ask() {
   host.innerHTML = ""; var sk = el("div", "skel"); sk.style.height = "240px"; host.appendChild(sk);
   fetch("/api/token?mint=" + encodeURIComponent(t.mint) + "&chart=" + tf + (t.m && t.m.pool ? "&pool=" + encodeURIComponent(t.m.pool) : "")).then(function (r) { return r.json(); })
-    .then(function (j) { if (!j.error) CHART_CACHE[key] = { at: Date.now(), j: j }; go(j); })
+    .then(function (j) {
+      // Las velas propias del Radar salen al instante; las de GeckoTerminal (con volumen) se piden de nuevo a los 15 segundos.
+      if (!j.error) CHART_CACHE[key] = { at: j.source === "radar" ? Date.now() - 45000 : Date.now(), j: j };
+      go(j);
+      if (j.source === "radar" && !j.again) setTimeout(function () { if (tf === CHART_TF && kind === CHART_KIND && document.body.contains(host)) fetch("/api/token?mint=" + encodeURIComponent(t.mint) + "&chart=" + tf + (j.pool ? "&pool=" + encodeURIComponent(j.pool) : "")).then(function (r) { return r.json(); }).then(function (k) { if (k.source !== "radar" && k.points && k.points.length > 1) { CHART_CACHE[key] = { at: Date.now(), j: k }; go(k); } }).catch(function () {}); }, 15000);
+    })
     .catch(function () { host.innerHTML = ""; host.appendChild(el("div", "note", "No pude traer el gráfico ahora.")); });
   }
 }
