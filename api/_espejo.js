@@ -253,4 +253,21 @@ async function status() {
   return { enabled: true, since: E.since || null, tracked: E.pos, failed: E.failed, balance: bal, positions: pos };
 }
 
-module.exports = { enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, info: info, VST_HOSTS: VST_HOSTS };
+// ¿Se está operando ahora este perpetuo en la cuenta demo? Algunas acciones tienen ahí un horario más corto que en la
+// cuenta real (XOM cerraba a las 17:45 de Argentina). Se mira la última operación del contrato en la demo (dato público).
+// Cerrado = ninguna operación en los últimos 30 minutos. Si no se puede saber, se da por abierto.
+const openCache = {};
+async function demoOpen(symbol, nowMs) {
+  const c = openCache[symbol];
+  if (c && nowMs - c.at < 120000) return c.open;
+  let open = true;
+  try {
+    const d = await call("GET", "/openApi/swap/v2/quote/trades", { symbol: symbol, limit: 1 }, false);
+    const t = Array.isArray(d) ? d[0] : null;
+    open = !!(t && nowMs - +t.time < 30 * 60000);
+  } catch (e) { open = true; }
+  openCache[symbol] = { at: nowMs, open: open };
+  return open;
+}
+
+module.exports = { demoOpen: demoOpen, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, info: info, VST_HOSTS: VST_HOSTS };

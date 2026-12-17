@@ -18,6 +18,7 @@
 // El archivo empieza con "_" para que Vercel no lo publique como ruta.
 
 const store = require("./_store");
+const espejo = require("./_espejo");
 const calc = require("./_calc");
 
 const KEY = "radar:demo", INBOX = "radar:demo:inbox", CLOSED = "radar:demo:closed";
@@ -253,6 +254,8 @@ async function execOpen(st, o, nowMs, maps) {
     let pf;
     try { pf = await perpFor(sym, asset, maps); } catch (e) { return /no tiene perpetuo/.test(e.message) ? { reject: e.message } : { wait: e.message }; }
     price = pf.price; name = pf.name; perp = pf.symbol; perpKey = pf.key;
+    // Con la copia en la demo de BingX conectada, no se abre lo que BingX no deja operar en este momento.
+    if (await espejo.enabled().catch(function () { return false; }) && !(await espejo.demoOpen(perp, nowMs))) return { wait: "mercado cerrado en BingX para " + perp };
   }
   const amount = +o.usd;
   const notional = amount * lev;
@@ -297,6 +300,7 @@ async function execClose(st, o, nowMs, maps) {
     if (!q.live) return { wait: "mercado cerrado" };
     price = q.price;
   } else {
+    if (await espejo.enabled().catch(function () { return false; }) && !(await espejo.demoOpen(p.perp, nowMs))) return { wait: "mercado cerrado en BingX para " + p.perp };
     const m = maps && maps.bingx && maps.bingx[p.perpKey];
     if (!m) return { wait: "BingX no respondió" };
     price = m.price;
