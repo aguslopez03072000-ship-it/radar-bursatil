@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-17T18:23:07-03:00",
+  "updated": "2026-12-17T20:22:10-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Jueves 17/12, cierre y después del cierre (18:23): RoboStrategy (BOT) subió 26,0%, BitMine (BMNR) 17,4%, Galaxy Digital (GLXY) 16,2% y Credo (CRDO) 15,7%, todas con perpetuo en BingX. Después del cierre lo más destacado es Micron (MU), que baja cerca de 5% pese a superar lo esperado en su balance, sin llegar al umbral de 10%.",
+  "note": "Jueves 17/12, después del cierre (20:22): no encontré ninguna acción con perpetuo en BingX que se mueva 10% o más. Lo más fuerte es Micron (MU), que profundizó su baja a 7,7% tras el balance y arrastra a SanDisk (SNDK, -6,7%) y Dell (DELL, -5,1%). En la rueda habían superado el 15% RoboStrategy (BOT), BitMine (BMNR), Galaxy Digital (GLXY) y Credo (CRDO).",
   "items": [
     {
       "date": "2026-12-17",
