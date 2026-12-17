@@ -1,9 +1,39 @@
 {
-  "updated": "2026-12-16T20:23:13-03:00",
+  "updated": "2026-12-17T09:23:16-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Miércoles 16/12, después del cierre (20:20): ninguna acción con perpetuo confirmado en BingX se mueve 10% o más; lo más fuerte es MillerKnoll (MLKN), que cae 17,8% tras recortar su guía anual, y Lennar (LEN), que pierde 7,6% por un balance peor de lo esperado, las dos sin perpetuo confirmado en BingX. En la rueda, SEALSQ (LAES) cayó 25,1% y subieron Fervo Energy (FRVO) 22,6%, Jabil (JBL) 21%, Cerebras (CBRS) 17,1% y Fluence (FLNC) 16,1%.",
+  "note": "Jueves 17/12, pre-apertura (9:20): Moderna (MRNA) sube 27,2% por datos favorables de su vacuna contra el cáncer de vejiga, hecha con Merck, y arrastra a Tempus AI (TEM), que gana 10,3%; las dos tienen perpetuo en BingX. Cerca del umbral quedaron Arm (ARM), con 9,1%, y Accenture (ACN), con cerca de 8% tras su balance. Sin perpetuo en BingX, MillerKnoll (MLKN) cae 19% por el recorte de su guía anual.",
   "items": [
+    {
+      "date": "2026-12-17",
+      "label": "Jue 17/12",
+      "ticker": "MRNA",
+      "name": "Moderna",
+      "change": 27.16,
+      "price": "US$280,80",
+      "session": "pre-apertura",
+      "reason": "Sube 27,2% antes de la apertura (cierre anterior de US$220,83; llegó a ganar cerca de 40%) porque su vacuna personalizada contra el cáncer, combinada con Keytruda de Merck, alcanzó el umbral de eficacia previsto en un análisis intermedio de un estudio de fase 2 en cáncer de vejiga: los pacientes tardan más en recaer. El análisis no incluyó una prueba estadística formal, que queda para el final del estudio.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Comunicado de Merck y Moderna (Stock Titan, 17/12)",
+        "url": "https://www.stocktitan.net/news/MRK/merck-and-moderna-announce-phase-2-in-terpath-005-trial-evaluating-xxq9cf094z0c.html"
+      }
+    },
+    {
+      "date": "2026-12-17",
+      "label": "Jue 17/12",
+      "ticker": "TEM",
+      "name": "Tempus AI",
+      "change": 10.33,
+      "price": "US$64,40",
+      "session": "pre-apertura",
+      "reason": "Sube 10,3% antes de la apertura (cierre anterior de US$58,37). No encontré un anuncio propio de hoy; el movimiento coincide con el salto de Moderna, y Tempus tiene un contrato con Moderna y Merck para recolectar muestras y secuenciar los tumores con los que se fabrica esa vacuna personalizada.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Seeking Alpha en TradingView (contrato de Tempus con Moderna y Merck)",
+        "url": "https://www.tradingview.com/news/seekingalpha:b446a144d094b:0-tempus-ai-expands-cancer-therapy-deal-with-moderna-merck/"
+      }
+    },
     {
       "date": "2026-12-16",
       "label": "Mié 16/12",
@@ -496,96 +526,6 @@
       "source": {
         "name": "Roic.ai (pre-apertura 3/12, 6:58 de Nueva York)",
         "url": "https://www.roic.ai/news/quantum-and-cybersecurity-stocks-rally-on-us-encryption-warning-bitcoin-tumbles-12-03-2026"
-      }
-    },
-    {
-      "date": "2026-12-02",
-      "label": "Mié 2/12",
-      "ticker": "CRM",
-      "name": "Salesforce",
-      "change": -11.0,
-      "price": null,
-      "session": "después del cierre",
-      "reason": "Cae cerca de 11% después del cierre pese a superar lo esperado en su tercer trimestre (US$4,14 por acción ajustada contra US$3,44 e ingresos de US$11.630 millones, +13%): guió para el cuarto trimestre ingresos de US$12.140–12.290 millones y una ganancia de US$3,39–3,41 por acción, por debajo de los US$12.340 millones y US$3,55 esperados.",
-      "futures": "BingX y Bitget",
-      "source": {
-        "name": "PiQ Markets (2/12, 17:59 de Nueva York)",
-        "url": "https://piqmarkets.com/story/salesforce-guides-fourth-quarter-revenue-below-estimates-shares-fall-11"
-      }
-    },
-    {
-      "date": "2026-12-02",
-      "label": "Mié 2/12",
-      "ticker": "SMMT",
-      "name": "Summit Therapeutics",
-      "change": 17.93,
-      "price": "US$27,69",
-      "session": "cierre",
-      "reason": "Cerró con suba de 17,9%, su tercera jornada seguida en alza tras los resultados del estudio HARMONi-3 de ivonescimab contra Keytruda: Wolfe Research subió la recomendación a 'mejor que el mercado' con un precio objetivo de US$37.",
-      "futures": "BingX",
-      "source": {
-        "name": "Business Upturn (cierre 2/12, 16:25 de Nueva York)",
-        "url": "https://businessupturn.com/usa/money/us-markets/top-movers-maas-surges-27-mdb-slumps-19-in-wednesday-session/"
-      }
-    },
-    {
-      "date": "2026-12-02",
-      "label": "Mié 2/12",
-      "ticker": "ARGX",
-      "name": "argenx",
-      "change": 16.1,
-      "price": "US$1.145,67",
-      "session": "cierre",
-      "reason": "Cerró con suba de 16,1% por los resultados del estudio de fase 3 EMPASSION: su droga experimental empasiprubart cumplió el objetivo principal y todos los secundarios en neuropatía motora multifocal, igualando a la inmunoglobulina intravenosa, el tratamiento estándar.",
-      "futures": "BingX",
-      "source": {
-        "name": "Business Upturn (cierre 2/12, 16:25 de Nueva York)",
-        "url": "https://businessupturn.com/usa/money/us-markets/top-movers-maas-surges-27-mdb-slumps-19-in-wednesday-session/"
-      }
-    },
-    {
-      "date": "2026-12-02",
-      "label": "Mié 2/12",
-      "ticker": "MDB",
-      "name": "MongoDB",
-      "change": -19.38,
-      "price": "US$270,88",
-      "session": "cierre",
-      "reason": "Cerró con caída de 19,4% pese a superar lo esperado en su tercer trimestre (US$1,68 por acción ajustada contra US$1,61): el crecimiento de ingresos se frenó a 24% desde 30%, sumó menos clientes nuevos y varios analistas bajaron sus precios objetivo.",
-      "futures": "BingX y Bitget",
-      "source": {
-        "name": "Business Upturn (cierre 2/12, 16:25 de Nueva York)",
-        "url": "https://businessupturn.com/usa/money/us-markets/top-movers-maas-surges-27-mdb-slumps-19-in-wednesday-session/"
-      }
-    },
-    {
-      "date": "2026-12-02",
-      "label": "Mié 2/12",
-      "ticker": "GTLB",
-      "name": "GitLab",
-      "change": 26.57,
-      "price": "US$60,21",
-      "session": "pre-apertura",
-      "reason": "Sube antes de la apertura tras su balance del tercer trimestre fiscal 2027: ganó US$0,24 por acción ajustada contra US$0,20 esperados, facturó US$293,6 millones (+20%) contra US$282,3 millones y subió su guía anual de ingresos a US$1.156–1.158 millones; BofA, Wells Fargo y UBS subieron sus precios objetivo.",
-      "futures": "BingX",
-      "source": {
-        "name": "GuruFocus (pre-apertura 2/12, 7:00 de Nueva York)",
-        "url": "https://www.gurufocus.com/news/9234747/gitlab-gtlb-stock-jumps-266-premarket-raised-fy2027-outlook"
-      }
-    },
-    {
-      "date": "2026-12-02",
-      "label": "Mié 2/12",
-      "ticker": "MDB",
-      "name": "MongoDB",
-      "change": -12.2,
-      "price": "US$294,93",
-      "session": "pre-apertura",
-      "reason": "Cae antes de la apertura pese a superar lo esperado en su tercer trimestre (US$1,68 por acción ajustada contra US$1,61 e ingresos de US$781,7 millones): el crecimiento de ingresos se frenó a 24% desde 30%, sumó unos 1.300 clientes nuevos (contra 2.000 a 3.000 antes) y Stifel, Needham y RBC bajaron sus precios objetivo.",
-      "futures": "BingX y Bitget",
-      "source": {
-        "name": "Unusual Whales (pre-apertura 2/12, 7:45 de Nueva York)",
-        "url": "https://unusualwhales.com/news/premarket-brief-stocks-mongodb-credo-marvell-2026-12-02"
       }
     },
     {
