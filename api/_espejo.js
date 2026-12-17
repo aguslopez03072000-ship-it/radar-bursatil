@@ -267,7 +267,7 @@ async function demoOpen(symbol, nowMs) {
     const d = await call("GET", "/openApi/swap/v2/quote/trades", { symbol: symbol, limit: 1 }, false);
     const t = Array.isArray(d) ? d[0] : null;
     open = !!(t && nowMs - +t.time < 30 * 60000);
-  } catch (e) { open = true; }
+  } catch (e) { open = e && e.code != null ? false : true; } // si BingX contestó con un error, ese contrato no se está operando
   openCache[symbol] = { at: nowMs, open: open };
   return open;
 }
