@@ -95,12 +95,16 @@ module.exports = async function handler(req, res) {
     try { perp.contract = await bingxContract(perp.symbol); } catch (e) { /* sin dato del contrato */ }
     // ¿Se puede operar ahora? BingX no publica el horario de cada contrato, así que se mira la última operación del
     // perpetuo (si nadie operó en media hora, casi seguro está cerrado) y si la copia en la demo vio "mercado cerrado".
-    try {
-      const r = await fetch("https://open-api.bingx.com/openApi/swap/v2/quote/trades?symbol=" + encodeURIComponent(perp.symbol) + "&limit=1", { signal: AbortSignal.timeout(5000) });
+    const lastTrade = async function (host) {
+      const r = await fetch(host + "/openApi/swap/v2/quote/trades?symbol=" + encodeURIComponent(perp.symbol) + "&limit=1", { signal: AbortSignal.timeout(5000) });
       const j = await r.json(); const t = Array.isArray(j && j.data) ? j.data[0] : null;
-      const at = t ? +t.time : 0;
-      if (at > 0) { perp.lastTradeAt = at; perp.lastTradeMin = Math.round((Date.now() - at) / 60000); }
-    } catch (e) { /* sin dato */ }
+      return t && +t.time > 0 ? +t.time : null;
+    };
+    const lt = await Promise.allSettled([lastTrade("https://open-api.bingx.com"), lastTrade("https://open-api-vst.bingx.com")]);
+    if (lt[0].status === "fulfilled" && lt[0].value) { perp.lastTradeAt = lt[0].value; perp.lastTradeMin = Math.round((Date.now() - lt[0].value) / 60000); }
+    // La cuenta demo tiene su propio horario (más corto) para algunas acciones.
+    if (lt[1].status === "fulfilled" && lt[1].value) { perp.demoLastTradeAt = lt[1].value; perp.demoLastTradeMin = Math.round((Date.now() - lt[1].value) / 60000); }
+    perp.demoRaw = lt[1].status === "fulfilled" ? lt[1].value : String(lt[1].reason && lt[1].reason.message || lt[1].reason);
     try { const c = await store.getJSON("radar:espejo:cerrado:" + perp.symbol); if (c) perp.closedSeen = c; } catch (e) { /* sin dato */ }
     perp.mercado = perp.lastTradeMin == null ? "sin dato" : perp.lastTradeMin <= 10 ? "abierto" : perp.lastTradeMin >= 30 ? "cerrado" : "dudoso";
   }
