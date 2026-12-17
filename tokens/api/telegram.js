@@ -240,7 +240,22 @@ module.exports = async function handler(req, res) {
         res.status(200).json({ ok: true, webhook: site + "api/telegram", chatConfigurado: !!cfg.chat, mensaje: "Listo. Mandale /ayuda al bot." });
         return;
       }
-      res.status(200).json({ webhook: await tg.api(cfg.token, "getWebhookInfo"), chatConfigurado: !!cfg.chat, memoriaFija: store.enabled() });
+      // Estado (lo consulta cron-job.org). Preguntar el estado no cambia nada, así que se reintenta ante cualquier error
+      // de Telegram. Si igual falla, el motivo queda guardado y se muestra en la próxima consulta que ande.
+      let info = null, err = null;
+      for (let i = 0; i < 3 && !info; i++) {
+        try { info = await tg.api(cfg.token, "getWebhookInfo"); }
+        catch (e) { err = e; if (i < 2) await new Promise(function (r) { setTimeout(r, 2000 * (i + 1)); }); }
+      }
+      const lastKey = "tok:tgerr";
+      if (!info) {
+        const why = String(err && err.message || err) + (err && err.cause && err.cause.code ? " (" + err.cause.code + ")" : "");
+        if (store.enabled()) await store.setJSON(lastKey, { at: Date.now(), error: why }, 7 * 86400000).catch(function () {});
+        res.status(500).json({ error: why });
+        return;
+      }
+      const last = store.enabled() ? await store.getJSON(lastKey).catch(function () { return null; }) : null;
+      res.status(200).json({ webhook: info, chatConfigurado: !!cfg.chat, memoriaFija: store.enabled(), ultimoError: last });
     } catch (e) { res.status(500).json({ error: String(e && e.message || e) }); }
     return;
   }
