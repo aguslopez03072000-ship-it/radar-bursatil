@@ -17,6 +17,7 @@ const store = require("./_store");
 const VST_HOSTS = ["https://open-api-vst.bingx.com", "https://open-api-vst.bingx.pro"];
 const KEY = "radar:espejo";
 const MAX_TRIES = 4;
+const CLOSED = /clos|cerrad|trading hours|trading time|not open|suspend|halt|rest time|non-trading/i;
 // Topes duros, por si algo saliera mal en la página: la cartera de Claude es de US$1.000 y opera hasta x5.
 const MAX_NOTIONAL = 5000;   // tamaño máximo de una posición (margen × apalancamiento), en USDT
 const MAX_MARGIN = 1500;     // margen total abierto en la demo, en USDT
@@ -205,7 +206,15 @@ async function step(positions, nowMs) {
         E.opens = (E.opens || 0) + 1;
         delete E.failed[p.id]; changed = true;
         out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "Copié en tu cuenta demo la posición de la página: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + (fp ? " a " + px(fp) : "") + " (en la página entró a " + px(p.entry) + "), margen aislado." });
-      } catch (e) { fail(String(e && e.message || e)); }
+      } catch (e) {
+        // Mercado cerrado o contrato suspendido (los perpetuos de la mayoría de las acciones siguen el horario de Wall
+        // Street): no cuenta como intento; se vuelve a probar cada minuto hasta que abra, por hasta 3 días.
+        const msg = String(e && e.message || e);
+        if (CLOSED.test(msg) && nowMs - p.openedAt < 3 * 86400000) {
+          const f = E.failed[p.id] = E.failed[p.id] || { tries: 0 };
+          if (!f.waiting) { f.waiting = true; changed = true; out.messages.push({ title: "Espero la apertura para copiar " + p.symbol, text: "BingX no deja operar " + p.perp + " ahora (" + msg + "). La copio en tu cuenta demo apenas abra el mercado; el precio puede ser distinto al de la página." }); }
+        } else fail(msg);
+      }
     }
     for (const id of toFix) {
       const m = E.pos[id], p = byId[id];
@@ -214,12 +223,15 @@ async function step(positions, nowMs) {
       try {
         const d = await closeOn(m.symbol, m.side, qty, dual);
         const fp = fillPrice(d);
-        if (p) { m.qty = roundQty(m.qty - qty, m.prec); E.pos[id] = m; } else delete E.pos[id];
+        if (p) { m.qty = roundQty(m.qty - qty, m.prec); m.waitClose = false; E.pos[id] = m; } else delete E.pos[id];
         changed = true;
         out.messages.push({ title: (p ? "Cerré una parte de " : "Cerré ") + m.symbol.replace(/^NCSK|2USD-USDT$|-USDT$/g, ""), text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + " en tu cuenta demo" + (fp ? " a " + px(fp) : "") + (m.price && fp ? " (había entrado a " + px(m.price) + ")" : "") + "." });
       } catch (e) {
         // Si BingX dice que no hay posición (por ejemplo, la liquidó antes), se deja de seguir.
         if (/position|posición|not exist|no position|insufficient/i.test(String(e && e.message))) { delete E.pos[id]; changed = true; out.messages.push({ title: "Dejé de seguir " + m.symbol, text: "BingX demo ya no tenía esa posición (" + e.message + "); puede que la haya liquidado antes que la página." }); }
+        else if (CLOSED.test(String(e && e.message))) {
+          if (!m.waitClose) { m.waitClose = true; changed = true; out.messages.push({ title: "Espero la apertura para cerrar " + m.symbol, text: "En la página ya la cerré, pero BingX no deja operar " + m.symbol + " ahora (" + e.message + "). La cierro en tu cuenta demo apenas abra el mercado." }); }
+        }
         else { m.errors = (m.errors || 0) + 1; changed = true; out.error = "BingX demo: " + (e && e.message || e); }
       }
     }
