@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-17T20:22:10-03:00",
+  "updated": "2026-12-18T09:22:50-03:00",
   "items": [
     {
       "ticker": "DELL",
@@ -130,11 +130,15 @@
         {
           "name": "Seoul Economic Daily (por qué baja, 17/12)",
           "url": "https://en.sedaily.com/world/2026/12/18/micron-beats-estimates-but-shares-slide-as-investors-want"
+        },
+        {
+          "name": "Benzinga (reacción antes de la apertura, 18/12)",
+          "url": "https://www.benzinga.com/markets/tech/26/12/64284405/why-is-sandisk-stock-falling-on-friday"
         }
       ],
       "last": {
         "date": "2026-12-17",
-        "text": "1T fiscal 2027: ganó US$39,93 por acción (ajustado) contra unos US$38,50 esperados, con ingresos récord de US$63.610 millones contra unos US$62.280 millones esperados (un año antes había facturado US$13.640 millones) y un margen bruto de 87%. Para el trimestre en curso guió ingresos de US$68.000 millones, más o menos US$1.500 millones, contra US$67.640 millones esperados, y una ganancia de US$43,50 por acción, más o menos US$1,00, contra US$42,25 esperados, con un margen bruto que se mantiene en torno de 87%. También amplió en US$36.000 millones su programa de recompra de acciones. La acción había cerrado en US$859,81 y a las 20:20 bajaba 7,7% después del cierre, a US$793,38 (a las 18:22 perdía 4,8%). La prensa lo atribuye a que venía de subir 7,2% en la rueda, a que la guía implica un crecimiento de 7% contra el trimestre anterior, cuando venía de 17%, y a que parte del mercado esperaba ingresos de más de US$70.000 millones."
+        "text": "1T fiscal 2027: ganó US$39,93 por acción (ajustado) contra unos US$38,50 esperados, con ingresos récord de US$63.610 millones contra unos US$62.280 millones esperados (un año antes había facturado US$13.640 millones) y un margen bruto de 87%. Para el trimestre en curso guió ingresos de US$68.000 millones, más o menos US$1.500 millones, contra US$67.640 millones esperados, y una ganancia de US$43,50 por acción, más o menos US$1,00, contra US$42,25 esperados, con un margen bruto que se mantiene en torno de 87%. También amplió en US$36.000 millones su programa de recompra de acciones. La acción había cerrado en US$859,81 y a las 20:20 bajaba 7,7% después del cierre, a US$793,38 (a las 18:22 perdía 4,8%). La prensa lo atribuye a que venía de subir 7,2% en la rueda, a que la guía implica un crecimiento de 7% contra el trimestre anterior, cuando venía de 17%, y a que parte del mercado esperaba ingresos de más de US$70.000 millones. El viernes 18/12, antes de la apertura, recortaba la baja a 5,1%, a US$815,70 (9:20 de Argentina); Benzinga la vincula con las dudas sobre cuánto pueden sostenerse los precios de las memorias, la inversión prevista de US$24.000 millones y la nueva capacidad de fabricantes de China y Corea del Sur."
       }
     },
     {
