@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-18T18:24:41-03:00",
+  "updated": "2026-12-18T20:23:32-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Viernes 18/12, cierre: cinco acciones con perpetuo en BingX terminaron 15% o más arriba: Rigetti (RGTI, +17,4%), Quantinuum (QNT, +16,2%), Opendoor (OPEN, +16,0%), NuScale (SMR, +15,7%) y BigBear.ai (BBAI, +15,0%), en una rueda de subas generales y con la computación cuántica al frente. Después del cierre (18:24) no encontré movimientos de 10% o más en acciones con perpetuo en BingX.",
+  "note": "Viernes 18/12, después del cierre (20:20): no encontré movimientos de 10% o más en acciones con perpetuo en BingX; lo más fuerte entre las que tienen fue Rigetti (RGTI), unos 2% más arriba. En la rueda, cinco terminaron 15% o más arriba: Rigetti (+17,4%), Quantinuum (QNT, +16,2%), Opendoor (OPEN, +16,0%), NuScale (SMR, +15,7%) y BigBear.ai (BBAI, +15,0%).",
   "items": [
     {
       "date": "2026-12-18",
