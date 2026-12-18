@@ -42,14 +42,20 @@
       "maxHoras": 72
     },
     {
-      "id": "24h",
-      "name": "Compra y espera 24 horas",
-      "desc": "Compra en el aviso y vende todo a las 24 horas, sin objetivos ni stop.",
+      "id": "x2-una-hora",
+      "name": "Duplica en una hora o sale",
+      "desc": "Compra en el aviso, vende todo en x2 y corta en −30%, con señal de salida o a la hora.",
       "entrada": "aviso",
       "pct": 4,
-      "tp": [],
-      "stop": null,
-      "maxHoras": 24
+      "tp": [
+        {
+          "x": 2,
+          "pct": 100
+        }
+      ],
+      "stop": 0.7,
+      "maxHoras": 1,
+      "salirConSenal": true
     },
     {
       "id": "caida-fuerte",
