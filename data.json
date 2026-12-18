@@ -1,112 +1,112 @@
 {
-  "updated": "2026-12-17T08:40:00-03:00",
-  "session": "Jueves 17 de diciembre de 2026 · antes de la apertura. Merval, riesgo país, dólares, índices de EE.UU., VIX, petróleo y acciones son cierres del miércoles 16/12; futuros y bitcoin, de esta mañana",
+  "updated": "2026-12-18T08:40:00-03:00",
+  "session": "Viernes 18 de diciembre de 2026 · antes de la apertura. Merval, riesgo país, dólares, índices de EE.UU., VIX, petróleo y acciones son cierres del jueves 17/12; futuros, Micron y bitcoin, de esta mañana. Hoy hay vencimiento trimestral de opciones y futuros en Wall Street",
   "mood": "positivo",
-  "headline": "El respaldo de EE.UU. hundió el riesgo país a 877 aunque el Merval cayó 1,5%; Wall Street rebotó con los chips tras el acuerdo Apple-Micron y los futuros siguen arriba antes del balance de Micron",
-  "summary": "El miércoles los bonos argentinos fueron los grandes ganadores: la confirmación de Scott Bessent de que sigue el swap con el Tesoro de EE.UU. (Infobae habla de US$20.000 millones) y la posibilidad de que ayude a recomprar deuda hicieron saltar los bonos hasta 2,6% y bajar el riesgo país unos 70 puntos hasta 877, según Minuto de Cierre. Las acciones, en cambio, fueron a contramano: los ADR llegaron a subir hasta 8% en la apertura pero terminaron con bajas de hasta 2,6%, y el MSCI Merval retrocedió 1,5% hasta 87.880 puntos, una toma de ganancias después del salto de casi 3% del martes. Los dólares financieros aflojaron: el contado con liquidación cerró en $1.751,27 y el MEP en $1.653,97, con el mayorista en $1.618, según Ámbito. En Wall Street el S&P 500 cortó la racha negativa con una suba de 1,17% hasta 6.974 puntos y el Nasdaq ganó 1,48%, empujados por un salto cercano a 6% del índice de semiconductores luego de que Apple anunciara compras de memoria a Micron por unos US$8.500 millones; Micron subió 7,9% y Nvidia rebotó 3,4% desde su mínimo del año. El VIX bajó a 23,77, el petróleo rebotó casi 3% (WTI US$78,34) y el bitcoin sigue cerca de US$44.000 con salidas de los fondos cotizados. Esta mañana los futuros del S&P 500 suben 0,9% y los del Nasdaq 100 1,4%, con Micron +3,6% antes de presentar su balance al cierre, junto con Nike. Para buscar oportunidades, la baja del riesgo país mejora el panorama de fondo para las empresas argentinas y la caída de ayer las dejó algo más baratas, mientras que afuera el rebote todavía es frágil: el balance de Micron de esta noche puede confirmarlo o desarmarlo, así que conviene seguir comprando en partes y sin perseguir subas de un día.",
+  "headline": "Jueves de euforia: el riesgo país se hundió a 816, el Merval saltó 3,6% y Wall Street tuvo una de sus mejores ruedas del año con Nvidia +10%; esta mañana Micron cae pese a un balance récord",
+  "summary": "El jueves fue una de las mejores ruedas del año para los activos argentinos: el riesgo país cayó otros 61 puntos, un 7%, hasta 816, su nivel más bajo desde el 2 de noviembre, y los bonos en dólares subieron en promedio 2,1%, según Infobae. Esta vez las acciones sí acompañaron: el Merval avanzó 3,6% en pesos hasta 91.019 puntos y en Nueva York YPF ganó 6,6% hasta US$36,02, Pampa 4,7% hasta US$69,10 y Galicia 3,8%, según Examedia. Los dólares financieros siguieron tranquilos, con el contado con liquidación en torno de $1.742 y el MEP en $1.651 según Perfil, y el mayorista quieto en $1.618. En Wall Street el S&P 500 saltó 3,19% hasta 7.196,60 y el Nasdaq 4,14%, impulsados por Nvidia, que subió cerca de 10% después de que el secretario de Comercio, Howard Lutnick, dijera en el Senado que no cree que Jensen Huang haya puesto en riesgo la seguridad nacional y confirmara ventas autorizadas de unos 127.000 chips H200 a China. El VIX se desplomó a 20,24 y el petróleo trepó 4% (WTI US$81,51). Sin embargo, el balance de Micron enfrió el entusiasmo: ganó y facturó más de lo esperado, pero su proyección para el próximo trimestre implica apenas 7% de crecimiento y la acción caía alrededor de 5% antes de la apertura, con los futuros del Nasdaq 100 levemente en baja y el vencimiento trimestral de opciones sumando volatilidad. Para buscar oportunidades, el escenario de fondo mejoró mucho para las empresas argentinas, pero después de un salto así conviene no perseguir subas de un día: lo prudente es seguir comprando en partes y aprovechar eventuales tomas de ganancias, sobre todo en las tecnológicas, que hoy pueden devolver parte de lo ganado.",
   "indicators": [
     {
       "id": "merval",
       "label": "MSCI Merval",
-      "value": "87.880",
+      "value": "91.019",
       "unit": "puntos",
-      "change": -1.5,
+      "change": 3.6,
       "invert": false,
-      "note": "cierre del miércoles 16/12; toma de ganancias en acciones pese a la suba de los bonos",
+      "note": "cierre del jueves 17/12 en pesos; los ADR medidos en dólares subieron 2,6%",
       "source": {
-        "name": "Minuto de Cierre – bonos y riesgo país 16/12",
-        "url": "https://www.minutodecierre.com/nota/2026-12-16-19-31-0-los-bonos-argentinos-saltaron-hasta-2-6-y-el-riesgo-pais-cayo-a-877-puntos-tras-el-respaldo-de-estados-unidos"
+        "name": "Examedia – riesgo país en 816 y suba del Merval 17/12",
+        "url": "https://www.examedia.com.ar/portada/post/88448516"
       }
     },
     {
       "id": "riesgo",
       "label": "Riesgo país",
-      "value": "877",
+      "value": "816",
       "unit": "puntos básicos",
-      "change": -7.39,
+      "change": -6.96,
       "invert": true,
-      "note": "cierre del 16/12, desde 947; perforó los 900 tras la confirmación del swap con EE.UU.",
+      "note": "cierre del 17/12, desde 877; mínimo desde el 2 de noviembre",
       "source": {
-        "name": "Minuto de Cierre – bonos y riesgo país 16/12",
-        "url": "https://www.minutodecierre.com/nota/2026-12-16-19-31-0-los-bonos-argentinos-saltaron-hasta-2-6-y-el-riesgo-pais-cayo-a-877-puntos-tras-el-respaldo-de-estados-unidos"
+        "name": "Infobae – riesgo país y ADR 17/12",
+        "url": "https://www.infobae.com/economia/2026/12/17/el-riesgo-pais-cayo-7-y-quedo-cerca-de-los-800-puntos-mientras-las-acciones-argentinas-se-dispararon-hasta-8-en-wall-street/"
       }
     },
     {
       "id": "ccl",
       "label": "Dólar CCL",
-      "value": "$1.751,27",
+      "value": "$1.742,40",
       "unit": "pesos",
-      "change": -0.81,
+      "change": -0.51,
       "invert": true,
-      "note": "cierre 16/12 · MEP $1.653,97 · mayorista $1.618 (oficial)",
+      "note": "17/12 (las fuentes van de $1.739 a $1.758) · MEP $1.650,70 · mayorista $1.618 (oficial)",
       "source": {
-        "name": "Ámbito – dólares 16/12",
-        "url": "https://www.ambito.com/finanzas/el-dolar-blue-encadeno-su-tercer-aumento-consecutivo-contramano-del-oficial-y-los-financieros-n6356228"
+        "name": "Perfil – riesgo país y dólares 17/12",
+        "url": "https://www.perfil.com/economia/el-riesgo-pais-cayo-a-la-zona-de-los-830-puntos-el-nivel-mas-bajo-desde-noviembre-aVdGT9e4bSDV"
       }
     },
     {
       "id": "spx",
       "label": "S&P 500",
-      "value": "6.974,08",
+      "value": "7.196,60",
       "unit": "puntos",
-      "change": 1.17,
+      "change": 3.19,
       "invert": false,
-      "note": "cierre 16/12; futuros +0,9% esta mañana",
+      "note": "cierre 17/12, su segunda mayor suba diaria del año; futuros levemente en baja esta mañana",
       "source": {
-        "name": "Portfolio Terminal – cierre 16/12",
-        "url": "https://portfolio-terminal.com/markets/stock-market-close/december-16-2026"
+        "name": "Portfolio Terminal – cierre 17/12",
+        "url": "https://portfolio-terminal.com/markets/stock-market-close"
       }
     },
     {
       "id": "nasdaq",
       "label": "Nasdaq Composite",
-      "value": "23.448,50",
+      "value": "24.420,18",
       "unit": "puntos",
-      "change": 1.48,
+      "change": 4.14,
       "invert": false,
-      "note": "cierre 16/12; futuros del Nasdaq 100 +1,4% esta mañana",
+      "note": "cierre 17/12; futuros del Nasdaq 100 −0,5% temprano esta mañana",
       "source": {
-        "name": "Portfolio Terminal – cierre 16/12",
-        "url": "https://portfolio-terminal.com/markets/stock-market-close/december-16-2026"
+        "name": "Portfolio Terminal – cierre 17/12",
+        "url": "https://portfolio-terminal.com/markets/stock-market-close"
       }
     },
     {
       "id": "vix",
       "label": "VIX (miedo)",
-      "value": "23,77",
+      "value": "20,24",
       "unit": "puntos",
-      "change": -6.42,
+      "change": -14.85,
       "invert": true,
-      "note": "cierre 16/12, desde 25,40",
+      "note": "cierre 17/12, desde 23,77",
       "source": {
-        "name": "Eurasia Business News – cierre 16/12",
-        "url": "https://eurasiabusinessnews.com/2026/12/17/stock-market-at-close-december-16-2026-nasdaq-jumps-1-5-as-micron-apple-deal-sparks-tech-rebound/"
+        "name": "The Fed Up Report – cierre 17/12",
+        "url": "https://daveweisberger.substack.com/p/the-fed-up-report-closing-recap-thursday-f53"
       }
     },
     {
       "id": "wti",
       "label": "Petróleo WTI",
-      "value": "US$78,34",
+      "value": "US$81,51",
       "unit": "por barril",
-      "change": 2.97,
+      "change": 4.05,
       "invert": false,
-      "note": "cierre 16/12; mayor suba diaria desde el 1 de diciembre",
+      "note": "cierre 17/12 del contrato de enero; Brent US$89,66",
       "source": {
-        "name": "Eurasia Business News – cierre 16/12",
-        "url": "https://eurasiabusinessnews.com/2026/12/17/stock-market-at-close-december-16-2026-nasdaq-jumps-1-5-as-micron-apple-deal-sparks-tech-rebound/"
+        "name": "The Fed Up Report – cierre 17/12",
+        "url": "https://daveweisberger.substack.com/p/the-fed-up-report-closing-recap-thursday-f53"
       }
     },
     {
       "id": "btc",
       "label": "Bitcoin",
-      "value": "≈ US$44.100",
+      "value": "≈ US$44.700",
       "unit": "dólares",
-      "change": -0.9,
+      "change": 1.36,
       "invert": false,
-      "note": "esta mañana, variación de 24 horas; quinta rueda seguida de salidas de los fondos cotizados",
+      "note": "esta mañana; variación aproximada contra el valor de ayer en este radar (US$44.100); siguen las salidas de los fondos cotizados",
       "source": {
-        "name": "Pickaxe – cripto 17/12",
-        "url": "https://www.pickaxe.io/resources/news/crypto-markets-face-pressure-on-dec-17-2026"
+        "name": "CryptoTicker – cripto 18/12",
+        "url": "https://cryptoticker.io/en/crypto-market-december-18-2026/"
       }
     }
   ],
@@ -120,23 +120,19 @@
       "status": "candidata",
       "risk": "bajo",
       "horizon": "Largo plazo (3 años o más)",
-      "price": "≈ US$558,17 (cierre 16/12)",
-      "discount": "≈ 6–7% debajo de su máximo de 52 semanas (US$596,92)",
-      "thesis": "Sigue siendo la pata defensiva del radar. El miércoles cerró en US$558,17 según StockAnalysis, algo debajo del rango del martes: en una rueda de rebote liderada por los chips, el dinero salió de lo defensivo hacia lo tecnológico, que es justamente el comportamiento esperable de una acción que sirve de amortiguador. Su negocio de seguros, ferrocarriles y energía no depende del ciclo de la inteligencia artificial y su enorme liquidez rinde más con la Fed evaluando otra suba de tasas en enero. Tras la muerte de Warren Buffett, la conducción quedó en manos de Greg Abel. Asesores locales como Germán Marín la incluyen entre los CEDEARs para la parte de renta variable de un perfil conservador. Con un descuento de 6–7% respecto de su máximo, es un punto razonable para armar posición de a poco.",
+      "price": "Consultá la cotización en tu bróker (cerró en US$558,17 el 16/12 y subió ≈ 1,5–1,7% el 17/12)",
+      "discount": "≈ 5% debajo de su máximo de 52 semanas (US$596,92)",
+      "thesis": "Sigue siendo la pata defensiva del radar. El jueves subió alrededor de 1,5% según Edison, bastante menos que el S&P 500 (+3,19%), que es justamente lo que se espera de una acción que sirve de amortiguador: acompaña con calma en los días de euforia y suele caer menos en los días malos. Su negocio de seguros, ferrocarriles y energía no depende del ciclo de los chips, que hoy vuelve a mostrar nervios con la caída de Micron antes de la apertura, y su enorme liquidez rinde más con la Fed en modo de suba de tasas. Tras la muerte de Warren Buffett la conducción quedó en manos de Greg Abel. Asesores locales la incluyen entre los CEDEARs para un perfil conservador. Para quien quiere exposición a EE.UU. sin depender de la inteligencia artificial, sigue siendo un punto razonable para armar posición de a poco.",
       "risks": "Ventas de acciones de la herencia de Buffett a lo largo de los años; si el rebote tecnológico sigue puede quedar atrás; el precio objetivo promedio de los analistas está cerca del precio actual.",
-      "watch": "Si sigue cayendo menos que el índice en días negativos; primeras decisiones de Greg Abel sobre la liquidez y las recompras.",
+      "watch": "Cómo se comporta hoy si las tecnológicas devuelven parte de la suba; primeras decisiones de Greg Abel sobre la liquidez y las recompras.",
       "sources": [
         {
-          "name": "StockAnalysis – historial BRK.B",
-          "url": "https://stockanalysis.com/stocks/brk.b/history/"
+          "name": "Edison – cierre del S&P 500 17/12",
+          "url": "https://edison-dividends.com/articles/market-insights/sp500-market-close-2026-12-17/"
         },
         {
-          "name": "Diario Huarpe – qué eligen los expertos en diciembre",
-          "url": "https://www.diariohuarpe.com/nota/inversiones-en-diciembre-bonos-acciones-y-cedears-que-eligen-expertos-202612111330"
-        },
-        {
-          "name": "CNBC – Buffett y la acción de Berkshire",
-          "url": "https://www.cnbc.com/2026/12/02/warren-buffetts-death-berkshire-stock.html"
+          "name": "Motley Fool – mercado 17/12",
+          "url": "https://www.fool.com/coverage/stock-market-today/2026/12/17/stock-market-today-dec-17-apple-rises-amid-micron-deal-as-tech-stocks-rebound/"
         }
       ]
     },
@@ -148,27 +144,19 @@
       "status": "candidata",
       "risk": "medio",
       "horizon": "Mediano a largo plazo",
-      "price": "≈ US$266,11 (cierre 16/12)",
-      "discount": "≈ 35% debajo de su máximo de 52 semanas (US$408,61, según Trading News)",
-      "thesis": "Alphabet cerró el miércoles en US$266,11 tras moverse entre US$259 y US$266,75, todavía cerca de 35% abajo de su máximo pese a que su nube crece rápido y acumula una cartera de contratos de unos US$561.000 millones según Trading News, que menciona un objetivo de US$288. Cotiza a unas 14 veces sus ganancias de los últimos cuatro trimestres según Trefis, bastante menos que Microsoft, y su buscador genera caja propia para financiar los centros de datos. Es el CEDEAR de mayor peso en la cartera de Criteria y figura entre los elegidos por asesores locales para perfiles más agresivos. Sigue siendo una forma de entrar en tecnología con menos riesgo financiero, comprando en partes.",
-      "risks": "Más subas de tasas castigan a las tecnológicas; causas antimonopolio en EE.UU. y Europa; competencia en buscadores por la inteligencia artificial.",
-      "watch": "Si recupera los US$280; reacción del sector al balance de Micron.",
+      "price": "≈ US$279,92 (cierre 17/12, +5,23%)",
+      "discount": "≈ 31% debajo de su máximo de 52 semanas (US$408,61)",
+      "thesis": "Alphabet subió 5,23% el jueves hasta US$279,92 según Motley Fool, y quedó muy cerca de los US$280 que marcábamos como señal a seguir. Aun así sigue unos 31% abajo de su máximo, pese a que su nube crece rápido y su buscador genera caja propia para financiar los centros de datos. Comparada con otras grandes tecnológicas cotiza a una relación precio/ganancias más baja, y figura entre las tecnológicas que la City considera con valuaciones atractivas tras el desplome de diciembre, según iProfesional. Después de un salto así conviene entrar en partes y no de golpe, porque las tecnológicas pueden ceder hoy con la caída de Micron.",
+      "risks": "Más subas de tasas castigan a las tecnológicas; causas antimonopolio en EE.UU. y Europa; competencia en buscadores por la inteligencia artificial; posible toma de ganancias tras la suba del jueves.",
+      "watch": "Si se sostiene por encima de US$280 en los próximos días.",
       "sources": [
         {
-          "name": "Yahoo Finance – historial GOOGL",
-          "url": "https://finance.yahoo.com/quote/GOOGL/history/"
+          "name": "Motley Fool – mercado 17/12",
+          "url": "https://www.fool.com/coverage/stock-market-today/2026/12/17/stock-market-today-dec-17-apple-rises-amid-micron-deal-as-tech-stocks-rebound/"
         },
         {
-          "name": "Trading News – Alphabet",
-          "url": "https://tradingnews.com/news/googl-bounces-to-26878-off-26207-low-as-clouds-561b-backlog-puts-288-usd-in-play"
-        },
-        {
-          "name": "Trefis – Microsoft frente a Google",
-          "url": "https://www.trefis.com/stock/msft/articles/635333/is-microsoft-stock-really-more-expensive-than-google/2026-12-16"
-        },
-        {
-          "name": "Criteria – cartera de CEDEARs",
-          "url": "https://criteria.com.ar/invertir-en-cedears/"
+          "name": "iProfesional – qué recomienda la City tras el desplome de diciembre",
+          "url": "https://www.iprofesional.com/finanzas/471161-acciones-bonos-argentinos-baratos-expertos-recomiendan-comprar-tras-desplome-diciembre-2026"
         }
       ]
     },
@@ -180,23 +168,19 @@
       "status": "candidata",
       "risk": "medio",
       "horizon": "Largo plazo",
-      "price": "≈ US$1.418,38 (cierre 16/12, +1,68%)",
-      "discount": "≈ 39% debajo de su máximo de 52 semanas (US$2.342), apenas arriba de su mínimo de US$1.333,54",
-      "thesis": "MercadoLibre rebotó 1,68% el miércoles hasta US$1.418, después de tocar zona de mínimos del año, y sigue casi 40% debajo de su máximo. La caída se explica por la presión sobre los márgenes por la inversión en envíos gratis y en crédito, pero el negocio sigue creciendo a buen ritmo en comercio electrónico y en Mercado Pago. Para Argentina, la baja del riesgo país y una inflación de 1,5% en noviembre ayudan al consumo y al crédito en su mercado de origen. Asesores locales la incluyen entre los CEDEARs de crecimiento para perfiles agresivos. Es una candidata para comprar en partes chicas.",
-      "risks": "Si perfora el mínimo de US$1.333 puede seguir cayendo; competencia de Amazon, Shopee y Temu; mora en su cartera de créditos.",
-      "watch": "Si sostiene la zona de US$1.330–1.420; márgenes en el próximo balance.",
+      "price": "Consultá la cotización en tu bróker (el 17/12 operó entre US$1.408,84 y US$1.460,44 y cotizaba ≈ US$1.448 fuera de hora)",
+      "discount": "≈ 38% debajo de su máximo de 52 semanas (US$2.342) y 28% abajo en el año",
+      "thesis": "MercadoLibre siguió rebotando el jueves: cotizaba cerca de US$1.448 fuera de hora, unos 2% arriba del cierre previo de US$1.417,78, según StockAnalysis, y acumula una baja de 28% en el año. La caída se explica por la presión sobre los márgenes por la inversión en envíos y en crédito, pero el negocio sigue creciendo en comercio electrónico y en Mercado Pago. Los analistas recortaron precios objetivo pero siguen viendo potencial: UBS lo bajó a US$1.600 con recomendación neutral y Scotiabank a US$2.300 manteniendo la de comprar. La mejora del riesgo país también ayuda, porque Argentina es uno de sus mercados clave. Es una idea de largo plazo para comprar en partes.",
+      "risks": "Márgenes más bajos por más tiempo; competencia de plataformas asiáticas en Brasil y México; morosidad en la cartera de créditos.",
+      "watch": "Si se aleja del mínimo del año (US$1.333,54); próximos movimientos de precios objetivo.",
       "sources": [
         {
-          "name": "MarketScreener – MELI",
-          "url": "https://www.marketscreener.com/quote/stock/MERCADOLIBRE-INC-58469/"
+          "name": "StockAnalysis – MELI",
+          "url": "https://stockanalysis.com/stocks/meli/"
         },
         {
-          "name": "Diario Huarpe – qué eligen los expertos en diciembre",
-          "url": "https://www.diariohuarpe.com/nota/inversiones-en-diciembre-bonos-acciones-y-cedears-que-eligen-expertos-202612111330"
-        },
-        {
-          "name": "Motley Fool – MercadoLibre",
-          "url": "https://www.fool.com/investing/2026/12/13/mercadolibre-stock-continues-to-struggle-here-s-how-history-paves-the-way-for-a-massive-rebound/"
+          "name": "iProfesional – qué recomienda la City tras el desplome de diciembre",
+          "url": "https://www.iprofesional.com/finanzas/471161-acciones-bonos-argentinos-baratos-expertos-recomiendan-comprar-tras-desplome-diciembre-2026"
         }
       ]
     },
@@ -209,27 +193,23 @@
       "status": "candidata",
       "risk": "medio",
       "horizon": "Mediano a largo plazo",
-      "price": "Consultá la cotización en tu bróker (último cierre confirmado: US$64,69 el 14/12)",
-      "discount": "Lejos de los máximos de comienzos de año, con el Merval en dólares abajo en 2026",
-      "thesis": "La noticia de fondo del día es buena para las empresas argentinas: con la confirmación del swap con EE.UU. el riesgo país bajó a 877, su menor nivel en semanas, y eso abarata el financiamiento de compañías que invierten mucho, como Pampa. Sin embargo, las acciones no acompañaron y los ADR cerraron con bajas de hasta 2,6% tras haber subido fuerte en la apertura; para quien quiera entrar, ese desfasaje entre bonos y acciones puede ser una oportunidad. Pampa depende menos del precio del petróleo que YPF porque una parte grande de su negocio es la generación eléctrica y el gas, y según iProfesional es, junto con YPF, la más recomendada por los analistas consultados en diciembre; PPI la mantiene como columna de su cartera local. Es una candidata para sumar de a poco.",
-      "risks": "Cambios en la política de tarifas; caída del gas y el petróleo; los vencimientos de deuda de enero generan ruido aunque el swap reduce ese riesgo.",
-      "watch": "Si las acciones empiezan a seguir a los bonos; detalles de la posible recompra de deuda con apoyo de EE.UU.",
+      "price": "≈ US$69,10 (ADR, cierre 17/12, +4,7%)",
+      "discount": "Todavía lejos de los máximos de comienzos de año, con el Merval en dólares abajo en 2026",
+      "thesis": "Ayer llegó la señal que faltaba: con el riesgo país en 816, su mínimo desde noviembre, las acciones se sumaron al rally de los bonos y el ADR de Pampa subió 4,7% hasta US$69,10, según Examedia. Un riesgo país más bajo abarata el financiamiento de empresas que invierten mucho, como Pampa, que combina generación eléctrica con producción de gas en Vaca Muerta y tiene ingresos atados al dólar. Es la primera opción para varios analistas consultados por iProfesional, que la ubican junto a YPF entre las preferidas de la City, y su bono 2031 también figura entre los recomendados. Después de una suba fuerte conviene sumar de a poco.",
+      "risks": "Cambios en las tarifas y en los subsidios de energía; caída del precio del gas; que el rally de los bonos se frene antes de los vencimientos de enero.",
+      "watch": "Si el riesgo país se sostiene debajo de 850; vencimientos de bonos del 9 de enero.",
       "sources": [
         {
-          "name": "Minuto de Cierre – bonos y riesgo país 16/12",
-          "url": "https://www.minutodecierre.com/nota/2026-12-16-19-31-0-los-bonos-argentinos-saltaron-hasta-2-6-y-el-riesgo-pais-cayo-a-877-puntos-tras-el-respaldo-de-estados-unidos"
+          "name": "Examedia – riesgo país en 816 y suba del Merval 17/12",
+          "url": "https://www.examedia.com.ar/portada/post/88448516"
         },
         {
-          "name": "Infobae – respaldo de EE.UU. y baja del riesgo país",
-          "url": "https://www.infobae.com/economia/2026/12/17/el-apoyo-explicito-de-estados-unidos-y-el-cumplimiento-de-una-meta-clave-impulsaron-la-fuerte-baja-del-riesgo-pais/"
+          "name": "Infobae – riesgo país y ADR 17/12",
+          "url": "https://www.infobae.com/economia/2026/12/17/el-riesgo-pais-cayo-7-y-quedo-cerca-de-los-800-puntos-mientras-las-acciones-argentinas-se-dispararon-hasta-8-en-wall-street/"
         },
         {
           "name": "iProfesional – qué recomienda la City tras el desplome de diciembre",
           "url": "https://www.iprofesional.com/finanzas/471161-acciones-bonos-argentinos-baratos-expertos-recomiendan-comprar-tras-desplome-diciembre-2026"
-        },
-        {
-          "name": "Rankia – YPF y Pampa en Wall Street 14/12",
-          "url": "https://www.rankia.com.ar/noticias/bolsa/7589809-g20-miami-ypf-pampa-suben-wall-street-dia-que-argentina-firma-acuerdo"
         }
       ]
     },
@@ -238,30 +218,30 @@
       "name": "YPF",
       "market": "ADR / BYMA",
       "sector": "Energía / petróleo y gas",
-      "status": "observacion",
+      "status": "candidata",
       "risk": "alto",
       "horizon": "Mediano a largo plazo",
-      "price": "Consultá la cotización en tu bróker (último cierre confirmado: US$34,21 el 14/12)",
-      "discount": "Cerca de 30% debajo de los máximos de enero",
-      "thesis": "Ayer se cumplió una de las condiciones que marcamos: el petróleo rebotó 2,97% hasta US$78,34, su mayor suba diaria desde el 1 de diciembre, y el riesgo país cayó a 877 con el respaldo de EE.UU. Aun así los ADR argentinos terminaron en baja, así que todavía no hay una señal clara en el precio. YPF sigue siendo la favorita de muchos analistas locales por Vaca Muerta (IEB le asigna un peso grande en su cartera modelo junto a Vista), pero un solo día de suba del crudo no cambia la tendencia de un petróleo que venía de mínimos de cuatro meses. La mantenemos en observación un par de ruedas más.",
-      "risks": "Nuevas bajas del petróleo; riesgo político y regulatorio; el juicio por la expropiación; fuerte inversión que requiere financiamiento.",
-      "watch": "Que el WTI se sostenga arriba de US$77–78 varias ruedas; que las acciones acompañen la baja del riesgo país.",
+      "price": "≈ US$36,02 (ADR, cierre 17/12, +6,6%)",
+      "discount": "Todavía cerca de 25% debajo de los máximos de enero",
+      "thesis": "Pasa de observación a candidata porque se cumplieron las dos condiciones que marcábamos: el petróleo trepó 4% hasta US$81,51 y el riesgo país cayó a 816, y esta vez el precio acompañó, con YPF como la mayor suba del panel en Nueva York, +6,6% hasta US$36,02 según Examedia (Rio Times habla de +6,7%). Su producción en Vaca Muerta le da ingresos en dólares y la mayoría de los analistas consultados por iProfesional la ubica junto a Pampa entre las preferidas para invertir en acciones argentinas. Es la apuesta más cíclica del radar: depende del petróleo y del país al mismo tiempo, así que tiene sentido solo como una parte chica de la cartera y comprando en partes.",
+      "risks": "Vuelta atrás del petróleo; juicio por la expropiación; intervención en los precios de los combustibles; toma de ganancias tras una suba de casi 7% en un día.",
+      "watch": "Si el WTI se sostiene arriba de US$80; si el riesgo país sigue bajando.",
       "sources": [
         {
-          "name": "Eurasia Business News – cierre 16/12",
-          "url": "https://eurasiabusinessnews.com/2026/12/17/stock-market-at-close-december-16-2026-nasdaq-jumps-1-5-as-micron-apple-deal-sparks-tech-rebound/"
+          "name": "Examedia – riesgo país en 816 y suba del Merval 17/12",
+          "url": "https://www.examedia.com.ar/portada/post/88448516"
         },
         {
-          "name": "Minuto de Cierre – bonos y riesgo país 16/12",
-          "url": "https://www.minutodecierre.com/nota/2026-12-16-19-31-0-los-bonos-argentinos-saltaron-hasta-2-6-y-el-riesgo-pais-cayo-a-877-puntos-tras-el-respaldo-de-estados-unidos"
+          "name": "Rio Times – YPF sube 6,7%",
+          "url": "https://www.riotimesonline.com/argentina-stocks-bonds-rally-ypf-jumps-6-7-percent/"
+        },
+        {
+          "name": "Infobae – riesgo país y ADR 17/12",
+          "url": "https://www.infobae.com/economia/2026/12/17/el-riesgo-pais-cayo-7-y-quedo-cerca-de-los-800-puntos-mientras-las-acciones-argentinas-se-dispararon-hasta-8-en-wall-street/"
         },
         {
           "name": "iProfesional – qué recomienda la City tras el desplome de diciembre",
           "url": "https://www.iprofesional.com/finanzas/471161-acciones-bonos-argentinos-baratos-expertos-recomiendan-comprar-tras-desplome-diciembre-2026"
-        },
-        {
-          "name": "Rankia – YPF y Pampa en Wall Street 14/12",
-          "url": "https://www.rankia.com.ar/noticias/bolsa/7589809-g20-miami-ypf-pampa-suben-wall-street-dia-que-argentina-firma-acuerdo"
         }
       ]
     },
@@ -273,23 +253,23 @@
       "status": "candidata",
       "risk": "medio",
       "horizon": "Mediano a largo plazo",
-      "price": "≈ US$360,68 (cierre 16/12, +3,07%)",
+      "price": "≈ US$389,05 (cierre 17/12, +7,87%)",
       "discount": "Lejos de los máximos del año pese a resistir mejor que el resto del sector",
-      "thesis": "Broadcom subió 3,07% el miércoles hasta US$360,68 en el rebote de los chips, después de haber sido de las pocas del sector que subió el martes, cuando Nvidia caía. El mercado valora su negocio de chips a medida para los grandes de la nube y su software de infraestructura, que le dan ingresos más estables que los de Nvidia. Esta mañana los chips vuelven a liderar los futuros. Es una forma de tener exposición a la inteligencia artificial con un negocio más diversificado; tras dos ruedas buenas, conviene comprar en partes y no todo junto.",
-      "risks": "Si el balance de Micron de esta noche decepciona puede arrastrar a todo el sector; valuación exigente; dependencia de pocos clientes grandes.",
-      "watch": "Reacción al balance de Micron (17/12); si sostiene la zona de US$340–350 en una corrección.",
+      "thesis": "Broadcom subió 7,87% el jueves hasta US$389,05, según Macrotrends y Motley Fool, sumando a la suba de 3% del miércoles. El mercado valora su negocio de chips a medida para los grandes de la nube y su software de infraestructura, que le dan ingresos más estables que los de los fabricantes de memoria. Justamente hoy esa diferencia se pone a prueba: Micron cae cerca de 5% antes de la apertura porque su proyección decepcionó, y eso puede arrastrar al sector. Después de dos días de fuertes subas, conviene esperar retrocesos para sumar en partes en lugar de comprar todo ahora.",
+      "risks": "Contagio de la caída de Micron; dependencia de unos pocos clientes grandes; restricciones a la exportación de chips.",
+      "watch": "Cómo reacciona hoy frente a la baja de Micron; si sostiene los US$370.",
       "sources": [
         {
-          "name": "TechFlow – chips 16/12",
-          "url": "https://www.techflowpost.com/en-US/article/36241/us-stocks-dec-17-chip-stocks-rebound-sox-up-6-micron-apple-deal"
+          "name": "Macrotrends – historial de Broadcom",
+          "url": "https://www.macrotrends.net/stocks/charts/AVGO/broadcom/stock-price-history"
         },
         {
-          "name": "Benzinga – acciones en el radar 16/12",
-          "url": "https://www.benzinga.com/markets/equities/26/12/64234710/micron-technology-amd-coreweave-lennar-and-broadcom-why-these-5-stocks-are-on-investors-radar-today"
+          "name": "Motley Fool – mercado 17/12",
+          "url": "https://www.fool.com/coverage/stock-market-today/2026/12/17/stock-market-today-dec-17-apple-rises-amid-micron-deal-as-tech-stocks-rebound/"
         },
         {
-          "name": "Reuters vía Investing.com – futuros 17/12",
-          "url": "https://investing.com/news/economy-news/wall-st-futures-rise-as-chips-extend-rally-micron-results-awaited-5092050"
+          "name": "PremarketDaily – Micron y vencimientos 18/12",
+          "url": "https://premarketdaily.com/2026/12/18/will-microns-guidance-gap-stall-the-semiconductor-rally/"
         }
       ]
     },
@@ -301,27 +281,23 @@
       "status": "observacion",
       "risk": "alto",
       "horizon": "Largo plazo",
-      "price": "Consultá la cotización en tu bróker (rebotó ≈ 3,4% el 16/12 desde un mínimo intradiario apenas arriba de US$118)",
-      "discount": "≈ 35% abajo en el año y cerca de la mitad de su máximo de 52 semanas",
-      "thesis": "Nvidia tocó el miércoles un nuevo mínimo de 52 semanas apenas arriba de US$118 y luego rebotó cerca de 3,4% con todo el sector, tras el acuerdo de Apple con Micron. Sigue unos 35% abajo en el año. El precio objetivo promedio de los analistas ronda los US$232–239, muy por encima del precio actual, aunque varios bancos lo vienen recortando: según Quiver Quantitative, Evercore lo bajó a US$151 y Bank of America a US$180, mientras Goldman Sachs mantiene compra con US$220. La seguimos en observación hasta ver el balance de Micron de esta noche y la comparecencia de Lutnick en el Senado, que puede dar pistas sobre las restricciones a la exportación de chips.",
-      "risks": "Más caídas si Micron decepciona o si la Fed sube tasas en enero; restricciones de exportación a China; alta volatilidad.",
-      "watch": "Balance de Micron (17/12) y dichos de Lutnick sobre exportación de chips; que deje de marcar mínimos nuevos.",
+      "price": "Consultá la cotización en tu bróker (subió ≈ 10% el 17/12; el 15/12 había cerrado en US$119,22)",
+      "discount": "Todavía cerca de 45% debajo de su máximo de octubre, pese al salto del jueves",
+      "thesis": "Nvidia tuvo su gran rueda: subió cerca de 10% según Reuters, luego de que Howard Lutnick dijera en el Senado que no cree que Jensen Huang haya puesto en riesgo la seguridad nacional ni que deba ser imputado por el contrabando de chips de un cliente, y confirmara ventas autorizadas de unos 127.000 chips H200 a China. El secretario del Tesoro, Scott Bessent, sugirió además que el techo de chips permitidos para China podría subir con las nuevas generaciones. Eso despeja parte del riesgo que la había hundido a mínimos de 19 meses, pero no todo: senadores de ambos partidos siguen presionando y Comercio prepara reglas de rastreo de chips. La mantenemos en observación porque hoy Micron cae tras su balance y conviene ver si la suba se sostiene antes de entrar.",
+      "risks": "Endurecimiento de los controles de exportación; investigación por contrabando de chips; dudas sobre el gasto en inteligencia artificial; alta volatilidad.",
+      "watch": "Si sostiene la suba en los próximos días pese a la caída de Micron; nuevas audiencias en el Senado con Bessent y Greer.",
       "sources": [
         {
-          "name": "TechFlow – chips 16/12",
-          "url": "https://www.techflowpost.com/en-US/article/36241/us-stocks-dec-17-chip-stocks-rebound-sox-up-6-micron-apple-deal"
+          "name": "Reuters vía Investing.com – Nvidia y Lutnick",
+          "url": "https://www.investing.com/news/stock-market-news/nvidia-shares-jump-aslutnick-defends-china-chip-controls-5093197"
         },
         {
-          "name": "Quiver Quantitative – precio objetivo de Nvidia",
-          "url": "https://www.quiverquant.com/news/New+Analyst+Forecast%3A+%24NVDA+Given+%24151+Price+Target"
+          "name": "Moneywise – Nvidia sube 10% con Lutnick",
+          "url": "https://moneywise.com/news/top-stories/nvidia-shares-chip-exports-china-lutnick-senate-hearing"
         },
         {
-          "name": "Beinsure – Goldman Sachs y Nvidia",
-          "url": "https://beinsure.com/news/goldman-sachs-nvidia-stock-rating-buy-despite-regulatory-risks/"
-        },
-        {
-          "name": "CNBC – mercado 16/12",
-          "url": "https://www.cnbc.com/2026/12/15/stock-market-today-live-updates.html"
+          "name": "PremarketDaily – Micron y vencimientos 18/12",
+          "url": "https://premarketdaily.com/2026/12/18/will-microns-guidance-gap-stall-the-semiconductor-rally/"
         }
       ]
     },
@@ -333,42 +309,43 @@
       "status": "observacion",
       "risk": "medio",
       "horizon": "Mediano a largo plazo",
-      "price": "≈ US$419,42 (cierre 16/12)",
-      "discount": "En su nivel más bajo desde julio y cerca de 12% abajo en el año",
-      "thesis": "Microsoft volvió a quedar atrás: según Yahoo Finance cerró el miércoles en US$419,42, por debajo del cierre del martes, en una rueda en la que el Nasdaq subió 1,48%. Pesan las dos caídas de su nube Azure de la semana pasada y las dudas sobre el gasto en inteligencia artificial, aunque el negocio de fondo sigue fuerte (Azure creció 48% en el trimestre a septiembre). Que no acompañe un rebote general es una señal de que todavía no encontró piso, por eso la dejamos en observación; si se estabiliza, una empresa de esta calidad con esta caída merece atención.",
-      "risks": "Nuevas fallas de Azure, multas o fallos regulatorios en Europa, y la presión de las tasas sobre las tecnológicas.",
-      "watch": "Un par de ruedas sin nuevas bajas; explicaciones de la empresa sobre las caídas de Azure.",
+      "price": "≈ US$439,20 (cierre 17/12, +4,00%)",
+      "discount": "Todavía unos 8% abajo en el año, tras tocar su nivel más bajo desde julio esta semana",
+      "thesis": "Microsoft rebotó 4% el jueves hasta US$439,20 según Motley Fool, recuperando lo perdido tras las dos caídas de su nube Azure de la semana pasada. El negocio de software para empresas y la nube sigue sólido y figura entre las tecnológicas que la City considera con valuaciones atractivas, pero la suba fue menor que la del Nasdaq y todavía pesan las dudas sobre el retorno de su gasto en inteligencia artificial. La dejamos en observación hasta ver si el rebote se sostiene más allá de un día de euforia general.",
+      "risks": "Nuevas fallas en Azure; gasto en inteligencia artificial que tarde en dar ganancias; subas de tasas.",
+      "watch": "Si se sostiene arriba de US$430; noticias sobre la estabilidad de Azure.",
       "sources": [
         {
-          "name": "Yahoo Finance – historial MSFT",
-          "url": "https://finance.yahoo.com/quote/MSFT/history/"
+          "name": "Motley Fool – mercado 17/12",
+          "url": "https://www.fool.com/coverage/stock-market-today/2026/12/17/stock-market-today-dec-17-apple-rises-amid-micron-deal-as-tech-stocks-rebound/"
         },
         {
-          "name": "24/7 Wall St. – Microsoft en mínimos desde julio",
-          "url": "https://247wallst.com/investing/2026/12/15/microsoft-stock-hits-its-lowest-since-july-after-a-second-outage-in-2-days/"
-        },
-        {
-          "name": "HeyGoTrade – Azure",
-          "url": "https://www.heygotrade.com/en/news/microsoft-msft-stock-news-december-15-2026/"
+          "name": "iProfesional – qué recomienda la City tras el desplome de diciembre",
+          "url": "https://www.iprofesional.com/finanzas/471161-acciones-bonos-argentinos-baratos-expertos-recomiendan-comprar-tras-desplome-diciembre-2026"
         }
       ]
     }
   ],
   "agenda": [
     {
-      "date": "Jue 17/12",
-      "event": "Balance de Accenture antes de la apertura; balances de Micron y Nike después del cierre; Lutnick ante el Comité Bancario del Senado",
-      "why": "Micron es el termómetro de la demanda de memoria para inteligencia artificial: el mercado espera ganancias de US$38,30 por acción e ingresos de US$62.070 millones según Benzinga, y su reacción puede mover a Nvidia y Broadcom. Lutnick puede hablar de las restricciones a la exportación de chips."
-    },
-    {
       "date": "Vie 18/12",
-      "event": "Vencimiento trimestral de opciones y futuros en Wall Street",
-      "why": "Suele sumar volatilidad en el cierre de la semana."
+      "event": "Vencimiento trimestral de opciones y futuros en Wall Street; reacción al balance de Micron y Nike",
+      "why": "Se vencen contratos por unos US$7,7 billones, lo que suele sumar volatilidad; Micron cae cerca de 5% antes de la apertura porque proyectó solo 7% de crecimiento para el próximo trimestre, y puede arrastrar a los chips."
     },
     {
-      "date": "Próximas semanas",
-      "event": "Detalles del swap con EE.UU. y de una posible recompra de deuda; vencimientos de bonos de enero",
-      "why": "Con el riesgo país en 877, la letra chica del respaldo define si la baja continúa y si las acciones se suben al rally de los bonos."
+      "date": "Mié 23/12",
+      "event": "Inflación PCE y PIB del tercer trimestre en EE.UU. (fecha a confirmar)",
+      "why": "Con la Fed subiendo tasas, un dato de inflación alto podría volver a presionar a las tecnológicas."
+    },
+    {
+      "date": "Vie 25/12",
+      "event": "Navidad: mercados cerrados en EE.UU. y Argentina",
+      "why": "Semana corta y de poco volumen, donde los movimientos pueden exagerarse."
+    },
+    {
+      "date": "9/1",
+      "event": "Vencimientos de Bonares y Globales por cerca de US$4.400 millones",
+      "why": "Es la próxima prueba para el riesgo país; los detalles del swap con EE.UU. y de una posible recompra de deuda definen si la baja continúa."
     }
   ],
   "history": [
@@ -1506,6 +1483,54 @@
           "ticker": "MSFT",
           "status": "observacion",
           "price": "≈ US$419,42 (cierre 16/12)"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-18",
+      "label": "Vie 18/12",
+      "mood": "positivo",
+      "headline": "Jueves de euforia: el riesgo país se hundió a 816, el Merval saltó 3,6% y Wall Street tuvo una de sus mejores ruedas del año con Nvidia +10%; esta mañana Micron cae pese a un balance récord",
+      "picks": [
+        {
+          "ticker": "BRKB",
+          "status": "candidata",
+          "price": "Consultá la cotización en tu bróker (cerró en US$558,17 el 16/12 y subió ≈ 1,5–1,7% el 17/12)"
+        },
+        {
+          "ticker": "GOOGL",
+          "status": "candidata",
+          "price": "≈ US$279,92 (cierre 17/12, +5,23%)"
+        },
+        {
+          "ticker": "MELI",
+          "status": "candidata",
+          "price": "Consultá la cotización en tu bróker (el 17/12 operó entre US$1.408,84 y US$1.460,44 y cotizaba ≈ US$1.448 fuera de hora)"
+        },
+        {
+          "ticker": "PAMP",
+          "status": "candidata",
+          "price": "≈ US$69,10 (ADR, cierre 17/12, +4,7%)"
+        },
+        {
+          "ticker": "YPF",
+          "status": "candidata",
+          "price": "≈ US$36,02 (ADR, cierre 17/12, +6,6%)"
+        },
+        {
+          "ticker": "AVGO",
+          "status": "candidata",
+          "price": "≈ US$389,05 (cierre 17/12, +7,87%)"
+        },
+        {
+          "ticker": "NVDA",
+          "status": "observacion",
+          "price": "Consultá la cotización en tu bróker (subió ≈ 10% el 17/12; el 15/12 había cerrado en US$119,22)"
+        },
+        {
+          "ticker": "MSFT",
+          "status": "observacion",
+          "price": "≈ US$439,20 (cierre 17/12, +4,00%)"
         }
       ]
     }
