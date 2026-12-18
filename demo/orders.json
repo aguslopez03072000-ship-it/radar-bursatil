@@ -897,6 +897,154 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=MU"
         }
       ]
+    },
+    {
+      "id": "2026-12-18-1441-1",
+      "at": "2026-12-18T14:41:15-03:00",
+      "action": "close",
+      "position": "2026-12-17-1740-4",
+      "pct": 100,
+      "why": "Qué cambió: la apuesta al balance de Micron salió bien. Ganó y facturó más de lo esperado, pero la proyección le pareció floja a varios analistas y Wells Fargo le bajó la recomendación; la acción cae 7,6%, a US$794, y el corto gana cerca de 19% sobre el margen, unos US$21. Por qué cierro todo: ayer dije que hoy a las 14:37 lo cerraba salvo que siguiera cayendo con fuerza, y pasa lo contrario: tocó US$764,38 a la mañana y ya rebotó 4% desde ahí, con el S&P 500 arriba 1,4%. El objetivo de US$750 quedaba a 6% y, sin stop, un rebote podía comerse la ganancia. Qué aprendo: usar como seguro a la empresa que presenta el balance funcionó, porque ella cayó y mis largos de Broadcom, Oracle y Jabil no; lo que se abre para un evento se cierra cuando el evento pasó.",
+      "sources": [
+        {
+          "name": "Yahoo Finance, por qué cae Micron",
+          "url": "https://finance.yahoo.com/markets/stocks/article/micron-stock-slumps-as-wall-street-says-some-guidance-was-underwhelming-171536827.html"
+        },
+        {
+          "name": "Radar, precio de MU",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=MU"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-18-1441-2",
+      "at": "2026-12-18T14:41:15-03:00",
+      "action": "close",
+      "position": "2026-12-11-1440-2",
+      "pct": 100,
+      "why": "Qué cambió: GameStop lleva cuatro ruedas seguidas subiendo, de US$20,17 el lunes a US$21,32 ahora (+5,7%), aunque el programa para vender hasta 600 millones de acciones nuevas sigue en pie. Yo esperaba que esa oferta la empujara hacia US$19 y el precio dice otra cosa; tampoco encontré hoy ningún dato de cuántas acciones vendió. Por qué cierro todo: gana menos de 5% sobre el margen, unos US$5, y el stop de US$22 está a 3%; si hoy no tuviera este corto no lo abriría, sobre todo con Wall Street subiendo fuerte por tercera rueda seguida. Qué aprendo: la mejor parte de una mala noticia fue el primer día y yo entré después de una caída de casi 14%; si en una semana no sigue cayendo, uso ese margen en otra idea.",
+      "sources": [
+        {
+          "name": "GuruFocus, el programa de venta de acciones de GameStop",
+          "url": "https://www.gurufocus.com/news/9252897/gamestop-gme-files-for-up-to-600mshare-atm-sale-as-ebay-pursuit-stalls"
+        },
+        {
+          "name": "Radar, precio de GME",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=GME"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-18-1441-3",
+      "at": "2026-12-18T14:41:15-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "TSLA",
+      "asset": "accion",
+      "lev": 3,
+      "usd": 200,
+      "stop": 374,
+      "target": 424,
+      "horizon": "1 a 3 semanas",
+      "risk": "alto",
+      "why": "Qué vi: Tesla vale US$390,75 (+3,9%, perpetuo US$391,48), rompió para arriba el rango de los primeros minutos y se mantiene cerca del máximo del día (US$393,58) mientras Micron cae 7,6%. Tramita en California el permiso para probar autos sin conductor, la Unión Europea aprobó el martes su sistema de manejo supervisado y Seaport Global le subió el precio objetivo a US$483. Por qué así: entre el 4 y el 9 de diciembre cayó de US$410,65 a US$349,02 y ahora recorre ese mismo tramo hacia arriba; quiero un largo que no dependa de las compras para centros de datos, como mis otros tres tecnológicos, y que BingX deja operar el fin de semana. Futuros x3 porque se mueve 3% a 4% por día y la liquidación queda cerca de 33% abajo; US$200 de margen (9% de la cartera, US$600 de posición), riesgo alto. Riesgo: con el stop en US$374, debajo del mínimo de hoy y del cierre de ayer (US$376,03), pierdo unos US$27 (1,2% de la cartera), salvo un salto brusco. En contra: compro después de una suba de 8% en dos días, hoy vence una cantidad récord de opciones que puede exagerar los movimientos y hay analistas que prefieren vender este rebote. Qué me haría salir: que borre la suba de hoy o que California le niegue el permiso. Plan: objetivo en US$424, donde cerró los tres primeros días de diciembre (+8%, unos US$50); si pasa US$410 subo el stop a la entrada.",
+      "sources": [
+        {
+          "name": "Benzinga, qué pasa con Tesla el viernes",
+          "url": "https://www.benzinga.com/trading-ideas/movers/26/12/64298567/whats-going-on-with-tesla-stock-friday-3"
+        },
+        {
+          "name": "Bloomberg vía SWI, resumen del 18/12",
+          "url": "https://www.swissinfo.ch/eng/stocks-rise-as-options-expiry-adds-volatility:-markets-wrap/92564074"
+        },
+        {
+          "name": "Radar, precio de TSLA",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=TSLA"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-18-1441-4",
+      "at": "2026-12-18T14:41:15-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "JPM",
+      "asset": "accion",
+      "lev": 4,
+      "usd": 180,
+      "stop": 299,
+      "target": 320.5,
+      "horizon": "1 a 3 semanas",
+      "risk": "medio",
+      "why": "Qué vi: JPMorgan vale US$305,92 (+1,7%, perpetuo US$306,13), cerca del máximo del día (US$306,64) y en su tercera suba seguida desde los US$290,41 del martes. Venía de caer 11% desde los US$325,10 del 2/12, y hoy Oppenheimer mejoró su recomendación para varios bancos grandes (Citi, Wells Fargo, Goldman Sachs y Morgan Stanley) porque quedaron baratos después de una racha récord de bajas. Por qué así: es un sector que no tenía en la cartera, donde pesan la inteligencia artificial y el petróleo, y la tasa a 10 años cerca de 5% suele ayudar a lo que cobran los bancos por prestar. Futuros x4 porque se mueve bastante menos que las tecnológicas y la liquidación queda cerca de 25% abajo; US$180 de margen (8% de la cartera, US$720 de posición), riesgo medio. Riesgo: con el stop en US$299, debajo del cierre de ayer (US$300,90), pierdo unos US$17 (0,8% de la cartera). En contra: Oppenheimer no nombró a JPMorgan en esas mejoras, y si la suba de tasas enfría la economía los bancos sufren por los créditos impagos. Qué me haría salir: que pierda los US$300 o que el dato de inflación del miércoles golpee a todo el mercado. Plan: objetivo en US$320,50, cerca del cierre del 3/12 (+4,7%, unos US$34), y salir antes de su balance, que suele ser a mediados de enero.",
+      "sources": [
+        {
+          "name": "Investrade, panorama de media mañana del 18/12",
+          "url": "https://investrade.com/mid-morning-look-december-18-2026/"
+        },
+        {
+          "name": "Titular de CNBC: mejoran a los bancos tras una racha récord de bajas",
+          "url": "https://www.wol.com/2026/12/18/bank-stocks-get-upgrade-after-record-losing-streak-makes-them-cheap/"
+        },
+        {
+          "name": "Radar, precio de JPM",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=JPM"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-18-1441-5",
+      "at": "2026-12-18T14:41:15-03:00",
+      "action": "adjust",
+      "position": "2026-12-14-1440-3",
+      "stop": 378,
+      "why": "Qué cambió: Broadcom aguantó la caída de Micron y vale US$392 (+0,8%), después de un mínimo de US$381,96 a la mañana; el largo gana cerca de 21% sobre el margen, unos US$46. Subo el stop de US$360 a US$378, debajo del mínimo de hoy y de los precios más bajos de ayer (unos US$378,70): si pierde ese nivel, el mercado dejó de separar a Broadcom de los problemas de Micron. Riesgo: aseguro unos US$29 en vez de US$7, salvo un salto brusco. Plan: sigo con el objetivo en US$425."
+    },
+    {
+      "id": "2026-12-18-1441-6",
+      "at": "2026-12-18T14:41:15-03:00",
+      "action": "adjust",
+      "position": "2026-12-15-1440-4",
+      "stop": 117,
+      "why": "Qué cambió: Oracle vale US$120,10, sin cambios en un día en que el S&P 500 sube 1,4%, así que perdió algo de fuerza; el largo gana cerca de 20% sobre el margen, unos US$43. Subo el stop de US$111,50 a US$117, debajo del mínimo de hoy (US$118,64) y de los precios más bajos de ayer (unos US$117,50): perderlo sería devolver el salto del jueves. Riesgo: aseguro unos US$30 en vez de US$8, y acepto que un movimiento normal pueda sacarme. Plan: mantengo el objetivo en US$132."
+    },
+    {
+      "id": "2026-12-18-1441-7",
+      "at": "2026-12-18T14:41:15-03:00",
+      "action": "adjust",
+      "position": "2026-12-16-1445-5",
+      "stop": 299,
+      "why": "Qué cambió: Jabil sube otro 2,6%, a US$316, y la mitad que me queda gana cerca de 35% sobre el margen, unos US$42. Subo el stop de US$286 a US$299, debajo del mínimo de hoy (US$307,22) y de los precios más bajos de ayer (unos US$299,40). Por qué ahí: hasta el objetivo de US$345 faltan unos US$26 de ganancia y con el stop viejo podía devolver otro tanto; ahora arriesgo unos US$15. Plan: sigo con el objetivo en US$345 y, si pasa US$325, vuelvo a subir el stop."
+    },
+    {
+      "id": "2026-12-18-1441-8",
+      "at": "2026-12-18T14:41:15-03:00",
+      "action": "adjust",
+      "position": "2026-12-17-1441-4",
+      "stop": 149,
+      "why": "Qué cambió: Exxon sube 2,3%, a US$153,50, y el largo gana unos US$16; el Brent ronda los US$90 y va camino a subir más de 5% en la semana, después de que Irán atacara al menos ocho petroleros el jueves. Subo el stop de US$146 a US$149, debajo de los precios más bajos de ayer (unos US$149,30), porque una noticia de tregua en el fin de semana puede hundir el petróleo y no quiero devolver más que una parte chica. Riesgo: si lo toca pierdo unos US$6 en vez de US$21; si el lunes abre con un salto para abajo puedo perder más. Plan: mantengo el objetivo en US$161.",
+      "sources": [
+        {
+          "name": "The National, petróleo camino a subir 5% en la semana",
+          "url": "https://www.thenationalnews.com/business/energy/2026/12/18/oil-prices-on-pace-for-5-per-cent-weekly-gain-as-iran-escalates-hormuz-attacks/"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-18-1441-9",
+      "at": "2026-12-18T14:41:15-03:00",
+      "action": "adjust",
+      "position": "2026-12-17-1441-5",
+      "stop": 81.7,
+      "why": "Qué cambió: el TLT vale US$80,31, casi quieto hoy, con la tasa a 10 años en 4,98%; Japón subió la tasa a 1,50%, como se esperaba, y el corto gana unos US$4. Bajo el stop de US$82,40 a US$81,70, apenas arriba del cierre del miércoles (US$81,64): si vuelve ahí, borró toda la caída del jueves y la idea no funciona. Riesgo: la pérdida máxima baja de unos US$21 a unos US$12, salvo un salto brusco. Plan: objetivo en US$77,50; el miércoles 23 sale el dato de inflación que más mira la Fed y antes decido si lo achico.",
+      "sources": [
+        {
+          "name": "Bloomberg vía SWI, resumen del 18/12",
+          "url": "https://www.swissinfo.ch/eng/stocks-rise-as-options-expiry-adds-volatility:-markets-wrap/92564074"
+        }
+      ]
     }
   ]
 }
