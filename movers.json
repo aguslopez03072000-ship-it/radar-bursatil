@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-18T09:22:50-03:00",
+  "updated": "2026-12-18T11:23:19-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Viernes 18/12, pre-apertura (9:20): no encontré ninguna acción con perpetuo en BingX que se mueva 10% o más. Lo más fuerte es Micron (MU), que baja 5,1% tras el balance de ayer y arrastra a SanDisk (SNDK, -4,9%) y Dell (DELL, -3,1%); también retroceden Strategy (MSTR, -4,8%) y otras ligadas a las criptomonedas, con bitcoin en baja.",
+  "note": "Viernes 18/12, pre-apertura (11:20): sigue sin haber acciones con perpetuo en BingX que se muevan 10% o más. Lo más fuerte es SanDisk (SNDK, -7,0%) y Micron (MU, -6,7%), que amplían la baja de la mañana porque Micron advirtió en su conferencia sobre la debilidad del consumo y posibles trabas regulatorias a los centros de datos; también retroceden Strategy (MSTR, -5,7%) y BitMine (BMNR, -5,1%) con la baja de bitcoin.",
   "items": [
     {
       "date": "2026-12-17",
