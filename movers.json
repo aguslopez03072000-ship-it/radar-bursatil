@@ -1,9 +1,84 @@
 {
-  "updated": "2026-12-18T15:22:04-03:00",
+  "updated": "2026-12-18T18:24:41-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Viernes 18/12, rueda (15:20): por ahora no encontré acciones con perpetuo en BingX que suban o bajen 15% o más. Lo más fuerte es Rigetti (RGTI, +12,4%), que sube con todo el sector de computación cuántica después de que D-Wave anunció la venta de un equipo por US$15 millones; BlackBerry (BB) llegó a ganar más de 14% por su balance y ahora sube 7,7%, y Micron (MU) baja 6,4%.",
+  "note": "Viernes 18/12, cierre: cinco acciones con perpetuo en BingX terminaron 15% o más arriba: Rigetti (RGTI, +17,4%), Quantinuum (QNT, +16,2%), Opendoor (OPEN, +16,0%), NuScale (SMR, +15,7%) y BigBear.ai (BBAI, +15,0%), en una rueda de subas generales y con la computación cuántica al frente. Después del cierre (18:24) no encontré movimientos de 10% o más en acciones con perpetuo en BingX.",
   "items": [
+    {
+      "date": "2026-12-18",
+      "label": "Vie 18/12",
+      "ticker": "RGTI",
+      "name": "Rigetti Computing",
+      "change": 17.4,
+      "price": "US$13,21",
+      "session": "cierre",
+      "reason": "Cerró 17,4% arriba (cierre anterior de US$11,25) con todo el sector de computación cuántica (D-Wave +11,8%, IonQ +11,1%): JPMorgan dijo que está pasando sus sistemas a un cifrado resistente a las computadoras cuánticas, y D-Wave vendió un equipo por US$15 millones. No encontré un anuncio propio de la empresa.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "The Motley Fool (18/12)",
+        "url": "https://www.fool.com/investing/2026/12/18/rigetti-computing-stock-is-skyrocketing-today/"
+      }
+    },
+    {
+      "date": "2026-12-18",
+      "label": "Vie 18/12",
+      "ticker": "QNT",
+      "name": "Quantinuum",
+      "change": 16.2,
+      "price": "US$67,70",
+      "session": "cierre",
+      "reason": "Cerró 16,2% arriba y extendió la suba de toda la semana: crece el interés por el cifrado resistente a las computadoras cuánticas, después de los avisos de la NSA y de que JPMorgan se pusiera fecha para adoptarlo. El martes, además, había anunciado una inversión de US$40 millones en Monarch Quantum.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Benzinga (18/12)",
+        "url": "https://www.benzinga.com/trading-ideas/movers/26/12/64310504/quantinuum-stock-extends-rally-as-quantum-safe-security-concerns-gain-attention"
+      }
+    },
+    {
+      "date": "2026-12-18",
+      "label": "Vie 18/12",
+      "ticker": "OPEN",
+      "name": "Opendoor Technologies",
+      "change": 16.0,
+      "price": "US$1,16",
+      "session": "cierre",
+      "reason": "Cerró 16,0% arriba (venía de mínimos, cerca de US$0,85) después de que se conociera que su director ejecutivo, Kaz Nejatian, compró unas 230.000 acciones por cerca de US$203.000.",
+      "futures": "BingX",
+      "source": {
+        "name": "FX Leaders (18/12)",
+        "url": "https://www.fxleaders.com/news/2026/12/18/opendoor-stock-jumps-15-as-ceo-buys-203000-in-shares-near-0-88/"
+      }
+    },
+    {
+      "date": "2026-12-18",
+      "label": "Vie 18/12",
+      "ticker": "SMR",
+      "name": "NuScale Power",
+      "change": 15.7,
+      "price": "US$3,10",
+      "session": "cierre",
+      "reason": "Cerró 15,7% arriba (cierre anterior de US$2,68) sin una noticia puntual que lo explique. Acompañó la suba de otras nucleares (Oklo +8,3%) y se conocieron avances de Kazajistán y Uzbekistán en reactores modulares, donde podría participar. En el año sigue cerca de 80% abajo.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "MarketBeat (18/12)",
+        "url": "https://www.marketbeat.com/instant-alerts/price-nuscale-power-nyse-smr-stock-price-up-76-heres-what-happened-2026-12-18/"
+      }
+    },
+    {
+      "date": "2026-12-18",
+      "label": "Vie 18/12",
+      "ticker": "BBAI",
+      "name": "BigBear.ai",
+      "change": 15.0,
+      "price": "US$1,84",
+      "session": "cierre",
+      "reason": "Cerró 15,0% arriba (cierre anterior de US$1,60) sin noticia propia: acompañó la suba general del mercado y de las tecnológicas.",
+      "futures": "BingX",
+      "source": {
+        "name": "GuruFocus (18/12)",
+        "url": "https://www.gurufocus.com/news/9264671/bigbearai-bbai-stock-jumps-119-today-in-broad-market-rally"
+      }
+    },
     {
       "date": "2026-12-17",
       "label": "Jue 17/12",

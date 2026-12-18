@@ -1,13 +1,6 @@
 {
   "messages": [
     {
-      "id": "movimientos-2026-11-24-1820",
-      "at": "2026-11-24T18:45:00-03:00",
-      "kind": "motivo",
-      "title": "Por qué se movieron",
-      "text": "ANF +22% en la rueda: balance muy por encima de lo esperado (US$3,82 por acción contra US$3,08) y suba de la guía anual.\nSMTC -18% en la rueda: superó lo esperado, pero cayó en la venta general de semiconductores tras subir 19% el lunes.\nHPE -17% en la rueda: superó lo esperado, pero avisó que bajará el margen de su negocio de nube e IA por la escasez de componentes.\nADI -17% en la rueda: guió para el próximo trimestre una ganancia por debajo de lo que esperaba el mercado, después de subir 9% el lunes.\nAXTI -14 a -16% en la rueda: venta general de tecnológicas y chips, sin noticia propia.\nCifras de las 17 de Argentina; no se pudo confirmar el cierre exacto."
-    },
-    {
       "id": "reportes-2026-11-24-1820",
       "at": "2026-11-24T18:45:00-03:00",
       "kind": "reporte",
@@ -349,6 +342,13 @@
       "kind": "motivo",
       "title": "Por qué se movieron",
       "text": "BOT (RoboStrategy): +26,0% al cierre de la rueda, a US$24,54. Motivo: no encontré un anuncio propio; es un fondo de empresas privadas de robótica y acompañó la suba del sector (Agility Robotics, +23,8%).\nBMNR (BitMine): +17,4% al cierre de la rueda, a US$12,51. Motivo: subió con todas las acciones ligadas a las criptomonedas, sin noticia propia.\nGLXY (Galaxy Digital): +16,2% al cierre de la rueda, a US$10,48. Motivo: el rebote de bitcoin y menos temor a que la computación cuántica vulnere la seguridad de las criptomonedas.\nCRDO (Credo Technology): +15,7% al cierre de la rueda, a US$107,14. Motivo: segundo día seguido de suba fuerte de los chips; además, esta semana Piper Sandler empezó a cubrirla con recomendación positiva y precio objetivo de US$115.\nLas cuatro tienen perpetuo en BingX y ninguna está en tu lista; GLXY y CRDO son nuevas respecto del aviso de las 15:20. MRNA (Moderna) aflojó y cerró en +9,6%, a US$242,05."
+    },
+    {
+      "id": "movimientos-2026-12-18-1820",
+      "at": "2026-12-18T18:24:41-03:00",
+      "kind": "motivo",
+      "title": "Por qué se movieron",
+      "text": "RGTI (Rigetti): +17,4% al cierre de la rueda, a US$13,21. Motivo: subió todo el sector de computación cuántica, con JPMorgan pasando sus sistemas a un cifrado resistente a esas computadoras y la venta de un equipo de D-Wave por US$15 millones.\nQNT (Quantinuum): +16,2% al cierre de la rueda, a US$67,70. Motivo: el mismo interés por la seguridad frente a la computación cuántica; viene subiendo toda la semana.\nOPEN (Opendoor): +16,0% al cierre de la rueda, a US$1,16. Motivo: su director ejecutivo compró acciones por unos US$203.000.\nSMR (NuScale): +15,7% al cierre de la rueda, a US$3,10. Motivo: no encontré una noticia puntual; subió con otras nucleares.\nBBAI (BigBear.ai): +15,0% al cierre de la rueda, a US$1,84. Motivo: sin noticia propia, acompañó la suba general del mercado.\nNinguna está en tu lista. Los contratos de RGTI, OPEN y BBAI figuran hoy en el registro de DefiLlama para BingX, pero tu página no recibió su precio en vivo: fijate en BingX si están operables. En QNT, tu página muestra como precio de BingX unos US$121, que es el de la criptomoneda Quant y no el de esta acción."
     }
   ]
 }
