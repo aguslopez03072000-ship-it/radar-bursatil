@@ -95,24 +95,22 @@
       "maxHoras": 1
     },
     {
-      "id": "liquidez",
-      "name": "Solo con mucha liquidez",
-      "desc": "Compra en el aviso solo si el pool tiene US$75.000 o más; vende la mitad en x1,5 y el resto en x3, corta en −30%, con señal de salida o a las 24 horas.",
-      "entrada": "aviso",
+      "id": "retroceso-corto",
+      "name": "Retroceso corto y duplica",
+      "desc": "Después del aviso espera una caída de 15% desde el máximo (hasta 2 horas) y compra si el pool conserva US$25.000 o más; vende todo en x2, corta en −40%, con señal de salida o a las 2 horas.",
+      "entrada": "retroceso",
+      "retroceso": 15,
+      "ventanaHoras": 2,
       "pct": 4,
-      "minLiq": 75000,
+      "minLiq": 25000,
       "tp": [
         {
-          "x": 1.5,
-          "pct": 50
-        },
-        {
-          "x": 3,
+          "x": 2,
           "pct": 100
         }
       ],
-      "stop": 0.7,
-      "maxHoras": 24,
+      "stop": 0.6,
+      "maxHoras": 2,
       "salirConSenal": true
     }
   ]
