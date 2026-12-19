@@ -20,7 +20,7 @@ for (let h = 8; h <= 23; h++) hourlyAsk.push(h + ":27");
 const TASKS = [
   { id: "lista", name: "Alerta horaria de la lista", days: WEEK, times: hourly },
   { id: "movimientos", name: "Alertas ±15% y reportes de la lista", days: WEEK, times: ["9:20", "11:20", "15:20", "18:20", "20:20"] },
-  { id: "finde", name: "Alertas fin de semana (BingX 24/7)", days: WEEKEND, times: ["10:20", "21:20"] },
+  { id: "finde", name: "Alertas fin de semana (BingX 24/7)", days: WEEKEND, times: ["10:20", "21:20"], since: Date.parse("2026-12-21T04:00:00-03:00") }, // pausada el 19/12 para cuidar el límite semanal de Claude
   { id: "bitcoin", name: "Alerta bitcoin ±10% (diaria)", days: ALL, times: ["8:17"], since: Date.parse("2026-12-21T04:00:00-03:00") }, // pausada el 19/12 para cuidar el límite semanal de Claude
   { id: "cartera", name: "Cartera de Claude", days: ALL, times: ["14:37", "17:37"], since: Date.parse("2026-12-21T04:00:00-03:00") }, // pausada el 19/12 para cuidar el límite semanal de Claude
   { id: "tokens", name: "Cartera de tokens de Claude", days: ALL, times: ["11:43", "17:43", "23:43"], since: Date.parse("2026-12-21T04:00:00-03:00") }, // pausada el 19/12 para cuidar el límite semanal de Claude
