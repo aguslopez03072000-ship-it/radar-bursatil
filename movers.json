@@ -1,9 +1,39 @@
 {
-  "updated": "2026-12-21T11:23:34-03:00",
+  "updated": "2026-12-21T15:22:06-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Lunes 21/12, pre-apertura (11:23): AST SpaceMobile sube 17,8% porque AT&T, T-Mobile y Verizon la eligieron como socio satelital, Viking Therapeutics cae 16,2% sin noticia propia y Ondas gana 11,3% con un contrato contra drones. Cerca del umbral quedó Twist Bioscience (+9,2%).",
+  "note": "Lunes 21/12, rueda abierta (15:22): Viking Therapeutics cae 27,1% porque AbbVie eligió un remedio contra la obesidad de otra empresa y AST SpaceMobile sube 15,6% por el acuerdo con AT&T, T-Mobile y Verizon. Por debajo del umbral quedaron Ondas (+10,6%), Unity (+9,8%) y Roblox (+9,5%).",
   "items": [
+    {
+      "date": "2026-12-21",
+      "label": "Lun 21/12",
+      "ticker": "VKTX",
+      "name": "Viking Therapeutics",
+      "change": -27.1,
+      "price": "US$28,27",
+      "session": "intradiario",
+      "reason": "Cae 27,1% en la rueda (cierre anterior de US$38,78) porque AbbVie licenció un remedio contra la obesidad de la empresa china Raynovent, por US$150 millones de entrada y hasta US$2.050 millones más según avances. Eso enfrió la especulación de que AbbVie compraría Viking, que la había hecho subir 48% en el último mes.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Proactive en Yahoo Finance (21/12); precio de la función de la página, 15:21",
+        "url": "https://finance.yahoo.com/healthcare/articles/viking-therapeutics-plunges-21-abbvie-144200185.html"
+      }
+    },
+    {
+      "date": "2026-12-21",
+      "label": "Lun 21/12",
+      "ticker": "ASTS",
+      "name": "AST SpaceMobile",
+      "change": 15.6,
+      "price": "US$32,52",
+      "session": "intradiario",
+      "reason": "Sube 15,6% en la rueda (cierre anterior de US$28,12) porque la empresa conjunta de AT&T, T-Mobile y Verizon la eligió como su primer socio satelital para dar señal directa al celular.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Benzinga (21/12); precio de la función de la página, 15:22",
+        "url": "https://www.benzinga.com/markets/equities/26/12/64351916/stock-market-today-anthropic-nasdaq-100-debut-chip-equipment-10-year-yield-5"
+      }
+    },
     {
       "date": "2026-12-21",
       "label": "Lun 21/12",

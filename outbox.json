@@ -1,13 +1,6 @@
 {
   "messages": [
     {
-      "id": "reportes-2026-11-24-2020",
-      "at": "2026-11-24T20:40:00-03:00",
-      "kind": "reporte",
-      "title": "DELL después del cierre (en tu lista)",
-      "text": "DELL sube 4,2% después del cierre, a US$307,81, tras su balance (ganó US$9,45 por acción contra unos US$6,60 esperados y subió su previsión anual a US$202.000 millones). En la rueda había cerrado en US$295,28, con baja de 11,8%. Lo que frena la suba es la presión sobre el margen bruto por la mayor proporción de servidores de IA."
-    },
-    {
       "id": "movimientos-2026-11-27-1520",
       "at": "2026-11-27T15:35:00-03:00",
       "kind": "motivo",
@@ -349,6 +342,13 @@
       "kind": "motivo",
       "title": "Por qué se movieron",
       "text": "ASTS (AST SpaceMobile): +17,8% en la pre-apertura, a US$33,12. Motivo: la empresa conjunta de AT&T, T-Mobile y Verizon la eligió como su primer socio satelital para dar señal directa al celular. Salió a las 11:00; es un acuerdo en principio, sujeto a contratos definitivos, con servicio comercial esperado para 2027.\nVKTX (Viking Therapeutics): -16,2% en la pre-apertura, a US$32,50. Motivo: no encontré una noticia propia que lo explique; venía de subir 48% en el último mes.\nONDS (Ondas): +11,3% en la pre-apertura, a US$5,21. Motivo: su unidad DZYNE ganó un contrato marco militar por US$500 millones para sistemas contra drones (el primer pedido es de US$865.716).\nPrecios de las 11:23. Las tres tienen perpetuo en BingX y ninguna está en tu lista."
+    },
+    {
+      "id": "movimientos-2026-12-21-1520",
+      "at": "2026-12-21T15:22:06-03:00",
+      "kind": "motivo",
+      "title": "Por qué se movieron",
+      "text": "VKTX (Viking Therapeutics): -27,1% en la rueda, a US$28,27. Motivo: ahora sí hay explicación. AbbVie licenció un remedio contra la obesidad de la china Raynovent (US$150 millones de entrada y hasta US$2.050 millones más según avances), y eso enfrió la especulación de que compraría Viking. La baja se agrandó desde el -16,2% de la pre-apertura.\nASTS (AST SpaceMobile): +15,6% en la rueda, a US$32,52. Motivo: el mismo de la mañana, la empresa conjunta de AT&T, T-Mobile y Verizon la eligió como su primer socio satelital.\nPrecios de las 15:22. Las dos tienen perpetuo en BingX y ninguna está en tu lista. ONDS (Ondas) sigue arriba, pero con +10,6% quedó debajo del 15% de la rueda."
     }
   ]
 }
