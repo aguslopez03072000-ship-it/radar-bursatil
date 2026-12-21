@@ -1,13 +1,6 @@
 {
   "messages": [
     {
-      "id": "reportes-2026-11-24-1820",
-      "at": "2026-11-24T18:45:00-03:00",
-      "kind": "reporte",
-      "title": "DELL reportó (en tu lista)",
-      "text": "DELL reportó: ganó US$9,45 por acción contra US$6,62 esperados y facturó US$54.900 millones (+103%) contra US$49.300 millones esperados. Cartera pendiente de IA récord de US$132.300 millones, suba de la previsión anual a US$202.000 millones y recompras por otros US$25.000 millones. En la rueda había caído cerca de 11%; la reacción después del cierre todavía no estaba publicada.\nANF (reportó a la mañana): ganó US$3,82 por acción contra US$3,08 esperados, subió su guía y la acción subió cerca de 22% en la rueda."
-    },
-    {
       "id": "reportes-2026-11-24-2020",
       "at": "2026-11-24T20:40:00-03:00",
       "kind": "reporte",
@@ -349,6 +342,13 @@
       "kind": "motivo",
       "title": "Por qué se movieron",
       "text": "RGTI (Rigetti): +17,4% al cierre de la rueda, a US$13,21. Motivo: subió todo el sector de computación cuántica, con JPMorgan pasando sus sistemas a un cifrado resistente a esas computadoras y la venta de un equipo de D-Wave por US$15 millones.\nQNT (Quantinuum): +16,2% al cierre de la rueda, a US$67,70. Motivo: el mismo interés por la seguridad frente a la computación cuántica; viene subiendo toda la semana.\nOPEN (Opendoor): +16,0% al cierre de la rueda, a US$1,16. Motivo: su director ejecutivo compró acciones por unos US$203.000.\nSMR (NuScale): +15,7% al cierre de la rueda, a US$3,10. Motivo: no encontré una noticia puntual; subió con otras nucleares.\nBBAI (BigBear.ai): +15,0% al cierre de la rueda, a US$1,84. Motivo: sin noticia propia, acompañó la suba general del mercado.\nNinguna está en tu lista. Los contratos de RGTI, OPEN y BBAI figuran hoy en el registro de DefiLlama para BingX, pero tu página no recibió su precio en vivo: fijate en BingX si están operables. En QNT, tu página muestra como precio de BingX unos US$121, que es el de la criptomoneda Quant y no el de esta acción."
+    },
+    {
+      "id": "movimientos-2026-12-21-1120",
+      "at": "2026-12-21T11:23:34-03:00",
+      "kind": "motivo",
+      "title": "Por qué se movieron",
+      "text": "ASTS (AST SpaceMobile): +17,8% en la pre-apertura, a US$33,12. Motivo: la empresa conjunta de AT&T, T-Mobile y Verizon la eligió como su primer socio satelital para dar señal directa al celular. Salió a las 11:00; es un acuerdo en principio, sujeto a contratos definitivos, con servicio comercial esperado para 2027.\nVKTX (Viking Therapeutics): -16,2% en la pre-apertura, a US$32,50. Motivo: no encontré una noticia propia que lo explique; venía de subir 48% en el último mes.\nONDS (Ondas): +11,3% en la pre-apertura, a US$5,21. Motivo: su unidad DZYNE ganó un contrato marco militar por US$500 millones para sistemas contra drones (el primer pedido es de US$865.716).\nPrecios de las 11:23. Las tres tienen perpetuo en BingX y ninguna está en tu lista."
     }
   ]
 }
