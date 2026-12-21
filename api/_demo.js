@@ -270,7 +270,7 @@ async function applyFills(fills, nowMs) {
       // igual, al precio de allá, para que las dos carteras sigan idénticas (pedido de Agus del 21/12).
       const p = st.positions.find(function (x) { return x.id === f.id; });
       if (!p || p.market !== "futuros") continue;
-      const rec = closePos(st, p, 1, f.price, f.at || nowMs, "stop", f.why || "Se cerró en tu BingX demo.");
+      const rec = closePos(st, p, 1, f.price, f.at || nowMs, f.reason === "orden" ? "orden" : "stop", f.why || "Se cerró en tu BingX demo.");
       rec.bxFill = true;
       out[f.id] = { kind: "exit", pnl: rec.pnl, rec: rec };
     } else {
