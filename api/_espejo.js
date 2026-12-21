@@ -4,8 +4,8 @@
 // la página con las que abrió en BingX demo y corrige la diferencia con órdenes de mercado:
 //   - posición nueva en la página → la abre en BingX demo con el mismo margen, apalancamiento (margen aislado) y lado;
 //   - cierre total o parcial en la página (por decisión, stop, objetivo o liquidación) → cierra lo mismo en BingX demo;
-//   - cada posición lleva un stop en BingX demo donde se pierde el 15% del margen (o el de la página, si está más
-//     cerca). Regla de Agus del 21/12. Si lo toca, BingX la cierra y la página la cierra también, al mismo precio
+//   - cada posición lleva un stop en BingX demo donde se pierde el 30% del margen (o el de la página, si está más
+//     cerca). Regla de Agus del 21/12 (primero 15%, cambiada a 30% el mismo día). Si lo toca, BingX la cierra y la página la cierra también, al mismo precio
 //     (la cartera de Claude tiene que ser idéntica a la demo, salvo lo abierto antes de conectarla).
 // Solo copia las posiciones abiertas después de activarse (las de antes quedan solo en la página).
 //
@@ -25,8 +25,8 @@ const CLOSED = /clos|cerrad|trading hours|trading time|not open|suspend|halt|res
 const MAX_NOTIONAL = 5000;   // tamaño máximo de una posición (margen × apalancamiento), en USDT
 const MAX_MARGIN = 1500;     // margen total abierto en la demo, en USDT
 const MAX_OPENS_DAY = 15;    // aperturas por día
-const MAX_LOSS = 0.15;       // stop en el exchange: se cierra si pierde el 15% del margen
-const RULE = "loss15";
+const MAX_LOSS = 0.30;       // stop en el exchange: se cierra si pierde el 30% del margen
+const RULE = "loss30";
 
 // La clave sale de las variables del servidor o, si no están, de la que Agus pegó en la página (pestaña Claude). Esa se
 // guarda cifrada en la memoria con una llave que sale de las variables del servidor (TELEGRAM_TOKEN y la de la base),
@@ -172,7 +172,7 @@ async function placeStop(sym, side, stopPrice, dual, qty) {
   return String(id);
 }
 async function cancelOrder(sym, orderId) { if (orderId) await call("DELETE", "/openApi/swap/v2/trade/order", { symbol: sym, orderId: orderId }, true).catch(function () {}); }
-// El de la página si está más cerca; si no (o si no tiene), donde se pierde el 15% del margen.
+// El de la página si está más cerca; si no (o si no tiene), donde se pierde el 30% del margen.
 function stopFor(p, entry) {
   const k = MAX_LOSS / p.lev;
   const cap = p.side === "short" ? entry * (1 + k) : entry * (1 - k);
@@ -212,7 +212,7 @@ async function step(positions, nowMs) {
   try {
     const cmap = await contracts();
     const dual = E.dual != null && nowMs - (E.dualAt || 0) < 6 * 3600000 ? E.dual : (E.dual = await dualMode(), E.dualAt = nowMs, E.dual);
-    // ¿BingX cerró alguna por el stop del 15%? Se deja de seguir (la página sigue igual).
+    // ¿BingX cerró alguna por el stop del 30%? Se deja de seguir (la página sigue igual).
     if (checkGone) {
       E.checkedAt = nowMs; changed = true;
       const open = await call("GET", "/openApi/swap/v2/user/positions", {}, true);
@@ -230,7 +230,7 @@ async function step(positions, nowMs) {
         if (exitPx) out.fills.push({ id: id, kind: "exit", reason: byStop ? "stop" : "orden", price: exitPx, qty: m.qty, at: nowMs, why: byStop
           ? "Tocó el stop en tu BingX demo (" + px(exitPx) + "): la regla es cerrar si se pierde el " + MAX_LOSS * 100 + "% del margen, o antes si mi stop estaba más cerca. La cierro también acá para que la cartera sea idéntica a la demo."
           : "Ya no estaba abierta en tu BingX demo (la cerraste ahí o la cerró BingX). La cierro también acá, al último precio (" + px(exitPx) + "), para que la cartera sea idéntica a la demo." });
-        E.failed[id] = { tries: 0, final: true, stopped: true, why: "BingX la cerró el " + new Date(nowMs - 3 * 3600000).toISOString().slice(5, 16).replace(/^(\d\d)-(\d\d)T/, "$2/$1 ") + " por el stop en " + (m.stopPrice ? px(m.stopPrice) : "el exchange") + " (el 15% del margen o el de la página)" };
+        E.failed[id] = { tries: 0, final: true, stopped: true, why: "BingX la cerró el " + new Date(nowMs - 3 * 3600000).toISOString().slice(5, 16).replace(/^(\d\d)-(\d\d)T/, "$2/$1 ") + " por el stop en " + (m.stopPrice ? px(m.stopPrice) : "el exchange") + " (el " + MAX_LOSS * 100 + "% del margen o el de la página)" };
         E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: exitPx, qty: m.qty, part: false, entry: m.price || null, stop: true }]).slice(-150);
         const nm = m.symbol.replace(/^NCSK|2USD-USDT$|-USDT$/g, "");
         out.messages.push(byStop
@@ -284,7 +284,7 @@ async function step(positions, nowMs) {
       if (m.stopId && m.rule === RULE && !pageChanged && !qtyChanged) continue;
       const st = stopFor(p, m.price || p.entry), stopPrice = roundPx(st.price, m.pricePrec != null ? m.pricePrec : 2);
       if (m.stopId && m.rule === RULE && !qtyChanged && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12) { m.pageStop = p.stop || 0; changed = true; continue; }
-      // Ya pierde el 15% o más (por ejemplo, una que estaba abierta antes de la regla): se cierra ahora.
+      // Ya pierde el 30% o más (por ejemplo, una que estaba abierta antes de la regla): se cierra ahora.
       if (!st.page && p.last > 0 && (m.side === "short" ? p.last >= stopPrice : p.last <= stopPrice)) {
         try {
           const d = await closeOn(m.symbol, m.side, m.qty, dual), fp = fillPrice(d);
@@ -303,7 +303,7 @@ async function step(positions, nowMs) {
         const samePx = moved && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12;
         m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; m.stopQty = m.qty; m.stopErrMsg = null; m.stopErr = 0; m.stopTryAt = 0; changed = true;
         if (moved && !samePx) out.messages.push({ title: "Moví el stop de " + p.symbol + " en la demo", text: "Stop en BingX demo en " + px(stopPrice) + (st.page ? ", igual que en la página." : ": ahí se pierde el " + MAX_LOSS * 100 + "% del margen" + (st.pageWider ? " (el de la página está más lejos)." : ".")) });
-        else m.stopNote = st.page ? "el de la página" : "15% del margen";
+        else m.stopNote = st.page ? "el de la página" : MAX_LOSS * 100 + "% del margen";
       } catch (e) {
         if (!m.stopErr) out.error = "BingX demo, stop de " + p.symbol + ": " + (e && e.message || e);
         m.stopErr = (m.stopErr || 0) + 1; m.stopErrMsg = String(e && e.message || e).slice(0, 160); m.stopTryAt = retryAt(e, m.stopErr, nowMs); changed = true;

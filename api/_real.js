@@ -5,7 +5,7 @@
 //   - posición nueva en la página → la abre en BingX real, al TAMAÑO PROPORCIONAL a la cuenta real (si la cartera de la
 //     página vale US$2.000 y la cuenta real 200 USDT, copia el 10%), con el mismo lado, apalancamiento y margen aislado;
 //   - le pone en BingX un STOP de verdad (orden en el exchange, no depende de este servidor): el stop de la página o, si
-//     queda más lejos o no tiene, el que pierde el 15% del margen de esa posición (regla de Agus del 21/12);
+//     queda más lejos o no tiene, el que pierde el 30% del margen de esa posición (regla de Agus del 21/12; primero fue 15%);
 //   - cierre total o parcial en la página → cierra lo mismo en BingX real y cancela el stop si ya no hace falta.
 //
 // PROTECCIONES (además del stop en el exchange):
@@ -27,8 +27,8 @@ const MAX_POS_SHARE = 0.35;          // margen de una posición / cuenta
 const MAX_TOTAL_SHARE = 0.9;         // margen total / cuenta
 const MAX_OPENS_DAY = 8;
 const MAX_SCALE = 0.5;               // nunca más de la mitad del tamaño de la página
-const PROTECT_LOSS = 0.15;           // regla de Agus (21/12): cerrar si se pierde el 15% del margen o más
-const RULE = "loss15";                // si cambia la regla, se vuelven a poner los stops de lo abierto
+const PROTECT_LOSS = 0.30;           // regla de Agus (21/12): cerrar si se pierde el 30% del margen o más
+const RULE = "loss30";                // si cambia la regla, se vuelven a poner los stops de lo abierto
 const DEFAULT_FLOOR = 100;           // USDT
 const CLOSED = /clos|cerrad|trading hours|trading time|not open|suspend|halt|rest time|non-trading/i;
 
@@ -154,7 +154,7 @@ function retryAt(err, tries, nowMs) {
   return m ? +m[1] + 5000 : nowMs + Math.min(30, Math.pow(2, Math.max(1, tries))) * 60000;
 }
 function fillPrice(d) { const o = d && (d.order || d); const p = +(o && (o.avgPrice || o.price)); return p > 0 ? p : null; }
-// Stop en BingX: el de la página si es más cercano; si no (o si no tiene), el que pierde el 15% del margen.
+// Stop en BingX: el de la página si es más cercano; si no (o si no tiene), el que pierde el 30% del margen.
 function stopFor(p, entry) {
   const k = PROTECT_LOSS / p.lev;
   const cap = p.side === "short" ? entry * (1 + k) : entry * (1 - k);
@@ -278,7 +278,7 @@ async function step(positions, pageEquity, nowMs) {
       if (m.stopId && !pageChanged && m.rule === RULE && !qtyChanged) continue;
       const st = stopFor(p, m.price), stopPrice = roundPx(st.price, m.pricePrec || 2);
       if (m.stopId && m.rule === RULE && !qtyChanged && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12) { m.pageStop = p.stop || 0; changed = true; continue; }
-      // Ya pierde el 15% o más: se cierra ahora a mercado.
+      // Ya pierde el 30% o más: se cierra ahora a mercado.
       if (!st.page && p.last > 0 && (m.side === "short" ? p.last >= stopPrice : p.last <= stopPrice)) {
         try {
           const d = await closeOn(m.symbol, m.side, m.qty, dual), fp = fillPrice(d);

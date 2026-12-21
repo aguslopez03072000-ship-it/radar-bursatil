@@ -785,7 +785,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 
   <!-- ===================== CARTERA REAL (BingX, plata de verdad) ===================== -->
   <section class="view" id="view-real" role="tabpanel" aria-labelledby="tab-real" hidden>
-    <div class="view-head"><h2>Cartera real</h2><p>Tu cuenta de futuros de BingX con plata de verdad. Opero con las mismas ideas de la Cartera de Claude, a un tamaño que sale de tu saldo, y cada posición lleva un stop en BingX que la cierra si pierde el 15% del margen.</p></div>
+    <div class="view-head"><h2>Cartera real</h2><p>Tu cuenta de futuros de BingX con plata de verdad. Opero con las mismas ideas de la Cartera de Claude, a un tamaño que sale de tu saldo, y cada posición lleva un stop en BingX que la cierra si pierde el 30% del margen.</p></div>
     <div id="rl-root"><p class="empty">Cargando tu cuenta…</p></div>
   </section>
 
@@ -1927,7 +1927,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (b.open === false) { txt = "En tu BingX demo este contrato no se puede operar ahora (mercado cerrado). Si se cierra acá antes de que abra, allá se cierra en la apertura y puede quedar a otro precio."; warn = true; }
     else if (b.waitingOpen) { txt = "Todavía no está en tu BingX demo: el mercado estaba cerrado y se copia cuando abra."; warn = true; }
     else if (b.notCopied) txt = "No está en tu BingX demo: " + b.notCopied + ".";
-    else if (b.copied && (b.stop || (b.entry && Math.abs(b.entry / p.entry - 1) > 0.0005))) txt = "En tu BingX demo" + (b.entry && Math.abs(b.entry / p.entry - 1) > 0.0005 ? " entró a " + dmPx(b.entry) + (b.stop ? " y" : "") : "") + (b.stop ? " tiene stop en " + dmPx(b.stop) + " (se cierra si pierde el 15% del margen, o antes si el stop de acá está más cerca)" : "") + ".";
+    else if (b.copied && (b.stop || (b.entry && Math.abs(b.entry / p.entry - 1) > 0.0005))) txt = "En tu BingX demo" + (b.entry && Math.abs(b.entry / p.entry - 1) > 0.0005 ? " entró a " + dmPx(b.entry) + (b.stop ? " y" : "") : "") + (b.stop ? " tiene stop en " + dmPx(b.stop) + " (se cierra si pierde el 30% del margen, o antes si el stop de acá está más cerca)" : "") + ".";
     if (txt) c.appendChild(el("p", "bx-note" + (warn ? " warn" : ""), txt));
   }
   function dmBxClosed(c, t) {
@@ -2122,7 +2122,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       });
       row.appendChild(t); row.appendChild(all); row.appendChild(off); box.appendChild(row);
     } else {
-      box.appendChild(el("p", "dm-note", "Plata real: pegá una clave de API nueva de BingX, distinta de la demo, con permiso de leer y de futuros perpetuos, SIN retiro ni transferencias, y limitada a la IP 157.151.157.152. Si tiene permisos de más, la rechazo. Copio a un tamaño proporcional a tu saldo y cada posición lleva un stop en BingX que la cierra si pierde el 15% del margen."));
+      box.appendChild(el("p", "dm-note", "Plata real: pegá una clave de API nueva de BingX, distinta de la demo, con permiso de leer y de futuros perpetuos, SIN retiro ni transferencias, y limitada a la IP 157.151.157.152. Si tiene permisos de más, la rechazo. Copio a un tamaño proporcional a tu saldo y cada posición lleva un stop en BingX que la cierra si pierde el 30% del margen."));
       var form = el("form", "ask-form");
       var k = document.createElement("input"); k.type = "password"; k.placeholder = "API Key"; k.autocomplete = "off"; k.setAttribute("aria-label", "API Key de BingX real");
       var s = document.createElement("input"); s.type = "password"; s.placeholder = "Secret Key"; s.autocomplete = "off"; s.setAttribute("aria-label", "Secret Key de BingX real");

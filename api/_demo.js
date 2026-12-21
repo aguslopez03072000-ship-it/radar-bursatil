@@ -266,7 +266,7 @@ async function applyFills(fills, nowMs) {
       setEntry(st, p, f.price);
       out[f.id] = { kind: "open" };
     } else if (f.kind === "exit") {
-      // BingX demo cerró la copia por su cuenta (tocó el stop del 15% o se cerró porque ya perdía más): la página la cierra
+      // BingX demo cerró la copia por su cuenta (tocó el stop del 30% o se cerró porque ya perdía más): la página la cierra
       // igual, al precio de allá, para que las dos carteras sigan idénticas (pedido de Agus del 21/12).
       const p = st.positions.find(function (x) { return x.id === f.id; });
       if (!p || p.market !== "futuros") continue;
