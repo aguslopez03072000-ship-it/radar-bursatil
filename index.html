@@ -59,6 +59,7 @@ h1, h2, h3 { margin: 0; text-wrap: balance; }
 .good { color: var(--up); } .bad { color: var(--down); }
 .sub { color: var(--muted); font-size: 0.86rem; }
 .empty { color: var(--muted); font-size: 0.92rem; margin: 0; padding: 14px 16px; background: var(--surface); border-radius: var(--r-item); border: 1px dashed var(--line); }
+.empty + .btn { margin-top: 14px; }
 .error { background: var(--down-soft); color: var(--down); padding: 14px 16px; border-radius: var(--r-item); }
 
 /* ---------- Barra de arriba ---------- */
@@ -2050,7 +2051,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   }
   // Copia de la cartera en la cuenta demo de BingX de Agus: conectar o desconectar la clave (solo en sus dispositivos).
   var BX = { node: null, info: null, busy: false };
-  function bxPost(body) { return fetch("/api/demo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ owner: OWNER }, body)) }).then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || "No funcionó."); return j; }); }
+  function bxPost(body) { return fetch("/api/demo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ owner: OWNER }, body)) }).then(function (r) { return r.json().catch(function () { throw new Error("el servidor no respondió bien (puede estar reiniciándose). Probá de nuevo en un minuto."); }); }).then(function (j) { if (!j.ok) throw new Error(j.error || "No funcionó."); return j; }); }
   function bxNode() {
     if (BX.node) return BX.node;
     var box = el("div", "ask"); box.id = "bx";
