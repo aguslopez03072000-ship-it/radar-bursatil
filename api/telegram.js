@@ -329,6 +329,11 @@ async function command(text, site) {
     lines.push(pos.length ? "Posiciones abiertas en la demo:\n" + pos.map(function (p) { return p.symbol + " " + (p.positionSide === "SHORT" ? "corto" : "largo") + " x" + p.leverage + ": " + n2(+p.unrealizedProfit) + " de resultado"; }).join("\n") : "Sin posiciones abiertas en la demo.");
     const ids = Object.keys(s.tracked || {});
     lines.push(ids.length ? "Copiando " + ids.length + " posición(es) de la página." : "Por ahora no hay posiciones de la página para copiar: copio las que abra desde " + (s.since ? fmtAR(s.since) : "ahora") + ".");
+    const sc = s.stops || {};
+    if (ids.length) lines.push(sc.at ? "Stops vistos en BingX (control de las " + fmtAR(sc.at) + "):\n" + ids.map(function (k) {
+      const v = (sc.seen || {})[k], m = s.tracked[k];
+      return m.symbol.replace(/^NCSK/, "").replace(/2USD-USDT$|-USDT$/, "") + ": " + (v ? n2(v.price) : m.at > sc.at - 5 * 60000 ? "recién abierta, todavía sin controlar" : "NO lo encontré");
+    }).join("\n") + (sc.fails ? "\nLas últimas " + sc.fails + " lecturas fallaron: " + sc.err + "." : "") : "Todavía no pude controlar los stops en BingX" + (sc.err ? " (" + sc.err + ")" : "") + ".");
     const fails = Object.keys(s.failed || {}).filter(function (k) { return s.failed[k].final; });
     if (fails.length) lines.push("No pude copiar " + fails.length + ": " + fails.map(function (k) { return s.failed[k].why; }).join("; ") + ".");
     return { text: esc(lines.join("\n\n")) };
