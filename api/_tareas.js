@@ -16,8 +16,8 @@ const ALL = [0, 1, 2, 3, 4, 5, 6], WEEK = [1, 2, 3, 4, 5], WEEKEND = [0, 6];
 const hourly = [];
 for (let h = 10; h <= 22; h++) hourly.push(h + ":07");
 const TASKS = [
-  { id: "lista", name: "Alerta horaria de la lista", days: WEEK, times: ["10:07", "13:07", "16:07", "19:07"] }, // cada 3 horas desde el 21/12 (para ahorrar el plan),
-  { id: "movimientos", name: "Alertas ±15% y reportes de la lista", days: WEEK, times: ["9:20", "15:20", "18:20"] }, // 3 por día desde el 21/12 (para ahorrar el plan),
+  // { id: "lista", ... } — apagada el 21/12: Agus quiere el motivo una sola vez por día (lo da la tarea de las 18:20)
+  { id: "movimientos", name: "Alertas ±15% y reportes de la lista", days: WEEK, times: ["18:20"] }, // una vez por día desde el 21/12 (para ahorrar el plan)
   { id: "finde", name: "Alertas fin de semana (BingX 24/7)", days: WEEKEND, times: ["10:20", "21:20"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
   { id: "bitcoin", name: "Alerta bitcoin ±10% (diaria)", days: ALL, times: ["8:17"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
   { id: "cartera", name: "Cartera de Claude", days: ALL, times: ["14:37", "17:37"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
