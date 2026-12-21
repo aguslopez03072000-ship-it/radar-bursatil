@@ -5,7 +5,7 @@
 //   - posición nueva en la página → la abre en BingX real, al TAMAÑO PROPORCIONAL a la cuenta real (si la cartera de la
 //     página vale US$2.000 y la cuenta real 200 USDT, copia el 10%), con el mismo lado, apalancamiento y margen aislado;
 //   - le pone en BingX un STOP de verdad (orden en el exchange, no depende de este servidor): el stop de la página o, si
-//     la página no tiene, uno de protección que pierde a lo sumo el 60% del margen de esa posición;
+//     queda más lejos o no tiene, el que pierde el 15% del margen de esa posición (regla de Agus del 21/12);
 //   - cierre total o parcial en la página → cierra lo mismo en BingX real y cancela el stop si ya no hace falta.
 //
 // PROTECCIONES (además del stop en el exchange):
@@ -27,7 +27,8 @@ const MAX_POS_SHARE = 0.35;          // margen de una posición / cuenta
 const MAX_TOTAL_SHARE = 0.9;         // margen total / cuenta
 const MAX_OPENS_DAY = 8;
 const MAX_SCALE = 0.5;               // nunca más de la mitad del tamaño de la página
-const PROTECT_LOSS = 0.6;            // stop de protección: pierde a lo sumo el 60% del margen
+const PROTECT_LOSS = 0.15;           // regla de Agus (21/12): cerrar si se pierde el 15% del margen o más
+const RULE = "loss15";                // si cambia la regla, se vuelven a poner los stops de lo abierto
 const DEFAULT_FLOOR = 100;           // USDT
 const CLOSED = /clos|cerrad|trading hours|trading time|not open|suspend|halt|rest time|non-trading/i;
 
@@ -144,10 +145,12 @@ async function placeStop(sym, side, stopPrice, dual) {
 }
 async function cancelOrder(sym, orderId) { if (orderId) await call("DELETE", "/openApi/swap/v2/trade/order", { symbol: sym, orderId: orderId }, true).catch(function () {}); }
 function fillPrice(d) { const o = d && (d.order || d); const p = +(o && (o.avgPrice || o.price)); return p > 0 ? p : null; }
+// Stop en BingX: el de la página si es más cercano; si no (o si no tiene), el que pierde el 15% del margen.
 function stopFor(p, entry) {
-  if (p.stop > 0) return { price: p.stop, page: true };
   const k = PROTECT_LOSS / p.lev;
-  return { price: p.side === "short" ? entry * (1 + k) : entry * (1 - k), page: false };
+  const cap = p.side === "short" ? entry * (1 + k) : entry * (1 - k);
+  if (p.stop > 0 && (p.side === "short" ? p.stop <= cap : p.stop >= cap)) return { price: p.stop, page: true };
+  return { price: cap, page: false, pageWider: p.stop > 0 };
 }
 
 function n(x, d) { return Number(x).toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
@@ -173,7 +176,7 @@ async function step(positions, pageEquity, nowMs) {
     const target = m.qty0 * (p.qty / m.page0);
     return m.qty - target > Math.max(m.minQty || 0, m.qty0 * 0.02);
   });
-  const restop = Object.keys(E.pos).filter(function (id) { const p = byId[id], m = E.pos[id]; return p && m && p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9; });
+  const restop = Object.keys(E.pos).filter(function (id) { const p = byId[id], m = E.pos[id]; return p && m && ((p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9) || m.rule !== RULE); });
   const checkGone = Object.keys(E.pos).length && nowMs - (E.checkedAt || 0) > 5 * 60000;
   if (!want.length && !toFix.length && !restop.length && !checkGone) return out;
   let changed = false;
@@ -232,11 +235,11 @@ async function step(positions, pageEquity, nowMs) {
         const st = stopFor(p, fp), stopPrice = roundPx(st.price, c.pricePrec);
         let stopId = null, stopErr = null;
         try { stopId = await placeStop(p.perp, p.side, stopPrice, dual); } catch (e) { stopErr = String(e && e.message || e); }
-        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, at: nowMs, price: fp, margin: margin, stopId: stopId, stopPrice: stopId ? stopPrice : null, pageStop: p.stop || 0 };
+        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, at: nowMs, price: fp, margin: margin, stopId: stopId, stopPrice: stopId ? stopPrice : null, pageStop: p.stop || 0, rule: RULE };
         E.opens = (E.opens || 0) + 1;
         delete E.failed[p.id]; changed = true;
         E.log = (E.log || []).concat([{ posId: p.id, at: nowMs, open: true, price: fp, qty: qty, symbol: p.perp, side: p.side, lev: p.lev, margin: margin, stopPrice: stopId ? stopPrice : null }]).slice(-150);
-        out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "En tu BingX REAL: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + " a " + px(fp) + ", con " + usdt(margin) + " de margen (" + n(scale * 100, 1) + "% del tamaño de la página). " + (stopId ? "Stop puesto en BingX en " + px(stopPrice) + (st.page ? " (el de la página)." : " (de protección: la página no tiene stop; pierde a lo sumo el " + PROTECT_LOSS * 100 + "% del margen).") : "⚠️ No pude poner el stop en BingX (" + stopErr + "): vuelvo a intentar en el próximo minuto.") });
+        out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "En tu BingX REAL: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + " a " + px(fp) + ", con " + usdt(margin) + " de margen (" + n(scale * 100, 1) + "% del tamaño de la página). " + (stopId ? "Stop puesto en BingX en " + px(stopPrice) + (st.page ? " (el de la página, más cerca que el límite del " + PROTECT_LOSS * 100 + "%)." : " (ahí se pierde el " + PROTECT_LOSS * 100 + "% del margen" + (st.pageWider ? "; el stop de la página está más lejos" : "") + ").") : "⚠️ No pude poner el stop en BingX (" + stopErr + "): vuelvo a intentar en el próximo minuto.") });
       } catch (e) {
         const msg = String(e && e.message || e);
         if (CLOSED.test(msg) && nowMs - p.openedAt < 3 * 86400000) {
@@ -251,14 +254,15 @@ async function step(positions, pageEquity, nowMs) {
       const m = E.pos[id], p = byId[id];
       if (!p) continue;
       const pageChanged = p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9;
-      if (m.stopId && !pageChanged) continue;
+      if (m.stopId && !pageChanged && m.rule === RULE) continue;
       const st = stopFor(p, m.price), stopPrice = roundPx(st.price, m.pricePrec || 2);
+      if (m.stopId && m.rule === RULE && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12) { m.pageStop = p.stop || 0; changed = true; continue; }
       try {
         const newId = await placeStop(m.symbol, m.side, stopPrice, dual);
         if (m.stopId) await cancelOrder(m.symbol, m.stopId);
         const moved = !!m.stopId;
-        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; changed = true;
-        out.messages.push({ title: (moved ? "Moví el stop de " : "Puse el stop de ") + p.symbol, text: "Stop en BingX real en " + px(stopPrice) + (st.page ? ", igual que en la página." : ".") });
+        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; changed = true;
+        out.messages.push({ title: (moved ? "Moví el stop de " : "Puse el stop de ") + p.symbol, text: "Stop en BingX real en " + px(stopPrice) + (st.page ? ", igual que en la página." : ": ahí se pierde el " + PROTECT_LOSS * 100 + "% del margen" + (st.pageWider ? " (el de la página está más lejos)." : ".")) });
       } catch (e) { out.error = "BingX real, stop de " + p.symbol + ": " + (e && e.message || e); }
     }
 

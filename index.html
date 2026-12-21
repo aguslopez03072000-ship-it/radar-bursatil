@@ -785,7 +785,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 
   <!-- ===================== CARTERA REAL (BingX, plata de verdad) ===================== -->
   <section class="view" id="view-real" role="tabpanel" aria-labelledby="tab-real" hidden>
-    <div class="view-head"><h2>Cartera real</h2><p>Tu cuenta de futuros de BingX con plata de verdad. Opero con las mismas ideas de la Cartera de Claude, a un tamaño que sale de tu saldo, y cada posición lleva su stop puesto en BingX.</p></div>
+    <div class="view-head"><h2>Cartera real</h2><p>Tu cuenta de futuros de BingX con plata de verdad. Opero con las mismas ideas de la Cartera de Claude, a un tamaño que sale de tu saldo, y cada posición lleva un stop en BingX que la cierra si pierde el 15% del margen.</p></div>
     <div id="rl-root"><p class="empty">Cargando tu cuenta…</p></div>
   </section>
 
@@ -2122,7 +2122,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       });
       row.appendChild(t); row.appendChild(all); row.appendChild(off); box.appendChild(row);
     } else {
-      box.appendChild(el("p", "dm-note", "Plata real: pegá una clave de API nueva de BingX, distinta de la demo, con permiso de leer y de futuros perpetuos, SIN retiro ni transferencias, y limitada a la IP 157.151.157.152. Si tiene permisos de más, la rechazo. Copio a un tamaño proporcional a tu saldo y pongo cada stop en BingX."));
+      box.appendChild(el("p", "dm-note", "Plata real: pegá una clave de API nueva de BingX, distinta de la demo, con permiso de leer y de futuros perpetuos, SIN retiro ni transferencias, y limitada a la IP 157.151.157.152. Si tiene permisos de más, la rechazo. Copio a un tamaño proporcional a tu saldo y cada posición lleva un stop en BingX que la cierra si pierde el 15% del margen."));
       var form = el("form", "ask-form");
       var k = document.createElement("input"); k.type = "password"; k.placeholder = "API Key"; k.autocomplete = "off"; k.setAttribute("aria-label", "API Key de BingX real");
       var s = document.createElement("input"); s.type = "password"; s.placeholder = "Secret Key"; s.autocomplete = "off"; s.setAttribute("aria-label", "Secret Key de BingX real");
@@ -2252,7 +2252,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (!J.info || !J.info.connected) {
       var intro = el("div", "dm-hero rl-hero");
       intro.appendChild(el("div", "k", "Todavía no hay una cuenta conectada"));
-      intro.appendChild(el("p", "dm-note", "Cuando conectes tu clave, esta pestaña muestra tu saldo real de BingX y opera con él: cada posición en futuros que abra en la Cartera de Claude la abro acá, a un tamaño proporcional a tu saldo (con 200 USDT, cerca del 9% de lo que abro allá), con su stop puesto en BingX. Topes: hasta el 35% de la cuenta por posición, el 90% entre todas, x5 y 8 aperturas por día. Si la cuenta baja de 100 USDT, freno solo."));
+      intro.appendChild(el("p", "dm-note", "Cuando conectes tu clave, esta pestaña muestra tu saldo real de BingX y opera con él: cada posición en futuros que abra en la Cartera de Claude la abro acá, a un tamaño proporcional a tu saldo (con 200 USDT, cerca del 9% de lo que abro allá), con su stop puesto en BingX: si una posición pierde el 15% de su margen, se cierra sola. Topes: hasta el 35% de la cuenta por posición, el 90% entre todas, x5 y 8 aperturas por día. Si la cuenta baja de 100 USDT, freno solo."));
       wrap.appendChild(intro);
       wrap.appendChild(brNode());
       return;
