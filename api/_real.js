@@ -138,8 +138,12 @@ async function closeOn(sym, side, qty, dual) {
   return call("POST", "/openApi/swap/v2/trade/order", o, true);
 }
 // Stop en el exchange: cierra toda la posición si el precio de marca toca stopPrice.
-async function placeStop(sym, side, stopPrice, dual) {
-  const d = await call("POST", "/openApi/swap/v2/trade/order", { symbol: sym, side: side === "short" ? "BUY" : "SELL", positionSide: ps(side, dual), type: "STOP_MARKET", stopPrice: stopPrice, closePosition: "true", workingType: "MARK_PRICE" }, true);
+// BingX pide la cantidad en las órdenes de stop ("quantity or stopPrice is must"): se pone la de la posición y, si se
+// cierra una parte, se vuelve a poner con la cantidad nueva.
+async function placeStop(sym, side, stopPrice, dual, qty) {
+  const o0 = { symbol: sym, side: side === "short" ? "BUY" : "SELL", positionSide: ps(side, dual), type: "STOP_MARKET", stopPrice: stopPrice, quantity: qty, workingType: "MARK_PRICE" };
+  if (!dual) o0.reduceOnly = "true";
+  const d = await call("POST", "/openApi/swap/v2/trade/order", o0, true);
   const o = d && (d.order || d);
   return o && (o.orderId || o.orderID) ? String(o.orderId || o.orderID) : null;
 }
@@ -176,7 +180,7 @@ async function step(positions, pageEquity, nowMs) {
     const target = m.qty0 * (p.qty / m.page0);
     return m.qty - target > Math.max(m.minQty || 0, m.qty0 * 0.02);
   });
-  const restop = Object.keys(E.pos).filter(function (id) { const p = byId[id], m = E.pos[id]; return p && m && ((p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9) || m.rule !== RULE); });
+  const restop = Object.keys(E.pos).filter(function (id) { const p = byId[id], m = E.pos[id]; return p && m && ((p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9) || m.rule !== RULE || !m.stopId || (m.stopQty != null && Math.abs(m.stopQty - m.qty) > 1e-12)); });
   const checkGone = Object.keys(E.pos).length && nowMs - (E.checkedAt || 0) > 5 * 60000;
   if (!want.length && !toFix.length && !restop.length && !checkGone) return out;
   let changed = false;
@@ -235,8 +239,8 @@ async function step(positions, pageEquity, nowMs) {
         const fp = fillPrice(d) || p.entry;
         const st = stopFor(p, fp), stopPrice = roundPx(st.price, c.pricePrec);
         let stopId = null, stopErr = null;
-        try { stopId = await placeStop(p.perp, p.side, stopPrice, dual); } catch (e) { stopErr = String(e && e.message || e); }
-        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, at: nowMs, price: fp, margin: margin, stopId: stopId, stopPrice: stopId ? stopPrice : null, pageStop: p.stop || 0, rule: RULE };
+        try { stopId = await placeStop(p.perp, p.side, stopPrice, dual, qty); } catch (e) { stopErr = String(e && e.message || e); }
+        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, at: nowMs, price: fp, margin: margin, stopId: stopId, stopPrice: stopId ? stopPrice : null, pageStop: p.stop || 0, rule: RULE, stopQty: stopId ? qty : null };
         E.opens = (E.opens || 0) + 1;
         delete E.failed[p.id]; changed = true;
         E.log = (E.log || []).concat([{ posId: p.id, at: nowMs, open: true, price: fp, qty: qty, symbol: p.perp, side: p.side, lev: p.lev, margin: margin, stopPrice: stopId ? stopPrice : null }]).slice(-150);
@@ -255,9 +259,10 @@ async function step(positions, pageEquity, nowMs) {
       const m = E.pos[id], p = byId[id];
       if (!p) continue;
       const pageChanged = p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9;
-      if (m.stopId && !pageChanged && m.rule === RULE) continue;
+      const qtyChanged = m.stopQty != null && Math.abs(m.stopQty - m.qty) > 1e-12;
+      if (m.stopId && !pageChanged && m.rule === RULE && !qtyChanged) continue;
       const st = stopFor(p, m.price), stopPrice = roundPx(st.price, m.pricePrec || 2);
-      if (m.stopId && m.rule === RULE && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12) { m.pageStop = p.stop || 0; changed = true; continue; }
+      if (m.stopId && m.rule === RULE && !qtyChanged && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12) { m.pageStop = p.stop || 0; changed = true; continue; }
       // Ya pierde el 15% o más: se cierra ahora a mercado.
       if (!st.page && p.last > 0 && (m.side === "short" ? p.last >= stopPrice : p.last <= stopPrice)) {
         try {
@@ -270,11 +275,12 @@ async function step(positions, pageEquity, nowMs) {
         continue;
       }
       try {
-        const newId = await placeStop(m.symbol, m.side, stopPrice, dual);
+        const newId = await placeStop(m.symbol, m.side, stopPrice, dual, m.qty);
         if (m.stopId) await cancelOrder(m.symbol, m.stopId);
         const moved = !!m.stopId;
-        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; changed = true;
-        out.messages.push({ title: (moved ? "Moví el stop de " : "Puse el stop de ") + p.symbol, text: "Stop en BingX real en " + px(stopPrice) + (st.page ? ", igual que en la página." : ": ahí se pierde el " + PROTECT_LOSS * 100 + "% del margen" + (st.pageWider ? " (el de la página está más lejos)." : ".")) });
+        const samePx = Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12 && moved;
+        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; m.stopQty = m.qty; changed = true;
+        if (!samePx) out.messages.push({ title: (moved ? "Moví el stop de " : "Puse el stop de ") + p.symbol, text: "Stop en BingX real en " + px(stopPrice) + (st.page ? ", igual que en la página." : ": ahí se pierde el " + PROTECT_LOSS * 100 + "% del margen" + (st.pageWider ? " (el de la página está más lejos)." : ".")) });
       } catch (e) { out.error = "BingX real, stop de " + p.symbol + ": " + (e && e.message || e); }
     }
 

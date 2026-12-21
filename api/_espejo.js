@@ -161,8 +161,10 @@ async function closeOn(sym, side, qty, dual) {
   return call("POST", "/openApi/swap/v2/trade/order", o, true);
 }
 function roundPx(p, prec) { const f = Math.pow(10, prec); return Math.round(p * f) / f; }
-async function placeStop(sym, side, stopPrice, dual) {
-  const o = { symbol: sym, side: side === "short" ? "BUY" : "SELL", positionSide: dual ? (side === "short" ? "SHORT" : "LONG") : "BOTH", type: "STOP_MARKET", stopPrice: stopPrice, closePosition: "true", workingType: "MARK_PRICE" };
+async function placeStop(sym, side, stopPrice, dual, qty) {
+  // BingX pide la cantidad ("quantity or stopPrice is must"); si se cierra una parte, se vuelve a poner.
+  const o = { symbol: sym, side: side === "short" ? "BUY" : "SELL", positionSide: dual ? (side === "short" ? "SHORT" : "LONG") : "BOTH", type: "STOP_MARKET", stopPrice: stopPrice, quantity: qty, workingType: "MARK_PRICE" };
+  if (!dual) o.reduceOnly = "true";
   const d = await call("POST", "/openApi/swap/v2/trade/order", o, true);
   const x = d && (d.order || d); const id = x && (x.orderId || x.orderID);
   if (!id) throw new Error("BingX no devolvió el número de la orden de stop");
@@ -197,7 +199,7 @@ async function step(positions, nowMs) {
     const target = m.qty0 * (p.qty / m.page0);
     return m.qty - target > Math.max(m.minQty || 0, m.qty0 * 0.02);
   });
-  const restop = Object.keys(E.pos).filter(function (id) { const p = byId[id], m = E.pos[id]; return p && m && (!m.stopId || m.rule !== RULE || (p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9)); });
+  const restop = Object.keys(E.pos).filter(function (id) { const p = byId[id], m = E.pos[id]; return p && m && (!m.stopId || m.rule !== RULE || (p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9) || (m.stopQty != null && Math.abs(m.stopQty - m.qty) > 1e-12)); });
   const checkGone = Object.keys(E.pos).some(function (id) { return E.pos[id].stopId; }) && nowMs - (E.checkedAt || 0) > 5 * 60000;
   if (!want.length && !toFix.length && !restop.length && !checkGone) return out;
   let changed = false;
@@ -260,9 +262,10 @@ async function step(positions, nowMs) {
       const m = E.pos[id], p = byId[id];
       if (!p || toFix.indexOf(id) >= 0) continue;
       const pageChanged = p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9;
-      if (m.stopId && m.rule === RULE && !pageChanged) continue;
+      const qtyChanged = m.stopQty != null && Math.abs(m.stopQty - m.qty) > 1e-12;
+      if (m.stopId && m.rule === RULE && !pageChanged && !qtyChanged) continue;
       const st = stopFor(p, m.price || p.entry), stopPrice = roundPx(st.price, m.pricePrec != null ? m.pricePrec : 2);
-      if (m.stopId && m.rule === RULE && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12) { m.pageStop = p.stop || 0; changed = true; continue; }
+      if (m.stopId && m.rule === RULE && !qtyChanged && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12) { m.pageStop = p.stop || 0; changed = true; continue; }
       // Ya pierde el 15% o más (por ejemplo, una que estaba abierta antes de la regla): se cierra ahora.
       if (!st.page && p.last > 0 && (m.side === "short" ? p.last >= stopPrice : p.last <= stopPrice)) {
         try {
@@ -275,11 +278,12 @@ async function step(positions, nowMs) {
         continue;
       }
       try {
-        const newId = await placeStop(m.symbol, m.side, stopPrice, dual);
+        const newId = await placeStop(m.symbol, m.side, stopPrice, dual, m.qty);
         if (m.stopId) await cancelOrder(m.symbol, m.stopId);
         const moved = !!m.stopId;
-        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; m.stopErrMsg = null; changed = true;
-        if (moved) out.messages.push({ title: "Moví el stop de " + p.symbol + " en la demo", text: "Stop en BingX demo en " + px(stopPrice) + (st.page ? ", igual que en la página." : ": ahí se pierde el " + MAX_LOSS * 100 + "% del margen" + (st.pageWider ? " (el de la página está más lejos)." : ".")) });
+        const samePx = moved && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12;
+        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; m.stopQty = m.qty; m.stopErrMsg = null; changed = true;
+        if (moved && !samePx) out.messages.push({ title: "Moví el stop de " + p.symbol + " en la demo", text: "Stop en BingX demo en " + px(stopPrice) + (st.page ? ", igual que en la página." : ": ahí se pierde el " + MAX_LOSS * 100 + "% del margen" + (st.pageWider ? " (el de la página está más lejos)." : ".")) });
         else m.stopNote = st.page ? "el de la página" : "15% del margen";
       } catch (e) {
         if (!m.stopErr) out.error = "BingX demo, stop de " + p.symbol + ": " + (e && e.message || e);
