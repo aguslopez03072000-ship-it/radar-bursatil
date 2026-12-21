@@ -733,6 +733,12 @@ module.exports = async function handler(req, res) {
           if (!ok) await store.cmd(["RPUSH", "radar:demo:outbox", JSON.stringify({ kind: "espejo", title: m.title, text: m.text, queuedAt: nowMs })]).catch(function () {});
         }
         if (em.error) journalErrs.push(em.error);
+        const ea = await espejo.audit(dm.positionsList, nowMs).catch(function () { return { messages: [] }; });
+        for (const m of ea.messages) {
+          let ok = false;
+          if (ch.tgToken && ch.tgChat) { try { await tg.send(ch.tgToken, ch.tgChat, "espejo", m.title, m.text, null); sent = true; ok = true; } catch (e) { errsAll.push(String(e && e.message || e)); } }
+          if (!ok) await store.cmd(["RPUSH", "radar:demo:outbox", JSON.stringify({ kind: "espejo", title: m.title, text: m.text, queuedAt: nowMs })]).catch(function () {});
+        }
       } catch (e) { journalErrs.push("BingX demo: " + String(e && e.message || e)); }
     }
     // Copia en la cuenta REAL de BingX (plata de verdad; ver _real.js). Avisa siempre, aunque los avisos estén en silencio.
@@ -747,7 +753,9 @@ module.exports = async function handler(req, res) {
         if (rm.error) journalErrs.push(rm.error);
       } catch (e) { journalErrs.push("BingX real: " + String(e && e.message || e)); }
       const sn = await real.snapshot(nowMs).catch(function () { return { messages: [] }; });
-      for (const m of sn.messages || []) {
+      const ra = await real.audit(dm.positionsList, nowMs).catch(function () { return { messages: [] }; });
+      const rd = await real.daily(nowMs).catch(function (e) { journalErrs.push("Resumen de BingX real: " + String(e && e.message || e)); return { messages: [] }; });
+      for (const m of (sn.messages || []).concat(ra.messages || [], rd.messages || [])) {
         let ok = false;
         if (ch.tgToken && ch.tgChat) { try { await tg.send(ch.tgToken, ch.tgChat, "real", m.title, m.text, null); sent = true; ok = true; } catch (e) { errsAll.push(String(e && e.message || e)); } }
         if (!ok) await store.cmd(["RPUSH", "radar:demo:outbox", JSON.stringify({ kind: "real", title: m.title, text: m.text, queuedAt: nowMs })]).catch(function () {});

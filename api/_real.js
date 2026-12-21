@@ -443,4 +443,80 @@ async function info() {
   return { connected: !!(c.key && c.secret), since: E.since || null, copying: Object.keys(E.pos || {}).length, paused: S.paused, pausedWhy: S.pausedWhy, floor: S.floor };
 }
 
-module.exports = { enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, closeAll: closeAll, settings: settings, setSettings: setSettings, viewInfo: viewInfo, info: info, cartera: cartera, snapshot: snapshot, permIssues: permIssues, DEFAULT_FLOOR: DEFAULT_FLOOR };
+// ¿La copia y la Cartera de Claude coinciden? Cada 10 minutos compara las tres cosas (la página, lo que sigue la copia
+// y lo que hay de verdad en BingX) y avisa una vez por cada diferencia (pedido de Agus del 21/12). No avisa lo que ya
+// avisó por otro lado (mercado cerrado esperando apertura).
+async function audit(positions, nowMs) {
+  const out = { messages: [] };
+  if (!(await enabled())) return out;
+  if (!(await store.once(KEY + ":audit", 10 * 60000))) return out;
+  const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
+  const pos = E.pos || {}, failed = E.failed || {}, since = E.since || nowMs;
+  const futs = (positions || []).filter(function (p) { return p.market === "futuros" && p.perp; });
+  const byId = {}; futs.forEach(function (p) { byId[p.id] = p; });
+  const issues = [];
+  const paused = (await settings()).paused; // frenada a propósito: lo que no copia no es una diferencia
+  futs.forEach(function (p) {
+    const f = failed[p.id];
+    if (paused) return;
+    if (p.openedAt >= since && !pos[p.id] && !(f && (f.final || f.waiting)) && nowMs - p.openedAt > 10 * 60000)
+      issues.push({ k: "falta:" + p.id, t: p.symbol + ": abierta en la Cartera de Claude desde " + hhmm(p.openedAt) + ", pero no en BingX real" + (f && f.why ? " (último error: " + f.why + ")" : "") + "." });
+  });
+  Object.keys(pos).forEach(function (id) {
+    const m = pos[id];
+    if (!byId[id] && !m.waitClose && nowMs - m.at > 10 * 60000) issues.push({ k: "sobra:" + id, t: nice(m.symbol) + ": la Cartera de Claude ya la cerró, pero en BingX real sigue abierta (" + n(m.qty, Math.min(m.prec || 4, 6)) + ")." });
+  });
+  if (Object.keys(pos).length) {
+    let live = null;
+    try { live = await call("GET", "/openApi/swap/v2/user/positions", {}, true); } catch (e) { live = null; }
+    if (Array.isArray(live)) {
+      const q = {}; live.forEach(function (x) { const a = +x.positionAmt; if (!a) return; const sd = String(x.positionSide || "").toUpperCase(); const side = sd === "SHORT" || (sd === "BOTH" && a < 0) ? "short" : "long"; q[x.symbol + "|" + side] = (q[x.symbol + "|" + side] || 0) + Math.abs(a); });
+      const want = {}; Object.keys(pos).forEach(function (id) { const m = pos[id]; const k = m.symbol + "|" + m.side; want[k] = want[k] || { qty: 0, prec: m.prec, minQty: m.minQty, symbol: m.symbol, side: m.side, newest: 0 }; want[k].qty += m.qty; want[k].newest = Math.max(want[k].newest, m.at); });
+      Object.keys(want).forEach(function (k) {
+        const w = want[k], have = q[k] || 0;
+        if (nowMs - w.newest < 5 * 60000 || have === 0) return; // si no está, la revisión de cada 5 minutos ya lo maneja
+        if (Math.abs(have - w.qty) > Math.max(w.minQty || 0, w.qty * 0.02)) issues.push({ k: "cant:" + k + ":" + w.qty + ":" + have, t: nice(w.symbol) + " (" + (w.side === "short" ? "corto" : "largo") + "): en BingX real hay " + n(have, Math.min(w.prec || 4, 6)) + " y la copia espera " + n(w.qty, Math.min(w.prec || 4, 6)) + ". ¿Cerraste una parte a mano?" });
+      });
+    }
+  }
+  const fresh = [];
+  for (const it of issues) if (await store.once(KEY + ":desync:" + it.k, 12 * 3600000)) fresh.push(it.t);
+  if (fresh.length) out.messages.push({ title: "⚠️ BingX real y la Cartera de Claude no coinciden", text: fresh.join("\n") + "\n\nLo reviso solo cada 10 minutos; si sigue igual no te lo repito hasta dentro de 12 horas." });
+  return out;
+}
+function hhmm(ms) { const d = new Date(ms - 3 * 3600000); return String(d.getUTCDate()).padStart(2, "0") + "/" + String(d.getUTCMonth() + 1).padStart(2, "0") + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
+
+// Resumen de la cuenta real por Telegram, todos los días a las 21 de Argentina (pedido de Agus del 21/12).
+async function daily(nowMs) {
+  const out = { messages: [] };
+  if (!(await enabled())) return out;
+  const ar = new Date(nowMs - 3 * 3600000), today = ar.toISOString().slice(0, 10);
+  if (ar.getUTCHours() < 21) return out;
+  if (!(await store.once("radar:real:daily:" + today, 30 * 3600000))) return out;
+  const c = await cartera(nowMs);
+  if (!c.info || !c.info.connected) return out;
+  const b = c.balance || {}, inc = c.income || {}, pos = c.positions || [];
+  const unreal = pos.reduce(function (a, q) { return a + (q.pnl || 0); }, 0);
+  const lines = [];
+  if (b.error) lines.push("No pude leer el saldo ahora (" + b.error + ").");
+  else lines.push("Saldo: " + usdt(b.equity) + (b.available != null ? " (" + usdt(b.available) + " libres)" : "") + ".");
+  if (!inc.error) {
+    const dayRes = (inc.byDay || {})[today] || 0;
+    const total = inc.pnl + inc.fees + inc.funding + inc.other + unreal;
+    lines.push("Hoy, lo ya cerrado dejó " + sg(dayRes) + " (con comisiones y financiamiento). Desde que empezaste: " + sg(total) + (c.startEquity ? " (" + (total >= 0 ? "+" : "−") + n(Math.abs(total / c.startEquity * 100), 1) + "%)" : "") + ", contando lo abierto.");
+  }
+  const dayStart = Date.parse(today + "T00:00:00Z") + 3 * 3600000;
+  const todayLog = (c.log || []).filter(function (x) { return x.at >= dayStart; });
+  const opened = todayLog.filter(function (x) { return x.open; }).length, closed = todayLog.filter(function (x) { return !x.open && !x.part; }).length;
+  lines.push(opened || closed ? "Hoy abrí " + opened + " y se cerraron " + closed + "." : "Hoy no abrí ni cerré nada.");
+  if (pos.length) {
+    lines.push("Abierto ahora (" + sg(unreal) + "):");
+    pos.forEach(function (q) { lines.push("• " + q.name + " " + (q.side === "short" ? "corto" : "largo") + (q.lev ? " x" + q.lev : "") + ": " + sg(q.pnl) + (q.margin > 0 ? " (" + (q.pnl >= 0 ? "+" : "−") + n(Math.abs(q.pnl / q.margin * 100), 1) + "% del margen)" : "") + (q.stop ? ", stop " + px(q.stop) : q.copied ? "" : ", no es del Radar")); });
+  } else lines.push("No hay nada abierto.");
+  if (c.info.paused) lines.push("La copia está frenada" + (c.info.pausedWhy ? " (" + c.info.pausedWhy + ")" : "") + ": mandá /reanudar para seguir.");
+  out.messages.push({ title: "Resumen del día de tu BingX real", text: lines.join("\n") });
+  return out;
+}
+function sg(x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + usdt(Math.abs(x)); }
+
+module.exports = { audit: audit, daily: daily, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, closeAll: closeAll, settings: settings, setSettings: setSettings, viewInfo: viewInfo, info: info, cartera: cartera, snapshot: snapshot, permIssues: permIssues, DEFAULT_FLOOR: DEFAULT_FLOOR };

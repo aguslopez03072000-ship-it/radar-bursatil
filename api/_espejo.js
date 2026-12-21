@@ -371,4 +371,46 @@ async function viewInfo() {
   return { pos: E.pos || {}, failed: E.failed || {}, log: E.log || [], since: E.since || null };
 }
 
-module.exports = { viewInfo: viewInfo, demoOpen: demoOpen, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, info: info, VST_HOSTS: VST_HOSTS };
+// ¿La copia y la Cartera de Claude coinciden? Cada 10 minutos compara las tres cosas (la página, lo que sigue la copia
+// y lo que hay de verdad en BingX) y avisa una vez por cada diferencia (pedido de Agus del 21/12). No avisa lo que ya
+// avisó por otro lado (mercado cerrado esperando apertura).
+async function audit(positions, nowMs) {
+  const out = { messages: [] };
+  if (!(await enabled())) return out;
+  if (!(await store.once(KEY + ":audit", 10 * 60000))) return out;
+  const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
+  const pos = E.pos || {}, failed = E.failed || {}, since = E.since || nowMs;
+  const futs = (positions || []).filter(function (p) { return p.market === "futuros" && p.perp; });
+  const byId = {}; futs.forEach(function (p) { byId[p.id] = p; });
+  const issues = [];
+  futs.forEach(function (p) {
+    const f = failed[p.id];
+    if (p.openedAt >= since && !pos[p.id] && !(f && (f.final || f.waiting)) && nowMs - p.openedAt > 10 * 60000)
+      issues.push({ k: "falta:" + p.id, t: p.symbol + ": abierta en la Cartera de Claude desde " + hhmm(p.openedAt) + ", pero no en BingX demo" + (f && f.why ? " (último error: " + f.why + ")" : "") + "." });
+  });
+  Object.keys(pos).forEach(function (id) {
+    const m = pos[id];
+    if (!byId[id] && !m.waitClose && nowMs - m.at > 10 * 60000) issues.push({ k: "sobra:" + id, t: nice(m.symbol) + ": la Cartera de Claude ya la cerró, pero en BingX demo sigue abierta (" + n(m.qty, Math.min(m.prec || 4, 6)) + ")." });
+  });
+  if (Object.keys(pos).length) {
+    let live = null;
+    try { live = await call("GET", "/openApi/swap/v2/user/positions", {}, true); } catch (e) { live = null; }
+    if (Array.isArray(live)) {
+      const q = {}; live.forEach(function (x) { const a = +x.positionAmt; if (!a) return; const sd = String(x.positionSide || "").toUpperCase(); const side = sd === "SHORT" || (sd === "BOTH" && a < 0) ? "short" : "long"; q[x.symbol + "|" + side] = (q[x.symbol + "|" + side] || 0) + Math.abs(a); });
+      const want = {}; Object.keys(pos).forEach(function (id) { const m = pos[id]; const k = m.symbol + "|" + m.side; want[k] = want[k] || { qty: 0, prec: m.prec, minQty: m.minQty, symbol: m.symbol, side: m.side, newest: 0 }; want[k].qty += m.qty; want[k].newest = Math.max(want[k].newest, m.at); });
+      Object.keys(want).forEach(function (k) {
+        const w = want[k], have = q[k] || 0;
+        if (nowMs - w.newest < 5 * 60000 || have === 0) return; // si no está, la revisión de cada 5 minutos ya lo maneja
+        if (Math.abs(have - w.qty) > Math.max(w.minQty || 0, w.qty * 0.02)) issues.push({ k: "cant:" + k + ":" + w.qty + ":" + have, t: nice(w.symbol) + " (" + (w.side === "short" ? "corto" : "largo") + "): en BingX demo hay " + n(have, Math.min(w.prec || 4, 6)) + " y la copia espera " + n(w.qty, Math.min(w.prec || 4, 6)) + ". ¿Cerraste una parte a mano?" });
+      });
+    }
+  }
+  const fresh = [];
+  for (const it of issues) if (await store.once(KEY + ":desync:" + it.k, 12 * 3600000)) fresh.push(it.t);
+  if (fresh.length) out.messages.push({ title: "⚠️ BingX demo y la Cartera de Claude no coinciden", text: fresh.join("\n") + "\n\nLo reviso solo cada 10 minutos; si sigue igual no te lo repito hasta dentro de 12 horas." });
+  return out;
+}
+function nice(sym) { return String(sym).replace(/^NCSK/, "").replace(/2USD-USDT$|-USDT$/, ""); }
+function hhmm(ms) { const d = new Date(ms - 3 * 3600000); return String(d.getUTCDate()).padStart(2, "0") + "/" + String(d.getUTCMonth() + 1).padStart(2, "0") + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
+
+module.exports = { audit: audit, viewInfo: viewInfo, demoOpen: demoOpen, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, info: info, VST_HOSTS: VST_HOSTS };
