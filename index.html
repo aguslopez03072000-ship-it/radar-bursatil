@@ -1927,7 +1927,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (b.open === false) { txt = "En tu BingX demo este contrato no se puede operar ahora (mercado cerrado). Si se cierra acá antes de que abra, allá se cierra en la apertura y puede quedar a otro precio."; warn = true; }
     else if (b.waitingOpen) { txt = "Todavía no está en tu BingX demo: el mercado estaba cerrado y se copia cuando abra."; warn = true; }
     else if (b.notCopied) txt = "No está en tu BingX demo: " + b.notCopied + ".";
-    else if (b.copied && b.entry && Math.abs(b.entry / p.entry - 1) > 0.0005) txt = "En tu BingX demo entró a " + dmPx(b.entry) + ".";
+    else if (b.copied && (b.stop || (b.entry && Math.abs(b.entry / p.entry - 1) > 0.0005))) txt = "En tu BingX demo" + (b.entry && Math.abs(b.entry / p.entry - 1) > 0.0005 ? " entró a " + dmPx(b.entry) + (b.stop ? " y" : "") : "") + (b.stop ? " tiene stop en " + dmPx(b.stop) + " (se cierra si pierde el 15% del margen, o antes si el stop de acá está más cerca)" : "") + ".";
     if (txt) c.appendChild(el("p", "bx-note" + (warn ? " warn" : ""), txt));
   }
   function dmBxClosed(c, t) {
@@ -2298,7 +2298,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     else { var l1 = el("div", "dm-list" + (pos.length > 1 ? " two" : "")); pos.forEach(function (q) { l1.appendChild(rlPosCard(q)); }); g1.appendChild(l1); }
     wrap.appendChild(g1);
 
-    var fails = Object.keys(J.failed || {}).map(function (id) { return J.failed[id]; }).filter(function (f) { return f && (f.final || f.waiting); });
+    var fails = Object.keys(J.failed || {}).map(function (id) { return J.failed[id]; }).filter(function (f) { return f && !f.stopped && (f.final || f.waiting); });
     var g2 = el("div", "group");
     g2.appendChild(el("div", "subhead", "Lo que hice en tu cuenta"));
     var log = J.log || [];

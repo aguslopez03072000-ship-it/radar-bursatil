@@ -194,8 +194,9 @@ async function step(positions, pageEquity, nowMs) {
         if (live[m.symbol + "|" + ps(m.side, dual)] || live[m.symbol + "|BOTH"]) return;
         if (nowMs - m.at < 2 * 60000) return;
         delete E.pos[id]; m.gone = true;
+        E.failed[id] = { tries: 0, final: true, stopped: true, why: "BingX la cerró por el stop en " + (m.stopPrice ? px(m.stopPrice) : "el exchange") }; // no se vuelve a abrir
         E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: m.stopPrice || null, qty: m.qty, gone: true, entry: m.price || null, symbol: m.symbol, side: m.side, lev: m.lev, openAt: m.at, margin: m.margin }]).slice(-150);
-        out.messages.push({ title: "BingX cerró " + nice(m.symbol) + " por su cuenta", text: "La posición real de " + m.symbol + " ya no está abierta en BingX: tocó el stop del exchange (" + (m.stopPrice ? px(m.stopPrice) : "sin dato") + ") o la liquidaron. En la página puede seguir abierta; la copia real ya no la sigue." });
+        out.messages.push({ title: "BingX cerró " + nice(m.symbol) + " por su cuenta", text: "La posición real de " + m.symbol + " ya no está abierta en BingX: tocó el stop del exchange (" + (m.stopPrice ? px(m.stopPrice) : "sin dato") + ") o la liquidaron. En la Cartera de Claude puede seguir abierta; en tu cuenta real no la vuelvo a abrir." });
       });
     }
 
@@ -257,6 +258,17 @@ async function step(positions, pageEquity, nowMs) {
       if (m.stopId && !pageChanged && m.rule === RULE) continue;
       const st = stopFor(p, m.price), stopPrice = roundPx(st.price, m.pricePrec || 2);
       if (m.stopId && m.rule === RULE && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12) { m.pageStop = p.stop || 0; changed = true; continue; }
+      // Ya pierde el 15% o más: se cierra ahora a mercado.
+      if (!st.page && p.last > 0 && (m.side === "short" ? p.last >= stopPrice : p.last <= stopPrice)) {
+        try {
+          const d = await closeOn(m.symbol, m.side, m.qty, dual), fp = fillPrice(d);
+          await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; changed = true;
+          E.failed[id] = { tries: 0, final: true, stopped: true, why: "la cerré porque perdía más del " + PROTECT_LOSS * 100 + "% del margen" };
+          E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: fp, qty: m.qty, part: false, entry: m.price || null, symbol: m.symbol, side: m.side, lev: m.lev, openAt: m.at, margin: m.margin * m.qty / (m.qty0 || m.qty) }]).slice(-150);
+          out.messages.push({ title: "Cerré " + p.symbol + " en BingX real: perdía más del " + PROTECT_LOSS * 100 + "%", text: "La posición real ya perdía más del " + PROTECT_LOSS * 100 + "% del margen, así que la cerré" + (fp ? " a " + px(fp) : "") + (m.price ? " (entré a " + px(m.price) + ")" : "") + ". En la Cartera de Claude puede seguir abierta; acá no la vuelvo a abrir." });
+        } catch (e) { out.error = "BingX real, cierre por pérdida de " + p.symbol + ": " + (e && e.message || e); }
+        continue;
+      }
       try {
         const newId = await placeStop(m.symbol, m.side, stopPrice, dual);
         if (m.stopId) await cancelOrder(m.symbol, m.stopId);

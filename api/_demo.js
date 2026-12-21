@@ -742,7 +742,7 @@ async function getView(nowMs) {
       for (const p of v.positions || []) {
         if (p.market !== "futuros" || !p.perp) continue;
         const m = bx.pos[p.id], f = bx.failed[p.id];
-        p.bx = { copied: !!m, entry: m && m.price || null, waitingOpen: !!(f && f.waiting && !m), notCopied: f && f.final ? f.why : (!m && bx.since && p.openedAt < bx.since ? "abierta antes de conectar la demo" : null), open: await espejo.demoOpen(p.perp, nowMs) };
+        p.bx = { copied: !!m, entry: m && m.price || null, stop: m && m.stopPrice || null, waitingOpen: !!(f && f.waiting && !m), notCopied: f && f.final ? f.why : (!m && bx.since && p.openedAt < bx.since ? "abierta antes de conectar la demo" : null), open: await espejo.demoOpen(p.perp, nowMs) };
       }
       (v.closed || []).forEach(function (c) {
         if (c.market !== "futuros" || !c.posId || (bx.since && c.openedAt < bx.since)) return;
