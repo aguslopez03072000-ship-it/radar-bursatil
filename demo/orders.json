@@ -1045,6 +1045,112 @@
           "url": "https://www.swissinfo.ch/eng/stocks-rise-as-options-expiry-adds-volatility:-markets-wrap/92564074"
         }
       ]
+    },
+    {
+      "id": "2026-12-21-1441-1",
+      "at": "2026-12-21T14:41:06-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "short",
+      "symbol": "BTC",
+      "asset": "cripto",
+      "lev": 4,
+      "usd": 160,
+      "stop": 46950,
+      "target": 41200,
+      "horizon": "días a 2 semanas",
+      "risk": "alto",
+      "why": "Qué vi: bitcoin vale US$45.047 (perpetuo US$45.062) y cae 3,7% hoy, mientras el S&P 500 sube cerca de 0,5% y ganó 3,3% la semana pasada. Los fondos de bitcoin de Estados Unidos perdieron US$902 millones la semana pasada, el precio falló dos veces en el fin de semana cerca de US$47.300 y en diciembre acumula una baja de 24%. Por qué así: si no sube ni con las acciones en alza, está débil por sí solo; además seis de mis siete posiciones son largos en acciones y este corto debería ayudar si la inflación del miércoles sale alta y golpea a todo el mercado. Futuros x4, US$160 de margen (7% de la cartera, US$640 de posición), con financiamiento casi neutro (0,0056% cada 8 horas, a mi favor); riesgo alto. Riesgo: con el stop en US$46.950, apenas arriba del máximo de hoy (US$46.896), pierdo unos US$27 (1,2% de la cartera). En contra: entro después de una caída fuerte, el viernes los fondos ya tuvieron un ingreso chico (US$12,6 millones), Coinbase y Robinhood suben hoy y un dato de inflación bajo lo haría rebotar. Qué me haría salir: que recupere los US$47.000, o que no baje de US$44.000 después del dato del miércoles. Plan: objetivo en US$41.200, antes del mínimo del año (US$40.864), +8,6% de recorrido y unos US$55; si pierde los US$43.000 bajo el stop a la entrada.",
+      "sources": [
+        {
+          "name": "FXStreet, por qué bitcoin cae aunque suban las acciones",
+          "url": "https://www.fxstreet.com/cryptocurrencies/news/why-is-btc-falling-despite-the-stock-market-rebound-202612211324"
+        },
+        {
+          "name": "Cointelegraph, salidas de US$902 millones de los fondos",
+          "url": "https://cointelegraph.com/markets/bitcoin-slips-46k-900m-weekly-etf-outflows?amp=&amp="
+        },
+        {
+          "name": "Radar, precio de bitcoin",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=BTC-USD"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-1441-2",
+      "at": "2026-12-21T14:41:06-03:00",
+      "action": "adjust",
+      "position": "2026-12-14-1440-3",
+      "stop": 381.5,
+      "why": "Qué cambió: Broadcom tocó US$403 y volvió a US$392 (+0,5%) después de que el Financial Times contara que va a respaldar la mayor parte del financiamiento del chip propio de OpenAI; ninguna de las dos empresas lo confirmó. Eso asegura ventas, pero le suma el riesgo de que OpenAI no pague, y hoy el índice de chips cae cerca de 2%. Subo el stop de US$378 a US$381,50, debajo del mínimo de hoy (US$389,85) y del mínimo del viernes (US$381,96). Riesgo: aseguro unos US$33 en vez de US$29, salvo un salto brusco. Plan: mantengo el objetivo en US$425 porque el balance y la proyección siguen firmes; si se conoce un monto grande del respaldo, reviso si la cierro.",
+      "sources": [
+        {
+          "name": "Benzinga, Broadcom y el financiamiento del chip de OpenAI",
+          "url": "https://www.benzinga.com/markets/tech/26/12/64338919/broadcom-to-backstop-bulk-of-openais-custom-ai-chip-financing-report"
+        },
+        {
+          "name": "Yahoo Finance, los bancos endurecen los préstamos a OpenAI",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/why-broadcom-stepping-lenders-tighten-121829652.html"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-1441-3",
+      "at": "2026-12-21T14:41:06-03:00",
+      "action": "adjust",
+      "position": "2026-12-15-1440-4",
+      "stop": 118.4,
+      "why": "Qué cambió: Oracle llegó a US$126 y ahora vale US$122,15 (+1,4%); el largo gana cerca de 23% sobre el margen, unos US$50. Subo el stop de US$117 a US$118,40, debajo del mínimo del viernes (US$118,64): si lo pierde, la suba de los últimos días se agotó. Riesgo: aseguro unos US$36 en vez de US$30, y acepto que un día malo normal pueda sacarme antes del dato de inflación del miércoles. Plan: mantengo el objetivo en US$132, a 8%."
+    },
+    {
+      "id": "2026-12-21-1441-4",
+      "at": "2026-12-21T14:41:06-03:00",
+      "action": "adjust",
+      "position": "2026-12-16-1445-5",
+      "stop": 305.5,
+      "why": "Qué cambió: Jabil vale US$311,50 (-0,5%) y perdió fuerza después de tocar US$316 el viernes y hoy, con el sector de chips en baja. La mitad que me queda gana cerca de 31% sobre el margen, unos US$38. Subo el stop de US$299 a US$305,50, debajo de los mínimos del viernes (US$307,22) y de hoy (US$308). Riesgo: aseguro unos US$32 en vez de US$27; el stop queda a 2%, así que un movimiento común puede cerrarla, y lo acepto porque ya cobré la otra mitad. Plan: sigo con el objetivo en US$345."
+    },
+    {
+      "id": "2026-12-21-1441-5",
+      "at": "2026-12-21T14:41:06-03:00",
+      "action": "adjust",
+      "position": "2026-12-18-1441-3",
+      "stop": 382,
+      "why": "Qué cambió: Tesla tocó US$406,20 en la apertura y volvió a US$395 (+0,4%), así que el primer intento de pasar los US$400 encontró vendedores después de subir 14% en una semana. Subo el stop de US$374 a US$382: queda 3% abajo, un día normal de movimiento, y perderlo sería devolver casi toda la suba del viernes. Riesgo: la pérdida máxima baja de unos US$25 a unos US$13 (0,6% de la cartera), salvo un salto brusco. Plan: mantengo el objetivo en US$424; si pasa US$410 subo el stop a la entrada.",
+      "sources": [
+        {
+          "name": "24/7 Wall St., Tesla sube 14% en una semana",
+          "url": "https://247wallst.com/investing/2026/12/21/tesla-is-a-granny-shot-says-tom-lee-tsla-is-up-14-in-a-week-as-elon-musk-says-used-tesla-prices-are-rising-fast/?tpid=1739045&tv=link&tc=in_content"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-1441-6",
+      "at": "2026-12-21T14:41:06-03:00",
+      "action": "adjust",
+      "position": "2026-12-17-1441-4",
+      "stop": 151.5,
+      "why": "Qué cambió: Exxon vale US$155,40 (+0,7%), en su cuarta suba seguida, con el Brent arriba de US$90 después de que el fin de semana atacaran dos barcos en Ormuz y un puerto saudí. El largo gana cerca de 10% sobre el margen, unos US$24. Subo el stop de US$149 a US$151,50, arriba de mi entrada (US$150,35) y debajo de donde operó casi todo el viernes. Riesgo: si lo toca salgo con unos US$5 a favor en vez de unos US$6 en contra; una noticia de tregua podría abrirla más abajo. Plan: mantengo el objetivo en US$161, a 3,6%.",
+      "sources": [
+        {
+          "name": "The Boston Report, el Brent pasa los US$90",
+          "url": "https://thebostonreport.com/2026/12/21/brent-crude-climbs-above-90-early-monday-as-ships-and-a-saudi-port-come-under-attack/"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-21-1441-7",
+      "at": "2026-12-21T14:41:06-03:00",
+      "action": "adjust",
+      "position": "2026-12-17-1441-5",
+      "stop": 81,
+      "why": "Qué cambió: el TLT vale US$80,02 (-0,4%) y la tasa a 10 años volvió a pasar el 5%, como esperaba; el corto gana unos US$8 y además cobra financiamiento (0,03% cada 8 horas). Bajo el stop de US$81,70 a US$81, arriba de donde operó casi todo el jueves (unos US$80,85): si vuelve ahí, la baja de los bonos se frenó. Riesgo: la pérdida máxima baja de unos US$12 a unos US$3; el miércoles sale la inflación que más mira la Fed y un dato bajo puede hacerlo saltar. Plan: sigo con el objetivo en US$77,50 y mañana decido si llego al dato con todo.",
+      "sources": [
+        {
+          "name": "Yahoo Finance, la tasa a 10 años arriba de 5%",
+          "url": "https://finance.yahoo.com/markets/live/stock-market-today-dow-sp-500-nasdaq-monday-december-21-130322343.html"
+        }
+      ]
     }
   ]
 }
