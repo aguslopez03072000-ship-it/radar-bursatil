@@ -2252,7 +2252,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (!J.info || !J.info.connected) {
       var intro = el("div", "dm-hero rl-hero");
       intro.appendChild(el("div", "k", "Todavía no hay una cuenta conectada"));
-      intro.appendChild(el("p", "dm-note", "Cuando conectes tu clave, esta pestaña muestra tu saldo real de BingX y opera con él: cada posición en futuros que abra en la Cartera de Claude la abro acá, a un tamaño proporcional a tu saldo (con 200 USDT, cerca del 9% de lo que abro allá), con su stop puesto en BingX: si una posición pierde el 15% de su margen, se cierra sola. Topes: hasta el 35% de la cuenta por posición, el 90% entre todas, x5 y 8 aperturas por día. Si la cuenta baja de 100 USDT, freno solo."));
+      intro.appendChild(el("p", "dm-note", "Cuando conectes tu clave, esta pestaña muestra tu saldo real de BingX y opera con él: cada posición en futuros que abra en la Cartera de Claude la abro acá, a un tamaño proporcional a tu saldo (con 200 USDT, cerca del 9% de lo que abro allá), con su stop puesto en BingX: si una posición pierde el 30% de su margen, se cierra sola. Topes: hasta el 35% de la cuenta por posición, el 90% entre todas, x5 y 8 aperturas por día. Si la cuenta baja de 100 USDT, freno solo."));
       wrap.appendChild(intro);
       wrap.appendChild(brNode());
       return;
