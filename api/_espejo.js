@@ -5,7 +5,8 @@
 //   - posición nueva en la página → la abre en BingX demo con el mismo margen, apalancamiento (margen aislado) y lado;
 //   - cierre total o parcial en la página (por decisión, stop, objetivo o liquidación) → cierra lo mismo en BingX demo;
 //   - cada posición lleva un stop en BingX demo donde se pierde el 15% del margen (o el de la página, si está más
-//     cerca). Regla de Agus del 21/12. Si lo toca, BingX la cierra y el espejo deja de seguirla; la página sigue igual.
+//     cerca). Regla de Agus del 21/12. Si lo toca, BingX la cierra y la página la cierra también, al mismo precio
+//     (la cartera de Claude tiene que ser idéntica a la demo, salvo lo abierto antes de conectarla).
 // Solo copia las posiciones abiertas después de activarse (las de antes quedan solo en la página).
 //
 // SEGURIDAD: las órdenes van SOLO a la cuenta demo (open-api-vst). No hay forma de que este código opere con plata real.
@@ -216,15 +217,19 @@ async function step(positions, nowMs) {
       E.checkedAt = nowMs; changed = true;
       const open = await call("GET", "/openApi/swap/v2/user/positions", {}, true);
       const live = {}; (Array.isArray(open) ? open : []).forEach(function (q) { if (Math.abs(+q.positionAmt) > 0) live[q.symbol + "|" + String(q.positionSide || "").toUpperCase()] = true; });
-      Object.keys(E.pos).forEach(function (id) {
+      for (const id of Object.keys(E.pos)) {
         const m = E.pos[id];
-        if (!m.stopId || nowMs - m.at < 2 * 60000) return;
-        if (live[m.symbol + "|" + (m.side === "short" ? "SHORT" : "LONG")] || live[m.symbol + "|BOTH"]) return;
+        if (!m.stopId || nowMs - m.at < 2 * 60000) continue;
+        if (live[m.symbol + "|" + (m.side === "short" ? "SHORT" : "LONG")] || live[m.symbol + "|BOTH"]) continue;
+        let exitPx = null;
+        try { const o = await call("GET", "/openApi/swap/v2/trade/order", { symbol: m.symbol, orderId: m.stopId }, true); const x = o && (o.order || o); exitPx = +(x && x.avgPrice) > 0 ? +x.avgPrice : null; } catch (e) { exitPx = null; }
+        exitPx = exitPx || m.stopPrice || null;
         delete E.pos[id];
+        if (exitPx) out.fills.push({ id: id, kind: "exit", price: exitPx, qty: m.qty, at: nowMs, why: "Tocó el stop en tu BingX demo (" + px(exitPx) + "): la regla es cerrar si se pierde el " + MAX_LOSS * 100 + "% del margen, o antes si mi stop estaba más cerca. La cierro también acá para que la cartera sea idéntica a la demo." });
         E.failed[id] = { tries: 0, final: true, stopped: true, why: "BingX la cerró el " + new Date(nowMs - 3 * 3600000).toISOString().slice(5, 16).replace(/^(\d\d)-(\d\d)T/, "$2/$1 ") + " por el stop en " + (m.stopPrice ? px(m.stopPrice) : "el exchange") + " (el 15% del margen o el de la página)" };
-        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: m.stopPrice || null, qty: m.qty, part: false, entry: m.price || null, stop: true }]).slice(-150);
-        out.messages.push({ title: "BingX demo cerró " + m.symbol.replace(/^NCSK|2USD-USDT$|-USDT$/g, "") + " por el stop", text: "En tu cuenta demo tocó el stop de " + (m.stopPrice ? px(m.stopPrice) : "BingX") + " (donde se pierde el " + MAX_LOSS * 100 + "% del margen, o el de la página si estaba más cerca). En la Cartera de Claude puede seguir abierta; en la demo ya no la sigo." });
-      });
+        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: exitPx, qty: m.qty, part: false, entry: m.price || null, stop: true }]).slice(-150);
+        out.messages.push({ fill: id, title: "BingX demo cerró " + m.symbol.replace(/^NCSK|2USD-USDT$|-USDT$/g, "") + " por el stop", text: "En tu cuenta demo tocó el stop" + (exitPx ? " y se cerró a " + px(exitPx) : "") + (m.price ? " (había entrado a " + px(m.price) + ")" : "") + ". La regla: cerrar si se pierde el " + MAX_LOSS * 100 + "% del margen, o antes si el stop de la cartera estaba más cerca." });
+      }
     }
     for (const p of want) {
       const c = cmap[p.perp];
@@ -279,7 +284,8 @@ async function step(positions, nowMs) {
           await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; changed = true;
           E.failed[id] = { tries: 0, final: true, stopped: true, why: "la cerré porque perdía más del " + MAX_LOSS * 100 + "% del margen" };
           E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: fp, qty: m.qty, part: false, entry: m.price || null, stop: true }]).slice(-150);
-          out.messages.push({ title: "Cerré " + p.symbol + " en la demo: perdía más del " + MAX_LOSS * 100 + "%", text: "En tu cuenta demo la posición ya perdía más del " + MAX_LOSS * 100 + "% del margen, así que la cerré" + (fp ? " a " + px(fp) : "") + (m.price ? " (había entrado a " + px(m.price) + ")" : "") + ". En la Cartera de Claude sigue abierta." });
+          out.fills.push({ id: id, kind: "exit", price: fp || p.last, qty: m.qty, at: nowMs, why: "Ya perdía más del " + MAX_LOSS * 100 + "% del margen en tu BingX demo y la cerré ahí; la cierro también acá para que la cartera sea idéntica a la demo." });
+          out.messages.push({ fill: id, title: "Cerré " + p.symbol + " en la demo: perdía más del " + MAX_LOSS * 100 + "%", text: "En tu cuenta demo la posición ya perdía más del " + MAX_LOSS * 100 + "% del margen, así que la cerré" + (fp ? " a " + px(fp) : "") + (m.price ? " (había entrado a " + px(m.price) + ")" : "") + "." });
         } catch (e) { if (!m.lossErr) out.error = "BingX demo, cierre por pérdida de " + p.symbol + ": " + (e && e.message || e); m.lossErr = (m.lossErr || 0) + 1; changed = true; }
         continue;
       }

@@ -265,6 +265,14 @@ async function applyFills(fills, nowMs) {
       if (!p || p.market !== "futuros" || f.at - p.openedAt > FILL_MAX_LAG || !near(p.entry)) continue;
       setEntry(st, p, f.price);
       out[f.id] = { kind: "open" };
+    } else if (f.kind === "exit") {
+      // BingX demo cerró la copia por su cuenta (tocó el stop del 15% o se cerró porque ya perdía más): la página la cierra
+      // igual, al precio de allá, para que las dos carteras sigan idénticas (pedido de Agus del 21/12).
+      const p = st.positions.find(function (x) { return x.id === f.id; });
+      if (!p || p.market !== "futuros") continue;
+      const rec = closePos(st, p, 1, f.price, f.at || nowMs, "stop", f.why || "Se cerró en tu BingX demo.");
+      rec.bxFill = true;
+      out[f.id] = { kind: "exit", pnl: rec.pnl, rec: rec };
     } else {
       // Una sola operación cerrada en estos minutos y sin corregir; si hubo varias partes juntas no se sabe cuál corregir. En una
       // liquidación se pierde el margen, sea cual sea el precio.

@@ -724,7 +724,7 @@ module.exports = async function handler(req, res) {
         try { used = await demo.applyFills(em.fills, nowMs); } catch (e) { journalErrs.push("Precio de BingX demo: " + String(e && e.message || e)); }
         em.messages.forEach(function (m) {
           const u = m.fill && used[m.fill];
-          if (u) m.text += u.kind === "close" ? " La página quedó con ese precio de salida: resultado " + demo.sgnUsd(u.pnl) + "." : " La página quedó con ese precio de entrada.";
+          if (u) m.text += u.kind === "exit" ? " En la Cartera de Claude también la cerré, al mismo precio: resultado " + demo.sgnUsd(u.pnl) + "." : u.kind === "close" ? " La página quedó con ese precio de salida: resultado " + demo.sgnUsd(u.pnl) + "." : " La página quedó con ese precio de entrada.";
         });
         for (const m of em.messages) {
           let ok = false;
