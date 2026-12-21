@@ -20,11 +20,11 @@ for (let h = 8; h <= 23; h++) hourlyAsk.push(h + ":27");
 const TASKS = [
   { id: "lista", name: "Alerta horaria de la lista", days: WEEK, times: hourly },
   { id: "movimientos", name: "Alertas ±15% y reportes de la lista", days: WEEK, times: ["9:20", "11:20", "15:20", "18:20", "20:20"] },
-  { id: "finde", name: "Alertas fin de semana (BingX 24/7)", days: WEEKEND, times: ["10:20", "21:20"], since: Date.parse("2026-12-21T04:00:00-03:00") }, // pausada el 19/12 para cuidar el límite semanal de Claude
-  { id: "bitcoin", name: "Alerta bitcoin ±10% (diaria)", days: ALL, times: ["8:17"], since: Date.parse("2026-12-21T04:00:00-03:00") }, // pausada el 19/12 para cuidar el límite semanal de Claude
-  { id: "cartera", name: "Cartera de Claude", days: ALL, times: ["14:37", "17:37"], since: Date.parse("2026-12-21T04:00:00-03:00") }, // pausada el 19/12 para cuidar el límite semanal de Claude
-  { id: "tokens", name: "Cartera de tokens de Claude", days: ALL, times: ["11:43", "17:43", "23:43"], since: Date.parse("2026-12-21T04:00:00-03:00") }, // pausada el 19/12 para cuidar el límite semanal de Claude
-  { id: "preguntas", name: "Preguntas a Claude", days: ALL, times: hourlyAsk, since: Date.parse("2026-12-21T04:00:00-03:00") }, // pausada el 19/12 para cuidar el límite semanal de Claude
+  { id: "finde", name: "Alertas fin de semana (BingX 24/7)", days: WEEKEND, times: ["10:20", "21:20"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
+  { id: "bitcoin", name: "Alerta bitcoin ±10% (diaria)", days: ALL, times: ["8:17"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
+  { id: "cartera", name: "Cartera de Claude", days: ALL, times: ["14:37", "17:37"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
+  { id: "tokens", name: "Cartera de tokens de Claude", days: ALL, times: ["11:43", "17:43", "23:43"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
+  { id: "preguntas", name: "Preguntas a Claude", days: ALL, times: hourlyAsk, since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
   // Esta no manda latido: se nota que corrió porque actualiza data.json.
   { id: "diario", name: "Radar bursátil diario", days: WEEK, times: ["8:40"], file: "data.json" }
 ];
