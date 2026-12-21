@@ -278,12 +278,12 @@ async function step(positions, nowMs) {
         const newId = await placeStop(m.symbol, m.side, stopPrice, dual);
         if (m.stopId) await cancelOrder(m.symbol, m.stopId);
         const moved = !!m.stopId;
-        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; changed = true;
+        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; m.stopErrMsg = null; changed = true;
         if (moved) out.messages.push({ title: "Moví el stop de " + p.symbol + " en la demo", text: "Stop en BingX demo en " + px(stopPrice) + (st.page ? ", igual que en la página." : ": ahí se pierde el " + MAX_LOSS * 100 + "% del margen" + (st.pageWider ? " (el de la página está más lejos)." : ".")) });
         else m.stopNote = st.page ? "el de la página" : "15% del margen";
       } catch (e) {
         if (!m.stopErr) out.error = "BingX demo, stop de " + p.symbol + ": " + (e && e.message || e);
-        m.stopErr = (m.stopErr || 0) + 1; changed = true;
+        m.stopErr = (m.stopErr || 0) + 1; m.stopErrMsg = String(e && e.message || e).slice(0, 160); changed = true;
       }
     }
     for (const id of toFix) {
