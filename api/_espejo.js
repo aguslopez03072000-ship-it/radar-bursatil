@@ -178,6 +178,11 @@ function stopFor(p, entry) {
   if (p.stop > 0 && (p.side === "short" ? p.stop <= cap : p.stop >= cap)) return { price: p.stop, page: true };
   return { price: cap, page: false, pageWider: p.stop > 0 };
 }
+// Cuándo reintentar un stop que falló: 2, 4, 8… minutos (hasta 30), o lo que diga BingX si avisa que frenó los pedidos.
+function retryAt(err, tries, nowMs) {
+  const m = /retry after time:\s*(\d{13})/i.exec(String(err && err.message || err));
+  return m ? +m[1] + 5000 : nowMs + Math.min(30, Math.pow(2, Math.max(1, tries))) * 60000;
+}
 function fillPrice(d) { const o = d && (d.order || d); const p = +(o && (o.avgPrice || o.price)); return p > 0 ? p : null; }
 
 function n(x, d) { return Number(x).toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
@@ -263,6 +268,7 @@ async function step(positions, nowMs) {
       if (!p || toFix.indexOf(id) >= 0) continue;
       const pageChanged = p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9;
       const qtyChanged = m.stopQty != null && Math.abs(m.stopQty - m.qty) > 1e-12;
+      if (m.stopTryAt && nowMs < m.stopTryAt) continue; // BingX limita los pedidos con error: se espera antes de reintentar
       if (m.stopId && m.rule === RULE && !pageChanged && !qtyChanged) continue;
       const st = stopFor(p, m.price || p.entry), stopPrice = roundPx(st.price, m.pricePrec != null ? m.pricePrec : 2);
       if (m.stopId && m.rule === RULE && !qtyChanged && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12) { m.pageStop = p.stop || 0; changed = true; continue; }
@@ -282,12 +288,12 @@ async function step(positions, nowMs) {
         if (m.stopId) await cancelOrder(m.symbol, m.stopId);
         const moved = !!m.stopId;
         const samePx = moved && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12;
-        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; m.stopQty = m.qty; m.stopErrMsg = null; changed = true;
+        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; m.stopQty = m.qty; m.stopErrMsg = null; m.stopErr = 0; m.stopTryAt = 0; changed = true;
         if (moved && !samePx) out.messages.push({ title: "Moví el stop de " + p.symbol + " en la demo", text: "Stop en BingX demo en " + px(stopPrice) + (st.page ? ", igual que en la página." : ": ahí se pierde el " + MAX_LOSS * 100 + "% del margen" + (st.pageWider ? " (el de la página está más lejos)." : ".")) });
         else m.stopNote = st.page ? "el de la página" : "15% del margen";
       } catch (e) {
         if (!m.stopErr) out.error = "BingX demo, stop de " + p.symbol + ": " + (e && e.message || e);
-        m.stopErr = (m.stopErr || 0) + 1; m.stopErrMsg = String(e && e.message || e).slice(0, 160); changed = true;
+        m.stopErr = (m.stopErr || 0) + 1; m.stopErrMsg = String(e && e.message || e).slice(0, 160); m.stopTryAt = retryAt(e, m.stopErr, nowMs); changed = true;
       }
     }
     for (const id of toFix) {

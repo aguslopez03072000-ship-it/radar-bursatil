@@ -148,6 +148,11 @@ async function placeStop(sym, side, stopPrice, dual, qty) {
   return o && (o.orderId || o.orderID) ? String(o.orderId || o.orderID) : null;
 }
 async function cancelOrder(sym, orderId) { if (orderId) await call("DELETE", "/openApi/swap/v2/trade/order", { symbol: sym, orderId: orderId }, true).catch(function () {}); }
+// Cuándo reintentar un stop que falló: 2, 4, 8… minutos (hasta 30), o lo que diga BingX si avisa que frenó los pedidos.
+function retryAt(err, tries, nowMs) {
+  const m = /retry after time:\s*(\d{13})/i.exec(String(err && err.message || err));
+  return m ? +m[1] + 5000 : nowMs + Math.min(30, Math.pow(2, Math.max(1, tries))) * 60000;
+}
 function fillPrice(d) { const o = d && (d.order || d); const p = +(o && (o.avgPrice || o.price)); return p > 0 ? p : null; }
 // Stop en BingX: el de la página si es más cercano; si no (o si no tiene), el que pierde el 15% del margen.
 function stopFor(p, entry) {
@@ -260,6 +265,7 @@ async function step(positions, pageEquity, nowMs) {
       if (!p) continue;
       const pageChanged = p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9;
       const qtyChanged = m.stopQty != null && Math.abs(m.stopQty - m.qty) > 1e-12;
+      if (m.stopTryAt && nowMs < m.stopTryAt) continue; // BingX limita los pedidos con error: se espera antes de reintentar
       if (m.stopId && !pageChanged && m.rule === RULE && !qtyChanged) continue;
       const st = stopFor(p, m.price), stopPrice = roundPx(st.price, m.pricePrec || 2);
       if (m.stopId && m.rule === RULE && !qtyChanged && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12) { m.pageStop = p.stop || 0; changed = true; continue; }
@@ -279,9 +285,9 @@ async function step(positions, pageEquity, nowMs) {
         if (m.stopId) await cancelOrder(m.symbol, m.stopId);
         const moved = !!m.stopId;
         const samePx = Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12 && moved;
-        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; m.stopQty = m.qty; changed = true;
+        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; m.stopQty = m.qty; m.stopErr = 0; m.stopTryAt = 0; changed = true;
         if (!samePx) out.messages.push({ title: (moved ? "Moví el stop de " : "Puse el stop de ") + p.symbol, text: "Stop en BingX real en " + px(stopPrice) + (st.page ? ", igual que en la página." : ": ahí se pierde el " + PROTECT_LOSS * 100 + "% del margen" + (st.pageWider ? " (el de la página está más lejos)." : ".")) });
-      } catch (e) { out.error = "BingX real, stop de " + p.symbol + ": " + (e && e.message || e); }
+      } catch (e) { m.stopErr = (m.stopErr || 0) + 1; m.stopTryAt = retryAt(e, m.stopErr, nowMs); changed = true; if (m.stopErr === 1 || m.stopErr === 4) out.error = "BingX real, stop de " + p.symbol + ": " + (e && e.message || e); }
     }
 
     // 4) Cierres
