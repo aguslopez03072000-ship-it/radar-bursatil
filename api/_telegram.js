@@ -24,6 +24,7 @@ const HEADERS = {
   respuesta: "💬 CLAUDE TE RESPONDE",
   codigo: "🔐 CÓDIGO PARA LA PÁGINA",
   espejo: "🧪 BINGX DEMO (copia de la cartera de Claude)",
+  real: "💵 BINGX REAL (copia de la cartera de Claude)",
   prueba: "✅ PRUEBA"
 };
 

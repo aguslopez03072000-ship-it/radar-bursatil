@@ -1,0 +1,328 @@
+// Copia de la cartera de Claude en la cuenta REAL de BingX de Agus (plata de verdad). Empieza con "_": no es ruta.
+//
+// Pedido de Agus del 21/12/2026: replicar en su BingX real las posiciones en futuros que Claude abre en la página, con
+// 200 USDT. Cada minuto, después de la cartera de prueba (_demo.js) y de la copia en la demo (_espejo.js):
+//   - posición nueva en la página → la abre en BingX real, al TAMAÑO PROPORCIONAL a la cuenta real (si la cartera de la
+//     página vale US$2.000 y la cuenta real 200 USDT, copia el 10%), con el mismo lado, apalancamiento y margen aislado;
+//   - le pone en BingX un STOP de verdad (orden en el exchange, no depende de este servidor): el stop de la página o, si
+//     la página no tiene, uno de protección que pierde a lo sumo el 60% del margen de esa posición;
+//   - cierre total o parcial en la página → cierra lo mismo en BingX real y cancela el stop si ya no hace falta.
+//
+// PROTECCIONES (además del stop en el exchange):
+//   - FRENO: si la cuenta real baja de "floor" (100 USDT por defecto), no se abre nada más y se avisa. /frenar lo frena a mano.
+//   - Topes: margen de una posición ≤ 35% de la cuenta; margen total ≤ 90%; apalancamiento ≤ 5; hasta 8 aperturas por día.
+//   - La clave se rechaza si tiene permiso de retiro o de transferencia, o si no está limitada a una IP.
+//   - Solo copia las posiciones que se abran desde que se conecta (las anteriores quedan solo en la página).
+
+const crypto = require("crypto");
+const store = require("./_store");
+
+const HOST = "https://open-api.bingx.com";
+const KEY = "radar:real";            // estado: posiciones copiadas, fallas, registro
+const CONF = "radar:real:conf";      // { paused, floor }
+const CRED = "radar:real:clave";     // clave cifrada
+const MAX_TRIES = 4;
+const MAX_LEV = 5;
+const MAX_POS_SHARE = 0.35;          // margen de una posición / cuenta
+const MAX_TOTAL_SHARE = 0.9;         // margen total / cuenta
+const MAX_OPENS_DAY = 8;
+const MAX_SCALE = 0.5;               // nunca más de la mitad del tamaño de la página
+const PROTECT_LOSS = 0.6;            // stop de protección: pierde a lo sumo el 60% del margen
+const DEFAULT_FLOOR = 100;           // USDT
+const CLOSED = /clos|cerrad|trading hours|trading time|not open|suspend|halt|rest time|non-trading/i;
+
+// ---------- clave (cifrada, igual que la de la demo pero con otra llave) ----------
+let credCache = { at: 0, c: null };
+function boxKey() { return crypto.createHash("sha256").update("real|" + (process.env.TELEGRAM_TOKEN || "") + "|" + (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "")).digest(); }
+function seal(obj) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv("aes-256-gcm", boxKey(), iv);
+  const data = Buffer.concat([c.update(JSON.stringify(obj), "utf8"), c.final()]);
+  return { iv: iv.toString("base64"), tag: c.getAuthTag().toString("base64"), data: data.toString("base64") };
+}
+function unseal(b) {
+  const d = crypto.createDecipheriv("aes-256-gcm", boxKey(), Buffer.from(b.iv, "base64"));
+  d.setAuthTag(Buffer.from(b.tag, "base64"));
+  return JSON.parse(Buffer.concat([d.update(Buffer.from(b.data, "base64")), d.final()]).toString("utf8"));
+}
+async function conf() {
+  if (!store.enabled()) return { key: "", secret: "" };
+  if (Date.now() - credCache.at > 60000) {
+    let c = null;
+    try { const b = await store.getJSON(CRED); c = b ? Object.assign(unseal(b), { at: b.at }) : null; } catch (e) { c = null; }
+    credCache = { at: Date.now(), c: c };
+  }
+  return credCache.c || { key: "", secret: "" };
+}
+async function enabled() { const c = await conf(); return !!(c.key && c.secret) && store.enabled(); }
+async function settings() { const s = (await store.getJSON(CONF).catch(function () { return null; })) || {}; return { paused: !!s.paused, floor: s.floor != null ? +s.floor : DEFAULT_FLOOR, pausedWhy: s.pausedWhy || null }; }
+async function setSettings(patch) { const s = (await store.getJSON(CONF).catch(function () { return null; })) || {}; await store.setJSON(CONF, Object.assign(s, patch)); return settings(); }
+
+function parseBig(text) { return JSON.parse(String(text).replace(/([:\[,]\s*)(\d{16,})(?=\s*[,\}\]])/g, '$1"$2"')); }
+async function call(method, path, params, signed, creds) {
+  const c = creds || await conf();
+  const all = Object.assign({}, params || {}, signed ? { timestamp: Date.now(), recvWindow: 5000 } : {});
+  const qs = Object.keys(all).sort().map(function (k) { return k + "=" + all[k]; }).join("&");
+  const url = HOST + path + "?" + qs + (signed ? "&signature=" + crypto.createHmac("sha256", c.secret).update(qs).digest("hex") : "");
+  const r = await fetch(url, { method: method, headers: Object.assign({ "X-SOURCE-KEY": "BX-AI-SKILL" }, signed ? { "X-BX-APIKEY": c.key } : {}), redirect: "error", signal: AbortSignal.timeout(8000) });
+  const j = parseBig(await r.text());
+  if (!r.ok || (j && j.code !== 0)) { const e = new Error((j && j.msg) || ("HTTP " + r.status)); e.code = j && j.code; throw e; }
+  return j.data;
+}
+
+// ---------- conectar ----------
+// Permisos de BingX (apiPermissions): se rechaza la clave si puede retirar o transferir, o si no está atada a una IP.
+function permIssues(p) {
+  const issues = [];
+  const list = Array.isArray(p && p.permissions) ? p.permissions.map(String) : null;
+  const txt = JSON.stringify(p || {}).toLowerCase();
+  if ((list && (list.indexOf("5") >= 0 || list.indexOf("4") >= 0)) || /withdraw"\s*:\s*true|transfer"\s*:\s*true/.test(txt)) issues.push("tiene permiso de retiro o de transferencia: sacáselo");
+  const ips = p && (p.ipAddresses || p.ips || p.ipList);
+  if (Array.isArray(ips) && !ips.length) issues.push("no está limitada a una IP: agregale 157.151.157.152");
+  return issues;
+}
+async function balanceOf(creds) {
+  const b = await call("GET", "/openApi/swap/v2/user/balance", {}, true, creds);
+  const x = b && (b.balance || b);
+  return { equity: x ? +x.equity || +x.balance || 0 : 0, available: x ? +x.availableMargin || 0 : 0, asset: x && x.asset || "USDT" };
+}
+async function connect(key, secret) {
+  key = String(key || "").trim(); secret = String(secret || "").trim();
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(key) || !/^[A-Za-z0-9_-]{16,128}$/.test(secret)) throw new Error("Las claves no tienen el formato de BingX. Copialas de nuevo, sin espacios.");
+  let creds = { key: key, secret: secret }, perm;
+  try { perm = await call("GET", "/openApi/v1/account/apiPermissions", {}, true, creds); }
+  catch (e) {
+    if (+e.code === 100413) {
+      try { perm = await call("GET", "/openApi/v1/account/apiPermissions", {}, true, { key: secret, secret: key }); creds = { key: secret, secret: key }; }
+      catch (e2) { throw new Error("BingX no reconoce esa API Key (error 100413). Copiala de nuevo; si la acabás de crear, esperá un par de minutos."); }
+    } else throw new Error("BingX no aceptó la clave: " + (e && e.message || e) + ".");
+  }
+  const issues = permIssues(perm);
+  if (issues.length) throw new Error("Por seguridad no la uso: la clave " + issues.join(" y ") + ".");
+  let bal;
+  try { bal = await balanceOf(creds); }
+  catch (e) { throw new Error("La clave entra pero no pude leer el saldo de futuros: " + (e && e.message || e) + ". Revisá que tenga permiso de futuros perpetuos."); }
+  await store.setJSON(CRED, Object.assign(seal(creds), { at: Date.now() }));
+  const E = (await store.getJSON(KEY).catch(function () { return null; })) || { pos: {}, failed: {} };
+  E.since = Date.now(); E.startEquity = E.startEquity || bal.equity; await store.setJSON(KEY, E);
+  credCache = { at: 0, c: null };
+  return { balance: bal.equity, asset: bal.asset, perm: perm };
+}
+async function disconnect() { await store.del(CRED); credCache = { at: 0, c: null }; }
+
+// ---------- órdenes ----------
+let contractsCache = { at: 0, map: null };
+async function contracts() {
+  if (contractsCache.map && Date.now() - contractsCache.at < 3600000) return contractsCache.map;
+  const list = await call("GET", "/openApi/swap/v2/quote/contracts", {}, false);
+  const map = {};
+  (list || []).forEach(function (c) { if (c && c.symbol) map[c.symbol] = { prec: +c.quantityPrecision || 0, pricePrec: +c.pricePrecision || 2, minQty: +c.tradeMinQuantity || 0, minUsd: +c.tradeMinUSDT || 0 }; });
+  contractsCache = { at: Date.now(), map: map };
+  return map;
+}
+function roundQty(q, prec) { const f = Math.pow(10, prec); return Math.floor(q * f + 1e-9) / f; }
+function roundPx(p, prec) { const f = Math.pow(10, prec); return Math.round(p * f) / f; }
+async function dualMode() {
+  try { const d = await call("GET", "/openApi/swap/v1/positionSide/dual", {}, true); return String(d && d.dualSidePosition) !== "false"; }
+  catch (e) { return true; }
+}
+function ps(side, dual) { return dual ? (side === "short" ? "SHORT" : "LONG") : "BOTH"; }
+async function openOn(sym, side, lev, qty, dual) {
+  try { await call("POST", "/openApi/swap/v2/trade/marginType", { symbol: sym, marginType: "ISOLATED" }, true); } catch (e) { /* ya estaba en aislado */ }
+  await call("POST", "/openApi/swap/v2/trade/leverage", { symbol: sym, side: ps(side, dual), leverage: lev }, true);
+  return call("POST", "/openApi/swap/v2/trade/order", { symbol: sym, side: side === "short" ? "SELL" : "BUY", positionSide: ps(side, dual), type: "MARKET", quantity: qty }, true);
+}
+async function closeOn(sym, side, qty, dual) {
+  const o = { symbol: sym, side: side === "short" ? "BUY" : "SELL", positionSide: ps(side, dual), type: "MARKET", quantity: qty };
+  if (!dual) o.reduceOnly = "true";
+  return call("POST", "/openApi/swap/v2/trade/order", o, true);
+}
+// Stop en el exchange: cierra toda la posición si el precio de marca toca stopPrice.
+async function placeStop(sym, side, stopPrice, dual) {
+  const d = await call("POST", "/openApi/swap/v2/trade/order", { symbol: sym, side: side === "short" ? "BUY" : "SELL", positionSide: ps(side, dual), type: "STOP_MARKET", stopPrice: stopPrice, closePosition: "true", workingType: "MARK_PRICE" }, true);
+  const o = d && (d.order || d);
+  return o && (o.orderId || o.orderID) ? String(o.orderId || o.orderID) : null;
+}
+async function cancelOrder(sym, orderId) { if (orderId) await call("DELETE", "/openApi/swap/v2/trade/order", { symbol: sym, orderId: orderId }, true).catch(function () {}); }
+function fillPrice(d) { const o = d && (d.order || d); const p = +(o && (o.avgPrice || o.price)); return p > 0 ? p : null; }
+function stopFor(p, entry) {
+  if (p.stop > 0) return { price: p.stop, page: true };
+  const k = PROTECT_LOSS / p.lev;
+  return { price: p.side === "short" ? entry * (1 + k) : entry * (1 - k), page: false };
+}
+
+function n(x, d) { return Number(x).toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
+function px(x) { return "US$" + (x >= 1 ? n(x, 2) : Number(x).toPrecision(4).replace(".", ",")); }
+function usdt(x) { return n(x, 2) + " USDT"; }
+function nice(sym) { return String(sym).replace(/^NCSK/, "").replace(/2USD-USDT$|-USDT$/, ""); }
+
+// ---------- cada minuto ----------
+// positions: posiciones abiertas de la página; pageEquity: valor de la cartera de la página.
+async function step(positions, pageEquity, nowMs) {
+  const out = { messages: [], error: null };
+  if (!(await enabled())) return out;
+  let E = await store.getJSON(KEY);
+  if (!E) { E = { since: nowMs, pos: {}, failed: {} }; await store.setJSON(KEY, E); }
+  E.pos = E.pos || {}; E.failed = E.failed || {};
+  const S = await settings();
+  const futs = (positions || []).filter(function (p) { return p.market === "futuros" && p.perp; });
+  const byId = {}; futs.forEach(function (p) { byId[p.id] = p; });
+  const want = futs.filter(function (p) { return p.openedAt >= E.since && !E.pos[p.id] && !(E.failed[p.id] && E.failed[p.id].final); });
+  const toFix = Object.keys(E.pos).filter(function (id) {
+    const m = E.pos[id], p = byId[id];
+    if (!p) return true;
+    const target = m.qty0 * (p.qty / m.page0);
+    return m.qty - target > Math.max(m.minQty || 0, m.qty0 * 0.02);
+  });
+  const restop = Object.keys(E.pos).filter(function (id) { const p = byId[id], m = E.pos[id]; return p && m && p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9; });
+  const checkGone = Object.keys(E.pos).length && nowMs - (E.checkedAt || 0) > 5 * 60000;
+  if (!want.length && !toFix.length && !restop.length && !checkGone) return out;
+  let changed = false;
+  try {
+    const cmap = await contracts();
+    const dual = E.dual != null && nowMs - (E.dualAt || 0) < 6 * 3600000 ? E.dual : (E.dual = await dualMode(), E.dualAt = nowMs, E.dual);
+
+    // 1) ¿Alguna se cerró sola en BingX (tocó el stop del exchange o la liquidaron)?
+    if (checkGone) {
+      E.checkedAt = nowMs; changed = true;
+      const open = await call("GET", "/openApi/swap/v2/user/positions", {}, true);
+      const live = {}; (Array.isArray(open) ? open : []).forEach(function (q) { if (Math.abs(+q.positionAmt) > 0) live[q.symbol + "|" + String(q.positionSide || "").toUpperCase()] = true; });
+      Object.keys(E.pos).forEach(function (id) {
+        const m = E.pos[id];
+        if (live[m.symbol + "|" + ps(m.side, dual)] || live[m.symbol + "|BOTH"]) return;
+        if (nowMs - m.at < 2 * 60000) return;
+        delete E.pos[id]; m.gone = true;
+        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: null, qty: m.qty, gone: true }]).slice(-150);
+        out.messages.push({ title: "BingX cerró " + nice(m.symbol) + " por su cuenta", text: "La posición real de " + m.symbol + " ya no está abierta en BingX: tocó el stop del exchange (" + (m.stopPrice ? px(m.stopPrice) : "sin dato") + ") o la liquidaron. En la página puede seguir abierta; la copia real ya no la sigue." });
+      });
+    }
+
+    // 2) Aperturas
+    let bal = null;
+    if (want.length) {
+      bal = await balanceOf();
+      if (bal.equity < S.floor && !S.paused) {
+        await setSettings({ paused: true, pausedWhy: "la cuenta bajó a " + usdt(bal.equity) + " (el freno está en " + usdt(S.floor) + ")" });
+        out.messages.push({ title: "Freno activado", text: "La cuenta real bajó a " + usdt(bal.equity) + ", debajo del freno de " + usdt(S.floor) + ". No abro nada más en BingX real hasta que me digas /reanudar. Las posiciones abiertas siguen con su stop en BingX." });
+        S.paused = true;
+      }
+    }
+    for (const p of want) {
+      if (S.paused) break;
+      const fail = function (why, final) {
+        const f = E.failed[p.id] = E.failed[p.id] || { tries: 0 };
+        f.tries++; f.why = why; f.final = final || f.tries >= MAX_TRIES; changed = true;
+        if (f.final) out.messages.push({ title: "No copié " + p.symbol + " en BingX real", text: "La posición de la página (" + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + ") no se abrió en tu cuenta real: " + why + "." });
+      };
+      const c = cmap[p.perp];
+      if (!c) { fail("ese contrato no está en BingX", true); continue; }
+      if (!(p.lev >= 1 && p.lev <= MAX_LEV)) { fail("el apalancamiento x" + p.lev + " pasa el tope de x" + MAX_LEV, true); continue; }
+      const scale = Math.min(MAX_SCALE, pageEquity > 0 ? bal.equity / pageEquity : 0);
+      const qty = roundQty(p.qty * scale, c.prec);
+      const notional = qty * p.entry, margin = notional / p.lev;
+      if (!(qty > 0) || qty < c.minQty || notional < Math.max(c.minUsd, 2)) { fail("a tu escala (" + n(scale * 100, 1) + "% de la página) quedaría por debajo del mínimo de BingX", true); continue; }
+      const openMargin = Object.keys(E.pos).reduce(function (s, k) { return s + (E.pos[k].margin || 0) * (E.pos[k].qty / E.pos[k].qty0); }, 0);
+      const day = new Date(nowMs - 3 * 3600000).toISOString().slice(0, 10);
+      if (E.day !== day) { E.day = day; E.opens = 0; }
+      if (margin > bal.equity * MAX_POS_SHARE) { fail("usaría " + usdt(margin) + " de margen, más del " + MAX_POS_SHARE * 100 + "% de la cuenta", true); continue; }
+      if (openMargin + margin > bal.equity * MAX_TOTAL_SHARE) { fail("con esta, el margen abierto pasaría el " + MAX_TOTAL_SHARE * 100 + "% de la cuenta", true); continue; }
+      if (E.opens >= MAX_OPENS_DAY) { fail("ya abrí " + MAX_OPENS_DAY + " posiciones hoy en la cuenta real", true); continue; }
+      try {
+        const d = await openOn(p.perp, p.side, p.lev, qty, dual);
+        const fp = fillPrice(d) || p.entry;
+        const st = stopFor(p, fp), stopPrice = roundPx(st.price, c.pricePrec);
+        let stopId = null, stopErr = null;
+        try { stopId = await placeStop(p.perp, p.side, stopPrice, dual); } catch (e) { stopErr = String(e && e.message || e); }
+        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, at: nowMs, price: fp, margin: margin, stopId: stopId, stopPrice: stopId ? stopPrice : null, pageStop: p.stop || 0 };
+        E.opens = (E.opens || 0) + 1;
+        delete E.failed[p.id]; changed = true;
+        out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "En tu BingX REAL: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + " a " + px(fp) + ", con " + usdt(margin) + " de margen (" + n(scale * 100, 1) + "% del tamaño de la página). " + (stopId ? "Stop puesto en BingX en " + px(stopPrice) + (st.page ? " (el de la página)." : " (de protección: la página no tiene stop; pierde a lo sumo el " + PROTECT_LOSS * 100 + "% del margen).") : "⚠️ No pude poner el stop en BingX (" + stopErr + "): vuelvo a intentar en el próximo minuto.") });
+      } catch (e) {
+        const msg = String(e && e.message || e);
+        if (CLOSED.test(msg) && nowMs - p.openedAt < 3 * 86400000) {
+          const f = E.failed[p.id] = E.failed[p.id] || { tries: 0 };
+          if (!f.waiting) { f.waiting = true; changed = true; out.messages.push({ title: "Espero la apertura para copiar " + p.symbol, text: "BingX no deja operar " + p.perp + " ahora (" + msg + "). La copio en tu cuenta real apenas abra; el precio puede ser otro." }); }
+        } else fail(msg);
+      }
+    }
+
+    // 3) Stops: poner el que faltó o moverlo si en la página cambió
+    for (const id of Object.keys(E.pos)) {
+      const m = E.pos[id], p = byId[id];
+      if (!p) continue;
+      const pageChanged = p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9;
+      if (m.stopId && !pageChanged) continue;
+      const st = stopFor(p, m.price), stopPrice = roundPx(st.price, m.pricePrec || 2);
+      try {
+        const newId = await placeStop(m.symbol, m.side, stopPrice, dual);
+        if (m.stopId) await cancelOrder(m.symbol, m.stopId);
+        const moved = !!m.stopId;
+        m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; changed = true;
+        out.messages.push({ title: (moved ? "Moví el stop de " : "Puse el stop de ") + p.symbol, text: "Stop en BingX real en " + px(stopPrice) + (st.page ? ", igual que en la página." : ".") });
+      } catch (e) { out.error = "BingX real, stop de " + p.symbol + ": " + (e && e.message || e); }
+    }
+
+    // 4) Cierres
+    for (const id of toFix) {
+      const m = E.pos[id]; if (!m) continue;
+      const p = byId[id];
+      const target = p ? roundQty(m.qty0 * (p.qty / m.page0), m.prec) : 0;
+      const qty = p ? roundQty(m.qty - target, m.prec) : m.qty;
+      try {
+        const d = await closeOn(m.symbol, m.side, qty, dual);
+        const fp = fillPrice(d);
+        if (p) { m.qty = roundQty(m.qty - qty, m.prec); m.waitClose = false; }
+        else { await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; }
+        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: fp, qty: qty, part: !!p, entry: m.price || null }]).slice(-150);
+        changed = true;
+        const pnl = fp && m.price ? (m.side === "short" ? m.price - fp : fp - m.price) * qty : null;
+        out.messages.push({ title: (p ? "Cerré una parte de " : "Cerré ") + nice(m.symbol) + " en BingX real", text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + (fp ? " a " + px(fp) : "") + (m.price ? " (entré a " + px(m.price) + ")" : "") + (pnl != null ? ". Resultado aproximado, antes de comisiones: " + (pnl >= 0 ? "+" : "−") + usdt(Math.abs(pnl)) : "") + "." });
+      } catch (e) {
+        const msg = String(e && e.message || e);
+        if (/position|posición|not exist|no position|insufficient/i.test(msg)) { await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; changed = true; out.messages.push({ title: "Dejé de seguir " + nice(m.symbol), text: "BingX real ya no tenía esa posición (" + msg + "): probablemente la cerró el stop del exchange." }); }
+        else if (CLOSED.test(msg)) { if (!m.waitClose) { m.waitClose = true; changed = true; out.messages.push({ title: "Espero la apertura para cerrar " + nice(m.symbol), text: "En la página ya la cerré, pero BingX no deja operar " + m.symbol + " ahora (" + msg + "). La cierro en tu cuenta real apenas abra; mientras tanto sigue con su stop en BingX." }); } }
+        else { m.errors = (m.errors || 0) + 1; changed = true; out.error = "BingX real: " + msg; }
+      }
+    }
+  } catch (e) { out.error = "BingX real: " + String(e && e.message || e); }
+  if (changed) await store.setJSON(KEY, E);
+  return out;
+}
+
+// /bingxreal: saldo, posiciones y estado del freno.
+async function status() {
+  if (!(await enabled())) return { enabled: false };
+  const E = (await store.getJSON(KEY)) || { pos: {}, failed: {} };
+  const S = await settings();
+  const [bal, pos] = await Promise.all([
+    balanceOf().catch(function (e) { return { error: e.message }; }),
+    call("GET", "/openApi/swap/v2/user/positions", {}, true).catch(function (e) { return { error: e.message }; })
+  ]);
+  return { enabled: true, settings: S, since: E.since || null, startEquity: E.startEquity || null, tracked: E.pos, failed: E.failed, balance: bal, positions: pos };
+}
+// /cerrarreal: cierra todas las posiciones que copió y cancela sus stops (no toca otras posiciones de la cuenta).
+async function closeAll() {
+  if (!(await enabled())) return { closed: 0, errors: ["no hay clave real conectada"] };
+  const E = (await store.getJSON(KEY)) || { pos: {} };
+  const dual = E.dual != null ? E.dual : await dualMode();
+  let closed = 0; const errors = [];
+  for (const id of Object.keys(E.pos || {})) {
+    const m = E.pos[id];
+    try { await closeOn(m.symbol, m.side, m.qty, dual); await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; closed++; }
+    catch (e) { errors.push(nice(m.symbol) + ": " + (e && e.message || e)); }
+  }
+  await store.setJSON(KEY, E);
+  await setSettings({ paused: true, pausedWhy: "cerraste todo con /cerrarreal" });
+  return { closed: closed, errors: errors };
+}
+async function viewInfo() {
+  const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
+  return { pos: E.pos || {}, failed: E.failed || {}, log: E.log || [], since: E.since || null };
+}
+async function info() {
+  const c = await conf();
+  const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
+  const S = await settings();
+  return { connected: !!(c.key && c.secret), since: E.since || null, copying: Object.keys(E.pos || {}).length, paused: S.paused, pausedWhy: S.pausedWhy, floor: S.floor };
+}
+
+module.exports = { enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, closeAll: closeAll, settings: settings, setSettings: setSettings, viewInfo: viewInfo, info: info, permIssues: permIssues, DEFAULT_FLOOR: DEFAULT_FLOOR };

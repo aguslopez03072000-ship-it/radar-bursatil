@@ -15,6 +15,7 @@ const learn = require("./_learn");
 const demo = require("./_demo");
 const preguntas = require("./_preguntas");
 const espejo = require("./_espejo");
+const real = require("./_real");
 
 const SETTINGS = "radar:settings", LEVELS = "radar:levels";
 const DEFAULTS = { learn: true, filter: false, muteUntil: 0, capital: null, marginPct: 10, lev: 5, fee: 0.05 };
@@ -38,6 +39,11 @@ const COMMANDS = [
   ["pregunta", "Preguntarle a Claude por una operación: /pregunta ¿cómo ves un largo x3 en NVDA?"],
   ["preguntas", "Tus últimas preguntas a Claude y sus respuestas"],
   ["bingxdemo", "La copia de mi cartera en tu cuenta demo de BingX"],
+  ["bingxreal", "La copia de mi cartera en tu BingX real: saldo, posiciones y freno"],
+  ["frenar", "Frena la copia en tu BingX real: no abre nada nuevo"],
+  ["reanudar", "Vuelve a copiar en tu BingX real"],
+  ["cerrarreal", "Cierra todas las posiciones que copié en tu BingX real (pide confirmación)"],
+  ["freno", "Cambia el freno de la cuenta real: /freno 80 (en USDT)"],
   ["enlace", "Marcar tu celular o tu compu como tuyos en la página (para ver el botón de Telegram)"],
   ["clave", "Proteger la revisión de cada minuto con una clave"],
   ["estado", "Cómo está el Radar"],
@@ -96,7 +102,7 @@ async function command(text, site) {
   const parts = text.trim().split(/\s+/);
   const cmd = parts[0].replace(/^\//, "").replace(/@.*$/, "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const args = parts.slice(1);
-  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje", "enlace", "demo", "rupturas", "pregunta", "preguntas"];
+  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje", "enlace", "demo", "rupturas", "pregunta", "preguntas", "bingxreal", "frenar", "reanudar", "freno", "cerrarreal"];
   if (needs.indexOf(cmd) !== -1 && !store.enabled()) return { text: NEED_STORE };
 
   if (cmd === "start" || cmd === "ayuda" || cmd === "help") return { text: HELP };
@@ -270,6 +276,46 @@ async function command(text, site) {
     try { await preguntas.add(body, "telegram", Date.now()); }
     catch (e) { return { text: esc(String(e && e.message || e)) }; }
     return { text: "Anotada. Te contesto acá a las 10:27 (reviso las preguntas una vez por día, antes de que abra Wall Street) y la respuesta también queda en la página, pestaña Claude." };
+  }
+
+  if (cmd === "bingxreal") {
+    if (!(await real.enabled())) return { text: "Todavía no conectaste tu BingX real. Se conecta desde la página, pestaña Claude, recuadro \"Copia en tu BingX real\" (no mandes la clave por acá)." };
+    const s = await real.status();
+    const lines = [];
+    if (s.balance && s.balance.error) lines.push("Saldo: no pude leerlo (" + s.balance.error + ").");
+    else lines.push("Saldo de futuros: " + n2(s.balance.equity) + " USDT" + (s.startEquity ? " (empezó con " + n2(s.startEquity) + ")" : "") + ".");
+    lines.push(s.settings.paused ? "FRENADA" + (s.settings.pausedWhy ? ": " + s.settings.pausedWhy : "") + ". Mandá /reanudar para volver a copiar." : "Copiando. Freno automático si baja de " + n2(s.settings.floor, 0) + " USDT.");
+    const pos = Array.isArray(s.positions) ? s.positions.filter(function (p) { return +p.positionAmt; }) : [];
+    lines.push(pos.length ? "Posiciones abiertas:\n" + pos.map(function (p) { return p.symbol + " " + (p.positionSide === "SHORT" ? "corto" : "largo") + " x" + p.leverage + ": " + n2(+p.unrealizedProfit) + " USDT"; }).join("\n") : "Sin posiciones abiertas.");
+    const tr = s.tracked || {};
+    const stops = Object.keys(tr).map(function (k) { return tr[k].symbol + ": stop en " + (tr[k].stopPrice ? n2(tr[k].stopPrice) : "⚠️ sin stop"); });
+    if (stops.length) lines.push("Stops en BingX:\n" + stops.join("\n"));
+    return { text: esc(lines.join("\n\n")) };
+  }
+
+  if (cmd === "frenar") {
+    if (!(await real.enabled())) return { text: "No hay BingX real conectado." };
+    await real.setSettings({ paused: true, pausedWhy: "lo frenaste con /frenar" });
+    return { text: "Frenado: no abro nada nuevo en tu BingX real. Lo que está abierto sigue con su stop en BingX y se cierra cuando lo cierre en la página. Para cerrar todo ya: /cerrarreal. Para volver: /reanudar." };
+  }
+
+  if (cmd === "reanudar") {
+    if (!(await real.enabled())) return { text: "No hay BingX real conectado." };
+    await real.setSettings({ paused: false, pausedWhy: null });
+    return { text: "Listo: vuelvo a copiar en tu BingX real las posiciones nuevas que abra." };
+  }
+
+  if (cmd === "freno") {
+    const v = parseFloat(String(args[0] || "").replace(",", "."));
+    if (!(v >= 0)) { const s = await real.settings(); return { text: "El freno está en " + n2(s.floor, 0) + " USDT: si la cuenta real baja de eso, no abro nada más. Para cambiarlo: /freno 80" }; }
+    await real.setSettings({ floor: v });
+    return { text: "Freno en " + n2(v, 0) + " USDT." + (v === 0 ? " Ojo: con 0 no frena nunca." : "") };
+  }
+
+  if (cmd === "cerrarreal") {
+    if (!/^(si|sí)$/i.test(args[0] || "")) return { text: "Esto cierra YA, a precio de mercado, todas las posiciones que copié en tu BingX real, y frena la copia. Si estás seguro, mandá: /cerrarreal si" };
+    const r = await real.closeAll();
+    return { text: esc("Cerré " + r.closed + (r.closed === 1 ? " posición" : " posiciones") + " y frené la copia." + (r.errors.length ? "\nNo pude cerrar: " + r.errors.join("; ") + ". Cerralas desde la app de BingX." : "")) };
   }
 
   if (cmd === "bingxdemo") {

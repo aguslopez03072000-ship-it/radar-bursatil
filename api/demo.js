@@ -12,6 +12,7 @@ const demo = require("./_demo");
 const preguntas = require("./_preguntas");
 const tg = require("./_telegram");
 const espejo = require("./_espejo");
+const real = require("./_real");
 
 module.exports = async function handler(req, res) {
   const q = req.query || {};
@@ -27,6 +28,15 @@ module.exports = async function handler(req, res) {
           if (!cfg.token || !cfg.chat) throw new Error("El bot de Telegram no está configurado.");
           await preguntas.requestCode(Date.now(), function (text) { return tg.send(cfg.token, cfg.chat, "codigo", null, text); });
           return res.status(200).json({ ok: true });
+        }
+        if (/^bingxreal(-|$)/.test(String(body.action))) {
+          if (!(await preguntas.ownerOk(body.owner))) return res.status(403).json({ ok: false, error: "Solo desde un dispositivo tuyo." });
+          if (body.action === "bingxreal-estado") return res.status(200).json({ ok: true, info: await real.info() });
+          if (body.action === "bingxreal-borrar") { await real.disconnect(); return res.status(200).json({ ok: true, info: await real.info() }); }
+          if (body.action === "bingxreal-frenar") { await real.setSettings({ paused: true, pausedWhy: "lo frenaste desde la página" }); return res.status(200).json({ ok: true, info: await real.info() }); }
+          if (body.action === "bingxreal-reanudar") { await real.setSettings({ paused: false, pausedWhy: null }); return res.status(200).json({ ok: true, info: await real.info() }); }
+          if (body.action === "bingxreal") { const r = await real.connect(body.key, body.secret); return res.status(200).json({ ok: true, balance: r.balance, asset: r.asset, info: await real.info() }); }
+          return res.status(400).json({ ok: false, error: "Acción desconocida." });
         }
         if (body.action === "bingx" || body.action === "bingx-borrar" || body.action === "bingx-estado") {
           if (!(await preguntas.ownerOk(body.owner))) return res.status(403).json({ ok: false, error: "Solo desde un dispositivo tuyo." });

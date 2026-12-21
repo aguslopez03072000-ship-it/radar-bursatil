@@ -239,6 +239,7 @@ const DAY_TTL = 20 * 3600000, PERP_TTL = 3 * 3600000;
 const movers = require("./movers");
 const preguntas = require("./_preguntas");
 const espejo = require("./_espejo");
+const real = require("./_real");
 
 // Escalón de un movimiento fuerte: 0 debajo del umbral; 1 al llegar al umbral y uno más cada 10 puntos. Con signo.
 function strongLevel(pct, thr, step) {
@@ -733,6 +734,18 @@ module.exports = async function handler(req, res) {
         }
         if (em.error) journalErrs.push(em.error);
       } catch (e) { journalErrs.push("BingX demo: " + String(e && e.message || e)); }
+    }
+    // Copia en la cuenta REAL de BingX (plata de verdad; ver _real.js). Avisa siempre, aunque los avisos estén en silencio.
+    if (dm && await real.enabled().catch(function () { return false; })) {
+      try {
+        const rm = await real.step(dm.positionsList, dm.equity, nowMs);
+        for (const m of rm.messages) {
+          let ok = false;
+          if (ch.tgToken && ch.tgChat) { try { await tg.send(ch.tgToken, ch.tgChat, "real", m.title, m.text, null); sent = true; ok = true; } catch (e) { errsAll.push(String(e && e.message || e)); } }
+          if (!ok) await store.cmd(["RPUSH", "radar:demo:outbox", JSON.stringify({ kind: "real", title: m.title, text: m.text, queuedAt: nowMs })]).catch(function () {});
+        }
+        if (rm.error) journalErrs.push(rm.error);
+      } catch (e) { journalErrs.push("BingX real: " + String(e && e.message || e)); }
     }
     // Respuestas a las preguntas de Agus: llegan aunque los avisos estén en silencio, porque las pidió él.
     try {
