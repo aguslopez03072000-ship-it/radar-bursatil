@@ -191,7 +191,7 @@ async function step(positions, pageEquity, nowMs) {
         if (live[m.symbol + "|" + ps(m.side, dual)] || live[m.symbol + "|BOTH"]) return;
         if (nowMs - m.at < 2 * 60000) return;
         delete E.pos[id]; m.gone = true;
-        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: null, qty: m.qty, gone: true }]).slice(-150);
+        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: m.stopPrice || null, qty: m.qty, gone: true, entry: m.price || null, symbol: m.symbol, side: m.side, lev: m.lev, openAt: m.at, margin: m.margin }]).slice(-150);
         out.messages.push({ title: "BingX cerró " + nice(m.symbol) + " por su cuenta", text: "La posición real de " + m.symbol + " ya no está abierta en BingX: tocó el stop del exchange (" + (m.stopPrice ? px(m.stopPrice) : "sin dato") + ") o la liquidaron. En la página puede seguir abierta; la copia real ya no la sigue." });
       });
     }
@@ -235,6 +235,7 @@ async function step(positions, pageEquity, nowMs) {
         E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, at: nowMs, price: fp, margin: margin, stopId: stopId, stopPrice: stopId ? stopPrice : null, pageStop: p.stop || 0 };
         E.opens = (E.opens || 0) + 1;
         delete E.failed[p.id]; changed = true;
+        E.log = (E.log || []).concat([{ posId: p.id, at: nowMs, open: true, price: fp, qty: qty, symbol: p.perp, side: p.side, lev: p.lev, margin: margin, stopPrice: stopId ? stopPrice : null }]).slice(-150);
         out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "En tu BingX REAL: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + " a " + px(fp) + ", con " + usdt(margin) + " de margen (" + n(scale * 100, 1) + "% del tamaño de la página). " + (stopId ? "Stop puesto en BingX en " + px(stopPrice) + (st.page ? " (el de la página)." : " (de protección: la página no tiene stop; pierde a lo sumo el " + PROTECT_LOSS * 100 + "% del margen).") : "⚠️ No pude poner el stop en BingX (" + stopErr + "): vuelvo a intentar en el próximo minuto.") });
       } catch (e) {
         const msg = String(e && e.message || e);
@@ -272,7 +273,7 @@ async function step(positions, pageEquity, nowMs) {
         const fp = fillPrice(d);
         if (p) { m.qty = roundQty(m.qty - qty, m.prec); m.waitClose = false; }
         else { await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; }
-        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: fp, qty: qty, part: !!p, entry: m.price || null }]).slice(-150);
+        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: fp, qty: qty, part: !!p, entry: m.price || null, symbol: m.symbol, side: m.side, lev: m.lev, openAt: m.at, margin: m.margin * qty / (m.qty0 || qty) }]).slice(-150);
         changed = true;
         const pnl = fp && m.price ? (m.side === "short" ? m.price - fp : fp - m.price) * qty : null;
         out.messages.push({ title: (p ? "Cerré una parte de " : "Cerré ") + nice(m.symbol) + " en BingX real", text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + (fp ? " a " + px(fp) : "") + (m.price ? " (entré a " + px(m.price) + ")" : "") + (pnl != null ? ". Resultado aproximado, antes de comisiones: " + (pnl >= 0 ? "+" : "−") + usdt(Math.abs(pnl)) : "") + "." });
@@ -314,6 +315,69 @@ async function closeAll() {
   await setSettings({ paused: true, pausedWhy: "cerraste todo con /cerrarreal" });
   return { closed: closed, errors: errors };
 }
+// Saldo cada 30 minutos, para el gráfico de la pestaña Real.
+const HIST = "radar:real:hist";
+async function snapshot(nowMs) {
+  if (!(await enabled())) return false;
+  if (!(await store.once("radar:real:snap", 29 * 60000))) return false;
+  const b = await balanceOf();
+  await store.pipeline([["RPUSH", HIST, JSON.stringify({ t: nowMs, eq: Math.round(b.equity * 100) / 100 })], ["LTRIM", HIST, -3000, -1]]);
+  return true;
+}
+// Todo lo de la pestaña Real: saldo, posiciones vivas en BingX, stops, historial y lo que ganó o perdió según BingX.
+async function cartera(nowMs) {
+  nowMs = nowMs || Date.now();
+  const base = await info();
+  if (!base.connected) return { info: base };
+  const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
+  const since = E.since || nowMs - 7 * 86400000;
+  const [bal, pos, inc, hist] = await Promise.all([
+    call("GET", "/openApi/swap/v2/user/balance", {}, true).catch(function (e) { return { error: e.message }; }),
+    call("GET", "/openApi/swap/v2/user/positions", {}, true).catch(function (e) { return { error: e.message }; }),
+    incomeSince(since, nowMs).catch(function (e) { return { error: e.message }; }),
+    store.cmd(["LRANGE", HIST, 0, -1]).catch(function () { return []; })
+  ]);
+  const b = bal && !bal.error ? (bal.balance || bal) : null;
+  const tracked = E.pos || {};
+  const bySym = {}; Object.keys(tracked).forEach(function (id) { const m = tracked[id]; bySym[m.symbol + "|" + m.side] = Object.assign({ id: id }, m); });
+  const live = Array.isArray(pos) ? pos.filter(function (q) { return Math.abs(+q.positionAmt) > 0; }).map(function (q) {
+    const amt = +q.positionAmt, sideRaw = String(q.positionSide || "").toUpperCase();
+    const side = sideRaw === "SHORT" || (sideRaw === "BOTH" && amt < 0) ? "short" : "long";
+    const m = bySym[q.symbol + "|" + side] || null;
+    const margin = +q.initialMargin || +q.margin || (Math.abs(amt) * (+q.avgPrice) / (+q.leverage || 1));
+    return { symbol: q.symbol, name: nice(q.symbol), side: side, qty: Math.abs(amt), entry: +q.avgPrice || null, mark: +q.markPrice || null, pnl: +q.unrealizedProfit || 0, lev: +q.leverage || null, margin: margin, liq: +q.liquidationPrice || null, isolated: q.isolated === true || q.marginType === "ISOLATED" || q.marginType === "isolated",
+      copied: !!m, stop: m ? m.stopPrice : null, openedAt: m ? m.at : (+q.updateTime || null), pageId: m ? m.id : null, waitClose: m ? !!m.waitClose : false };
+  }) : null;
+  const sums = { pnl: 0, fees: 0, funding: 0, other: 0, byDay: {} };
+  if (Array.isArray(inc)) inc.forEach(function (x) {
+    const t = String(x.incomeType || ""), v = +x.income || 0;
+    if (/TRANSFER/i.test(t)) return;
+    if (t === "REALIZED_PNL") sums.pnl += v; else if (t === "TRADING_FEE") sums.fees += v; else if (t === "FUNDING_FEE") sums.funding += v; else sums.other += v;
+    const d = new Date(+x.time - 3 * 3600000).toISOString().slice(0, 10);
+    sums.byDay[d] = (sums.byDay[d] || 0) + v;
+  });
+  return {
+    info: base, since: E.since || null, startEquity: E.startEquity || null,
+    balance: b ? { equity: +b.equity || 0, available: +b.availableMargin || 0, used: +b.usedMargin || 0, unrealized: +b.unrealizedProfit || 0, asset: b.asset || "USDT" } : { error: bal && bal.error || "sin datos" },
+    positions: live, positionsError: live ? null : (pos && pos.error) || "sin datos",
+    income: Array.isArray(inc) ? sums : { error: inc && inc.error },
+    log: (E.log || []).slice(-80), failed: E.failed || {},
+    hist: (hist || []).map(store.parse).filter(Boolean),
+    limits: { maxLev: MAX_LEV, posShare: MAX_POS_SHARE, totalShare: MAX_TOTAL_SHARE, opensDay: MAX_OPENS_DAY, opensToday: E.day === new Date(nowMs - 3 * 3600000).toISOString().slice(0, 10) ? (E.opens || 0) : 0, maxScale: MAX_SCALE }
+  };
+}
+// Ingresos de la cuenta de futuros (ganancia realizada, comisiones, financiamiento) desde que se conectó; BingX da hasta 1000 por pedido.
+async function incomeSince(since, nowMs) {
+  const out = []; let start = Math.max(since, nowMs - 89 * 86400000);
+  for (let i = 0; i < 6; i++) {
+    const r = await call("GET", "/openApi/swap/v2/user/income", { startTime: start, endTime: nowMs, limit: 1000 }, true);
+    const list = Array.isArray(r) ? r : [];
+    out.push.apply(out, list);
+    if (list.length < 1000) break;
+    start = Math.max.apply(null, list.map(function (x) { return +x.time || 0; })) + 1;
+  }
+  return out;
+}
 async function viewInfo() {
   const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
   return { pos: E.pos || {}, failed: E.failed || {}, log: E.log || [], since: E.since || null };
@@ -325,4 +389,4 @@ async function info() {
   return { connected: !!(c.key && c.secret), since: E.since || null, copying: Object.keys(E.pos || {}).length, paused: S.paused, pausedWhy: S.pausedWhy, floor: S.floor };
 }
 
-module.exports = { enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, closeAll: closeAll, settings: settings, setSettings: setSettings, viewInfo: viewInfo, info: info, permIssues: permIssues, DEFAULT_FLOOR: DEFAULT_FLOOR };
+module.exports = { enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, closeAll: closeAll, settings: settings, setSettings: setSettings, viewInfo: viewInfo, info: info, cartera: cartera, snapshot: snapshot, permIssues: permIssues, DEFAULT_FLOOR: DEFAULT_FLOOR };

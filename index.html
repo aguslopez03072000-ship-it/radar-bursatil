@@ -450,6 +450,21 @@ details.more-info > div { display: grid; gap: 10px; }
 }
 /* ---------- Cartera de Claude ---------- */
 .tabs-in.six { grid-template-columns: repeat(6, 1fr); }
+.tabs-in.six.seven { grid-template-columns: repeat(7, 1fr); }
+@media (max-width: 899px) { .tabs-in.six.seven .tab { font-size: 0.6rem; letter-spacing: -0.02em; padding-left: 0; padding-right: 0; } }
+.rl-hero { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
+.rl-badge { background: var(--warn-soft); color: var(--warn); }
+.rl-badge.stop { background: var(--down-soft); color: var(--down); }
+.rl-eq small { font-size: 1rem; font-weight: 700; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+.rl-log { display: grid; gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 4px 14px; }
+.rl-log .row { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-top: 1px solid var(--line); align-items: baseline; }
+.rl-log .row:first-child { border-top: 0; }
+.rl-log .what { font-size: 0.92rem; font-weight: 700; }
+.rl-log .amt { font-size: 0.92rem; font-weight: 800; text-align: right; }
+.rl-log .det { grid-column: 1 / -1; font-size: 0.78rem; color: var(--muted); line-height: 1.4; }
+.rl-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+.rl-chart .ax { font-size: 11px; fill: var(--muted); font-family: var(--font); }
+.ask-ex button.danger { color: var(--down); background: var(--down-soft); }
 @media (max-width: 899px) { .tabs-in.six .tab { font-size: 0.64rem; letter-spacing: -0.01em; } }
 .dm-top { display: grid; gap: 12px; }
 .dm-hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px 18px 16px; display: grid; gap: 14px; }
@@ -630,6 +645,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>Calcular</button>
   <button type="button" class="tab" role="tab" id="tab-claude" data-view="claude" aria-controls="view-claude" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M9.3 20V5M14.6 20v-8M20 20V8"/><path d="M3 20.5h18"/></svg>Claude</button>
+  <button type="button" class="tab" role="tab" id="tab-real" data-view="real" aria-controls="view-real" aria-selected="false" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><path d="M16 14.5h2"/><path d="M6 6l9-3 1.2 3"/></svg>Real</button>
 </div></nav>
 
 <main class="wrap" id="app">
@@ -764,6 +781,12 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   <section class="view" id="view-claude" role="tabpanel" aria-labelledby="tab-claude" hidden>
     <div class="view-head"><h2>Cartera de Claude</h2><p>Mi cartera de prueba con dinero ficticio: elijo yo las operaciones y te aviso cada una por Telegram. Sin apalancar o hasta x5.</p></div>
     <div id="dm-root"><p class="empty">Cargando la cartera…</p></div>
+  </section>
+
+  <!-- ===================== CARTERA REAL (BingX, plata de verdad) ===================== -->
+  <section class="view" id="view-real" role="tabpanel" aria-labelledby="tab-real" hidden>
+    <div class="view-head"><h2>Cartera real</h2><p>Tu cuenta de futuros de BingX con plata de verdad. Opero con las mismas ideas de la Cartera de Claude, a un tamaño que sale de tu saldo, y cada posición lleva su stop puesto en BingX.</p></div>
+    <div id="rl-root"><p class="empty">Cargando tu cuenta…</p></div>
   </section>
 
   <div class="sheet-back" id="sheet-back" hidden></div>
@@ -2006,7 +2029,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       var p = sent && inp.value.trim()
         ? post({ action: "entrar", code: inp.value.trim() }).then(function (j) {
             OWNER = j.owner; try { localStorage.setItem("radar-owner", OWNER); } catch (err) {}
-            ASK.login = null; renderDemo(); loadAsk();
+            ASK.login = null; renderDemo(); loadAsk(); realTab();
             var t = el("div", "owner-toast", "Listo: este navegador quedó marcado como tuyo. Ya podés preguntarme."); document.body.appendChild(t);
             setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 400); }, 4000);
           })
@@ -2067,7 +2090,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     var msg = el("p", "ask-msg" + (bad ? " bad" : " dm-note"), note || ""); box.appendChild(msg);
   }
   // Copia en la cuenta REAL de BingX (plata de verdad): conectar, frenar, reanudar y desconectar (solo en sus dispositivos).
-  var BR = { node: null, info: null, busy: false };
+  var BR = { node: null, info: null, busy: false, arm: 0 };
   function brNode() {
     if (BR.node) return BR.node;
     var box = el("div", "ask real-box"); box.id = "br";
@@ -2075,23 +2098,29 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     bxPost({ action: "bingxreal-estado" }).then(function (j) { BR.info = j.info; renderBr(); }).catch(function () {});
     return box;
   }
-  function brAct(action, okText) {
+  function brAct(action, okText, extra) {
     if (BR.busy) return; BR.busy = true;
-    bxPost({ action: action }).then(function (j) { BR.info = j.info; renderBr(okText); }).catch(function (e) { renderBr(e.message, true); }).then(function () { BR.busy = false; });
+    bxPost(Object.assign({ action: action }, extra || {})).then(function (j) { BR.info = j.info; renderBr(typeof okText === "function" ? okText(j) : okText); loadReal(true); }).catch(function (e) { renderBr(e.message, true); }).then(function () { BR.busy = false; });
   }
   function renderBr(note, bad) {
     var box = BR.node; if (!box) return;
     box.textContent = "";
-    box.appendChild(el("div", "subhead", "Copia en tu BingX real"));
     var I = BR.info;
+    box.appendChild(el("div", "subhead", I && I.connected ? "Controles" : "Conectá tu BingX real"));
     if (I && I.connected) {
-      box.appendChild(el("p", "dm-note", (I.paused ? "Conectada pero FRENADA" + (I.pausedWhy ? " (" + I.pausedWhy + ")" : "") + ": no abro posiciones nuevas. " : "Conectada, con plata real. ") + "Copio cada posición en futuros que abro desde " + (I.since ? dmDate(I.since, true) : "ahora") + ", a un tamaño proporcional a tu cuenta, con su stop puesto en BingX. Ahora sigo " + I.copying + (I.copying === 1 ? " posición" : " posiciones") + ". Si la cuenta baja de " + nf(0).format(I.floor) + " USDT, freno solo. Con /bingxreal en el bot ves el saldo."));
+      box.appendChild(el("p", "dm-note", (I.paused ? "Frenada" + (I.pausedWhy ? " (" + I.pausedWhy + ")" : "") + ": no abro posiciones nuevas; lo abierto sigue con su stop en BingX. " : "Frenar deja de abrir posiciones nuevas y lo abierto sigue con su stop. ") + "Cerrar todo cierra al instante lo que copié y frena. Desconectar borra la clave del servidor. Lo mismo desde el bot: /frenar, /reanudar, /cerrarreal si y /freno."));
       var row = el("div", "ask-ex");
       var t = el("button", null, I.paused ? "Reanudar" : "Frenar"); t.type = "button";
       t.addEventListener("click", function () { brAct(I.paused ? "bingxreal-reanudar" : "bingxreal-frenar", I.paused ? "Reanudada: vuelvo a copiar las posiciones nuevas." : "Frenada: no abro nada nuevo. Lo abierto sigue con su stop en BingX."); });
       var off = el("button", null, "Desconectar"); off.type = "button";
       off.addEventListener("click", function () { brAct("bingxreal-borrar", "Desconectada: ya no opero en tu cuenta real. Lo que esté abierto sigue con su stop en BingX; cerralo desde la app si querés."); });
-      row.appendChild(t); row.appendChild(off); box.appendChild(row);
+      var all = el("button", "danger", BR.arm && Date.now() - BR.arm < 8000 ? "Tocá de nuevo para cerrar todo" : "Cerrar todo"); all.type = "button";
+      all.addEventListener("click", function () {
+        if (!(BR.arm && Date.now() - BR.arm < 8000)) { BR.arm = Date.now(); renderBr("¿Seguro? Cierra a mercado todas las posiciones copiadas y frena la copia. Tocá de nuevo en los próximos 8 segundos."); return; }
+        BR.arm = 0;
+        brAct("bingxreal-cerrar", function (j) { return "Cerré " + j.closed + (j.closed === 1 ? " posición" : " posiciones") + " y frené la copia." + (j.errors && j.errors.length ? " No pude con: " + j.errors.join("; ") + "." : ""); }, { confirm: "si" });
+      });
+      row.appendChild(t); row.appendChild(all); row.appendChild(off); box.appendChild(row);
     } else {
       box.appendChild(el("p", "dm-note", "Plata real: pegá una clave de API nueva de BingX, distinta de la demo, con permiso de leer y de futuros perpetuos, SIN retiro ni transferencias, y limitada a la IP 157.151.157.152. Si tiene permisos de más, la rechazo. Copio a un tamaño proporcional a tu saldo y pongo cada stop en BingX."));
       var form = el("form", "ask-form");
@@ -2105,13 +2134,181 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
         if (!k.value.trim() || !s.value.trim()) { renderBr("Pegá las dos claves.", true); return; }
         BR.busy = true; go.disabled = true; go.textContent = "Probando…";
         bxPost({ action: "bingxreal", key: k.value.trim(), secret: s.value.trim() })
-          .then(function (j) { BR.info = j.info; renderBr("Listo: tu cuenta real respondió (saldo de futuros " + nf(2).format(j.balance) + " " + j.asset + "). Desde ahora copio ahí cada posición nueva."); })
+          .then(function (j) { BR.info = j.info; renderBr("Listo: tu cuenta real respondió (saldo de futuros " + nf(2).format(j.balance) + " " + j.asset + "). Desde ahora copio ahí cada posición nueva."); loadReal(true); })
           .catch(function (err) { go.disabled = false; go.textContent = "Conectar"; var m = box.querySelector(".ask-msg"); if (m) { m.className = "ask-msg bad"; m.textContent = err.message; } })
           .then(function () { BR.busy = false; });
       });
       box.appendChild(form);
     }
     box.appendChild(el("p", "ask-msg" + (bad ? " bad" : " dm-note"), note || ""));
+  }
+
+  // ---------- Pestaña Real: tu cuenta de futuros de BingX, con plata de verdad ----------
+  var RL = { data: null, err: null, loading: false, at: 0 };
+  function rlU(x, sign, bare) { if (typeof x !== "number" || !isFinite(x)) return "—"; return (x < 0 ? "−" : sign && x > 0 ? "+" : "") + nf(2).format(Math.abs(x)) + (bare ? "" : " USDT"); }
+  function loadReal(force) {
+    var root = document.getElementById("rl-root");
+    if (!OWNER) { root.textContent = ""; root.appendChild(el("p", "empty", "Esta pestaña se ve solo en tus dispositivos. Entrá desde la pestaña Claude con el código que te manda el bot.")); return; }
+    if (RL.loading || (!force && RL.data && Date.now() - RL.at < 15000)) { if (RL.data) renderReal(); return; }
+    RL.loading = true;
+    bxPost({ action: "bingxreal-cartera" })
+      .then(function (j) { RL.data = j; RL.err = null; RL.at = Date.now(); if (j.info) BR.info = j.info; })
+      .catch(function (e) { RL.err = e.message; })
+      .then(function () { RL.loading = false; renderReal(); });
+  }
+  setInterval(function () { var v = document.getElementById("view-real"); if (v && !v.hidden && !document.hidden) loadReal(true); }, 30000);
+  function rlLine(hist) {
+    var box = el("div", "dm-chart rl-chart");
+    var h4 = el("h4", null, "Saldo de la cuenta"); h4.appendChild(el("span", null, "En USDT, cada media hora")); box.appendChild(h4);
+    if (hist.length < 2) { box.appendChild(el("p", "empty", "El gráfico se arma solo: anoto el saldo cada media hora desde que conectaste la cuenta.")); return box; }
+    var wide = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
+    var W = wide ? 1150 : 600, H = wide ? 240 : 190, L = 46, R = 8, T = 10, B = 24;
+    var svg = dmSvg(W, H), t0 = hist[0].t, t1 = hist[hist.length - 1].t;
+    var vals = hist.map(function (p) { return p.eq; });
+    var sc = dmTicks(Math.min.apply(null, vals), Math.max.apply(null, vals), 3), lo = sc.lo, hi = sc.hi;
+    var x = function (t) { return L + (t1 > t0 ? (t - t0) / (t1 - t0) : 0.5) * (W - L - R); };
+    var y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
+    sc.ticks.forEach(function (gv) {
+      svg.appendChild(dmNode("line", { x1: L, x2: W - R, y1: y(gv), y2: y(gv), stroke: "var(--line)", "stroke-width": 1 }));
+      svg.appendChild(dmNode("text", { x: L - 6, y: y(gv) + 4, "text-anchor": "end", class: "ax" }, dmShort(gv)));
+    });
+    var pts = hist.map(function (p) { return x(p.t).toFixed(1) + "," + y(p.eq).toFixed(1); });
+    var col = vals[vals.length - 1] >= vals[0] ? "var(--up)" : "var(--down)";
+    svg.appendChild(dmNode("path", { d: "M" + pts.join(" L") + " L" + x(t1).toFixed(1) + "," + (H - B) + " L" + x(t0).toFixed(1) + "," + (H - B) + " Z", fill: col, opacity: 0.12 }));
+    svg.appendChild(dmNode("polyline", { points: pts.join(" "), fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    svg.appendChild(dmNode("circle", { cx: x(t1), cy: y(vals[vals.length - 1]), r: 4, fill: col }));
+    svg.appendChild(dmNode("text", { x: L, y: H - 6, class: "ax" }, dmDate(t0, true)));
+    svg.appendChild(dmNode("text", { x: W - R, y: H - 6, "text-anchor": "end", class: "ax" }, dmDate(t1, true)));
+    svg.setAttribute("aria-label", "Saldo de la cuenta real: de " + rlU(vals[0]) + " a " + rlU(vals[vals.length - 1]) + ".");
+    box.appendChild(svg);
+    return box;
+  }
+  function rlPageWhy(pageId) {
+    var D = DM.data; if (!D || !pageId) return null;
+    var list = D.positions || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === pageId) return list[i];
+    return null;
+  }
+  function rlPosCard(q) {
+    var c = el("article", "dpos");
+    var head = el("div", "head"), left = el("div");
+    left.appendChild(el("span", "ticker", q.name));
+    var kind = el("div", "kind");
+    kind.appendChild(el("span", "chip " + (q.side === "short" ? "short" : "long"), (q.side === "short" ? "Corto" : "Largo") + (q.lev ? " x" + q.lev : "")));
+    kind.appendChild(el("span", "chip", q.copied ? "Copia de Claude" : "No la abrió el Radar"));
+    left.appendChild(kind);
+    var res = el("div", "res");
+    res.appendChild(el("span", "am " + dmCls(q.pnl), rlU(q.pnl, true)));
+    if (q.margin > 0) res.appendChild(el("span", "pc " + dmCls(q.pnl), dmPct(q.pnl / q.margin * 100) + " del margen"));
+    head.appendChild(left); head.appendChild(res); c.appendChild(head);
+    var dl = el("dl");
+    var add = function (k, v) { var d = el("div"); d.appendChild(el("dt", null, k)); d.appendChild(el("dd", null, v)); dl.appendChild(d); };
+    add("Margen", rlU(q.margin));
+    if (q.mark) add("Tamaño de la posición", rlU(q.qty * q.mark));
+    add("Cantidad", nf(q.qty < 10 ? 4 : 2).format(q.qty));
+    add("Entrada", dmPx(q.entry));
+    add("Precio ahora", dmPx(q.mark));
+    add("Stop en BingX", q.stop ? dmPx(q.stop) : q.copied ? "Poniéndolo…" : "Sin stop del Radar");
+    if (q.liq) add("Liquidación", dmPx(q.liq) + (q.mark ? " (a " + nf(1).format(Math.abs(q.liq - q.mark) / q.mark * 100) + "%)" : ""));
+    if (q.openedAt) add("Abierta", dmDate(q.openedAt, true));
+    c.appendChild(dl);
+    if (q.waitClose) c.appendChild(el("p", "bx-note warn", "En la Cartera de Claude ya la cerré, pero BingX no deja operar este contrato ahora. La cierro acá apenas abra; mientras tanto sigue con su stop."));
+    if (!q.copied) c.appendChild(el("p", "bx-note", "Esta posición está en tu cuenta pero no la abrí yo: no la toco ni le pongo stop."));
+    var pg = rlPageWhy(q.pageId);
+    if (pg && pg.why) { var w = el("p", "why"); w.appendChild(el("b", null, "Por qué la abrí: ")); w.appendChild(document.createTextNode(pg.why)); w.style.whiteSpace = "pre-line"; dmMore(c, w, "rl:" + q.pageId); }
+    c.appendChild(el("span", "meta", "Perpetuo " + q.symbol + " de BingX" + (q.isolated ? " · margen aislado" : "")));
+    return c;
+  }
+  function rlLogRows(log) {
+    var box = el("div", "rl-log");
+    log.slice().reverse().forEach(function (x) {
+      var r = el("div", "row"), side = x.side === "short" ? "corto" : "largo", name = String(x.symbol || "").replace(/^NCSK/, "").replace(/2USD-USDT$|-USDT$/, "") || "Posición";
+      var what, amt = null, det = [];
+      if (x.open) { what = "Abrí " + side + (x.lev ? " x" + x.lev : "") + " en " + name; det.push(nf(x.qty < 10 ? 4 : 2).format(x.qty) + " a " + dmPx(x.price)); if (x.margin) det.push("margen " + rlU(x.margin)); if (x.stopPrice) det.push("stop " + dmPx(x.stopPrice)); }
+      else {
+        what = x.gone ? "BingX cerró " + name + " (stop o liquidación)" : (x.part ? "Cerré una parte de " : "Cerré ") + name;
+        if (x.price && x.entry && x.side) amt = (x.side === "short" ? x.entry - x.price : x.price - x.entry) * x.qty;
+        det.push(nf(x.qty < 10 ? 4 : 2).format(x.qty) + (x.entry ? " · " + dmPx(x.entry) + " → " + (x.price ? dmPx(x.price) : "sin dato") : ""));
+        if (amt != null) det.push((x.gone ? "aprox., al precio del stop" : "aprox.") + ", sin comisiones");
+      }
+      det.push(dmDate(x.at, true));
+      r.appendChild(el("span", "what", what));
+      r.appendChild(el("span", "amt " + (amt == null ? "" : dmCls(amt)), amt == null ? "" : rlU(amt, true)));
+      r.appendChild(el("span", "det", det.join(" · ")));
+      box.appendChild(r);
+    });
+    return box;
+  }
+  function renderReal() {
+    var root = document.getElementById("rl-root"); if (!root) return;
+    root.textContent = "";
+    var J = RL.data;
+    if (!J) {
+      root.appendChild(el("p", "empty", RL.err ? "No pude leer tu cuenta: " + RL.err : "Cargando tu cuenta…"));
+      if (RL.err) { var again = el("button", "btn", "Probar de nuevo"); again.type = "button"; again.addEventListener("click", function () { loadReal(true); }); root.appendChild(again); }
+      return;
+    }
+    var wrap = el("div", "dm-wrap"); wrap.style.display = "grid"; wrap.style.gap = "18px"; root.appendChild(wrap);
+    if (!J.info || !J.info.connected) {
+      var intro = el("div", "dm-hero rl-hero");
+      intro.appendChild(el("div", "k", "Todavía no hay una cuenta conectada"));
+      intro.appendChild(el("p", "dm-note", "Cuando conectes tu clave, esta pestaña muestra tu saldo real de BingX y opera con él: cada posición en futuros que abra en la Cartera de Claude la abro acá, a un tamaño proporcional a tu saldo (con 200 USDT, cerca del 9% de lo que abro allá), con su stop puesto en BingX. Topes: hasta el 35% de la cuenta por posición, el 90% entre todas, x5 y 8 aperturas por día. Si la cuenta baja de 100 USDT, freno solo."));
+      wrap.appendChild(intro);
+      wrap.appendChild(brNode());
+      return;
+    }
+    var I = J.info, b = J.balance || {}, inc = J.income || {}, pos = J.positions || [];
+    var unreal = pos.reduce(function (s, q) { return s + (q.pnl || 0); }, 0);
+    var realized = typeof inc.pnl === "number" ? inc.pnl + inc.fees + inc.funding + inc.other : null;
+    var total = realized != null ? realized + unreal : null;
+
+    // Saldo y resultado
+    var hero = el("div", "dm-hero rl-hero");
+    var k = el("div", "k", "Saldo en tu BingX real");
+    k.appendChild(el("span", "dm-badge rl-badge" + (I.paused ? " stop" : ""), I.paused ? "Frenada" : "Copiando"));
+    hero.appendChild(k);
+    var eq = el("div", "dm-eq rl-eq", b.error ? "—" : nf(2).format(b.equity)); if (!b.error) eq.appendChild(el("small", null, b.asset || "USDT"));
+    hero.appendChild(eq);
+    var trio = el("div", "dm-trio");
+    var cell = function (lb, am, pc, cls) { var d = el("div"); d.appendChild(el("span", "lb", lb)); d.appendChild(el("span", "am " + (cls || ""), am)); if (pc) d.appendChild(el("span", "pc " + (cls || ""), pc)); trio.appendChild(d); };
+    cell("Resultado total", total == null ? "—" : rlU(total, true, true), total != null && J.startEquity ? dmPct(total / J.startEquity * 100) : "", total == null ? "" : dmCls(total));
+    cell("Abierto ahora", rlU(unreal, true, true), pos.length ? pos.length + (pos.length === 1 ? " posición" : " posiciones") : "nada abierto", dmCls(unreal));
+    cell("Disponible", b.error ? "—" : rlU(b.available, false, true), b.error ? "" : "USDT para abrir");
+    hero.appendChild(trio);
+    var L = J.limits || {};
+    hero.appendChild(el("p", "dm-foot", (I.paused ? "Frenada" + (I.pausedWhy ? " (" + I.pausedWhy + ")" : "") + ": no abro nada nuevo. " : "") + "Copio las posiciones en futuros que abro en la Cartera de Claude desde el " + (J.since ? dmDate(J.since, true) : "momento en que conectaste") + ", a un tamaño proporcional a tu saldo. Hoy abrí " + (L.opensToday || 0) + " de " + (L.opensDay || 8) + ". Si la cuenta baja de " + nf(0).format(I.floor) + " USDT, freno solo." + (b.error ? " No pude leer el saldo ahora (" + b.error + ")." : "")));
+    wrap.appendChild(hero);
+
+    if (realized != null) {
+      var st = el("div", "dm-stats");
+      var box = function (lb, v, sub, cls) { var d = el("div"); d.appendChild(el("span", "lb", lb)); d.appendChild(el("span", "v " + (cls || ""), v)); if (sub) d.appendChild(el("span", "s", sub)); st.appendChild(d); };
+      box("Ganancia realizada", rlU(inc.pnl, true), "de lo que ya cerré", dmCls(inc.pnl));
+      box("Comisiones", rlU(inc.fees, true), "de BingX");
+      box("Financiamiento", rlU(inc.funding, true), inc.funding >= 0 ? "cobrado" : "pagado", dmCls(inc.funding));
+      box("Margen en uso", b.error ? "—" : rlU(b.used), b.equity > 0 ? nf(0).format(b.used / b.equity * 100) + "% de la cuenta (tope 90%)" : "");
+      wrap.appendChild(st);
+    } else if (inc.error) wrap.appendChild(el("p", "dm-note", "No pude leer las ganancias y comisiones de BingX ahora (" + inc.error + ")."));
+
+    var panel = el("div", "dm-panel"); panel.appendChild(rlLine(J.hist || [])); wrap.appendChild(panel);
+
+    var g1 = el("div", "group");
+    var h1 = el("div", "subhead", "Posiciones abiertas en BingX"); h1.appendChild(el("span", "sub", pos.length ? "· " + pos.length : "")); g1.appendChild(h1);
+    if (J.positionsError) g1.appendChild(el("p", "empty", "No pude leer las posiciones ahora (" + J.positionsError + ")."));
+    else if (!pos.length) g1.appendChild(el("p", "empty", "No hay nada abierto. La próxima posición en futuros que abra en la Cartera de Claude se abre acá también, y te aviso por Telegram con sonido."));
+    else { var l1 = el("div", "dm-list" + (pos.length > 1 ? " two" : "")); pos.forEach(function (q) { l1.appendChild(rlPosCard(q)); }); g1.appendChild(l1); }
+    wrap.appendChild(g1);
+
+    var fails = Object.keys(J.failed || {}).map(function (id) { return J.failed[id]; }).filter(function (f) { return f && (f.final || f.waiting); });
+    var g2 = el("div", "group");
+    g2.appendChild(el("div", "subhead", "Lo que hice en tu cuenta"));
+    var log = J.log || [];
+    if (!log.length) g2.appendChild(el("p", "empty", "Todavía nada. Acá queda cada apertura, cierre y stop que se dispare, con el resultado."));
+    else g2.appendChild(rlLogRows(log));
+    fails.slice(-5).forEach(function (f) { g2.appendChild(el("p", "bx-note" + (f.final ? " warn" : ""), (f.final ? "No copié una posición: " : "Esperando que abra el mercado para copiar una posición. ") + (f.why || ""))); });
+    wrap.appendChild(g2);
+
+    wrap.appendChild(brNode());
+    wrap.appendChild(el("p", "dm-note", "Se actualiza sola cada 30 segundos mientras la mirás. Los resultados de cada cierre son aproximados; el total de arriba sale de lo que informa BingX, con comisiones y financiamiento."));
   }
   function renderAsk() {
     if (!ASK.list) return;
@@ -2250,7 +2447,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 
     // Preguntas a Claude (solo en tus dispositivos)
     wrap.appendChild(OWNER ? askNode() : loginNode());
-    if (OWNER) { wrap.appendChild(brNode()); wrap.appendChild(bxNode()); }
+    if (OWNER) wrap.appendChild(bxNode());
 
     // Historial: todas las operaciones cerradas, siempre a la vista (vacío hasta que cierre la primera).
     var g2 = el("div", "group");
@@ -2329,9 +2526,9 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   })();
 
   // ---------- Pestañas ----------
-  var VIEWS = ["hoy", "movimientos", "senales", "ideas", "calc", "claude"];
+  var VIEWS = ["hoy", "movimientos", "senales", "ideas", "calc", "claude", "real"];
   var HASH_VIEW = { top: "hoy", hoy: "hoy", termometro: "hoy", "agenda-sec": "hoy", historial: "hoy", movimientos: "movimientos", senales: "senales",
-    ideas: "ideas", oportunidades: "ideas", reportes: "ideas", calc: "calc", calculadora: "calc", claude: "claude", cartera: "claude" };
+    ideas: "ideas", oportunidades: "ideas", reportes: "ideas", calc: "calc", calculadora: "calc", claude: "claude", cartera: "claude", real: "real", bingx: "real" };
   function showIdeas(which) {
     var rep = which === "rep";
     document.getElementById("seg-op").setAttribute("aria-pressed", rep ? "false" : "true");
@@ -2351,6 +2548,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (typeof markSeen === "function") markSeen(name);
     if (name === "hoy") requestAnimationFrame(checkSummary);
     if (name === "claude" && typeof loadDemo === "function") { loadDemo(); loadAsk(); }
+    if (name === "real" && typeof loadReal === "function") { loadReal(); if (!DM.data) loadDemo(); }
     try { localStorage.setItem("radar-view", name); } catch (e) {}
     if (!fromHash) { try { history.replaceState(null, "", "#" + (name === "hoy" ? "hoy" : name)); } catch (e) {} }
     window.scrollTo(0, 0);
@@ -2379,6 +2577,13 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (HASH_VIEW[h]) { showView(HASH_VIEW[h], h === "reportes" ? "rep" : h === "oportunidades" ? "op" : null, true); return true; }
     return false;
   }
+  // La pestaña Real (tu plata en BingX) solo aparece en tus dispositivos.
+  function realTab() {
+    var on = !!OWNER;
+    document.getElementById("tab-real").hidden = !on;
+    document.querySelector(".tabs-in").classList.toggle("seven", on);
+  }
+  realTab();
   window.addEventListener("hashchange", fromHash);
   if (!fromHash()) { var last = null; try { last = localStorage.getItem("radar-view"); } catch (e) {} showView(last || "hoy", null, true); }
 

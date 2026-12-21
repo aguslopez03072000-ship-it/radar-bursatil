@@ -746,6 +746,7 @@ module.exports = async function handler(req, res) {
         }
         if (rm.error) journalErrs.push(rm.error);
       } catch (e) { journalErrs.push("BingX real: " + String(e && e.message || e)); }
+      await real.snapshot(nowMs).catch(function () {});
     }
     // Respuestas a las preguntas de Agus: llegan aunque los avisos estén en silencio, porque las pidió él.
     try {
