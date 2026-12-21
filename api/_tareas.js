@@ -15,8 +15,6 @@ const ALL = [0, 1, 2, 3, 4, 5, 6], WEEK = [1, 2, 3, 4, 5], WEEKEND = [0, 6];
 
 const hourly = [];
 for (let h = 10; h <= 22; h++) hourly.push(h + ":07");
-const hourlyAsk = [];
-for (let h = 8; h <= 23; h++) hourlyAsk.push(h + ":27");
 const TASKS = [
   { id: "lista", name: "Alerta horaria de la lista", days: WEEK, times: hourly },
   { id: "movimientos", name: "Alertas ±15% y reportes de la lista", days: WEEK, times: ["9:20", "11:20", "15:20", "18:20", "20:20"] },
@@ -24,7 +22,7 @@ const TASKS = [
   { id: "bitcoin", name: "Alerta bitcoin ±10% (diaria)", days: ALL, times: ["8:17"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
   { id: "cartera", name: "Cartera de Claude", days: ALL, times: ["14:37", "17:37"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
   { id: "tokens", name: "Cartera de tokens de Claude", days: ALL, times: ["11:43", "17:43", "23:43"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
-  { id: "preguntas", name: "Preguntas a Claude", days: ALL, times: hourlyAsk, since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
+  { id: "preguntas", name: "Preguntas a Claude", days: ALL, times: ["10:27"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // una vez por día desde el 21/12
   // Esta no manda latido: se nota que corrió porque actualiza data.json.
   { id: "diario", name: "Radar bursátil diario", days: WEEK, times: ["8:40"], file: "data.json" }
 ];

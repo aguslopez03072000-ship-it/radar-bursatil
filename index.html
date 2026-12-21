@@ -1951,7 +1951,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (ASK.node) return ASK.node;
     var box = el("div", "ask"); box.id = "ask";
     var h = el("div", "subhead", "Preguntale a Claude"); box.appendChild(h);
-    box.appendChild(el("p", "dm-note", "Preguntame por una operación tuya o una idea y te digo qué haría yo, con los precios del momento. Te contesto en la próxima revisión (cada hora, de 8 a 24) acá y por Telegram."));
+    box.appendChild(el("p", "dm-note", "Preguntame por una operación tuya o una idea y te digo qué haría yo, con los precios del momento. Te contesto una vez por día, a las 10:27 (antes de que abra Wall Street), acá y por Telegram."));
     var form = el("form", "ask-form");
     var ta = document.createElement("textarea"); ta.name = "q"; ta.maxLength = 800; ta.rows = 3; ta.placeholder = "Por ejemplo: ¿cómo ves hacer un largo x3 en NVDA a 180?"; ta.setAttribute("aria-label", "Tu pregunta");
     form.appendChild(ta);
@@ -2080,7 +2080,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       it.appendChild(meta);
       it.appendChild(el("p", "ask-q", x.q));
       if (x.answer) { dmMore(it, el("p", "ask-a", x.answer.text), "ask:" + x.id); dmSources(it, x.answer.sources); }
-      else it.appendChild(el("p", "ask-wait", "Todavía sin respuesta: la contesto en la próxima revisión."));
+      else it.appendChild(el("p", "ask-wait", "Todavía sin respuesta: la contesto a las 10:27."));
       ASK.list.appendChild(it);
     });
   }

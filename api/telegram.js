@@ -269,7 +269,7 @@ async function command(text, site) {
     if (!body) return { text: "Escribí la pregunta después del comando, por ejemplo:\n/pregunta ¿cómo ves un largo x3 en NVDA a 180?" };
     try { await preguntas.add(body, "telegram", Date.now()); }
     catch (e) { return { text: esc(String(e && e.message || e)) }; }
-    return { text: "Anotada. Te contesto acá en la próxima revisión (corre cada hora, de 8 a 24) y la respuesta también queda en la página, pestaña Claude." };
+    return { text: "Anotada. Te contesto acá a las 10:27 (reviso las preguntas una vez por día, antes de que abra Wall Street) y la respuesta también queda en la página, pestaña Claude." };
   }
 
   if (cmd === "bingxdemo") {
