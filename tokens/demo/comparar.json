@@ -2,9 +2,9 @@
   "nota": "Estrategias en paralelo: carteras fantasma de US$1.000 con reglas distintas sobre los mismos avisos, para medir cuál rinde. No mandan avisos por Telegram. Las puede cambiar Claude (ver demo/INSTRUCCIONES.md); si cambia las reglas de una, esa vuelve a empezar de cero.",
   "estrategias": [
     {
-      "id": "x2",
-      "name": "Vende todo en x2",
-      "desc": "Compra en el aviso y vende todo apenas duplica; corta en −40% o a las 24 horas.",
+      "id": "x2-seis-horas",
+      "name": "Duplica en seis horas o sale",
+      "desc": "Compra en el aviso, vende todo en x2 y corta en −30%, con señal de salida o a las 6 horas.",
       "entrada": "aviso",
       "pct": 4,
       "tp": [
@@ -13,8 +13,9 @@
           "pct": 100
         }
       ],
-      "stop": 0.6,
-      "maxHoras": 24
+      "stop": 0.7,
+      "maxHoras": 6,
+      "salirConSenal": true
     },
     {
       "id": "retroceso",
