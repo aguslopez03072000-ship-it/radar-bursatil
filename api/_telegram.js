@@ -1,6 +1,9 @@
 // Envío de mensajes al bot de Telegram de Agus. Empieza con "_" para que Vercel no lo publique como ruta.
 // Cada tipo de aviso lleva un encabezado distinto para que se distingan de un vistazo.
 
+// Avisos que llegan al chat sin sonar ni vibrar (pedido de Agus del 21/12/2026): los de la pestaña Señales.
+const SILENT = { senal: true, setups: true, diario: true };
+
 const HEADERS = {
   rapido: "⚡ MOVIMIENTO RÁPIDO",
   fuerte: "📊 MOVIMIENTO FUERTE",
@@ -46,11 +49,12 @@ async function tgFetch(url, opts) {
 
 async function send(token, chatId, kind, title, body, link, buttons) {
   const head = HEADERS[kind] || HEADERS.radar;
+  const silent = SILENT[kind] ? { disable_notification: true } : {};
   const text = "<b>" + esc(head) + "</b>" + (title ? "\n<b>" + esc(title) + "</b>" : "") + (body ? "\n\n" + esc(body) : "") + (link ? "\n\n" + esc(link) : "");
   const r = await tgFetch("https://api.telegram.org/bot" + token + "/sendMessage", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(Object.assign({ chat_id: chatId, text: text.slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true }, buttons && buttons.length ? { reply_markup: { inline_keyboard: buttons } } : {}))
+    body: JSON.stringify(Object.assign({ chat_id: chatId, text: text.slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true }, silent, buttons && buttons.length ? { reply_markup: { inline_keyboard: buttons } } : {}))
   });
   if (!r.ok) throw new Error("Telegram HTTP " + r.status);
 }
