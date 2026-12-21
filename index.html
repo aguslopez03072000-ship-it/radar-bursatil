@@ -2226,10 +2226,10 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       var what, amt = null, det = [];
       if (x.open) { what = "Abrí " + side + (x.lev ? " x" + x.lev : "") + " en " + name; det.push(nf(x.qty < 10 ? 4 : 2).format(x.qty) + " a " + dmPx(x.price)); if (x.margin) det.push("margen " + rlU(x.margin)); if (x.stopPrice) det.push("stop " + dmPx(x.stopPrice)); }
       else {
-        what = x.gone ? "BingX cerró " + name + " (stop o liquidación)" : (x.part ? "Cerré una parte de " : "Cerré ") + name;
+        what = x.gone ? (x.manual ? "Se cerró " + name + " fuera del Radar" : "BingX cerró " + name + " por el stop") : (x.part ? "Cerré una parte de " : "Cerré ") + name;
         if (x.price && x.entry && x.side) amt = (x.side === "short" ? x.entry - x.price : x.price - x.entry) * x.qty;
         det.push(nf(x.qty < 10 ? 4 : 2).format(x.qty) + (x.entry ? " · " + dmPx(x.entry) + " → " + (x.price ? dmPx(x.price) : "sin dato") : ""));
-        if (amt != null) det.push((x.gone ? "aprox., al precio del stop" : "aprox.") + ", sin comisiones");
+        if (amt != null) det.push("aprox., sin comisiones");
       }
       det.push(dmDate(x.at, true));
       r.appendChild(el("span", "what", what));

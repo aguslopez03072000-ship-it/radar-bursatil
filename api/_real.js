@@ -198,15 +198,24 @@ async function step(positions, pageEquity, nowMs) {
       E.checkedAt = nowMs; changed = true;
       const open = await call("GET", "/openApi/swap/v2/user/positions", {}, true);
       const live = {}; (Array.isArray(open) ? open : []).forEach(function (q) { if (Math.abs(+q.positionAmt) > 0) live[q.symbol + "|" + String(q.positionSide || "").toUpperCase()] = true; });
-      Object.keys(E.pos).forEach(function (id) {
+      for (const id of Object.keys(E.pos)) {
         const m = E.pos[id];
-        if (live[m.symbol + "|" + ps(m.side, dual)] || live[m.symbol + "|BOTH"]) return;
-        if (nowMs - m.at < 2 * 60000) return;
+        if (live[m.symbol + "|" + ps(m.side, dual)] || live[m.symbol + "|BOTH"]) continue;
+        if (nowMs - m.at < 2 * 60000) continue;
+        // ¿La cerró el stop (orden ejecutada) o la cerraste vos a mano? Si fue a mano, se cancela el stop que quedó colgado,
+        // para que no cierre otra posición futura del mismo contrato.
+        let exitPx = null, byStop = false;
+        if (m.stopId) {
+          try { const o = await call("GET", "/openApi/swap/v2/trade/order", { symbol: m.symbol, orderId: m.stopId }, true); const x = o && (o.order || o); if (+(x && x.avgPrice) > 0 && /FILLED/i.test(String(x.status || "FILLED"))) { exitPx = +x.avgPrice; byStop = true; } } catch (e) { /* sin dato */ }
+          if (!byStop) await cancelOrder(m.symbol, m.stopId);
+        }
         delete E.pos[id]; m.gone = true;
-        E.failed[id] = { tries: 0, final: true, stopped: true, why: "BingX la cerró por el stop en " + (m.stopPrice ? px(m.stopPrice) : "el exchange") }; // no se vuelve a abrir
-        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: m.stopPrice || null, qty: m.qty, gone: true, entry: m.price || null, symbol: m.symbol, side: m.side, lev: m.lev, openAt: m.at, margin: m.margin }]).slice(-150);
-        out.messages.push({ title: "BingX cerró " + nice(m.symbol) + " por su cuenta", text: "La posición real de " + m.symbol + " ya no está abierta en BingX: tocó el stop del exchange (" + (m.stopPrice ? px(m.stopPrice) : "sin dato") + ") o la liquidaron. En la Cartera de Claude puede seguir abierta; en tu cuenta real no la vuelvo a abrir." });
-      });
+        E.failed[id] = { tries: 0, final: true, stopped: true, why: byStop ? "BingX la cerró por el stop en " + px(exitPx) : "la cerraste en BingX" }; // no se vuelve a abrir
+        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: exitPx, qty: m.qty, gone: true, manual: !byStop, entry: m.price || null, symbol: m.symbol, side: m.side, lev: m.lev, openAt: m.at, margin: m.margin }]).slice(-150);
+        out.messages.push(byStop
+          ? { title: "BingX cerró " + nice(m.symbol) + " por el stop", text: "Tu posición real de " + m.symbol + " tocó el stop y se cerró a " + px(exitPx) + (m.price ? " (entré a " + px(m.price) + ")" : "") + ". En la Cartera de Claude puede seguir abierta; en tu cuenta real no la vuelvo a abrir." }
+          : { title: nice(m.symbol) + " ya no está en tu BingX real", text: "La posición de " + m.symbol + " se cerró sin pasar por mí (a mano o por BingX). Cancelé su stop y dejo de seguirla: no la vuelvo a abrir aunque siga en la Cartera de Claude." });
+      }
     }
 
     // 2) Aperturas
