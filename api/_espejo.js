@@ -16,6 +16,7 @@
 
 const crypto = require("crypto");
 const store = require("./_store");
+const stops = require("./_stops");
 
 const VST_HOSTS = ["https://open-api-vst.bingx.com", "https://open-api-vst.bingx.pro"];
 const KEY = "radar:espejo";
@@ -345,7 +346,7 @@ async function status() {
     call("GET", "/openApi/swap/v2/user/balance", {}, true).catch(function (e) { return { error: e.message }; }),
     call("GET", "/openApi/swap/v2/user/positions", {}, true).catch(function (e) { return { error: e.message }; })
   ]);
-  const S = (await store.getJSON(STOPS).catch(function () { return null; })) || {};
+  const S = (await store.getJSON(KEY + ":stops").catch(function () { return null; })) || {};
   return { enabled: true, stops: S, since: E.since || null, tracked: E.pos, failed: E.failed, balance: bal, positions: pos };
 }
 
@@ -369,55 +370,8 @@ async function demoOpen(symbol, nowMs) {
 // Para la página: qué se copió en la demo (precio de entrada, cierres y lo que espera la apertura).
 async function viewInfo() {
   const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
-  const S = (await store.getJSON(STOPS).catch(function () { return null; })) || {};
+  const S = (await store.getJSON(KEY + ":stops").catch(function () { return null; })) || {};
   return { stops: S, pos: E.pos || {}, failed: E.failed || {}, log: E.log || [], since: E.since || null };
-}
-
-// ¿Los stops siguen puestos en BingX demo? (pedido de Agus del 21/12). Solo lee y avisa: no pone ni cancela órdenes.
-// Compara cada posición copiada con las órdenes abiertas de verdad: que haya un stop de cierre, al precio anotado y por
-// toda la cantidad. live: posiciones abiertas leídas DESPUÉS que las órdenes, para no avisar de un stop que recién saltó.
-const STOPS = KEY + ":stops";
-function stopIssues(pos, orders, live, nowMs) {
-  const seen = {}, issues = [];
-  const isOpen = function (m) { return live.some(function (x) { const a = +x.positionAmt, sd = String(x.positionSide || "").toUpperCase(); return a && x.symbol === m.symbol && (sd === "SHORT" || (sd === "BOTH" && a < 0) ? "short" : "long") === m.side; }); };
-  Object.keys(pos).forEach(function (id) {
-    const m = pos[id];
-    if (m.waitClose || nowMs - m.at < 5 * 60000 || !isOpen(m)) return;
-    const close = m.side === "short" ? "BUY" : "SELL", ps = m.side === "short" ? "SHORT" : "LONG";
-    const cand = orders.filter(function (o) {
-      const sd = String(o.positionSide || "BOTH").toUpperCase();
-      return o.symbol === m.symbol && /^(STOP|STOP_MARKET|TRIGGER_MARKET)$/i.test(String(o.type || "")) && String(o.side).toUpperCase() === close && (sd === ps || sd === "BOTH") && +o.stopPrice > 0;
-    });
-    const o = cand.filter(function (x) { return m.stopId && String(x.orderId) === String(m.stopId); })[0] || cand[0];
-    const nm = nice(m.symbol);
-    if (!o) { issues.push({ k: "sin:" + id, t: nm + ": la posición está abierta SIN stop en BingX demo" + (m.stopPrice ? " (tendría que estar en " + px(m.stopPrice) + ")" : "") + (m.stopErrMsg ? ". Último error: " + m.stopErrMsg : "") + "." }); return; }
-    const qty = +o.origQty || +o.quantity || 0;
-    seen[id] = { price: +o.stopPrice, qty: qty };
-    if (m.stopPrice && Math.abs(+o.stopPrice - m.stopPrice) > Math.max(1e-9, m.stopPrice * 1e-5)) issues.push({ k: "precio:" + id + ":" + o.stopPrice, t: nm + ": el stop en BingX demo está en " + px(+o.stopPrice) + " y tendría que estar en " + px(m.stopPrice) + "." });
-    if (qty > 0 && qty < m.qty * 0.98) issues.push({ k: "cant:" + id + ":" + qty, t: nm + ": el stop cubre solo " + n(qty, Math.min(m.prec || 4, 6)) + " de " + n(m.qty, Math.min(m.prec || 4, 6)) + "." });
-  });
-  return { seen: seen, issues: issues };
-}
-async function stopCheck(pos, nowMs) {
-  const prev = (await store.getJSON(STOPS).catch(function () { return null; })) || {};
-  try {
-    const d = await call("GET", "/openApi/swap/v2/trade/openOrders", {}, true);
-    const orders = Array.isArray(d) ? d : d && d.orders;
-    if (!Array.isArray(orders)) throw new Error("BingX no devolvió la lista de órdenes");
-    const live = await call("GET", "/openApi/swap/v2/user/positions", {}, true);
-    if (!Array.isArray(live)) throw new Error("BingX no devolvió las posiciones");
-    const r = stopIssues(pos, orders, live, nowMs);
-    await store.setJSON(STOPS, { at: nowMs, seen: r.seen, fails: 0 });
-    const fresh = [];
-    for (const it of r.issues) if (await store.once(KEY + ":stopaviso:" + it.k, 6 * 3600000)) fresh.push(it.t);
-    return fresh.length ? [{ title: "🛑 Revisá los stops en BingX demo", text: fresh.join("\n") + "\n\nMiralo en BingX, en TP/SL de la posición. Lo controlo cada 10 minutos; si sigue igual, te lo repito en 6 horas." }] : [];
-  } catch (e) {
-    const fails = (prev.fails || 0) + 1, why = String(e && e.message || e).slice(0, 160);
-    await store.setJSON(STOPS, { at: prev.at || null, seen: prev.seen || {}, fails: fails, err: why }).catch(function () {});
-    // Una lectura fallida es común; tres seguidas (media hora) dejan los stops sin control y conviene saberlo.
-    if (fails >= 3 && await store.once(KEY + ":stopaviso:lectura", 12 * 3600000)) return [{ title: "No puedo controlar los stops en BingX demo", text: "Hace media hora que BingX no me deja leer las órdenes abiertas (" + why + "). Los stops ya puestos siguen en BingX; lo que falla es mi control." }];
-    return [];
-  }
 }
 
 // ¿La copia y la Cartera de Claude coinciden? Cada 10 minutos compara las tres cosas (la página, lo que sigue la copia
@@ -456,11 +410,11 @@ async function audit(positions, nowMs) {
   }
   const fresh = [];
   for (const it of issues) if (await store.once(KEY + ":desync:" + it.k, 12 * 3600000)) fresh.push(it.t);
-  if (Object.keys(pos).length) out.messages = await stopCheck(pos, nowMs).catch(function () { return []; });
+  if (Object.keys(pos).length) out.messages = await stops.check({ key: KEY, call: call, label: "BingX demo", repeatH: 6 }, pos, nowMs).catch(function () { return []; });
   if (fresh.length) out.messages.push({ title: "⚠️ BingX demo y la Cartera de Claude no coinciden", text: fresh.join("\n") + "\n\nLo reviso solo cada 10 minutos; si sigue igual no te lo repito hasta dentro de 12 horas." });
   return out;
 }
 function nice(sym) { return String(sym).replace(/^NCSK/, "").replace(/2USD-USDT$|-USDT$/, ""); }
 function hhmm(ms) { const d = new Date(ms - 3 * 3600000); return String(d.getUTCDate()).padStart(2, "0") + "/" + String(d.getUTCMonth() + 1).padStart(2, "0") + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
 
-module.exports = { stopIssues: stopIssues, STOPS: STOPS, audit: audit, viewInfo: viewInfo, demoOpen: demoOpen, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, info: info, VST_HOSTS: VST_HOSTS };
+module.exports = { audit: audit, viewInfo: viewInfo, demoOpen: demoOpen, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, info: info, VST_HOSTS: VST_HOSTS };

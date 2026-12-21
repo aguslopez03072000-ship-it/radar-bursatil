@@ -23,7 +23,7 @@ const COMMANDS = [
   ["resumen", "El resumen del día ahora (/resumen no para no recibirlo a las 22)"],
   ["ultimos", "Los últimos avisos y cómo les fue"],
   ["cartera", "Cartera de prueba de Claude: /cartera, /cartera depositar 500, /cartera reset 1000"],
-  ["avisos", "Prender o apagar los avisos: /avisos si o /avisos no"],
+  ["avisos", "Qué te mando: /avisos si (todo), /avisos operaciones o /avisos no"],
   ["salidas", "Prender o apagar las señales de salida: /salidas si o /salidas no"],
   ["comparar", "Cómo le va a cada estrategia en paralelo"],
   ["aprendizaje", "Qué rasgos tenían los avisos que mejor salieron"],
@@ -74,10 +74,11 @@ async function command(text, site) {
   }
   if (cmd === "avisos") {
     const a = (args[0] || "").toLowerCase();
-    if (/^(si|sí|on)$/.test(a)) { await saveSettings({ mudo: false, alerts: true }); return { html: "Listo: vuelvo a mandarte los avisos: tokens que pasen los controles, tus avisos de precio, la cartera de Claude y el resumen." }; }
-    if (/^(no|off)$/.test(a)) { await saveSettings({ mudo: true }); return { html: "Listo: no te mando nada más por mi cuenta; solo contesto lo que me pidas. Los avisos se vuelven a prender con /avisos si." }; }
+    if (/^(si|sí|on)$/.test(a)) { await saveSettings({ envio: "todo", alerts: true }); return { html: "Listo: vuelvo a mandarte los avisos: tokens que pasen los controles, tus avisos de precio, la cartera de Claude y el resumen." }; }
+    if (/^operaciones?$/.test(a)) { await saveSettings({ envio: "operaciones" }); return { html: "Listo: te aviso solo las operaciones de la cartera de Claude." }; }
+    if (/^(no|off)$/.test(a)) { await saveSettings({ envio: "nada" }); return { html: "Listo: no te mando nada más por mi cuenta; solo contesto lo que me pidas. Los avisos se vuelven a prender con /avisos si." }; }
     const s = await engine.settings();
-    return { html: "Los avisos están " + (s.alerts !== false && !s.mudo ? "<b>prendidos</b>" : "<b>apagados</b>") + ". /avisos si o /avisos no." };
+    return { html: "Te mando " + (s.envio === "todo" ? "<b>todos los avisos</b>" : s.envio === "nada" ? "<b>nada</b> por mi cuenta" : "<b>solo las operaciones</b> de la cartera de Claude") + ". Para cambiarlo: /avisos si (todo), /avisos operaciones o /avisos no." };
   }
   if (cmd === "compre") {
     const addr = args[0], usdIn = num(args[1]), pxIn = args[2] != null ? num(args[2].replace(/^us\$|^\$/i, "")) : null;
@@ -216,7 +217,7 @@ async function command(text, site) {
     if (!sc) return { html: "Todavía no corrió ninguna revisión. El servidor revisa solo cada minuto: si en unos minutos sigue igual, reinicialo desde Oracle." };
     const mins = Math.round((now - sc.at) / 60000);
     return { html: "<b>Radar de tokens</b>\nÚltima revisión: " + fmtAR(sc.at) + (mins > 3 ? " ⚠️ (hace " + mins + " min)" : "") + ", tardó " + Math.round(sc.ms / 100) / 10 + " s.\nCandidatos: " + sc.candidates + " · medidos: " + sc.measured + " · informes de RugCheck: " + sc.rugchecks + "." +
-      "\nAvisos: " + (s.alerts !== false && !s.mudo ? "prendidos" : "apagados") + (s.muteUntil > now ? " (en silencio hasta las " + fmtAR(s.muteUntil) + ")" : "") + "." +
+      "\nAvisos: " + (s.envio === "todo" ? "todos" : s.envio === "nada" ? "apagados" : "solo operaciones de la cartera") + (s.muteUntil > now ? " (en silencio hasta las " + fmtAR(s.muteUntil) + ")" : "") + "." +
       (sc.errors && sc.errors.length ? "\n\nFuentes con problemas: " + sc.errors.map(esc).join("; ") : "\n\nTodas las fuentes respondieron.") };
   }
   return { html: "No conozco ese comando.\n\n" + HELP };
@@ -276,9 +277,9 @@ module.exports = async function handler(req, res) {
   if (String(chat) !== String(cfg.chat)) { res.status(200).json({ ok: true, ignored: true }); return; }
   try {
     const r = await command(msg.text, site);
-    // Con los avisos apagados, estos comandos se guardan pero no van a avisar: hay que decirlo.
-    const quiet = /^\/(compre|alerta|salidas|resumen|silencio)\b/i.test(String(msg.text).trim()) && (await engine.settings()).mudo;
-    await tg.sendHtml(cfg.token, chat, r.html + (quiet ? "\n\n<b>Ojo:</b> los avisos de este bot están apagados, así que no te va a llegar nada solo. Para prenderlos: /avisos si" : ""));
+    // Si no manda todos los avisos, estos comandos se guardan pero no van a avisar: hay que decirlo.
+    const quiet = /^\/(compre|alerta|salidas|resumen|silencio)\b/i.test(String(msg.text).trim()) && (await engine.settings()).envio !== "todo";
+    await tg.sendHtml(cfg.token, chat, r.html + (quiet ? "\n\n<b>Ojo:</b> este bot te avisa solo las operaciones de la cartera de Claude (o nada, si lo apagaste), así que esto no te va a llegar. Para recibir todo: /avisos si" : ""));
   } catch (e) {
     await tg.sendHtml(cfg.token, chat, "Algo falló: " + esc(String(e && e.message || e))).catch(function () {});
   }

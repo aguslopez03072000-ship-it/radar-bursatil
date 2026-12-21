@@ -16,6 +16,7 @@
 
 const crypto = require("crypto");
 const store = require("./_store");
+const stops = require("./_stops");
 
 const HOST = "https://open-api.bingx.com";
 const KEY = "radar:real";            // estado: posiciones copiadas, fallas, registro
@@ -331,11 +332,12 @@ async function status() {
   if (!(await enabled())) return { enabled: false };
   const E = (await store.getJSON(KEY)) || { pos: {}, failed: {} };
   const S = await settings();
+  const SC = (await store.getJSON(KEY + ":stops").catch(function () { return null; })) || {};
   const [bal, pos] = await Promise.all([
     balanceOf().catch(function (e) { return { error: e.message }; }),
     call("GET", "/openApi/swap/v2/user/positions", {}, true).catch(function (e) { return { error: e.message }; })
   ]);
-  return { enabled: true, settings: S, since: E.since || null, startEquity: E.startEquity || null, tracked: E.pos, failed: E.failed, balance: bal, positions: pos };
+  return { enabled: true, stops: SC, settings: S, since: E.since || null, startEquity: E.startEquity || null, tracked: E.pos, failed: E.failed, balance: bal, positions: pos };
 }
 // /cerrarreal: cierra todas las posiciones que copió y cancela sus stops (no toca otras posiciones de la cuenta).
 async function closeAll() {
@@ -385,6 +387,7 @@ async function cartera(nowMs) {
   if (!base.connected) return { info: base };
   const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
   const since = E.since || nowMs - 7 * 86400000;
+  const SC = (await store.getJSON(KEY + ":stops").catch(function () { return null; })) || {};
   const [bal, pos, inc, hist] = await Promise.all([
     call("GET", "/openApi/swap/v2/user/balance", {}, true).catch(function (e) { return { error: e.message }; }),
     call("GET", "/openApi/swap/v2/user/positions", {}, true).catch(function (e) { return { error: e.message }; }),
@@ -400,7 +403,7 @@ async function cartera(nowMs) {
     const m = bySym[q.symbol + "|" + side] || null;
     const margin = +q.initialMargin || +q.margin || (Math.abs(amt) * (+q.avgPrice) / (+q.leverage || 1));
     return { symbol: q.symbol, name: nice(q.symbol), side: side, qty: Math.abs(amt), entry: +q.avgPrice || null, mark: +q.markPrice || null, pnl: +q.unrealizedProfit || 0, lev: +q.leverage || null, margin: margin, liq: +q.liquidationPrice || null, isolated: q.isolated === true || q.marginType === "ISOLATED" || q.marginType === "isolated",
-      copied: !!m, stop: m ? m.stopPrice : null, openedAt: m ? m.at : (+q.updateTime || null), pageId: m ? m.id : null, waitClose: m ? !!m.waitClose : false };
+      copied: !!m, stop: m ? m.stopPrice : null, stopLive: m && SC.seen && SC.seen[m.id] ? SC.seen[m.id].price : null, stopCheckedAt: m && SC.at > m.at + 5 * 60000 ? SC.at : null, openedAt: m ? m.at : (+q.updateTime || null), pageId: m ? m.id : null, waitClose: m ? !!m.waitClose : false };
   }) : null;
   const sums = { pnl: 0, fees: 0, funding: 0, other: 0, byDay: {} };
   if (Array.isArray(inc)) inc.forEach(function (x) {
@@ -481,6 +484,8 @@ async function audit(positions, nowMs) {
   }
   const fresh = [];
   for (const it of issues) if (await store.once(KEY + ":desync:" + it.k, 12 * 3600000)) fresh.push(it.t);
+  // Con plata de verdad, un stop que falta se repite cada hora hasta que se arregle.
+  if (Object.keys(pos).length) out.messages = await stops.check({ key: KEY, call: call, label: "BingX real", repeatH: 1 }, pos, nowMs).catch(function () { return []; });
   if (fresh.length) out.messages.push({ title: "⚠️ BingX real y la Cartera de Claude no coinciden", text: fresh.join("\n") + "\n\nLo reviso solo cada 10 minutos; si sigue igual no te lo repito hasta dentro de 12 horas." });
   return out;
 }

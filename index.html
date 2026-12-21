@@ -1832,17 +1832,19 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (hidden.length) box.appendChild(el("p", "dm-month", "Por ahora " + hidden.join(" y ") + " va" + (hidden.length > 1 ? "n" : "") + " igual que mi cartera, así que " + (hidden.length > 1 ? "sus líneas quedan" : "su línea queda") + " tapada" + (hidden.length > 1 ? "s" : "") + "."));
     return box;
   }
-  function dmCalendar(days, todayIso) {
+  // o (opcional): { st: dónde guarda el mes, redraw, money, foot } para usarlo también en la pestaña Real.
+  function dmCalendar(days, todayIso, o) {
+    o = o || {}; var ST = o.st || DM, redraw = o.redraw || renderDemo, money = o.money || function (x) { return dmUsd(x, true); };
     var box = el("div"); box.style.display = "grid"; box.style.gap = "10px";
     var byDate = {}; days.forEach(function (d) { byDate[d.date] = d; });
     var firstM = days.length ? days[0].date.slice(0, 7) : todayIso.slice(0, 7), lastM = todayIso.slice(0, 7);
-    if (!DM.month || DM.month > lastM || DM.month < firstM) DM.month = lastM;
-    var y = +DM.month.slice(0, 4), m = +DM.month.slice(5, 7);
+    if (!ST.month || ST.month > lastM || ST.month < firstM) ST.month = lastM;
+    var y = +ST.month.slice(0, 4), m = +ST.month.slice(5, 7);
     var head = el("div", "dm-cal-head");
     var prev = el("button", null, "‹"), next = el("button", null, "›");
     prev.type = next.type = "button"; prev.setAttribute("aria-label", "Mes anterior"); next.setAttribute("aria-label", "Mes siguiente");
-    var shift = function (k) { var d = new Date(Date.UTC(y, m - 1 + k, 1)); DM.month = d.toISOString().slice(0, 7); renderDemo(); };
-    prev.disabled = DM.month <= firstM; next.disabled = DM.month >= lastM;
+    var shift = function (k) { var d = new Date(Date.UTC(y, m - 1 + k, 1)); ST.month = d.toISOString().slice(0, 7); redraw(); };
+    prev.disabled = ST.month <= firstM; next.disabled = ST.month >= lastM;
     prev.addEventListener("click", function () { shift(-1); }); next.addEventListener("click", function () { shift(1); });
     var name = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("es-AR", { month: "long", year: "numeric", timeZone: "UTC" });
     name = name.charAt(0).toUpperCase() + name.slice(1);
@@ -1854,14 +1856,14 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     for (var i = 0; i < startWd; i++) grid.appendChild(el("div"));
     var monthPnl = 0;
     for (var dd = 1; dd <= nDays; dd++) {
-      var iso = DM.month + "-" + (dd < 10 ? "0" : "") + dd, rec = byDate[iso];
+      var iso = ST.month + "-" + (dd < 10 ? "0" : "") + dd, rec = byDate[iso];
       var c = el("div", "cell" + (rec ? " has " + (rec.pnl > 0.005 ? "up" : rec.pnl < -0.005 ? "dn" : "zero") : "") + (iso === todayIso ? " today" : ""));
       c.appendChild(el("span", null, String(dd)));
-      if (rec) { c.appendChild(el("small", null, Math.abs(rec.pnl) < 0.005 ? "0" : (rec.pnl > 0 ? "+" : "−") + nf(Math.abs(rec.pnl) >= 100 ? 0 : 2).format(Math.abs(rec.pnl)))); monthPnl += rec.pnl; c.title = dmUsd(rec.pnl, true); }
+      if (rec) { c.appendChild(el("small", null, Math.abs(rec.pnl) < 0.005 ? "0" : (rec.pnl > 0 ? "+" : "−") + nf(Math.abs(rec.pnl) >= 100 ? 0 : 2).format(Math.abs(rec.pnl)))); monthPnl += rec.pnl; c.title = money(rec.pnl); }
       grid.appendChild(c);
     }
     box.appendChild(grid);
-    box.appendChild(el("p", "dm-month", "Resultado del mes: " + dmUsd(monthPnl, true) + " (sin contar la plata que pusiste)."));
+    box.appendChild(el("p", "dm-month", o.foot ? o.foot(money(monthPnl)) : "Resultado del mes: " + money(monthPnl) + " (sin contar la plata que pusiste)."));
     return box;
   }
   function dmPosCard(p) {
@@ -2183,6 +2185,22 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     box.appendChild(svg);
     return box;
   }
+  // Calendario de la cuenta real: lo que BingX registró cada día (ganancia de lo cerrado, comisiones y financiamiento).
+  function rlCalendar(J) {
+    var p = el("div", "dm-panel"); p.appendChild(el("div", "subhead", "Calendario"));
+    var iso = function (t) { return new Date(t - 3 * 3600000).toISOString().slice(0, 10); };
+    var today = iso(Date.now()), inc = J.income || {}, conn = !!(J.info && J.info.connected), days = [];
+    if (conn && inc.error) { p.appendChild(el("p", "empty", "No pude leer los resultados por día de BingX ahora.")); return p; }
+    if (conn && J.since) {
+      var by = inc.byDay || {};
+      for (var t = Date.parse(iso(J.since) + "T12:00:00Z"), i = 0; i < 400; i++, t += 86400000) { var d = new Date(t).toISOString().slice(0, 10); if (d > today) break; days.push({ date: d, pnl: by[d] || 0 }); }
+      days = days.slice(-89); // BingX informa hasta 89 días
+    }
+    p.appendChild(dmCalendar(days, today, { st: RL, redraw: renderReal, money: function (x) { return rlU(x, true); }, foot: function (m) {
+      return conn ? "Resultado del mes: " + m + ". Cuenta lo que ya cerré, con comisiones y financiamiento; lo que sigue abierto no suma hasta que se cierra." : "Se llena solo desde el día en que conectes la cuenta.";
+    } }));
+    return p;
+  }
   function rlPageWhy(pageId) {
     var D = DM.data; if (!D || !pageId) return null;
     var list = D.positions || [];
@@ -2212,6 +2230,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (q.liq) add("Liquidación", dmPx(q.liq) + (q.mark ? " (a " + nf(1).format(Math.abs(q.liq - q.mark) / q.mark * 100) + "%)" : ""));
     if (q.openedAt) add("Abierta", dmDate(q.openedAt, true));
     c.appendChild(dl);
+    if (q.copied && q.stopCheckedAt && !q.waitClose) c.appendChild(el("p", "bx-note" + (q.stopLive ? "" : " warn"), q.stopLive ? "Stop confirmado en BingX: " + dmPx(q.stopLive) + ", control del " + dmDate(q.stopCheckedAt, true) + "." : "En el control del " + dmDate(q.stopCheckedAt, true) + " NO encontré el stop en BingX. Revisalo en la app."));
     if (q.waitClose) c.appendChild(el("p", "bx-note warn", "En la Cartera de Claude ya la cerré, pero BingX no deja operar este contrato ahora. La cierro acá apenas abra; mientras tanto sigue con su stop."));
     if (!q.copied) c.appendChild(el("p", "bx-note", "Esta posición está en tu cuenta pero no la abrí yo: no la toco ni le pongo stop."));
     var pg = rlPageWhy(q.pageId);
@@ -2255,6 +2274,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       intro.appendChild(el("p", "dm-note", "Cuando conectes tu clave, esta pestaña muestra tu saldo real de BingX y opera con él: cada posición en futuros que abra en la Cartera de Claude la abro acá, a un tamaño proporcional a tu saldo (con 200 USDT, cerca del 9% de lo que abro allá), con su stop puesto en BingX: si una posición pierde el 30% de su margen, se cierra sola. Topes: hasta el 35% de la cuenta por posición, el 90% entre todas, x5 y 8 aperturas por día. Si la cuenta baja de 100 USDT, freno solo."));
       wrap.appendChild(intro);
       wrap.appendChild(brNode());
+      wrap.appendChild(rlCalendar(J));
       return;
     }
     var I = J.info, b = J.balance || {}, inc = J.income || {}, pos = J.positions || [];
@@ -2290,6 +2310,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     } else if (inc.error) wrap.appendChild(el("p", "dm-note", "No pude leer las ganancias y comisiones de BingX ahora (" + inc.error + ")."));
 
     var panel = el("div", "dm-panel"); panel.appendChild(rlLine(J.hist || [])); wrap.appendChild(panel);
+    wrap.appendChild(rlCalendar(J));
 
     var g1 = el("div", "group");
     var h1 = el("div", "subhead", "Posiciones abiertas en BingX"); h1.appendChild(el("span", "sub", pos.length ? "· " + pos.length : "")); g1.appendChild(h1);

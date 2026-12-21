@@ -20,8 +20,9 @@ const FEED_MAX = 160;
 const RUG_PER_SCAN = 4;
 const RUG_REFRESH = 20 * 60000;     // un informe de RugCheck vale 20 minutos para decidir un aviso
 const TRACK_DAYS = 7;
-// mudo: el bot no manda nada por su cuenta (pedido de Agus del 21/12); solo contesta comandos. Se prende con /avisos si.
-const DEFAULT_SETTINGS = { mudo: true, alerts: true, muteUntil: 0, th: {} };
+// envio: qué manda el bot por su cuenta. "operaciones" (pedido de Agus del 21/12) = solo lo que hace la cartera de
+// Claude; "todo" y "nada" se eligen con /avisos si y /avisos no.
+const DEFAULT_SETTINGS = { envio: "operaciones", alerts: true, muteUntil: 0, th: {} };
 
 const esc = tg.esc;
 
@@ -428,7 +429,7 @@ async function scan(opts) {
   const muted = S.muteUntil && S.muteUntil > nowMs;
   const outAlerts = S.alerts === false ? [] : alertItems;
   const outExits = S.exits === false ? [] : exitItems;
-  const del = await deliver(outAlerts.concat(outExits, mineItems, demoItems, learnItems, summaryItems), cfg, muted, S.mudo);
+  const del = await deliver(S.envio === "todo" ? outAlerts.concat(outExits, mineItems, demoItems, learnItems, summaryItems) : demoItems, cfg, muted, S.envio === "nada");
 
   // 6) Guardar
   const keepSet = {};
@@ -502,7 +503,7 @@ async function pageData(nowMs, strategy, ghostRaw) {
     return { n: xs.length, up: xs.filter(function (x) { return x > 1; }).length, median: sorted[Math.floor(sorted.length / 2)], x2: xs.filter(function (x) { return x >= 2; }).length };
   };
   return {
-    ok: true, now: nowMs, scan: store.parse(r[3]), settings: { alerts: S.alerts !== false && !S.mudo, muteUntil: S.muteUntil || 0, th: Object.assign({}, chk.DEFAULTS, S.th || {}) },
+    ok: true, now: nowMs, scan: store.parse(r[3]), settings: { alerts: S.alerts !== false && S.envio === "todo", muteUntil: S.muteUntil || 0, th: Object.assign({}, chk.DEFAULTS, S.th || {}) },
     tokens: tokens.slice(0, 80),
     alerts: hist.slice(0, 100),
     alertStats: { total: hist.length, h1: stat(hist, "h1"), h6: stat(hist, "h6"), h24: stat(done, "h24"), peak: stat(hist, "peakX") },

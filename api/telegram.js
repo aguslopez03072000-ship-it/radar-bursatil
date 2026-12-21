@@ -289,7 +289,9 @@ async function command(text, site) {
     lines.push(pos.length ? "Posiciones abiertas:\n" + pos.map(function (p) { return p.symbol + " " + (p.positionSide === "SHORT" ? "corto" : "largo") + " x" + p.leverage + ": " + n2(+p.unrealizedProfit) + " USDT"; }).join("\n") : "Sin posiciones abiertas.");
     const tr = s.tracked || {};
     const stops = Object.keys(tr).map(function (k) { return tr[k].symbol + ": stop en " + (tr[k].stopPrice ? n2(tr[k].stopPrice) : "⚠️ sin stop"); });
-    if (stops.length) lines.push("Stops en BingX:\n" + stops.join("\n"));
+    if (stops.length) lines.push("Stops que puse en BingX:\n" + stops.join("\n"));
+    const sc = s.stops || {}, miss = Object.keys(tr).filter(function (k) { return sc.at && sc.at > tr[k].at + 5 * 60000 && !(sc.seen || {})[k]; });
+    if (stops.length) lines.push(!sc.at ? "Todavía no los controlé contra las órdenes de BingX." : (miss.length ? "⚠️ En el control de las " + fmtAR(sc.at) + " NO encontré el de: " + miss.map(function (k) { return tr[k].symbol; }).join(", ") + "." : "Control de las " + fmtAR(sc.at) + ": los que revisé siguen puestos en BingX.") + (sc.fails ? " Las últimas " + sc.fails + " lecturas fallaron: " + sc.err + "." : ""));
     return { text: esc(lines.join("\n\n")) };
   }
 
