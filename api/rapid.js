@@ -746,7 +746,12 @@ module.exports = async function handler(req, res) {
         }
         if (rm.error) journalErrs.push(rm.error);
       } catch (e) { journalErrs.push("BingX real: " + String(e && e.message || e)); }
-      await real.snapshot(nowMs).catch(function () {});
+      const sn = await real.snapshot(nowMs).catch(function () { return { messages: [] }; });
+      for (const m of sn.messages || []) {
+        let ok = false;
+        if (ch.tgToken && ch.tgChat) { try { await tg.send(ch.tgToken, ch.tgChat, "real", m.title, m.text, null); sent = true; ok = true; } catch (e) { errsAll.push(String(e && e.message || e)); } }
+        if (!ok) await store.cmd(["RPUSH", "radar:demo:outbox", JSON.stringify({ kind: "real", title: m.title, text: m.text, queuedAt: nowMs })]).catch(function () {});
+      }
     }
     // Respuestas a las preguntas de Agus: llegan aunque los avisos estén en silencio, porque las pidió él.
     try {

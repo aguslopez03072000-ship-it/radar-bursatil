@@ -215,7 +215,7 @@ async function step(positions, pageEquity, nowMs) {
       bal = await balanceOf();
       if (bal.equity < S.floor && !S.paused) {
         await setSettings({ paused: true, pausedWhy: "la cuenta bajó a " + usdt(bal.equity) + " (el freno está en " + usdt(S.floor) + ")" });
-        out.messages.push({ title: "Freno activado", text: "La cuenta real bajó a " + usdt(bal.equity) + ", debajo del freno de " + usdt(S.floor) + ". No abro nada más en BingX real hasta que me digas /reanudar. Las posiciones abiertas siguen con su stop en BingX." });
+        out.messages.push({ title: "Freno activado", text: "La cuenta real bajó a " + usdt(bal.equity) + ", debajo del freno de " + usdt(S.floor) + ". No abro nada más en BingX real hasta que me digas /reanudar. Las posiciones abiertas siguen con su stop en BingX. Si bajó porque retiraste plata, primero ajustá el freno con /freno (por ejemplo, la mitad de lo que quedó) y después /reanudar." });
         S.paused = true;
       }
     }
@@ -345,12 +345,29 @@ async function closeAll() {
 }
 // Saldo cada 30 minutos, para el gráfico de la pestaña Real.
 const HIST = "radar:real:hist";
+// También se fija si sacaste plata de futuros (transferencia a spot para retirar): el freno no distingue un retiro de
+// una pérdida, así que te recuerda ajustarlo con /freno (pedido de Agus del 21/12).
 async function snapshot(nowMs) {
-  if (!(await enabled())) return false;
-  if (!(await store.once("radar:real:snap", 29 * 60000))) return false;
+  const out = { messages: [] };
+  if (!(await enabled())) return out;
+  if (!(await store.once("radar:real:snap", 29 * 60000))) return out;
   const b = await balanceOf();
   await store.pipeline([["RPUSH", HIST, JSON.stringify({ t: nowMs, eq: Math.round(b.equity * 100) / 100 })], ["LTRIM", HIST, -3000, -1]]);
-  return true;
+  try {
+    const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
+    const from = Math.max(E.trAt || E.since || nowMs, nowMs - 7 * 86400000);
+    const r = await call("GET", "/openApi/swap/v2/user/income", { incomeType: "TRANSFER", startTime: from, endTime: nowMs, limit: 100 }, true);
+    const outs = (Array.isArray(r) ? r : []).filter(function (x) { return /TRANSFER/i.test(String(x.incomeType || "TRANSFER")) && +x.income < 0 && +x.time > (E.trLast || 0); });
+    if (outs.length) {
+      const amt = -outs.reduce(function (a, x) { return a + (+x.income || 0); }, 0);
+      const S = await settings();
+      const sug = Math.max(0, Math.floor(b.equity / 2 / 10) * 10);
+      out.messages.push({ title: "Sacaste plata de futuros: acordate del freno", text: "Vi que pasaste " + usdt(amt) + " de futuros a otra cuenta (¿un retiro?). Ahora el saldo es " + usdt(b.equity) + " y el freno está en " + usdt(S.floor) + ": el freno no distingue un retiro de una pérdida." + (S.paused && S.pausedWhy && /bajó/.test(S.pausedWhy) ? " Ya se activó, así que no estoy abriendo nada." : b.equity < S.floor * 1.3 ? " Quedó muy cerca: con poco que baje, frena solo." : "") + " Si querés seguir operando con este saldo, mandá /freno " + sug + " (la mitad de lo que queda)" + (S.paused ? " y después /reanudar." : ".") });
+      E.trLast = Math.max.apply(null, outs.map(function (x) { return +x.time || 0; }));
+    }
+    E.trAt = nowMs; await store.setJSON(KEY, E);
+  } catch (e) { /* sin dato de transferencias: se prueba en la próxima */ }
+  return out;
 }
 // Todo lo de la pestaña Real: saldo, posiciones vivas en BingX, stops, historial y lo que ganó o perdió según BingX.
 async function cartera(nowMs) {
