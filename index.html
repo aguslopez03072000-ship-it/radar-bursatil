@@ -544,6 +544,18 @@ details.more-info > div { display: grid; gap: 10px; }
 .dpos .why { font-size: 0.86rem; line-height: 1.45; background: var(--surface-2); border-radius: var(--r-small); padding: 9px 11px; margin: 0; }
 .dpos .why b { font-weight: 700; }
 .dpos .meta { font-size: 0.76rem; color: var(--muted); }
+/* Motivos: azul = por qué entré, ámbar = por qué salí (o cuándo saldría) */
+.mot { --c: var(--accent); --cs: var(--accent-soft); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: var(--r-small); overflow: hidden; display: grid; min-width: 0; }
+.mot.out { --c: var(--warn); --cs: var(--warn-soft); }
+.mot-h { display: flex; justify-content: space-between; align-items: baseline; gap: 2px 10px; flex-wrap: wrap; background: var(--cs); padding: 7px 11px; }
+.mot-h b { color: var(--c); font-size: 0.9rem; font-weight: 800; }
+.mot-h span { font-size: 0.76rem; color: var(--muted); font-weight: 600; }
+.mot-b { padding: 9px 11px; display: grid; gap: 8px; min-width: 0; }
+.mot-b p { margin: 0; font-size: 0.86rem; line-height: 1.45; overflow-wrap: anywhere; }
+.mot-b p b { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+.mot-b p.lead { font-weight: 600; }
+.mot-b p.clamp { -webkit-line-clamp: 4; line-clamp: 4; }
+.mot-b [hidden] { display: none; }
 .bx-note { margin: 0; font-size: 0.8rem; line-height: 1.45; color: var(--muted); padding: 7px 10px; border-radius: var(--r-item); background: var(--surface-2); }
 .bx-note.warn { color: var(--warn); background: var(--warn-soft); }
 .dpos.closed { gap: 8px; padding: 12px 14px; }
@@ -1630,8 +1642,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   function loadDemo() {
     if (DM.loading) return;
     DM.loading = true;
-    fetch("/api/demo?t=" + Math.floor(Date.now() / 30000)).then(function (r) { return r.json(); })
-      .then(function (d) { DM.data = d; if (DM.hover) DM.pending = true; else renderDemo(); })
+    Promise.all([fetch("/api/demo?t=" + Math.floor(Date.now() / 30000)).then(function (r) { return r.json(); }), dmLoadOrders()])
+      .then(function (z) { var d = z[0]; DM.data = d; if (DM.hover) DM.pending = true; else renderDemo(); })
       .catch(function () { if (!DM.data) { var root = document.getElementById("dm-root"); root.textContent = ""; root.appendChild(el("p", "empty", "No pude cargar la cartera. Probá de nuevo en un rato.")); } })
       .then(function () { DM.loading = false; });
   }
@@ -1896,8 +1908,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (p.horizon) add("Plazo pensado", p.horizon);
     if (p.market !== "spot") add("Financiamiento", (p.funding ? dmUsd(-p.funding, true) + (p.funding > 0 ? " pagado" : " cobrado") : "Nada todavía") + (typeof p.fundRate === "number" ? " · tasa " + nf(3).format(p.fundRate * 100) + "%" : ""));
     c.appendChild(dl);
-    if (p.why) { var w = el("p", "why"); w.appendChild(el("b", null, "Por qué lo hice: ")); w.appendChild(document.createTextNode(p.why)); w.style.whiteSpace = "pre-line"; dmMore(c, w, "pos:" + p.id); }
-    dmSources(c, p.sources);
+    dmWhyOpen(c, p);
     c.appendChild(el("span", "meta", (p.perp ? "Perpetuo " + p.perp + " de BingX · " : "") + "Comisión de entrada " + dmUsd(p.fees) + " (ya descontada) · precio de las " + hhmm(new Date(p.priceAt).toISOString())));
     dmBxPos(c, p);
     return c;
@@ -1916,6 +1927,76 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       b.textContent = DM_OPEN[key] ? "Ver menos" : "Ver más"; b.setAttribute("aria-expanded", DM_OPEN[key] ? "true" : "false");
     });
     parent.appendChild(b);
+  }
+  // Separa un motivo en sus partes ("Qué vi:", "Riesgo:", "Plan:"...) para mostrar cada una con su título.
+  function dmParts(text) {
+    var re = /(^|[.!?)]\s+|\n\s*)((?:Qué|Por qué)[^.:?!\n]{0,45}|Riesgo(?: bajo| medio| alto)?|En contra|Plan|Objetivo):\s+/g, out = [], m, last = 0, title = null;
+    text = String(text || "").trim();
+    var push = function (s) { s = s.trim(); if (s) out.push({ t: title, s: s.charAt(0).toUpperCase() + s.slice(1) }); };
+    while ((m = re.exec(text))) { push(text.slice(last, m.index + m[1].length)); title = m[2]; last = re.lastIndex; }
+    push(text.slice(last));
+    return out;
+  }
+  // Un recuadro con un motivo. o: { out, title, when, lead, parts, sources, key }
+  function dmWhyBox(parent, o) {
+    var parts = o.parts || [];
+    if (!o.lead && !parts.length) return;
+    var box = el("div", "mot" + (o.out ? " out" : "")), h = el("div", "mot-h"), b = el("div", "mot-b");
+    h.appendChild(el("b", null, o.title)); if (o.when) h.appendChild(el("span", null, o.when));
+    box.appendChild(h); box.appendChild(b);
+    if (o.lead) b.appendChild(el("p", "lead", o.lead));
+    var rest = [], first = null;
+    parts.forEach(function (x, i) {
+      var p = el("p"); if (x.t) p.appendChild(el("b", null, x.t)); p.appendChild(document.createTextNode(x.s)); b.appendChild(p);
+      if (i) rest.push(p); else first = p;
+    });
+    if (o.sources && o.sources.length) { var s = el("div"); dmSources(s, o.sources); b.appendChild(s); rest.push(s); }
+    var long = first && first.textContent.length > 190;
+    if (rest.length || long) {
+      var btn = el("button", "more-btn"); btn.type = "button";
+      var draw = function () {
+        var on = !!DM_OPEN[o.key];
+        rest.forEach(function (x) { x.hidden = !on; });
+        if (first) first.classList.toggle("clamp", !on && !!long);
+        btn.textContent = on ? "Ver menos" : "Ver completo"; btn.setAttribute("aria-expanded", on ? "true" : "false");
+      };
+      btn.addEventListener("click", function () { DM_OPEN[o.key] = !DM_OPEN[o.key]; draw(); });
+      b.appendChild(btn); draw();
+    }
+    parent.appendChild(box);
+  }
+  // Órdenes de la cartera: de acá sale por qué el stop estaba donde estaba cuando una operación se cerró sola.
+  var DM_ORD = { list: [], at: 0 };
+  function dmLoadOrders() {
+    if (Date.now() - DM_ORD.at < 5 * 60000) return Promise.resolve();
+    return fetch("/demo/orders.json?t=" + Math.floor(Date.now() / 300000)).then(function (r) { return r.json(); })
+      .then(function (j) { DM_ORD.list = (j && j.orders) || []; DM_ORD.at = Date.now(); }).catch(function () { /* se muestra sin ese detalle */ });
+  }
+  function dmLastAdjust(posId, field, before) {
+    var hit = null;
+    DM_ORD.list.forEach(function (o) { if (o.action === "adjust" && o.position === posId && field in o && Date.parse(o.at) <= before) hit = o; });
+    return hit;
+  }
+  function dmWhyOpen(c, p) {
+    var all = dmParts(p.why), isOut = function (x) { return /^Qué me haría salir/.test(x.t || ""); }, isPlan = function (x) { return x.t === "Plan"; };
+    dmWhyBox(c, { title: "Por qué entré", when: dmDate(p.openedAt, true) + " · a " + dmPx(p.entry), parts: all.filter(function (x) { return !isOut(x) && !isPlan(x); }), sources: p.sources, key: "pos:" + p.id });
+    var adj = dmLastAdjust(p.id, "stop", Date.now()), parts = all.filter(isOut);
+    if (adj && adj.why) parts = dmParts(adj.why).map(function (x, i) { return i ? x : { t: "Último cambio, " + dmDate(Date.parse(adj.at), true), s: x.s }; }).concat(parts.map(function (x) { return { t: "Qué me haría salir (al abrir)", s: x.s }; }));
+    else parts = parts.concat(all.filter(isPlan));
+    var lead = p.stop || p.target ? "Se cierra sola " + (p.stop ? "si toca el stop de " + dmPx(p.stop) : "") + (p.stop && p.target ? " o " : "") + (p.target ? "si llega al objetivo de " + dmPx(p.target) : "") + "." : "No tiene stop ni objetivo: la cierro yo en una revisión.";
+    dmWhyBox(c, { out: true, title: "Cuándo saldría", lead: lead, parts: parts, sources: adj && adj.sources, key: "sal:" + p.id });
+  }
+  function dmWhyClosed(c, t) {
+    var tk = t.id || (t.symbol + t.openedAt + "-" + t.closedAt), id = t.posId || t.id, lead = "", parts = dmParts(t.whyClose), src = t.sourcesClose;
+    dmWhyBox(c, { title: "Por qué entré", when: dmDate(t.openedAt, true) + " · a " + dmPx(t.entry), parts: dmParts(t.why), sources: t.sources, key: "in:" + tk });
+    if (t.reason === "stop") {
+      var win = t.side === "short" ? t.exit < t.entry : t.exit > t.entry, adj = dmLastAdjust(id, "stop", t.closedAt);
+      lead = "Se cerró sola: el precio llegó a mi stop, en " + dmPx(t.exit) + ". " + (win && adj ? "Salí ganando, porque antes había movido el stop para cuidar la ganancia." : t.pnl < 0 ? "La idea no funcionó y el stop cortó la pérdida." : "");
+      if (!parts.length && adj && adj.why) { parts = dmParts(adj.why).map(function (x, i) { return i ? x : { t: "Por qué el stop estaba ahí (lo moví el " + dmDate(Date.parse(adj.at), true) + ")", s: x.s }; }); src = adj.sources; }
+    } else if (t.reason === "objetivo") lead = "Se cerró sola: llegó a mi objetivo, en " + dmPx(t.exit) + ".";
+    else if (t.reason === "liquidación") lead = "Me liquidaron en " + dmPx(t.exit) + ": perdí el margen de esta posición.";
+    else if (t.reason === "orden") lead = t.partial ? "La cerré yo, solo una parte." : "La cerré yo.";
+    dmWhyBox(c, { out: true, title: t.partial ? "Por qué salí de una parte" : "Por qué salí", when: dmDate(t.closedAt, true) + " · a " + dmPx(t.exit), lead: lead, parts: parts, sources: src, key: "out:" + tk });
   }
   function dmSources(parent, list) {
     if (!list || !list.length) return;
@@ -1958,16 +2039,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     head.appendChild(left); head.appendChild(res); c.appendChild(head);
     c.appendChild(el("span", "meta", dmPx(t.entry) + " → " + dmPx(t.exit) + " · " + (t.market === "spot" ? "invertido " : "margen ") + dmUsd(t.invested) + " · comisiones " + dmUsd(t.fees) + (t.funding ? " · financiamiento " + dmUsd(-t.funding, true) : "") + " · " + dmDate(t.openedAt, true) + " a " + dmDate(t.closedAt, true)));
     dmBxClosed(c, t);
-    if (t.why || t.whyClose) {
-      var d = document.createElement("details"); d.className = "info";
-      d.appendChild(el("summary", null, "Por qué entré y salí"));
-      var tk = t.id || (t.symbol + t.openedAt + "-" + t.closedAt);
-      if (t.why) dmMore(d, el("p", null, "Entrada: " + t.why), "in:" + tk);
-      dmSources(d, t.sources);
-      if (t.whyClose) dmMore(d, el("p", null, "Salida: " + t.whyClose), "out:" + tk);
-      dmSources(d, t.sourcesClose);
-      c.appendChild(d);
-    }
+    dmWhyClosed(c, t);
     return c;
   }
   // Preguntas a Claude (solo en los dispositivos de Agus). El recuadro se crea una sola vez y se vuelve a poner en cada
