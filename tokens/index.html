@@ -224,6 +224,38 @@ nav.tabs .cnt { font-size: 11px; background: var(--accent-soft); color: var(--ac
 .rank .nm { font-weight: 600; font-size: 14px; }
 .rank .ds { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); }
 
+/* Cartera: mismo formato que la Cartera de Claude del Radar bursátil */
+.cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; }
+.cal-head strong { font: 700 16px var(--display); }
+.cal-head button { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: var(--raised); cursor: pointer; }
+.cal-head button:disabled { opacity: .35; cursor: default; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; text-align: center; }
+.cal .wd { font-size: 12px; color: var(--muted); font-weight: 600; padding-bottom: 2px; }
+.cal .cell { border-radius: 10px; min-height: 50px; padding: 6px 1px; display: grid; align-content: center; gap: 2px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.cal .cell.has { color: var(--ink); background: var(--raised); }
+.cal .cell.pos-d { background: color-mix(in srgb, var(--pass) 22%, var(--surface)); } .cal .cell.neg-d { background: color-mix(in srgb, var(--fail) 22%, var(--surface)); }
+.cal .cell.today { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cal .cell small { font-size: 10.5px; font-weight: 700; } .cal .pos-d small { color: var(--pass); } .cal .neg-d small { color: var(--fail); }
+.ccards { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .ccards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ccard .ladder { grid-column: 1; }
+.ccard { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; align-content: start; min-width: 0; }
+.ccard .hd { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; width: 100%; }
+[hidden] { display: none !important; }
+.ccard .hd b.nm { font: 700 17px var(--display); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ccard .hd .bs { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 3px; }
+.ccard .hd .rs { text-align: right; } .ccard .hd .rs b { display: block; font: 700 18px var(--display); } .ccard .hd .rs span { font-size: 12.5px; font-weight: 600; }
+.ccard dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; margin: 0; }
+.ccard dt { font-size: 12px; color: var(--muted); font-weight: 600; } .ccard dd { margin: 0; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.mot { --c: var(--accent); --cs: var(--accent-soft); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 10px; overflow: hidden; min-width: 0; }
+.mot.out { --c: var(--warn); --cs: color-mix(in srgb, var(--warn) 17%, var(--surface)); }
+.mot-h { display: flex; justify-content: space-between; align-items: baseline; gap: 2px 10px; flex-wrap: wrap; background: var(--cs); padding: 7px 11px; }
+.mot-h b { color: var(--c); font-size: 14.5px; font-weight: 700; } .mot-h span { font-size: 12px; color: var(--muted); font-weight: 600; }
+.mot-b { padding: 9px 11px; display: grid; gap: 8px; }
+.mot-b p { margin: 0; font-size: 13.8px; line-height: 1.45; overflow-wrap: anywhere; } .mot-b p.ld { font-weight: 600; }
+.mot-b p.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.mot-b button, .more-all { justify-self: start; border: 0; background: none; padding: 2px 0; color: var(--accent); font-weight: 600; font-size: 13.5px; cursor: pointer; }
+.more-all { margin-top: 12px; }
 .pos { display: grid; grid-template-columns: 40px 1fr auto; gap: 0 12px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
 .pos:last-child { border-bottom: 0; }
 .pos .av { grid-row: span 2; }
@@ -995,6 +1027,85 @@ function hoursPanel() {
 // ---------- Cartera ----------
 var GCOL = ["var(--accent)", "#E07A2E", "#2E9BE0", "#C447A8", "#8E9A1E", "#16A394", "#8A6F55"];
 function dayMs(d) { return Date.parse(d + "T21:00:00-03:00"); }
+// Calendario: resultado de cada día contra el cierre del día anterior, sin contar los depósitos.
+// Así la suma de los días da siempre el resultado total de la cartera.
+var CAL = { month: null };
+function calDays(C) {
+  var later = C.days.slice(1).reduce(function (a, d) { return a + (d.dep || 0); }, 0), prev = null;
+  return C.days.map(function (d, i) { var pnl = i ? d.end - prev - (d.dep || 0) : d.end - (C.deposits - later); prev = d.end; return { date: d.date, pnl: pnl }; });
+}
+function drawCal(box, C) {
+  box.innerHTML = ""; box.appendChild(el("h2", null, "Calendario"));
+  var days = calDays(C), today = arDay(Date.now()), by = {}; days.forEach(function (d) { by[d.date] = d; });
+  var lastM = today.slice(0, 7), firstM = days.length ? days[0].date.slice(0, 7) : lastM;
+  if (!CAL.month || CAL.month > lastM || CAL.month < firstM) CAL.month = lastM;
+  var y = +CAL.month.slice(0, 4), m = +CAL.month.slice(5, 7), hd = el("div", "cal-head");
+  var go = function (txt, lab, k, off) { var b = el("button", null, txt); b.type = "button"; b.setAttribute("aria-label", lab); b.disabled = off; b.onclick = function () { CAL.month = new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7); drawCal(box, C); }; return b; };
+  var nm = new Date(Date.UTC(y, m - 1, 15)).toLocaleDateString("es-AR", { month: "long", year: "numeric", timeZone: "UTC" });
+  hd.appendChild(go("‹", "Mes anterior", -1, CAL.month <= firstM)); hd.appendChild(el("strong", null, nm.charAt(0).toUpperCase() + nm.slice(1))); hd.appendChild(go("›", "Mes siguiente", 1, CAL.month >= lastM));
+  box.appendChild(hd);
+  var g = el("div", "cal"), sum = 0;
+  ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"].forEach(function (w) { g.appendChild(el("div", "wd", w)); });
+  for (var i = 0, n0 = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(); i < n0; i++) g.appendChild(el("div"));
+  for (var k = 1, n = new Date(Date.UTC(y, m, 0)).getUTCDate(); k <= n; k++) {
+    var iso = CAL.month + "-" + (k < 10 ? "0" : "") + k, r = by[iso], v = r ? r.pnl : 0, z = Math.abs(v) < 0.005;
+    var c = el("div", "cell" + (r ? " has" + (z ? "" : v > 0 ? " pos-d" : " neg-d") : "") + (iso === today ? " today" : "")); c.appendChild(el("span", null, String(k)));
+    if (r) { c.appendChild(el("small", "num", z ? "0" : (v > 0 ? "+" : "−") + nf(Math.abs(v) >= 100 ? 0 : 2).format(Math.abs(v)))); c.title = usd(v, true); sum += v; }
+    g.appendChild(c);
+  }
+  box.appendChild(g);
+  var f = el("p", "note", "Resultado del mes: " + usd(sum, true) + " (sin contar los depósitos)."); f.style.textAlign = "center"; box.appendChild(f);
+}
+// Tarjetas de la cartera: datos con su título y dos recuadros, por qué entré y por qué salí (o cuándo saldría).
+var WHY_OPEN = {}, ALL_SALES = false;
+function whyBox(parent, o) {
+  if (!o.lead && !o.text) return;
+  var x = el("div", "mot" + (o.out ? " out" : "")), h = el("div", "mot-h"), b = el("div", "mot-b");
+  h.appendChild(el("b", null, o.title)); if (o.when) h.appendChild(el("span", "num", o.when)); x.appendChild(h); x.appendChild(b);
+  if (o.lead) b.appendChild(el("p", "ld", o.lead));
+  if (o.text) {
+    var p = el("p", null, o.text); b.appendChild(p);
+    if (o.text.length > 170) {
+      var bt = el("button"); bt.type = "button";
+      var draw = function () { var on = !!WHY_OPEN[o.key]; p.classList.toggle("clamp", !on); bt.textContent = on ? "Ver menos" : "Ver completo"; bt.setAttribute("aria-expanded", on ? "true" : "false"); };
+      bt.onclick = function () { WHY_OPEN[o.key] = !WHY_OPEN[o.key]; draw(); }; b.appendChild(bt); draw();
+    }
+  }
+  parent.appendChild(x);
+}
+function cardBase(t, badges, pnl, sub, rows) {
+  var c = el("article", "ccard"), h = el("button", "hd"); h.type = "button"; h.title = "Ver el gráfico"; h.onclick = function () { openToken(t.mint); };
+  h.appendChild(avatar(t));
+  var n = el("span"); n.appendChild(el("b", "nm", "$" + t.symbol)); var bs = el("span", "bs"); badges.forEach(function (x) { if (x) bs.appendChild(el("span", "badge mute", x)); }); n.appendChild(bs); h.appendChild(n);
+  var r = el("span", "rs"); r.appendChild(el("b", "num " + cls(pnl), usd(pnl, true))); r.appendChild(el("span", "num " + cls(pnl), sub)); h.appendChild(r); c.appendChild(h);
+  var dl = el("dl"); rows.forEach(function (x) { if (!x) return; var d = el("div"); d.appendChild(el("dt", null, x[0])); d.appendChild(el("dd", "num", x[1])); dl.appendChild(d); }); c.appendChild(dl);
+  return c;
+}
+function openCard(p) {
+  var c = cardBase(p, [p.by === "estrategia" ? "Estrategia" : "Decisión de Claude", p.risk ? "Riesgo " + p.risk : null], p.pnl, pct(p.pnlPct != null ? p.pnlPct : ((p.x || 1) - 1) * 100),
+    [["Puse", usd(p.cost0)], ["Vale ahora", usd(p.value)], ["Entrada", px(p.entry)], ["Múltiplo", xx(p.x)], p.sold ? ["Ya vendí", usd(p.sold)] : null]);
+  c.appendChild(ladder(p));
+  whyBox(c, { title: "Por qué entré", when: dt(p.openedAt) + " · a " + px(p.entry), text: p.why, key: "in:" + p.id });
+  var tp = (p.tp || []).filter(function (t) { return !t.done; }).map(function (t) { return "x" + nf(t.x % 1 ? 1 : 0).format(t.x); });
+  whyBox(c, { out: true, title: "Cuándo saldría", key: "sal:" + p.id, lead: p.stop || tp.length ? "Se vende sola" + (p.stop ? " si cae a x" + nf(2).format(p.stop) + " (" + pct((p.stop - 1) * 100) + ")" : "") + (p.stop && tp.length ? " o" : "") + (tp.length ? " si llega a " + tp.join(" y ") : "") + "." : "No tiene stop ni objetivo: la vendo yo en una revisión." });
+  return c;
+}
+var SALE = { orden: "La vendí yo", salida: "Señal de salida", objetivo: "Llegó al objetivo", stop: "Tocó el stop", tiempo: "Plazo cumplido", "sin liquidez": "Sin liquidez" };
+function saleCard(c) {
+  var k = cardBase(c, [(SALE[c.reason] || c.reason) + (c.partial ? " (parte)" : ""), c.by === "estrategia" ? "Estrategia" : null], c.pnl, pct(c.pnlPct),
+    [[c.partial ? "Puse en esa parte" : "Puse", usd(c.invested)], ["Saqué", usd(c.proceeds)], ["Entrada", px(c.entry)], ["Salida", px(c.exit)], ["Múltiplo", xx(c.x)], c.maxX ? ["Máximo que llegó", xx(c.maxX)] : null]);
+  whyBox(k, { title: "Por qué entré", when: dt(c.openedAt) + " · a " + px(c.entry), text: c.openWhy, key: "in:" + c.id });
+  var L = {
+    objetivo: "Se vendió sola: llegó a mi objetivo y salí en " + xx(c.x) + ".",
+    stop: c.x < 0.05 ? "Se vendió sola por el stop, pero el token se desplomó de golpe: recuperé solo " + usd(c.proceeds) + "." : "Se vendió sola: tocó mi stop y salí en " + xx(c.x) + " (el precio cayó " + nf(0).format((1 - c.x) * 100) + "%).",
+    salida: "Se vendió sola: apareció una señal de salida.",
+    tiempo: "Se vendió sola: se cumplió el plazo sin llegar al objetivo.",
+    "sin liquidez": "El token se quedó casi sin liquidez: no había a quién venderle y recuperé " + usd(c.proceeds) + ".",
+    orden: c.partial ? "La vendí yo, solo una parte." : "La vendí yo."
+  };
+  whyBox(k, { out: true, title: c.partial ? "Por qué salí de una parte" : "Por qué salí", when: dt(c.closedAt) + " · a " + px(c.exit), lead: L[c.reason] || "", text: c.why, key: "out:" + c.id });
+  return k;
+}
 function renderCartera() {
   var s = $("tab-cartera"); s.innerHTML = "";
   if (!D || !D.ok) { s.appendChild(el("div", "empty", D ? D.error : "Cargando…")); return; }
@@ -1035,7 +1146,7 @@ function renderCartera() {
     p2.appendChild(dl);
     if (S.why) p2.appendChild(el("p", null, S.why));
   }
-  top.appendChild(p2);
+  var pc = el("div", "panel"); drawCal(pc, C); top.appendChild(pc);
   s.appendChild(top);
   if (C.days.length >= 2) {
     chart(eh, { height: 200, series: [{ name: "Cartera", color: "var(--accent)", pts: C.days.map(function (d) { return [dayMs(d.date), d.end]; }), fill: true }, { name: "En SOL", color: "var(--faint)", dash: "4 4", width: 1.5, pts: C.days.filter(function (d) { return d.sol != null; }).map(function (d) { return [dayMs(d.date), d.sol]; }) }],
@@ -1066,48 +1177,29 @@ function renderCartera() {
     });
     g2.appendChild(ol);
     cmp.appendChild(g2);
-    s.appendChild(cmp);
   }
 
   var pp = el("div", "panel mt");
   pp.appendChild(el("h2", null, "Posiciones abiertas"));
   pp.appendChild(el("p", "lead", C.positions.length ? "La barra va del stop (izquierda) al último objetivo (derecha); el punto es el precio de ahora. Tocá una para ver su gráfico." : C.started ? "Sin posiciones abiertas ahora." : "Todavía no compró nada: la primera compra llega cuando un token de nicho pase todos los controles."));
-  C.positions.forEach(function (p) {
-    var d = el("div", "pos");
-    d.onclick = function (e) { if (e.target.closest("details")) return; openToken(p.mint); };
-    d.appendChild(avatar(p));
-    var n = el("div"); var h = el("h3", null, "$" + p.symbol); if (p.by === "estrategia") h.appendChild(el("span", "badge mute", "Estrategia")); n.appendChild(h);
-    n.appendChild(el("div", "meta", "Puso " + usd(p.cost0) + " a " + px(p.entry) + " · " + dt(p.openedAt) + (p.sold ? " · ya vendió " + usd(p.sold) : "")));
-    d.appendChild(n);
-    var r = el("div"); r.appendChild(el("div", "val num", usd(p.value))); r.appendChild(el("div", "pl num " + cls(p.pnl), usd(p.pnl, true) + " · " + xx(p.x))); d.appendChild(r);
-    d.appendChild(ladder(p));
-    if (p.why) { var det = el("details"); det.appendChild(el("summary", null, "Por qué la compró")); det.appendChild(el("p", null, p.why)); d.appendChild(det); }
-    pp.appendChild(d);
-  });
+  if (C.positions.length) { var oc = el("div", "ccards"); C.positions.forEach(function (p) { oc.appendChild(openCard(p)); }); pp.appendChild(oc); }
   s.appendChild(pp);
 
   var pv = el("div", "panel mt");
-  pv.appendChild(el("h2", null, "Ventas"));
+  pv.appendChild(el("h2", null, "Operaciones cerradas"));
   if (!C.closed.length) pv.appendChild(el("p", "lead", "Todavía no vendió nada."));
   else {
-    var R = { orden: "Decisión de Claude", salida: "Señal de salida", objetivo: "Objetivo", stop: "Stop", tiempo: "Plazo cumplido", "sin liquidez": "Sin liquidez" };
-    var tbl = el("table", "t"); tbl.innerHTML = "<thead><tr><th>Token</th><th class='hide-s'>Motivo</th><th class='r hide-s'>Puso</th><th class='r hide-s'>Sacó</th><th class='r'>Múltiplo</th><th class='r'>Resultado</th><th class='hide-s'>Cuándo</th></tr></thead>";
-    var tb = el("tbody");
-    C.closed.forEach(function (c) {
-      var tr = el("tr", "click"); tr.onclick = function () { openToken(c.mint); };
-      var c1 = el("td"); var ts = el("div", "tsym"); ts.appendChild(avatar(c)); ts.appendChild(el("span", null, "$" + c.symbol + (c.partial ? " (parte)" : ""))); c1.appendChild(ts); tr.appendChild(c1);
-      tr.appendChild(el("td", "hide-s", R[c.reason] || c.reason));
-      tr.appendChild(el("td", "r num hide-s", usd(c.invested))); tr.appendChild(el("td", "r num hide-s", usd(c.proceeds)));
-      tr.appendChild(el("td", "r num " + cls((c.x || 1) - 1), xx(c.x)));
-      tr.appendChild(el("td", "r num " + cls(c.pnl), usd(c.pnl, true)));
-      tr.appendChild(el("td", "hide-s", dt(c.closedAt)));
-      tb.appendChild(tr);
-    });
-    tbl.appendChild(tb); pv.appendChild(tbl);
+    pv.appendChild(el("p", "lead", C.closed.length + (C.closed.length === 1 ? " operación" : " operaciones") + ". Tocá el nombre para ver el gráfico."));
+    var sc = el("div", "ccards"), hid = [];
+    C.closed.forEach(function (c, i) { var k = saleCard(c); if (i >= 8 && !ALL_SALES) { k.hidden = true; hid.push(k); } sc.appendChild(k); });
+    pv.appendChild(sc);
+    if (hid.length) { var ma = el("button", "more-all", "Ver las otras " + hid.length); ma.type = "button"; ma.onclick = function () { ALL_SALES = true; hid.forEach(function (x) { x.hidden = false; }); ma.remove(); }; pv.appendChild(ma); }
   }
   if (C.rejected && C.rejected.length) { pv.appendChild(el("div", "sect", "Órdenes rechazadas")); C.rejected.forEach(function (x) { pv.appendChild(el("p", "note", dt(x.at) + " · " + x.id + ": " + x.reason)); }); }
   pv.appendChild(el("p", "note", "Agus deposita o resetea desde el bot: /cartera depositar 500 o /cartera reset 1000. Comisión de 1% por lado y deslizamiento según la liquidez del pool. El precio se revisa una vez por minuto: un desplome entre dos revisiones se vende al precio de la siguiente."));
   s.appendChild(pv);
+  p2.classList.add("mt"); s.appendChild(p2);
+  if (cmp) s.appendChild(cmp);
 }
 
 function ladder(p) {
