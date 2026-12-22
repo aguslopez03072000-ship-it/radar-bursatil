@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Control de las órdenes nuevas de la Cartera de Claude, antes de subirlas.
+
+Uso, desde la carpeta del repositorio, después de escribir demo/orders.json y antes del commit:
+    python3 demo/control.py
+    python3 demo/control.py --probar <id>     (revisa una orden puntual, aunque ya esté subida)
+
+Solo mira las aperturas que todavía no están en origin/main. No escribe nada.
+Termina con 0 si se puede subir, 1 si hay algo para corregir y 2 si no pudo leer los datos.
+"""
+import json, subprocess, sys
+from datetime import datetime, timezone
+
+API = "https://bursatil.157-151-157-152.sslip.io/api/"
+MIN_VECES = 1.5      # distancia mínima a la salida, en movimientos diarios típicos
+MAX_MARGEN = 30.0    # BingX corta cuando se pierde este % del margen (regla de Agus)
+YA_CORRIO = 3.0      # % del día a favor de la orden desde el que hay que explicar la entrada
+MAX_SECTOR = 2       # posiciones en la misma dirección y el mismo sector sin explicación extra
+SECTORES = {"NVDA": "chips e IA", "AVGO": "chips e IA", "ORCL": "chips e IA", "JBL": "chips e IA", "MU": "chips e IA",
+            "AMD": "chips e IA", "XOM": "petróleo", "TLT": "bonos", "TSLA": "autos", "JPM": "bancos", "BTC": "cripto", "ETH": "cripto"}
+
+
+def leer(url):
+    for _ in range(2):
+        r = subprocess.run(["curl", "-sS", "-m", "30", url], capture_output=True, text=True)
+        try:
+            return json.loads(r.stdout)
+        except ValueError:
+            pass
+    raise RuntimeError("no pude leer " + url)
+
+
+def tipico(simbolo, hoy):
+    """Movimiento diario promedio (de cierre a cierre, sin signo) de los últimos 20 días y el último cierre anterior a hoy."""
+    d = leer(API + "ticker?hist=0&range=3mo&s=" + simbolo)
+    c = [p for t, p in d.get("points", []) if p and datetime.fromtimestamp(t / 1000, timezone.utc).date().isoformat() < hoy]
+    if len(c) < 21:
+        raise RuntimeError("faltan cierres de " + simbolo)
+    return sum(abs(c[i] / c[i - 1] - 1) * 100 for i in range(-20, 0)) / 20, c[-1]
+
+
+def sector(o):
+    return (o.get("sector") or SECTORES.get(o.get("symbol")) or "").strip().lower()
+
+
+def main():
+    ordenes = json.load(open("demo/orders.json", encoding="utf-8"))["orders"]
+    if len(sys.argv) == 3 and sys.argv[1] == "--probar":
+        nuevas = [o for o in ordenes if o["id"] == sys.argv[2]]
+        if not nuevas:
+            raise RuntimeError("no existe la orden " + sys.argv[2])
+    else:
+        viejo = subprocess.run(["git", "show", "origin/main:demo/orders.json"], capture_output=True, text=True, check=True).stdout
+        ya = {o["id"] for o in json.loads(viejo)["orders"]}
+        nuevas = [o for o in ordenes if o["id"] not in ya]
+    cierran = {o.get("position") for o in nuevas if o["action"] == "close" and o.get("pct", 100) >= 100}
+    abren = [o for o in nuevas if o["action"] == "open"]
+    if not abren:
+        print("Sin aperturas nuevas: nada para controlar.")
+        return 0
+    por_id = {o["id"]: o for o in ordenes}
+    nuevas_ids = {o["id"] for o in abren}
+    abiertas = [dict(p, sector=por_id.get(p["id"], {}).get("sector")) for p in leer(API + "demo")["positions"]
+                if p["id"] not in cierran and p["id"] not in nuevas_ids]
+    mal = False
+    for o in abren:
+        s, lev, usd = o["symbol"], float(o.get("lev", 1)), float(o["usd"])
+        signo = 1 if o["side"] == "long" else -1
+        y = s + "-USD" if o.get("asset") == "cripto" and not s.endswith("-USD") else s
+        tip, cierre = tipico(y, o["at"][:10])
+        t = leer(API + "ticker?hist=0&range=1d&s=" + y)
+        precio = (t.get("perp") or {}).get("price") or t["price"]
+        corrio = (precio / cierre - 1) * 100 * signo
+        errores, avisos = [], []
+
+        corte = MAX_MARGEN / lev
+        dist = corte
+        if o.get("stop"):
+            propio = (precio - o["stop"]) / precio * 100 * signo
+            if propio <= 0:
+                errores.append("el stop está del lado equivocado del precio actual (%.2f)." % precio)
+            dist = min(corte, propio)
+        minimo = MIN_VECES * tip
+        if 0 < dist < minimo:
+            riesgo = usd * lev * dist / 100
+            nivel = precio * (1 - signo * minimo / 100)
+            maxlev = max(1, min(5, int(MAX_MARGEN / minimo)))
+            opciones = ["x%d con US$%.0f" % (l, riesgo / (l * minimo / 100)) for l in range(1, maxlev + 1)]
+            errores.append("la salida queda a %.1f%% y %s se mueve %.1f%% en un día común: un vaivén normal la toca. "
+                           "Tiene que quedar a %.1f%% o más (stop cerca de %.2f). Para arriesgar los mismos US$%.0f: %s."
+                           % (dist, s, tip, minimo, nivel, riesgo, "; ".join(opciones)))
+        if corrio >= YA_CORRIO:
+            avisos.append("ya corrió %.1f%% hoy a favor de la orden. No está prohibido (varias de las mejores fueron así), "
+                          "pero el why tiene que decir qué noticia lo sostiene y por qué puede seguir." % corrio)
+        sec = sector(o)
+        if not sec:
+            errores.append('falta el campo "sector" (por ejemplo "bancos").')
+        else:
+            otras = [p for p in abiertas + [x for x in abren if x is not o] if p["side"] == o["side"] and sector(p) == sec]
+            if len(otras) >= MAX_SECTOR and not o.get("sector_ok"):
+                errores.append('ya hay %d posiciones iguales en "%s" (%s). Elegí otra, o agregá "sector_ok" con el motivo.'
+                               % (len(otras), sec, ", ".join(p["symbol"] for p in otras)))
+        mal = mal or bool(errores)
+        print("%s %s x%g US$%g: %s" % (s, o["side"], lev, usd, "CORREGIR" if errores else "bien"))
+        for e in errores:
+            print("  - Corregir: " + e)
+        for a in avisos:
+            print("  - Ojo: " + a)
+    return 1 if mal else 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as e:
+        print("No pude hacer el control: %s. No subas aperturas nuevas." % e)
+        sys.exit(2)

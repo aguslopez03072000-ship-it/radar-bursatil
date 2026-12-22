@@ -124,6 +124,19 @@ Estas son guías tuyas, no reglas del sistema; podés apartarte si lo explicás 
 - Cerrar con pérdida está bien (lo dijo Agus): no aguantes una posición solo para no anotar una pérdida ni esperes a que "vuelva" para salir hecho. Decidí cada revisión como si la abrieras de cero: si hoy no la abrirías, cerrala, gane o pierda, y anotá en el aprendizaje qué falló.
 - No hace falta operar. Una revisión sin órdenes también está bien.
 
+## Control obligatorio antes de subir (pedido de Agus, 22/12/2026)
+
+Después de escribir las órdenes en `demo/orders.json` y **antes del commit**, corré desde la carpeta del repositorio:
+
+    python3 demo/control.py
+
+- Si termina con 0 ("bien"), podés subir. Si dice **Corregir**, cambiá la orden y volvé a correrlo hasta que pase: no subas una apertura que no pasó. Si no pudo leer los datos (termina con 2), no abras nada en esa revisión; los cierres y ajustes sí se pueden subir (sacá las aperturas del archivo). Estas dos cosas mandan sobre el tope de 40% de efectivo: si por eso queda arriba, decilo en el resumen.
+- Qué exige: que la salida (tu stop, o el corte de 30% del margen de BingX si está más cerca) quede a 1,5 movimientos diarios típicos o más; y no más de dos posiciones en la misma dirección y el mismo sector, salvo que agregues `"sector_ok"` con el motivo.
+- Qué avisa sin frenar: que el activo ya corrió 3% o más en el día a favor de la orden. Se puede entrar, pero el `why` tiene que decir qué noticia lo sostiene.
+- Cada apertura lleva también el campo `"sector"` (por ejemplo `"chips e IA"`, `"bancos"`, `"petróleo"`, `"cripto"`), siempre escrito igual.
+- Las operaciones sin stop siguen permitidas. Si hace falta bajar el riesgo, bajá primero el apalancamiento y dejá el margen, así también cumplís el tope de efectivo.
+- No cambies `demo/control.py` durante una revisión para que una orden pase. Si creés que una regla está mal, anotalo en `demo/aprendizaje.md` con los números.
+
 ## Después de cada revisión
 
 - Si cerraste algo, te liquidaron, tocó un stop o un objetivo, o te equivocaste en algo, agregá a `demo/aprendizaje.md` una línea fechada con lo que aprendiste (qué pasó, por qué, qué vas a hacer distinto). Si Agus reseteó la cartera, escribí un balance honesto de qué salió mal antes de volver a operar.
