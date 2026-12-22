@@ -2035,9 +2035,16 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     left.appendChild(kind);
     var res = el("div", "res");
     res.appendChild(el("span", "am " + dmCls(t.pnl), dmUsd(t.pnl, true)));
-    res.appendChild(el("span", "pc " + dmCls(t.pnl), dmPct(t.pnlPct)));
+    res.appendChild(el("span", "pc " + dmCls(t.pnl), dmPct(t.pnlPct) + (t.market === "spot" ? "" : " del margen")));
     head.appendChild(left); head.appendChild(res); c.appendChild(head);
-    c.appendChild(el("span", "meta", dmPx(t.entry) + " → " + dmPx(t.exit) + " · " + (t.market === "spot" ? "invertido " : "margen ") + dmUsd(t.invested) + " · comisiones " + dmUsd(t.fees) + (t.funding ? " · financiamiento " + dmUsd(-t.funding, true) : "") + " · " + dmDate(t.openedAt, true) + " a " + dmDate(t.closedAt, true)));
+    var dl = el("dl"), add = function (k, v) { var d = el("div"); d.appendChild(el("dt", null, k)); d.appendChild(el("dd", null, v)); dl.appendChild(d); };
+    add(t.market === "spot" ? "Invertido" : t.partial ? "Margen de esa parte" : "Margen", dmUsd(t.invested));
+    if (t.market !== "spot") add("Tamaño de la posición", dmUsd(t.qty * t.entry));
+    add("Entrada", dmPx(t.entry)); add("Salida", dmPx(t.exit));
+    add("Comisiones", dmUsd(t.fees));
+    if (t.market !== "spot") add("Financiamiento", t.funding ? dmUsd(Math.abs(t.funding)) + (t.funding > 0 ? " pagado" : " cobrado") : "Nada");
+    c.appendChild(dl);
+    if (!t.why) c.appendChild(el("span", "meta", dmDate(t.openedAt, true) + " a " + dmDate(t.closedAt, true)));
     dmBxClosed(c, t);
     dmWhyClosed(c, t);
     return c;
