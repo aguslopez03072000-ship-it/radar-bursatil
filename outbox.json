@@ -1,13 +1,6 @@
 {
   "messages": [
     {
-      "id": "movimientos-2026-11-27-1520",
-      "at": "2026-11-27T15:35:00-03:00",
-      "kind": "motivo",
-      "title": "NU",
-      "text": "NU +11,6% antes de la apertura (en tu lista): suba de todo lo brasileño porque el presidente de Bradesco, Luiz Carlos Trabuco Cappi, aceptó ser ministro de Hacienda de Brasil desde 2027. En la rueda siguió en alza, sin cifra de cierre publicada todavía.\nEn la rueda corta de hoy ninguna acción con perpetuo en BingX llegó a 15%; lo más fuerte fue SNDK, cerca de +13% a media rueda."
-    },
-    {
       "id": "movimientos-2026-11-30-1230",
       "at": "2026-11-30T12:30:00-03:00",
       "kind": "motivo",
@@ -349,6 +342,13 @@
       "kind": "motivo",
       "title": "Por qué se movieron",
       "text": "VKTX (Viking Therapeutics): -27,1% en la rueda, a US$28,27. Motivo: ahora sí hay explicación. AbbVie licenció un remedio contra la obesidad de la china Raynovent (US$150 millones de entrada y hasta US$2.050 millones más según avances), y eso enfrió la especulación de que compraría Viking. La baja se agrandó desde el -16,2% de la pre-apertura.\nASTS (AST SpaceMobile): +15,6% en la rueda, a US$32,52. Motivo: el mismo de la mañana, la empresa conjunta de AT&T, T-Mobile y Verizon la eligió como su primer socio satelital.\nPrecios de las 15:22. Las dos tienen perpetuo en BingX y ninguna está en tu lista. ONDS (Ondas) sigue arriba, pero con +10,6% quedó debajo del 15% de la rueda."
+    },
+    {
+      "id": "movimientos-2026-12-22-1830",
+      "at": "2026-12-22T18:30:00-03:00",
+      "kind": "motivo",
+      "title": "AXTI: por qué se movió hoy",
+      "text": "AXTI (AXT Inc): -15,0% en la rueda, a US$34,58 al cierre. Motivo: el Congreso aprobó de forma definitiva el paquete que endurece las exportaciones de chips de IA a China y el gobierno chino amenazó con contramedidas; AXT fabrica sus obleas de fosfuro de indio en China, y además productores chinos están ampliando capacidad. Tiene perpetuo en BingX y no está en tu lista.\nOtros movimientos de la rueda debajo del 15%: MP Materials +14,0%, Coherent -12,6%. Fuera de horario no hubo movimientos de 10% o más."
     }
   ]
 }

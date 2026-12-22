@@ -1,9 +1,24 @@
 {
-  "updated": "2026-12-21T18:30:00-03:00",
+  "updated": "2026-12-22T18:30:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Lunes 21/12, cierre: Viking Therapeutics cerró con una caída de 27,7% porque AbbVie eligió un remedio contra la obesidad de otra empresa, y AST SpaceMobile subió 16,8% por el acuerdo con AT&T, T-Mobile y Verizon. Fuera de horario no hubo movimientos de 10% o más en acciones con perpetuo en BingX; quedaron por debajo del umbral Ondas (+10,0%), Rivian (+10,3%) y Anthropic (-4,2%, en su primer día en el Nasdaq 100).",
+  "note": "Martes 22/12, cierre: AXT (AXTI) cayó 15,0% porque el Congreso aprobó definitivamente el paquete que endurece las exportaciones de chips a China y la empresa fabrica en China. Fuera de horario no hubo movimientos de 10% o más en acciones con perpetuo en BingX. En la rueda quedaron por debajo del umbral MP Materials (+14,0%), Coherent (-12,6%) y Marvell (-7,6%, en tu lista), y Nvidia cerró -4,6%.",
   "items": [
+    {
+      "date": "2026-12-22",
+      "label": "Mar 22/12",
+      "ticker": "AXTI",
+      "name": "AXT Inc",
+      "change": -15.04,
+      "price": "US$34,58",
+      "session": "cierre",
+      "reason": "Cierra con una caída de 15,0% (cierre anterior de US$40,70). El Congreso aprobó de forma definitiva un paquete de controles a la exportación de chips de IA a China y China amenazó con contramedidas; AXT fabrica sus obleas de fosfuro de indio en China, así que sus envíos podrían verse afectados. Pesó además la expansión de capacidad de productores chinos del mismo material. El índice de semiconductores cayó con fuerza en toda la rueda.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Kalkine (22/12); cierre de la función de la página, 18:20",
+        "url": "https://kalkine.com/news/technology/why-did-axt-nasdaqaxti-sink-1535-to-usd-3446-as-chip-export-curbs-rattled-the-optics-supply-chain"
+      }
+    },
     {
       "date": "2026-12-21",
       "label": "Lun 21/12",
@@ -497,21 +512,6 @@
       "source": {
         "name": "Investing.com (8/12) y pre-apertura de Stock Analysis",
         "url": "https://www.investing.com/news/stock-market-news/samsung-to-acquire-modexus-solutions-in-145-billion-cash-deal-for-ai-cooling-5075025"
-      }
-    },
-    {
-      "date": "2026-12-07",
-      "label": "Lun 7/12",
-      "ticker": "MOD",
-      "name": "Modexus Solutions (ex Modine)",
-      "change": 32.59,
-      "price": "US$189,06",
-      "session": "cierre",
-      "reason": "Cerró con suba de 32,6% (llegó a ganar más de 45% en la rueda) después de que Bloomberg informara que Samsung está en negociaciones avanzadas para comprarla por casi US$15.000 millones, deuda incluida; Samsung dijo que todavía no hay decisión.",
-      "futures": "BingX",
-      "source": {
-        "name": "Motley Fool (7/12) y cierre de Yahoo Finance",
-        "url": "https://www.fool.com/investing/2026/12/07/ai-infrastructure-stock-modexus-exploded-45-6-today-should-you-buy/"
       }
     },
     {
