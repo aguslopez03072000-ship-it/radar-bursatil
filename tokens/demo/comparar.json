@@ -18,29 +18,27 @@
       "salirConSenal": true
     },
     {
-      "id": "retroceso",
-      "name": "Espera un retroceso",
-      "desc": "Después del aviso espera que caiga 30% desde el máximo (hasta 6 horas) y recién ahí compra; mismas ventas que Claude.",
+      "id": "retroceso-x4",
+      "name": "Retroceso corto y deja correr",
+      "desc": "Igual que \"Retroceso corto y duplica\" (espera una caída de 15% en las primeras 2 horas, pool de US$25.000 o más), pero vende la mitad en x2 y el resto en x4, corta en −40%, con señal de salida o a las 6 horas.",
       "entrada": "retroceso",
-      "retroceso": 30,
-      "ventanaHoras": 6,
+      "retroceso": 15,
+      "ventanaHoras": 2,
       "pct": 4,
+      "minLiq": 25000,
       "tp": [
         {
           "x": 2,
           "pct": 50
         },
         {
-          "x": 5,
-          "pct": 30
-        },
-        {
-          "x": 10,
+          "x": 4,
           "pct": 100
         }
       ],
-      "stop": 0.5,
-      "maxHoras": 72
+      "stop": 0.6,
+      "maxHoras": 6,
+      "salirConSenal": true
     },
     {
       "id": "x2-una-hora",

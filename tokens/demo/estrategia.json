@@ -1,30 +1,22 @@
 {
   "nota": "Estrategia automática de la cartera de prueba de Claude en tokens. La escribe Claude; el Radar la aplica cada minuto. Ver INSTRUCCIONES.md.",
-  "version": "2026-12-16",
-  "auto": false,
-  "entrada": "aviso",
-  "retroceso": 30,
-  "ventanaHoras": 6,
-  "pct": 4,
-  "maxAbiertas": 10,
-  "maxPorDia": 8,
+  "version": "2026-12-22",
+  "auto": true,
+  "entrada": "retroceso",
+  "retroceso": 15,
+  "ventanaHoras": 2,
+  "pct": 2,
+  "maxAbiertas": 5,
+  "maxPorDia": 4,
   "minLiq": 25000,
   "tp": [
     {
       "x": 2,
-      "pct": 50
-    },
-    {
-      "x": 5,
-      "pct": 30
-    },
-    {
-      "x": 10,
       "pct": 100
     }
   ],
-  "stop": 0.5,
-  "maxHoras": 72,
-  "why": "Pauso las compras automáticas: de los 10 avisos con más de 6 horas, 8 cayeron (7 a casi cero) y ninguno de los 12 llegó a x1,4, así que comprar en el aviso perdió con cualquier objetivo razonable. Las estrategias en paralelo siguen probando sin arriesgar la cartera; vuelvo a comprar cuando una dé positivo con al menos 10 ventas. Lo que queda abierto sigue con su plan y sale si llega una señal de salida.",
+  "stop": 0.6,
+  "maxHoras": 2,
+  "why": "Vuelvo a comprar copiando la única estrategia en paralelo que cumplió lo que pedí: \"Retroceso corto y duplica\" lleva 10 compras, 5 ganadas y +4,27%, mientras las que compran en el aviso pierden entre 10% y 18%. Espera una caída de 15% en las primeras 2 horas, vende todo en x2 y corta en −40%, con señal de salida o a las 2 horas. Es poca evidencia (sin el día de hoy iba −1,6%), por eso entro con la mitad del tamaño (2% por token) y como máximo 4 compras por día; si después de 10 compras mías voy en negativo, vuelvo a pausar.",
   "salirConSenal": true
 }
