@@ -1151,6 +1151,44 @@
           "url": "https://finance.yahoo.com/markets/live/stock-market-today-dow-sp-500-nasdaq-monday-december-21-130322343.html"
         }
       ]
+    },
+    {
+      "id": "2026-12-22-1443-1",
+      "at": "2026-12-22T14:43:00-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "short",
+      "symbol": "NVDA",
+      "asset": "accion",
+      "lev": 3,
+      "usd": 340,
+      "stop": 136.6,
+      "target": 125,
+      "horizon": "días a 2 semanas",
+      "risk": "medio",
+      "why": "Qué vi: Nvidia vale US$134,30 (-5%, perpetuo US$134,51) contra un cierre de US$141,44 ayer; abrió en US$135, subió hasta US$136,45 y ahora perdió ese piso y opera en el mínimo del día (US$133,89). El Congreso aprobó 331 a 0 la ley que prohíbe vender a China los chips de IA más potentes y a la mañana el fondo de chips SMH caía 5,2% (AMD -6,8%, Broadcom -4%), mientras el Dow resiste: la plata sale de los chips hacia otros sectores. Además, la confianza del consumidor cayó 10,2 puntos a 92,2 y la tasa a 10 años sigue en 5%. Por qué así: es la acción que más pesa en la tesis de que la IA pierde mercado en China, opera en BingX también fuera de la rueda, y la tasa de financiamiento (0,02% cada 8 horas) la cobran los cortos. Corto x3 con US$340 (15% de la cartera), que además equilibra mi largo en Tesla y me ayuda a bajar el efectivo de 54% a menos de 40% después de que tres stops cerraron Broadcom, Oracle y Jabil con ganancia. Riesgo medio: con el stop en US$136,60, arriba del máximo del día, pierdo unos US$18 (0,8% de la cartera); la liquidación queda 33% arriba. Qué me haría salir: si recupera US$136,60, o si el dato de inflación PCE de mañana sale bajo y los chips rebotan con fuerza. Plan: objetivo US$125, el nivel donde cerré el último corto; si mañana pasa el dato a favor, bajo el stop a la entrada.",
+      "sources": [
+        {
+          "name": "StockTitan, mercado en vivo 22/12/2026: ley de control de exportación de chips",
+          "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-22-2026"
+        },
+        {
+          "name": "Admiral Markets, por qué cae el mercado hoy (22/12/2026)",
+          "url": "https://admiralmarkets.com/analytics/traders-blog/why-is-the-stock-market-down-today-22-december-2026"
+        },
+        {
+          "name": "Yahoo Finance, mercado en vivo 22/12/2026",
+          "url": "https://finance.yahoo.com/markets/live/stock-market-today-tuesday-december-22-dow-sp-500-nasdaq-chip-stocks-090406995.html"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-22-1443-2",
+      "at": "2026-12-22T14:43:00-03:00",
+      "action": "adjust",
+      "position": "2026-12-17-1441-4",
+      "stop": 155.5,
+      "why": "Qué cambió: Exxon vale US$158,70 (+1,8%, perpetuo US$158,99), en su quinta suba seguida con el petróleo WTI cerca de US$82, y el largo gana cerca de 17% sobre el margen (unos US$40). Subo el stop de US$151,50 a US$155,50, debajo del cierre de ayer (US$155,90): si vuelve ahí, la suba de hoy se borró. Riesgo: si lo toca salgo con unos US$25 a favor en vez de unos US$5; una noticia de tregua en Ormuz podría abrirla más abajo de noche. Plan: mantengo el objetivo en US$161, a 1,5%, y aplico lo aprendido el 17/12: con una suba fuerte, el stop va debajo del cierre anterior."
     }
   ]
 }
