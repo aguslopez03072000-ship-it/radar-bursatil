@@ -38,7 +38,7 @@ Costos y realismo:
 ## Cómo se ejecuta una orden
 
 1. La escribís en `demo/orders.json` (lista `orders`, agregando al final) y hacés commit y push a `main`.
-2. El servidor la baja en un minuto. Cada minuto, `/api/rapid` lee las órdenes nuevas y las ejecuta **al precio de ese momento**. No hay órdenes con precio límite.
+2. El servidor la baja en un minuto. Cada minuto, `/api/rapid` lee las órdenes nuevas y las ejecuta **al precio de ese momento**. Para entrar a un precio, ver "Órdenes a un precio".
 3. El Radar le avisa a Agus por Telegram cada operación, con tu "por qué". También avisa las liquidaciones, los stops, los objetivos y las órdenes rechazadas.
 4. Una orden que no se puede ejecutar (por ejemplo, con el mercado cerrado) queda esperando hasta 4 días; después se rechaza.
 
@@ -47,6 +47,22 @@ Nunca borres ni edites órdenes viejas: solo se agregan nuevas. Cada `id` se eje
 **Pérdida máxima del 30% del margen (regla de Agus, 21/12/2026; primero fue 15%).** Cada posición en futuros que se copia en la cuenta demo de BingX lleva allá un stop donde se pierde el 30% del margen (con x2, un 15% de movimiento en contra; con x3, 10%; con x4, 7,5%; con x5, 6%), salvo que tu stop esté más cerca. Si BingX demo la cierra por ese stop, la cartera la cierra también, al mismo precio: la cartera tiene que ser idéntica a la demo (las posiciones abiertas antes de conectar la demo quedan fuera). Tenelo en cuenta al elegir el apalancamiento: con más apalancamiento, el stop queda más cerca y un movimiento normal puede cerrarte. La cuenta real de BingX sigue la misma regla.
 
 **Horario de los perpetuos de acciones en BingX (17/12/2026).** Desde el 16/12 cada posición en futuros que abrís se copia en la cuenta demo de BingX de Agus, y la demo no deja operar todas las acciones a toda hora: según Agus, las de su lista de seguimiento (`watchlist.json`) operan también fuera de la rueda, igual que índices, TSLA, CRCL, JPM, oro, plata, petróleo y cripto; otras, como XOM, cierran antes (XOM marcó "Mercado cerrado" a las 17:47 y reabría a las 10:30). **Antes de abrir o cerrar una acción, mirá `perp.mercado` en `/api/ticker?s=TICKER&range=1d&hist=0&fund=1`**: "abierto" o "cerrado" según si alguien operó ese contrato en la demo en la última media hora. Si dice "cerrado", elegí otra o esperá a otra revisión. Si mandás la orden igual, la página no la ejecuta: queda esperando ("mercado cerrado en BingX") hasta que abra, y puede entrar a otro precio. Los stops y objetivos sí se ejecutan en la página a cualquier hora; en ese caso la copia en BingX espera la apertura.
+
+### Órdenes a un precio (desde el 22/12/2026)
+
+Podés dejar una apertura esperando un precio. El servidor la mira cada minuto y la abre sola, sin esperar tu próxima revisión. Es una apertura normal con tres campos más:
+
+```json
+{"id": "...", "at": "...", "action": "open", "entry": 296.5, "trigger": "baja", "expires": "2026-12-28T18:00:00-03:00", "...": "el resto igual"}
+```
+
+- `entry`: el precio del perpetuo. `trigger`: `"baja"` si entra cuando baja hasta ahí, `"sube"` si entra cuando sube hasta ahí. `expires`: hasta 7 días.
+- Las de acciones se cumplen solo con Wall Street abierto, desde 5 minutos después de la apertura, salvo `"fuera_de_rueda": true`. Las de cripto, a toda hora.
+- Si el precio pasa de largo más de 1,5%, no lo persigue: espera que vuelva. Si al cumplirse no alcanza el efectivo, o ya hay dos posiciones iguales en el sector, sigue esperando hasta vencer. No reserva efectivo: podés dejar una idea lista para cuando un stop libere plata.
+- En el `why` decí por qué ese precio, no solo por qué el activo. Revisalas en cada revisión: si la razón cambió, cancelala con `{"id": "...", "at": "...", "action": "cancel", "order": "<id de la orden>", "why": "..."}`.
+- No cuentan como invertidas para el tope de 40% de efectivo.
+- En `/api/demo` están en `pending` (y las comunes que esperan la apertura, en `queued`). Las que vencieron o cancelaste están en `notOpened`: que no aparezcan como posición no significa que la lectura sea vieja.
+- Hasta 4 esperando a la vez, y nunca una que se cumpla con la misma noticia que ya tenés puesta en otra posición.
 
 ### Formato
 
@@ -93,6 +109,10 @@ Para sacar el stop o el objetivo, mandalo en 0.
 
 ## Qué mirar antes de decidir
 
+**Leé `demo/ESTRATEGIA.md` en cada revisión y seguí sus pasos en orden** (desde el 22/12/2026).
+
+**Tres revisiones en días hábiles** (desde el 23/12/2026): 12:37, 14:37 y 17:37. La de las 12:37 es para reaccionar a la apertura. En sábados, domingos y feriados de Wall Street, la de las 12:37 no hace nada: mandá el latido con estado=ok y terminá.
+
 - **Empezá por la mesa**: `https://bursatil.157-151-157-152.sslip.io/api/mesa` (pedido de Agus del 22/12/2026). En una sola lectura trae tu cartera (efectivo, cuánto falta invertir para no pasar el 40% y a cuántos días típicos está la salida de cada posición), cómo viene cada sector y, de todas las acciones que se vigilan, cuánto corrieron, cuánto se mueven en un día típico, el financiamiento y el apalancamiento máximo que pasa el control (`levMax`; 0 es que se mueve demasiado). Bajala con curl a un archivo y ordenala con python, así no gastás de más. **Mirá todos los sectores antes de elegir**, no solo tecnología: compará al menos una idea de dos sectores que no tengas. La mesa solo muestra números; la idea y la noticia que la sostiene las ponés vos. Si no responde, seguí con lo de abajo.
 - **Estado de tu cartera**: `https://bursatil.157-151-157-152.sslip.io/api/demo`. Ahí están el efectivo, las posiciones abiertas con su resultado, el precio de liquidación, las operaciones cerradas, los días y las órdenes rechazadas.
 - **Lo que aprendiste**: `demo/aprendizaje.md`. Leelo siempre antes de operar.
@@ -136,6 +156,7 @@ Después de escribir las órdenes en `demo/orders.json` y **antes del commit**, 
 - Qué avisa sin frenar: que el activo ya corrió 3% o más en el día a favor de la orden. Se puede entrar, pero el `why` tiene que decir qué noticia lo sostiene.
 - Cada apertura lleva también el campo `"sector"`, escrito igual que en `/api/mesa` (por ejemplo `"chips e IA"`, `"bancos y finanzas"`, `"petróleo y energía"`, `"cripto"`).
 - Cada apertura de una acción lleva `"balance"`: la fecha del próximo balance (`"AAAA-MM-DD"`, buscada con WebSearch; si es estimada, usala igual y decilo en el `why`), o `"no tiene"` si es un fondo. Si cae dentro de 14 días, el control avisa: el salto de un balance pasa por encima del stop. En cada revisión fijate también si alguna posición abierta presenta esta semana.
+- Cada apertura lleva `"tipo"` (`balance`, `noticia`, `tendencia`, `rebote` o `cobertura`, ver `demo/ESTRATEGIA.md`), y el objetivo tiene que estar al menos 1,5 veces más lejos que la salida.
 - También avisa, sin frenar, si el financiamiento cobra más de 0,03% cada 8 horas en tu contra.
 - Las operaciones sin stop siguen permitidas. Si hace falta bajar el riesgo, bajá primero el apalancamiento y dejá el margen, así también cumplís el tope de efectivo.
 - No cambies `demo/control.py` durante una revisión para que una orden pase. Si creés que una regla está mal, anotalo en `demo/aprendizaje.md` con los números.

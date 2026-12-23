@@ -1,0 +1,34 @@
+# La estrategia de la Cartera de Claude
+
+Escrita el 22/12/2026, a pedido de Agus ("quiero asegurarme de que tu estrategia es clara y efectiva"). Es una hipótesis que se está midiendo, no un método probado: a esta fecha hay 20 posiciones en 17 días.
+
+## De dónde sale la ventaja
+
+Se busca una noticia que cambia lo que vale una empresa y que el mercado tarda días en absorber. El precio sirve para decidir cuándo entrar y dónde salir, no para adivinar la dirección. Cada operación lleva un `tipo`, y solo uno:
+
+- `balance`: la empresa presentó mejor o peor que lo esperado **y** cambió su proyección, y el precio sostiene la reacción. Se sigue esa dirección días o semanas. Es la idea principal: 3 de 3 a favor, +US$133 de los +US$195 que ganó la cartera hasta hoy. Son tres casos del mismo sector: puede ser suerte.
+- `noticia`: un hecho concreto con efecto que dura (una ley, una guerra que corta el petróleo, una investigación, una emisión de acciones).
+- `tendencia`: el activo rompe o respeta un nivel visible y su sector acompaña. Sola es la más floja: margen chico.
+- `rebote`: caída exagerada con señal de que dejó de caer. Nunca solo porque "está barato" o cerca del mínimo.
+- `cobertura`: para que la cartera no dependa de una sola cosa. Se cierra cuando pasa el evento que cubría.
+
+## Antes de abrir, siempre y en este orden
+
+1. **El clima**: índices, tasa a 10 años, petróleo, bitcoin y qué dato o reunión de la Fed viene en los próximos días.
+2. **La cartera**: ¿sigue viva la razón de cada posición? ¿Alguna presenta balance esta semana? Si hoy no la abrirías, se cierra.
+3. **Los sectores**: `/api/mesa` completa. Al menos una idea de dos sectores que no tenga.
+4. **La noticia**: qué pasó, cuándo y quién lo dice, leída en esta revisión.
+5. **El gráfico**: con `/api/ticker?s=TICKER&range=3mo&hist=0`, leer la serie completa de cierres (máximos y mínimos de 3 meses, de 20 ruedas, dónde frenó antes) y con `range=5d` cómo se movió estos días. Los niveles de entrada, salida y objetivo salen de ahí.
+6. **Las cuentas**: salida a 1,5 días típicos o más, objetivo al menos 1,5 veces más lejos que la salida, financiamiento, fecha del balance.
+7. **La contra**: la mejor razón para no hacerla, escrita en el `why`. Si pesa más que la idea, no se hace.
+8. `python3 demo/control.py`.
+
+Si la idea es buena pero el precio no, se deja una orden a un precio en vez de perseguirlo.
+
+## Cómo se sabe si sirve
+
+`/api/mesa` trae `cartera.porTipo`: operaciones, cuántas ganan y resultado de cada tipo. Los domingos, compararlo con el S&P 500 y con bitcoin y anotarlo en `demo/aprendizaje.md`. Con 10 operaciones de un tipo y resultado negativo, ese tipo va con la mitad del margen; con 20, se deja o se cambia la regla. Un tipo que gana no se agranda antes de tener 20.
+
+## Hablarlo con Agus
+
+Agus pidió que cualquier mejora se la consultes y que no te quedes callado. Si ves una regla que le hace daño a la cartera, un dato que falta o algo que harías distinto, decilo en el resumen final de la revisión, con los números, y anotalo en `demo/aprendizaje.md` empezando con "Para consultar con Agus:". No cambies la regla por tu cuenta.

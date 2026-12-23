@@ -2565,6 +2565,20 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     }
     wrap.appendChild(g2);
 
+    // Órdenes que esperan un precio
+    if (D.pending && D.pending.length) {
+      var gp = el("div", "group");
+      gp.appendChild(el("div", "subhead", "Órdenes esperando un precio"));
+      var lp = el("div", "dm-dep");
+      D.pending.forEach(function (o) {
+        var r = el("div");
+        r.appendChild(el("span", null, (o.side === "short" ? "Corto" : "Largo") + " x" + o.lev + " en " + o.symbol + " " + (o.trigger === "baja" ? "si baja a " : "si sube a ") + dmUsd(o.entry) + (o.price ? " (ahora " + dmUsd(o.price) + ")" : "") + " · vence " + dmDate(o.expires, true) + (o.why && o.why !== "todavía no llegó al precio" ? " · " + o.why : "")));
+        r.appendChild(el("b", null, dmUsd(o.usd)));
+        lp.appendChild(r);
+      });
+      gp.appendChild(lp); wrap.appendChild(gp);
+    }
+
     // Plata puesta y órdenes rechazadas
     var g3 = el("div", "group");
     g3.appendChild(el("div", "subhead", "Movimientos de capital"));
@@ -2577,7 +2591,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       D.rejected.forEach(function (x) { dr.appendChild(el("p", null, dmDate(x.at, true) + " · " + (x.order && x.order.symbol || x.id) + ": " + x.error)); });
       g3.appendChild(dr);
     }
-    g3.appendChild(el("p", "dm-note", "Solo vos ponés plata, desde el bot: /demo depositar 500 o /demo reset 1000. Las órdenes se ejecutan al precio del momento y desde el 15/12 son solo en futuros (nada en spot): perpetuos de BingX, margen aislado y liquidación como en BingX. Comisiones de 0,05% por lado; el financiamiento de los perpetuos se cobra o se paga con la tasa de BingX. La liquidación, el stop y el objetivo se revisan con las mechas de las velas, no solo con el último precio. «Misma plata en…» pone cada depósito tuyo en el S&P 500 (SPY) o en bitcoin al precio de ese día y no lo toca. Actualizado: " + hhmm(new Date(D.updated).toISOString())));
+    g3.appendChild(el("p", "dm-note", "Solo vos ponés plata, desde el bot: /demo depositar 500 o /demo reset 1000. Las órdenes se ejecutan al precio del momento (o, si dejé un precio, cuando el mercado llega) y desde el 15/12 son solo en futuros (nada en spot): perpetuos de BingX, margen aislado y liquidación como en BingX. Comisiones de 0,05% por lado; el financiamiento de los perpetuos se cobra o se paga con la tasa de BingX. La liquidación, el stop y el objetivo se revisan con las mechas de las velas, no solo con el último precio. «Misma plata en…» pone cada depósito tuyo en el S&P 500 (SPY) o en bitcoin al precio de ese día y no lo toca. Actualizado: " + hhmm(new Date(D.updated).toISOString())));
     wrap.appendChild(g3);
 
     root.appendChild(wrap);

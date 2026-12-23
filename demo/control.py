@@ -16,6 +16,9 @@ MIN_VECES = 1.5      # distancia mínima a la salida, en movimientos diarios tí
 MAX_MARGEN = 30.0    # BingX corta cuando se pierde este % del margen (regla de Agus)
 YA_CORRIO = 3.0      # % del día a favor de la orden desde el que hay que explicar la entrada
 MAX_FUND = 0.03      # % cada 8 horas en contra desde el que se avisa (aprendizaje del 14/12)
+MIN_RELACION = 1.5   # el objetivo tiene que estar al menos 1,5 veces más lejos que la salida
+MAX_PARTE = 35.0     # % de la cartera en una posición
+TIPOS = ("balance", "noticia", "tendencia", "rebote", "cobertura")
 MAX_SECTOR = 2       # posiciones en la misma dirección y el mismo sector sin explicación extra
 SECTORES = {"NVDA": "chips e IA", "AVGO": "chips e IA", "ORCL": "chips e IA", "JBL": "chips e IA", "MU": "chips e IA",
             "AMD": "chips e IA", "XOM": "petróleo y energía", "TLT": "bonos", "TSLA": "autos", "JPM": "bancos y finanzas", "BTC": "cripto", "ETH": "cripto"}
@@ -54,6 +57,7 @@ def main():
         viejo = subprocess.run(["git", "show", "origin/main:demo/orders.json"], capture_output=True, text=True, check=True).stdout
         ya = {o["id"] for o in json.loads(viejo)["orders"]}
         nuevas = [o for o in ordenes if o["id"] not in ya]
+    cancelan = {o.get("order") for o in nuevas if o["action"] == "cancel"}
     cierran = {o.get("position") for o in nuevas if o["action"] == "close" and o.get("pct", 100) >= 100}
     abren = [o for o in nuevas if o["action"] == "open"]
     if not abren:
@@ -61,8 +65,9 @@ def main():
         return 0
     por_id = {o["id"]: o for o in ordenes}
     nuevas_ids = {o["id"] for o in abren}
-    abiertas = [dict(p, sector=por_id.get(p["id"], {}).get("sector")) for p in leer(API + "demo")["positions"]
-                if p["id"] not in cierran and p["id"] not in nuevas_ids]
+    demo = leer(API + "demo")
+    abiertas = [dict(p, sector=por_id.get(p["id"], {}).get("sector")) for p in demo["positions"] + demo.get("pending", [])
+                if p["id"] not in cierran and p["id"] not in cancelan and p["id"] not in nuevas_ids]
     mal = False
     for o in abren:
         s, lev, usd = o["symbol"], float(o.get("lev", 1)), float(o["usd"])
@@ -71,8 +76,27 @@ def main():
         tip, cierre = tipico(y, o["at"][:10])
         t = leer(API + "ticker?hist=0&range=1d&fund=1&s=" + y)
         precio = (t.get("perp") or {}).get("price") or t["price"]
+        espera = o.get("entry") is not None  # orden a un precio: se controla como si entrara ahí
+        ahora = precio
+        if espera:
+            precio = float(o["entry"])
         corrio = (precio / cierre - 1) * 100 * signo
         errores, avisos = [], []
+        if espera:
+            if o.get("trigger") not in ("baja", "sube"):
+                errores.append('falta "trigger": "baja" (entra cuando baja hasta el precio) o "sube".')
+            elif (o["trigger"] == "baja" and precio >= ahora) or (o["trigger"] == "sube" and precio <= ahora):
+                errores.append("el precio de ahora (%.2f) ya cumple la orden: si querés entrar ya, sacá entry, trigger y expires." % ahora)
+            try:
+                dias = (datetime.fromisoformat(o["expires"]) - datetime.fromisoformat(o["at"])).total_seconds() / 86400
+                if not 0 < dias <= 7:
+                    errores.append('"expires" tiene que ser de hasta 7 días.')
+            except (KeyError, ValueError, TypeError):
+                errores.append('falta "expires" (fecha y hora con -03:00, hasta 7 días).')
+        if o.get("tipo") not in TIPOS:
+            errores.append('falta "tipo": ' + ", ".join(TIPOS) + " (ver demo/ESTRATEGIA.md).")
+        if usd > demo["equity"] * MAX_PARTE / 100:
+            errores.append("US$%.0f pasa el %.0f%% de la cartera." % (usd, MAX_PARTE))
 
         corte = MAX_MARGEN / lev
         dist = corte
@@ -90,7 +114,14 @@ def main():
             errores.append("la salida queda a %.1f%% y %s se mueve %.1f%% en un día común: un vaivén normal la toca. "
                            "Tiene que quedar a %.1f%% o más (stop cerca de %.2f). Para arriesgar los mismos US$%.0f: %s."
                            % (dist, s, tip, minimo, nivel, riesgo, "; ".join(opciones)))
-        if corrio >= YA_CORRIO:
+        if o.get("target") and dist > 0:
+            gana = (float(o["target"]) - precio) / precio * 100 * signo
+            if gana < MIN_RELACION * dist:
+                errores.append("el objetivo está a %.1f%% y la salida a %.1f%%: tiene que ser al menos %.1f veces más. Buscá otra entrada (por ejemplo, una orden a un precio mejor) u otra idea."
+                               % (gana, dist, MIN_RELACION))
+        elif not o.get("target"):
+            avisos.append("sin objetivo: decí en el why cuánto esperás ganar contra lo que arriesgás.")
+        if not espera and corrio >= YA_CORRIO:
             avisos.append("ya corrió %.1f%% hoy a favor de la orden. No está prohibido (varias de las mejores fueron así), "
                           "pero el why tiene que decir qué noticia lo sostiene y por qué puede seguir." % corrio)
         fund = (t.get("perp") or {}).get("fundRatePct")

@@ -36,6 +36,10 @@ const FILL_MAX_DIFF = 0.03;               // si la demo ejecutó a más de 3% de
 // de minutos antes y en BingX demo entró a 851,55. TLT y XOM: lo mismo, entraron a 80,738 y 150,35 (pedidos de Agus del
 // 17/12/2026).
 const ENTRY_FIXES = { "2026-12-17-1740-4": 851.55, "2026-12-17-1441-5": 80.738, "2026-12-17-1441-4": 150.35 };
+const COND_MAX_AGE = 7 * 86400000;        // una orden a un precio dura como mucho 7 días
+const COND_SLIP = 0.015;                  // si el precio pasó de largo más de 1,5%, no se persigue: se espera a que vuelva
+const MAX_SHARE = 0.35, MAX_SAME = 2;     // topes que se vuelven a mirar cuando se cumple el precio
+const TIPOS = ["balance", "noticia", "tendencia", "rebote", "cobertura"];
 const GOAL_X = 3;               // meta que puso Agus: multiplicar el capital por 3 en un año
 const KEEP_CLOSED = 50;          // las últimas en el estado; el registro completo va aparte, en radar:demo:closed
 
@@ -201,7 +205,7 @@ function closePos(st, p, frac, price, nowMs, reason, why) {
   const rec = {
     id: p.id + (frac < 1 ? "#" + (st.seq = (st.seq || 0) + 1) : ""), posId: p.id, market: p.market, side: p.side, symbol: p.symbol, name: p.name, asset: p.asset, perp: p.perp || null,
     lev: p.lev, qty: r6(qty), entry: p.entry, exit: price, invested: r2(inv), fees: r2(fee + entryFee), funding: r2(fund), pnl: r2(pnl), pnlPct: inv ? r2(pnl / inv * 100) : 0,
-    openedAt: p.openedAt, closedAt: nowMs, risk: p.risk || null, reason: reason, why: p.why, whyClose: why || "", partial: frac < 1, sources: p.sources || []
+    openedAt: p.openedAt, closedAt: nowMs, risk: p.risk || null, tipo: p.tipo || null, sector: p.sector || null, reason: reason, why: p.why, whyClose: why || "", partial: frac < 1, sources: p.sources || []
   };
   st.closed.unshift(rec);
   (st.newClosed = st.newClosed || []).push(rec);
@@ -343,7 +347,8 @@ async function execOpen(st, o, nowMs, maps) {
   const p = {
     id: String(o.id), market: market, side: side, symbol: sym, name: name, asset: asset, perp: perp, perpKey: perpKey, lev: lev,
     qty: notional / price, entry: price, entryFee: fee, openedAt: nowMs, last: price, lastAt: nowMs,
-    stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, why: clean(o.why), horizon: clean(o.horizon, 60), sources: cleanSources(o.sources), risk: /^(bajo|medio|alto)$/.test(o.risk) ? o.risk : null
+    stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, why: clean(o.why), horizon: clean(o.horizon, 60), sources: cleanSources(o.sources), risk: /^(bajo|medio|alto)$/.test(o.risk) ? o.risk : null,
+    tipo: TIPOS.indexOf(o.tipo) >= 0 ? o.tipo : null, sector: o.sector ? clean(o.sector, 40).toLowerCase() : null, balance: o.balance ? clean(o.balance, 12) : null
   };
   if (market === "spot") p.cost = amount; else { p.margin = amount; p.margin0 = amount; p.funding = 0; p.liq = calc.liqPrice(price, lev, side === "long"); }
   p.checkAt = nowMs;
@@ -397,6 +402,71 @@ function execAdjust(st, o) {
   return { message: { kind: "demo", title: "Ajusté " + label(p), text: (p.stop ? "Stop: " + px(p.stop) + ". " : "Sin stop. ") + (p.target ? "Objetivo: " + px(p.target) + "." : "Sin objetivo.") + (o.why ? "\n\nPor qué lo hice: " + clean(o.why) : "") + (cleanSources(o.sources).length ? "\n\n" + sourcesText(cleanSources(o.sources)) : "") } };
 }
 
+// ---------- Órdenes a un precio ----------
+// Una apertura con "entry" (precio), "trigger" ("baja": entra cuando baja hasta ahí; "sube": cuando sube hasta ahí) y
+// "expires" (vencimiento) queda esperando. El servidor la mira cada minuto y, cuando se cumple, abre al precio de ese
+// momento, igual que cualquier otra (y así se copia en BingX). Las de acciones se cumplen solo con Wall Street abierto,
+// salvo "fuera_de_rueda": true. Pedido de Agus del 22/12/2026.
+function condError(o, at) {
+  const e = +o.entry, exp = Date.parse(o.expires || "");
+  if (!(e > 0)) return "el precio de entrada no es válido";
+  if (o.trigger !== "baja" && o.trigger !== "sube") return "falta \"trigger\": \"baja\" o \"sube\"";
+  if (!(exp > at) || exp - at > COND_MAX_AGE + 60000) return "\"expires\" tiene que ser una fecha de hasta 7 días";
+  const d = o.side === "short" ? -1 : 1;
+  if (+o.stop > 0 && (e - o.stop) * d <= 0) return "el stop está del lado equivocado del precio de entrada";
+  if (+o.target > 0 && (o.target - e) * d <= 0) return "el objetivo está del lado equivocado del precio de entrada";
+  return null;
+}
+function condName(o) { return (o.side === "short" ? "corto" : "largo") + " x" + Math.round(+o.lev || 1) + " en " + String(o.symbol).toUpperCase(); }
+function condText(o) { return (o.trigger === "baja" ? "si baja a " : "si sube a ") + px(+o.entry); }
+// ¿Se cumplió? Devuelve { hit } o { why } con el motivo por el que sigue esperando.
+function condCheck(st, o, price, nowMs) {
+  const e = +o.entry, d = o.side === "short" ? -1 : 1, down = o.trigger === "baja";
+  if (o.asset !== "cripto" && o.fuera_de_rueda !== true) {
+    const S = sg(), now = S.ny(nowMs);
+    if (!S.isTradingDay(now.date) || now.mins < 575 || now.mins >= S.closeMin(now.date)) return { why: "espera que abra Wall Street" };
+  }
+  if (down ? price > e : price < e) return { why: "todavía no llegó al precio" };
+  if (Math.abs(price / e - 1) > COND_SLIP) return { why: "el precio pasó de largo; espero que vuelva cerca" };
+  if (+o.stop > 0 && (price - o.stop) * d <= 0) return { why: "el precio ya está del otro lado del stop" };
+  const amount = +o.usd, fee = amount * Math.round(+o.lev || 1) * FEE.futuros;
+  if (amount + fee > st.cash) return { why: "se cumplió, pero no alcanza el efectivo" };
+  if (amount > equity(st) * MAX_SHARE) return { why: "pasaría el 35% de la cartera" };
+  const sec = String(o.sector || "").trim().toLowerCase(), side = o.side === "short" ? "short" : "long";
+  if (sec && !o.sector_ok && st.positions.filter(function (p) { return p.side === side && (p.sector || require("./_sectores").of(p.symbol)) === sec; }).length >= MAX_SAME) return { why: "ya hay " + MAX_SAME + " posiciones iguales en ese sector" };
+  return { hit: true };
+}
+async function execCond(st, o, at, nowMs, maps, out) {
+  st.waiting = st.waiting || {};
+  let w = st.waiting[o.id];
+  if (!w) {
+    const err = validOpen(o) || condError(o, at);
+    if (err) return { reject: err };
+    let pf;
+    try { pf = await perpFor(String(o.symbol).toUpperCase(), o.asset === "cripto" ? "cripto" : "accion", maps); }
+    catch (e) { return /no tiene perpetuo/.test(e.message) ? { reject: e.message } : Date.parse(o.expires) <= nowMs ? { expired: true } : { wait: e.message }; }
+    w = st.waiting[o.id] = { id: o.id, at: nowMs, key: pf.key, why: null, symbol: String(o.symbol).toUpperCase(), name: pf.name, asset: o.asset === "cripto" ? "cripto" : "accion", side: o.side === "short" ? "short" : "long", lev: Math.round(+o.lev || 1), usd: +o.usd, entry: +o.entry, trigger: o.trigger, expires: Date.parse(o.expires), stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, sector: o.sector || null, tipo: o.tipo || null, text: clean(o.why) };
+    out.changed = true;
+    out.messages.push({ kind: "demo", title: "Dejé una orden: " + condName(o) + " " + condText(o), text: "Ahora vale " + px(pf.price) + ". Si se cumple, abro con " + usd(+o.usd) + " de margen." + (w.stop ? " Stop: " + px(w.stop) + "." : " Sin stop.") + (w.target ? " Objetivo: " + px(w.target) + "." : "") + " Vence el " + new Date(w.expires).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) + "." + (o.why ? "\n\nPor qué: " + clean(o.why) : "") });
+  }
+  if (nowMs >= w.expires) return { expired: true };
+  const m = maps && maps.bingx && maps.bingx[w.key];
+  if (!m || stale(maps)) return { wait: "BingX no respondió" };
+  w.price = m.price;
+  const c = condCheck(st, o, m.price, nowMs);
+  if (!c.hit) return { wait: c.why };
+  const r = await execOpen(st, o, nowMs, maps);
+  if (r.message) { r.message.title = "Se cumplió mi orden: " + r.message.title.charAt(0).toLowerCase() + r.message.title.slice(1); r.message.text = "Había dejado esta orden para entrar " + condText(o) + ".\n\n" + r.message.text; }
+  return r;
+}
+function execCancel(st, o, nowMs) {
+  const w = (st.waiting || {})[o.order];
+  if (!w) return { reject: "no tengo esa orden esperando (" + (o.order || "?") + ")" };
+  delete st.waiting[o.order];
+  st.done[o.order] = { at: nowMs, status: "cancelada" };
+  return { message: { kind: "demo", title: "Cancelé la orden de " + condName(w), text: "Era para entrar " + condText(w) + "." + (o.why ? "\n\nPor qué lo hice: " + clean(o.why) : "") } };
+}
+
 async function processOrders(st, doc, nowMs, maps, out) {
   const list = (doc && Array.isArray(doc.orders)) ? doc.orders : [];
   for (const o of list) {
@@ -406,8 +476,21 @@ async function processOrders(st, doc, nowMs, maps, out) {
     if (at < (st.created || 0) - 10 * 60000) { st.done[o.id] = { at: nowMs, status: "vieja" }; out.changed = true; continue; }
     const action = o.action || "open";
     let r;
+    const cond = action === "open" && o.entry != null;
+    if (cond) {
+      try { r = await execCond(st, o, at, nowMs, maps, out); } catch (e) { r = { wait: String(e && e.message || e) }; }
+      const w = (st.waiting || {})[o.id];
+      if (r.expired) {
+        if (w) delete st.waiting[o.id];
+        st.done[o.id] = { at: nowMs, status: "vencida" }; out.changed = true;
+        out.messages.push({ kind: "demo", title: "Venció la orden de " + condName(o), text: "Era para entrar " + condText(o) + " y no se cumplió" + (w && w.why && w.why !== "todavía no llegó al precio" ? " (" + w.why + ")" : "") + ". No abrí nada." });
+        continue;
+      }
+      if (r.wait) { if (w && w.why !== r.wait) { w.why = r.wait; out.changed = true; } out.pending.push({ id: o.id, why: r.wait }); continue; }
+      if (w) delete st.waiting[o.id];
+    } else
     try {
-      r = action === "open" ? await execOpen(st, o, nowMs, maps) : action === "close" ? await execClose(st, o, nowMs, maps) : action === "adjust" ? execAdjust(st, o) : { reject: "acción desconocida: " + action };
+      r = action === "open" ? await execOpen(st, o, nowMs, maps) : action === "close" ? await execClose(st, o, nowMs, maps) : action === "adjust" ? execAdjust(st, o) : action === "cancel" ? execCancel(st, o, nowMs) : { reject: "acción desconocida: " + action };
     } catch (e) { r = { wait: String(e && e.message || e) }; }
     if (r.wait) {
       if (nowMs - at > ORDER_MAX_AGE) r = { reject: "no se pudo ejecutar en 4 días (" + r.wait + ")" };
@@ -424,6 +507,10 @@ async function processOrders(st, doc, nowMs, maps, out) {
     st.done[o.id] = { at: nowMs, status: "ok" };
     if (r.message) out.messages.push(r.message);
   }
+  // Órdenes comunes que esperan (mercado cerrado): se muestran en la página junto con las que esperan un precio.
+  st.queued = out.pending.filter(function (x) { return !(st.waiting || {})[x.id]; }).slice(0, 20);
+  // Una orden que ya no está en el archivo no puede quedar esperando.
+  Object.keys(st.waiting || {}).forEach(function (k) { if (doc && Array.isArray(doc.orders) && !list.some(function (o) { return o && o.id === k; })) { delete st.waiting[k]; out.changed = true; } });
   // done no crece para siempre: se olvidan las de más de 60 días (las órdenes viejas tampoco se ejecutan).
   Object.keys(st.done).forEach(function (k) { if (nowMs - st.done[k].at > 60 * 86400000 && !list.some(function (o) { return o && o.id === k; })) delete st.done[k]; });
 }
@@ -446,6 +533,8 @@ async function drainInbox(st, nowMs, out) {
     } else if (it.type === "reset" && it.usd > 0) {
       // Se cierra todo al último precio conocido y la cartera queda con el monto que decidió Agus.
       st.positions.slice().forEach(function (p) { closePos(st, p, 1, p.last || p.entry, nowMs, "reseteo", "Agus reseteó la cartera"); });
+      Object.keys(st.waiting || {}).forEach(function (k) { st.done[k] = { at: nowMs, status: "cancelada" }; });
+      st.waiting = {};
       const diff = it.usd - st.cash;
       st.cash = it.usd; day.dep += diff; benchFlow(st, diff);
       st.deposits.push({ at: it.at || nowMs, date: arDate(nowMs), usd: r2(diff), resetTo: it.usd, note: "reseteo a " + usd(it.usd) + " (antes valía " + usd(before) + ")" });
@@ -706,7 +795,7 @@ function view(st, nowMs) {
       id: p.id, market: p.market, side: p.side, symbol: p.symbol, name: p.name, asset: p.asset, perp: p.perp, lev: p.lev,
       qty: r6(p.qty), entry: p.entry, price: price, priceAt: p.lastAt, invested: r2(inv), notional: r2(p.qty * price), value: r2(posValue(p, price)),
       pnl: r2(u), pnlPct: inv ? r2(u / inv * 100) : 0, liq: p.liq ? r2(p.liq) : null, liqDistPct: p.liq ? r2(Math.abs(p.liq / price - 1) * 100) : null,
-      stop: p.stop, target: p.target, openedAt: p.openedAt, why: p.why, sources: p.sources || [], risk: p.risk || null,
+      stop: p.stop, target: p.target, openedAt: p.openedAt, why: p.why, sources: p.sources || [], risk: p.risk || null, tipo: p.tipo || null, sector: p.sector || null, balance: p.balance || null,
       funding: r2(p.funding || 0), fundRate: isFinite(p.fundRate) ? p.fundRate : null, nextFunding: p.nextFunding || null, horizon: p.horizon || "", fees: r2(p.entryFee)
     };
   });
@@ -719,6 +808,9 @@ function view(st, nowMs) {
     today: sumPnl(1), d7: sumPnl(7), d30: sumPnl(30),
     trades: { closed: closed.length, wins: wins, losses: closed.filter(function (c) { return c.pnl < 0; }).length, realized: r2(closed.reduce(function (a, c) { return a + c.pnl; }, 0)), fees: r2(closed.reduce(function (a, c) { return a + (c.fees || 0); }, 0)) },
     positions: positions, closed: st.closed, days: days, depositsList: st.deposits.slice(-30), rejected: (st.rejected || []).slice(0, 10), resets: st.resets || [],
+    // Órdenes que esperan un precio, las que esperan que abra el mercado y en qué terminaron las que no abrieron nada.
+    pending: Object.keys(st.waiting || {}).map(function (k) { return st.waiting[k]; }).sort(function (a, b) { return a.at - b.at; }), queued: st.queued || [],
+    notOpened: Object.keys(st.done).filter(function (k) { return /^(vencida|cancelada)$/.test(st.done[k].status); }).map(function (k) { return { id: k, at: st.done[k].at, status: st.done[k].status }; }),
     bench: (function () {
       const bv = benchValues(st);
       if (!bv) return null;
@@ -766,4 +858,4 @@ async function getView(nowMs) {
 // Desde el bot: plata nueva o reseteo (se aplica en la próxima revisión de /api/rapid, en menos de un minuto).
 async function enqueue(item) { await store.cmd(["LPUSH", INBOX, JSON.stringify(Object.assign({ at: Date.now() }, item))]); }
 
-module.exports = { step: step, applyFills: applyFills, sgnUsd: sgnUsd, view: view, getView: getView, enqueue: enqueue, equity: equity, fresh: fresh, arDate: arDate, usd: usd, KEY: KEY, INBOX: INBOX, MAX_LEV: MAX_LEV, _test: { closePos: closePos, upnl: upnl, execOpen: execOpen, perpFor: perpFor, spotQuote: spotQuote } };
+module.exports = { step: step, applyFills: applyFills, sgnUsd: sgnUsd, view: view, getView: getView, enqueue: enqueue, equity: equity, fresh: fresh, arDate: arDate, usd: usd, KEY: KEY, INBOX: INBOX, MAX_LEV: MAX_LEV, _test: { condCheck: condCheck, condError: condError, processOrders: processOrders, closePos: closePos, upnl: upnl, execOpen: execOpen, perpFor: perpFor, spotQuote: spotQuote } };

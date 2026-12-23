@@ -16,6 +16,20 @@ const CRYPTO = ["BTC", "ETH", "SOL"];
 const MAX_LOSS = 30, MIN_DAYS = 1.5;               // regla del 30% del margen y mínimo de demo/control.py
 const MAX_CASH = 40;                               // % de efectivo (regla de Agus)
 
+// Tipo de idea de las operaciones de antes del 23/12/2026, que no lo llevaban anotado.
+const OLD = { "2026-12-06-1959-1": "rebote", "2026-12-07-1440-2": "noticia", "2026-12-10-1440-2": "tendencia", "2026-12-10-1440-3": "tendencia", "2026-12-11-1440-2": "noticia", "2026-12-14-1440-1": "cobertura", "2026-12-14-1440-2": "cobertura", "2026-12-14-1440-3": "balance", "2026-12-14-1440-4": "rebote", "2026-12-14-1445-2": "cobertura", "2026-12-15-1440-3": "cobertura", "2026-12-15-1440-4": "balance", "2026-12-16-1445-5": "balance", "2026-12-17-1441-4": "noticia", "2026-12-17-1441-5": "noticia", "2026-12-17-1740-4": "cobertura", "2026-12-18-1441-3": "tendencia", "2026-12-18-1441-4": "tendencia", "2026-12-21-1441-1": "tendencia", "2026-12-22-1443-1": "noticia" };
+// Resultado por tipo de idea: cada posición cuenta una vez, con sus cierres parciales y lo que quede abierto.
+function byType(v) {
+  const P = {};
+  (v.closed || []).filter(function (c) { return c.reason !== "reseteo"; }).concat(v.positions || []).forEach(function (x) {
+    const id = x.posId || x.id, p = P[id] = P[id] || { tipo: x.tipo || OLD[id] || "sin anotar", pnl: 0 };
+    p.pnl += x.pnl || 0;
+  });
+  const T = {};
+  Object.keys(P).forEach(function (id) { const p = P[id], t = T[p.tipo] = T[p.tipo] || { tipo: p.tipo, operaciones: 0, ganan: 0, resultado: 0 }; t.operaciones++; if (p.pnl > 0) t.ganan++; t.resultado += p.pnl; });
+  return Object.keys(T).map(function (k) { T[k].resultado = r(T[k].resultado, 2); return T[k]; }).sort(function (a, b) { return b.resultado - a.resultado; });
+}
+
 function r(x, d) { if (x == null || !isFinite(x)) return null; const f = Math.pow(10, d == null ? 1 : d); return Math.round(x * f) / f; }
 function median(a) { const s = a.filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; }), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; }
 
@@ -80,11 +94,12 @@ module.exports = async function handler(req, res) {
     mine = {
       valor: cartera.equity, efectivo: cartera.cash, efectivoPct: r(cashPct),
       faltaInvertir: cashPct > MAX_CASH ? r(cartera.cash - cartera.equity * MAX_CASH / 100, 0) : 0,
+      porTipo: byType(cartera), esperando: cartera.pending || [],
       posiciones: (cartera.positions || []).map(function (p) {
         const d = p.side === "short" ? -1 : 1, b = byTicker[p.symbol] || {};
         const cap = p.entry * (1 - d * MAX_LOSS / 100 / p.lev), salida = p.stop && (p.stop - cap) * d > 0 ? p.stop : cap;
         const dist = (p.price - salida) / p.price * 100 * d;
-        return { id: p.id, t: p.symbol, lado: p.side, lev: p.lev, sector: sectores.of(p.symbol), margen: p.invested, resultado: p.pnl, resultadoPct: p.pnlPct, precio: p.price, stop: p.stop, objetivo: p.target,
+        return { id: p.id, t: p.symbol, lado: p.side, lev: p.lev, tipo: p.tipo || OLD[p.id] || null, balance: p.balance || null, sector: p.sector || sectores.of(p.symbol), margen: p.invested, resultado: p.pnl, resultadoPct: p.pnlPct, precio: p.price, stop: p.stop, objetivo: p.target,
           salida: r(salida, 2), salidaPct: r(dist), salidaDias: b.tipico ? r(dist / b.tipico) : null, fund: p.fundRate != null ? r(p.fundRate * 100, 4) : b.fund != null ? b.fund : null, dias: r((nowMs - p.openedAt) / 86400000) };
       })
     };
