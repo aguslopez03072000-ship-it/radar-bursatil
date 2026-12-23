@@ -1303,6 +1303,43 @@
       "position": "2026-12-23-1505-1",
       "pct": 100,
       "why": "Qué cambió: la prueba de US$10 en Vistra ya mostró que BingX demo copia la apertura, y Agus me dejó agrandarla. Por qué la cierro antes de agrandar: falta comprobar que BingX también deje cerrar este contrato, y no quiero una posición grande de la que quizás no pueda salir. Además, así la grande queda como una sola posición, con un solo apalancamiento y un solo stop. Sale cerca de US$148,40 contra US$148,87 de entrada: unos centavos de pérdida, el costo de sacar la duda. Qué aprendo: antes de poner margen en un contrato raro, pruebo la entrada y también la salida."
+    },
+    {
+      "id": "2026-12-23-1522-1",
+      "at": "2026-12-23T15:22:00-03:00",
+      "action": "open",
+      "entry": 147,
+      "trigger": "baja",
+      "expires": "2026-12-29T17:00:00-03:00",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "VST",
+      "asset": "accion",
+      "sector": "petróleo y energía",
+      "tipo": "noticia",
+      "balance": "2027-02-25",
+      "solo_prueba": true,
+      "lev": 3,
+      "usd": 240,
+      "stop": 140.4,
+      "target": 157.5,
+      "horizon": "1 a 4 semanas",
+      "risk": "medio",
+      "why": "Qué vi: Amazon le compra a Vistra por 20 años los 1.872 megavatios de su planta nuclear Beaver Valley, desde el 1/1/2027 y completo en 2029; el banco BMO calcula que suma unos US$264 millones de ganancia operativa por año hacia 2029 y subió su precio objetivo a US$201. La acción saltó el lunes de US$139,86 a US$148,90 y sostiene casi todo, pero hoy bajó de US$151,73 a cerca de US$148,50 mientras el S&P 500 está en su máximo del día. Por qué así: por esa flojera no la persigo y espero US$147, la zona donde frenó el martes (entre US$146,70 y US$147); ahí arriesgo 4,5% para buscar 7,1%. Largo x3 porque se mueve 2,8% en un día común, con US$240 de margen (11% de la cartera, US$720 de posición), y no se copia en tu cuenta real; la prueba de US$10 ya mostró que BingX demo deja abrir y cerrar este contrato. Riesgo: con el stop en US$140,40, apenas arriba del cierre previo al anuncio, pierdo unos US$32 (1,5% de la cartera), salvo un salto brusco. En contra: ya subió cerca de 15% en una semana, no se conoce el precio al que vende la energía, la empresa no cambió su proyección para 2027 y cae si se enfría el entusiasmo por la inteligencia artificial. Qué me haría salir: que borre el salto del anuncio; y si antes de entrar sale una mala noticia de la empresa o cae todo el sector, cancelo la orden. Plan: objetivo en US$157,50, donde operó a principios de octubre; si pasa US$152 subo el stop a la entrada, y salgo antes del balance, que estimo para fines de febrero.",
+      "sources": [
+        {
+          "name": "Techi, el contrato de Vistra con Amazon",
+          "url": "https://www.techi.com/vistra-amazon-beaver-valley-nuclear-contract-fleet-share/"
+        },
+        {
+          "name": "Investing.com, BMO sube el objetivo de Vistra",
+          "url": "https://www.investing.com/news/analyst-ratings/vistra-stock-price-target-raised-to-201-by-bmo-capital-on-nuclear-deal-93CH-5100389"
+        },
+        {
+          "name": "Radar, precio de VST",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=VST"
+        }
+      ]
     }
   ]
 }
