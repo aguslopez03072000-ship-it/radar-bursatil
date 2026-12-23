@@ -1,7 +1,7 @@
 // Mesa de trabajo de la Cartera de Claude: en una sola lectura, todo lo que hace falta para decidir.
 // GET /api/mesa        solo lee; no opera ni guarda nada.
 //   cartera: efectivo, y cada posición con su sector, su financiamiento y a cuántos días típicos está la salida
-//   sectores: cómo viene cada uno (promedio de sus acciones)
+//   sectores: cómo viene cada uno (la acción del medio, para que una sola no lo mueva)
 //   acciones: todas las que se vigilan, con su sector, cuánto corrieron, cuánto se mueven en un día típico, la tasa de
 //             financiamiento y el apalancamiento máximo que deja pasar demo/control.py
 
@@ -17,7 +17,7 @@ const MAX_LOSS = 30, MIN_DAYS = 1.5;               // regla del 30% del margen y
 const MAX_CASH = 40;                               // % de efectivo (regla de Agus)
 
 function r(x, d) { if (x == null || !isFinite(x)) return null; const f = Math.pow(10, d == null ? 1 : d); return Math.round(x * f) / f; }
-function avg(a) { return a.length ? a.reduce(function (s, x) { return s + x; }, 0) / a.length : null; }
+function median(a) { const s = a.filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; }), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; }
 
 // Cuentas con los cierres completos anteriores a hoy (las mismas que hace demo/control.py) y el precio de ahora.
 function facts(series, price, nowMs) {
@@ -45,7 +45,7 @@ module.exports = async function handler(req, res) {
   const nowMs = Date.now(), errors = [];
   const maps = await futures.futuresMaps().catch(function () { return {}; });
   const fixed = rapid.TICKERS;
-  const auto = await signals.autoUniverse(maps.bingx, fixed, 150 - fixed.length, nowMs);
+  const auto = await signals.autoUniverse(maps.bingx, fixed, 150, nowMs);
   const cartera = await demo.getView(nowMs).catch(function (e) { errors.push("cartera: " + e.message); return null; });
   const held = ((cartera && cartera.positions) || []).filter(function (p) { return p.asset !== "cripto"; }).map(function (p) { return p.symbol; });
   const tickers = Array.from(new Set(fixed.concat(auto, EXTRA, held)));
@@ -70,7 +70,7 @@ module.exports = async function handler(req, res) {
   const groups = {};
   rows.forEach(function (x) { (groups[x.sector] = groups[x.sector] || []).push(x); });
   const secs = Object.keys(groups).map(function (k) {
-    const g = groups[k], pick = function (f) { return r(avg(g.map(function (x) { return x[f]; }))); };
+    const g = groups[k], pick = function (f) { return r(median(g.map(function (x) { return x[f]; }))); };
     return { sector: k, acciones: g.length, hoy: pick("hoy"), d5: pick("d5"), d20: pick("d20") };
   }).sort(function (a, b) { return b.d5 - a.d5; });
 

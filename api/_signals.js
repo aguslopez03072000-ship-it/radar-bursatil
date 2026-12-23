@@ -438,8 +438,10 @@ function rankUniverse(map) {
   if (!Object.keys(vol).some(function (t) { return vol[t] > 0; })) return null; // BingX no mandó el volumen
   return stockUniverse(map).sort(function (a, b) { return vol[b] - vol[a] || (a < b ? -1 : 1); });
 }
-async function autoUniverse(map, fixed, max, nowMs) {
+// total: cuántas acciones se vigilan en total. Las de la lista fija que hoy no tienen perpetuo en BingX no ocupan lugar.
+async function autoUniverse(map, fixed, total, nowMs) {
   if (!map) return [];
+  const max = total - fixed.filter(function (t) { return directPerp(map, t) || /^(TSM|ANT)$/.test(t); }).length; // TSM y ANT están en BingX con otro nombre
   const now = ny(nowMs);
   let saved = universeMem;
   if (!saved && store.enabled()) saved = await store.getJSON(UNIVERSE).catch(function () { return null; });

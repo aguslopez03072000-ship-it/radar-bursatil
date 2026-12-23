@@ -25,7 +25,7 @@ module.exports = async function handler(req, res) {
   ]);
   const levelsDoc = signals.mergeLevels(levelsFile, botLevels);
   // Lista fija + las acciones con perpetuo en BingX que más se operan (como /api/rapid).
-  const tickers = fixed.concat(await signals.autoUniverse(maps.bingx, fixed, 150 - fixed.length, nowMs));
+  const tickers = fixed.concat(await signals.autoUniverse(maps.bingx, fixed, 150, nowMs));
   const perps = {};
   tickers.forEach(function (t) { const d = signals.directPerp(maps.bingx, t); if (d) perps[t] = d.symbol; });
   const levels = signals.cleanLevels(levelsDoc, nowMs);

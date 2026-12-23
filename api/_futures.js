@@ -87,7 +87,9 @@ function match(map, symbol, refPrice) {
   if (!/^[A-Z0-9]{1,8}$/.test(t)) return null;
   const re = candidateRe(t);
   const all = Object.keys(map);
-  const strict = [t, t + "X", t + "US", t + "ON"].filter(function (k) { return map[k]; })
+  // Primero el contrato de acciones (NCSK<TICKER>2USD): si no, QNT (Quantinuum) tomaba el de una cripto con la misma sigla.
+  const own = new RegExp("^NCSK" + t + "\\d?USD$");
+  const strict = all.filter(function (k) { return own.test(k); }).concat([t, t + "X", t + "US", t + "ON"].filter(function (k) { return map[k]; }))
     .concat(all.filter(function (k) { return k.length > t.length + 2 && re.test(k); }));
   (ALIASES[t] || []).forEach(function (n) {
     const ar = candidateRe(n);

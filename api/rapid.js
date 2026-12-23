@@ -513,7 +513,7 @@ module.exports = async function handler(req, res) {
   // Lista automática: además de la lista fija, todas las acciones que tienen perpetuo en BingX hoy
   // (contratos NCSK<TICKER>2USD). Así la lista no queda vieja cuando BingX suma acciones nuevas.
   // Entran las que más se operan (ver autoUniverse en _signals.js).
-  const auto = await signals.autoUniverse(maps.bingx, fixed, MAX_TICKERS - fixed.length, nowMs);
+  const auto = await signals.autoUniverse(maps.bingx, fixed, MAX_TICKERS, nowMs);
   const base = fixed.concat(auto);
   const [refs0, wl] = await Promise.all([pool(base, 10, cachedRef), wlP]);
   // Fuera de la rueda se suman las acciones de BingX que se están moviendo, aunque no estén en la lista.
