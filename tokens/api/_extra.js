@@ -121,8 +121,10 @@ const LEARN_MIN = 8; // avisos con resultado por grupo
 function median(a) { const s = a.slice().sort(function (x, y) { return x - y; }); return s.length ? (s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2) : null; }
 function grp(list) { const xs = list.map(function (a) { return a.x; }); return { n: xs.length, median: median(xs), up: xs.filter(function (x) { return x > 1; }).length }; }
 
+// Los pools armados a mano no enseñan nada: su precio es falso.
+function isFake(a) { return !!(a && a.feat) && chk.fakePool(a.feat.liq, a.feat.mcap); }
 function learn(alerts) {
-  const done = alerts.filter(function (a) { return a.feat && a.track && a.track.h6 != null; }).map(function (a) { return { f: a.feat, x: a.track.h6 }; });
+  const done = alerts.filter(function (a) { return a.feat && !isFake(a) && a.track && a.track.h6 != null; }).map(function (a) { return { f: a.feat, x: a.track.h6 }; });
   const items = [];
   FEATS.forEach(function (F) {
     const have = done.filter(function (d) { return d.f[F.id] != null && isFinite(d.f[F.id]); });
@@ -197,4 +199,4 @@ function nextTurns(turns, measured, nowMs) {
   return out;
 }
 
-module.exports = { pickTurns: pickTurns, nextTurns: nextTurns, isDead: isDead, exitCheck: exitCheck, exitMessage: exitMessage, DEFAULT_GHOSTS: DEFAULT_GHOSTS, ghostCfg: ghostCfg, ghostsStep: ghostsStep, ghostsWanted: ghostsWanted, ghostsView: ghostsView, features: features, learn: learn, learnNews: learnNews, EXIT_WINDOW: EXIT_WINDOW };
+module.exports = { pickTurns: pickTurns, nextTurns: nextTurns, isDead: isDead, exitCheck: exitCheck, exitMessage: exitMessage, DEFAULT_GHOSTS: DEFAULT_GHOSTS, ghostCfg: ghostCfg, ghostsStep: ghostsStep, ghostsWanted: ghostsWanted, ghostsView: ghostsView, features: features, isFake: isFake, learn: learn, learnNews: learnNews, EXIT_WINDOW: EXIT_WINDOW };

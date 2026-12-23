@@ -285,6 +285,7 @@ async function command(text, site) {
     if (s.balance && s.balance.error) lines.push("Saldo: no pude leerlo (" + s.balance.error + ").");
     else lines.push("Saldo de futuros: " + n2(s.balance.equity) + " USDT" + (s.startEquity ? " (empezó con " + n2(s.startEquity) + ")" : "") + ".");
     lines.push(s.settings.paused ? "FRENADA" + (s.settings.pausedWhy ? ": " + s.settings.pausedWhy : "") + ". Mandá /reanudar para volver a copiar." : "Copiando. Freno automático si baja de " + n2(s.settings.floor, 0) + " USDT.");
+    lines.push(s.dayStop ? "⚠️ Saltó el freno del día: hoy la cuenta perdió más de " + n2(s.dayLoss * 100, 0) + "%, así que no abro nada hasta mañana." : "Freno del día: si hoy pierde " + n2(s.dayLoss * 100, 0) + "% o más, no abro nada hasta mañana.");
     const pos = Array.isArray(s.positions) ? s.positions.filter(function (p) { return +p.positionAmt; }) : [];
     lines.push(pos.length ? "Posiciones abiertas:\n" + pos.map(function (p) { return p.symbol + " " + (p.positionSide === "SHORT" ? "corto" : "largo") + " x" + p.leverage + ": " + n2(+p.unrealizedProfit) + " USDT"; }).join("\n") : "Sin posiciones abiertas.");
     const tr = s.tracked || {};
@@ -304,7 +305,7 @@ async function command(text, site) {
   if (cmd === "reanudar") {
     if (!(await real.enabled())) return { text: "No hay BingX real conectado." };
     await real.setSettings({ paused: false, pausedWhy: null });
-    return { text: "Listo: vuelvo a copiar en tu BingX real las posiciones nuevas que abra." };
+    return { text: "Listo: vuelvo a copiar en tu BingX real las posiciones nuevas que abra." + ((await real.info()).dayStop ? " Ojo: hoy saltó el freno del día, así que recién abro a partir de mañana." : "") };
   }
 
   if (cmd === "freno") {

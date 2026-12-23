@@ -63,7 +63,7 @@ Al lado de tu cartera corren carteras fantasma de US$1.000 con otras reglas sobr
 
 ### Aprendizaje de los avisos
 
-`learn` en `/api/data` compara cómo estaban a las 6 horas los avisos con más y con menos de cada rasgo (compradores, liquidez, capitalización, tiempo desde la graduación, suba previa, concentración, tenedores, redes). Cuando hay una diferencia clara (`findings`), usala: por ejemplo, subí el mínimo de liquidez de tu estrategia o comprá solo los que cumplen el rasgo que funciona. Los controles de los avisos los cambia Agus.
+`learn` en `/api/data` compara cómo estaban a las 6 horas los avisos con más y con menos de cada rasgo (compradores, liquidez, capitalización, tiempo desde la graduación, suba previa, concentración, tenedores, redes). Cuando hay una diferencia clara (`findings`), usala: por ejemplo, subí el mínimo de liquidez de tu estrategia o comprá solo los que cumplen el rasgo que funciona. Desde el 22/12/2026 `learn` y `alertStats` no cuentan los pools armados a mano (más liquidez que capitalización; en `alerts` van con `fake: true`), hay un control que no los deja pasar (`poolreal`) y la estrategia y las carteras en paralelo no los compran. Los controles de los avisos los cambia Agus.
 
 ## Costos y realismo
 

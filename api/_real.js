@@ -10,7 +10,9 @@
 //
 // PROTECCIONES (además del stop en el exchange):
 //   - FRENO: si la cuenta real baja de "floor" (100 USDT por defecto), no se abre nada más y se avisa. /frenar lo frena a mano.
-//   - Topes: margen de una posición ≤ 35% de la cuenta; margen total ≤ 90%; apalancamiento ≤ 5; hasta 8 aperturas por día.
+//   - FRENO DEL DÍA: si en el día (hora de Argentina) la cuenta pierde 8% o más, contando lo abierto y sin contar
+//     depósitos ni retiros, no se abre nada más hasta el día siguiente. Lo abierto sigue con su stop.
+//   - Topes: margen de una posición ≤ 35% de la cuenta; margen total ≤ 60% (la copia que no entra se achica); apalancamiento ≤ 5; hasta 8 aperturas por día.
 //   - La clave se rechaza si tiene permiso de retiro o de transferencia, o si no está limitada a una IP.
 //   - Solo copia las posiciones que se abran desde que se conecta (las anteriores quedan solo en la página).
 
@@ -25,7 +27,9 @@ const CRED = "radar:real:clave";     // clave cifrada
 const MAX_TRIES = 4;
 const MAX_LEV = 5;
 const MAX_POS_SHARE = 0.35;          // margen de una posición / cuenta
-const MAX_TOTAL_SHARE = 0.9;         // margen total / cuenta
+const MAX_TOTAL_SHARE = 0.6;         // margen total / cuenta (era 0,9 hasta el 22/12/2026)
+const MIN_FIT = 0.25;                // si no entra ni un cuarto de la copia, no se abre
+const MAX_DAY_LOSS = 0.08;           // pérdida del día desde la que no se abre nada más hasta mañana
 const MAX_OPENS_DAY = 8;
 const MAX_SCALE = 0.5;               // nunca más de la mitad del tamaño de la página
 const PROTECT_LOSS = 0.30;           // regla de Agus (21/12): cerrar si se pierde el 30% del margen o más
@@ -105,7 +109,7 @@ async function connect(key, secret) {
   catch (e) { throw new Error("La clave entra pero no pude leer el saldo de futuros: " + (e && e.message || e) + ". Revisá que tenga permiso de futuros perpetuos."); }
   await store.setJSON(CRED, Object.assign(seal(creds), { at: Date.now() }));
   const E = (await store.getJSON(KEY).catch(function () { return null; })) || { pos: {}, failed: {} };
-  E.since = Date.now(); E.startEquity = E.startEquity || bal.equity; await store.setJSON(KEY, E);
+  E.since = Date.now(); E.sinceEquity = bal.equity; E.startEquity = E.startEquity || bal.equity; await store.setJSON(KEY, E);
   credCache = { at: 0, c: null };
   return { balance: bal.equity, asset: bal.asset, perm: perm };
 }
@@ -168,6 +172,37 @@ function px(x) { return "US$" + (x >= 1 ? n(x, 2) : Number(x).toPrecision(4).rep
 function usdt(x) { return n(x, 2) + " USDT"; }
 function nice(sym) { return String(sym).replace(/^NCSK/, "").replace(/2USD-USDT$|-USDT$/, ""); }
 
+// ---------- freno del día ----------
+function arDay(ms) { return new Date(ms - 3 * 3600000).toISOString().slice(0, 10); }
+// Cuánto perdió hoy la cuenta (0,08 = 8%). base: { t, eq }, el último saldo guardado antes de la medianoche de Argentina
+// (o el de cuando se conectó, si fue hoy); moved: lo que entró (+) o salió (−) de futuros desde entonces.
+function dayLossOf(equity, base, moved) {
+  const from = base ? base.eq + Math.max(0, moved || 0) : 0; // un depósito agranda la base; un retiro solo se devuelve al saldo
+  return from > 0 ? (from - (equity + Math.max(0, -(moved || 0)))) / from : 0;
+}
+async function dayBase(E, nowMs) {
+  const start = Date.parse(arDay(nowMs) + "T00:00:00Z") + 3 * 3600000;
+  const hist = (await store.cmd(["LRANGE", HIST, -200, -1]) || []).map(store.parse).filter(function (h) { return h && h.eq > 0 && h.t >= (E.since || 0); });
+  const before = hist.filter(function (h) { return h.t < start; }).pop();
+  if (before) return before;
+  if ((E.since || 0) >= start && E.sinceEquity > 0) return { t: E.since, eq: E.sinceEquity };
+  return hist[0] || null;
+}
+// Devuelve true si hoy ya no se abre nada. Si no puede leer los datos, tira error y step no abre nada ese minuto.
+async function dayBrake(E, equity, nowMs, messages) {
+  const day = arDay(nowMs);
+  if (E.dayStop === day) return true;
+  const base = await dayBase(E, nowMs);
+  if (!base) return false;
+  const r = await call("GET", "/openApi/swap/v2/user/income", { incomeType: "TRANSFER", startTime: base.t, endTime: nowMs, limit: 100 }, true);
+  const moved = (Array.isArray(r) ? r : []).filter(function (x) { return /TRANSFER/i.test(String(x.incomeType || "TRANSFER")); }).reduce(function (a, x) { return a + (+x.income || 0); }, 0);
+  const loss = dayLossOf(equity, base, moved);
+  if (loss < MAX_DAY_LOSS) return false;
+  E.dayStop = day;
+  messages.push({ title: "Freno del día activado", text: "Hoy tu cuenta real perdió " + n(loss * 100, 1) + "% (el saldo es " + usdt(equity) + "), más que el límite de " + n(MAX_DAY_LOSS * 100, 0) + "% por día. No abro nada más hasta mañana. Lo abierto sigue con su stop en BingX; para cerrar todo ya: /cerrarreal si." });
+  return true;
+}
+
 // ---------- cada minuto ----------
 // positions: posiciones abiertas de la página; pageEquity: valor de la cartera de la página.
 async function step(positions, pageEquity, nowMs) {
@@ -220,9 +255,17 @@ async function step(positions, pageEquity, nowMs) {
     }
 
     // 2) Aperturas
-    let bal = null;
-    if (want.length) {
-      bal = await balanceOf();
+    let bal = null, dayStop = false;
+    // Si falla la lectura del saldo o del día, no se abre nada este minuto, pero los stops y los cierres de abajo siguen.
+    if (want.length || checkGone) {
+      try {
+        const b = await balanceOf(), was = E.dayStop;
+        dayStop = await dayBrake(E, b.equity, nowMs, out.messages);
+        if (E.dayStop !== was) changed = true;
+        bal = b;
+      } catch (e) { out.error = "BingX real, saldo del día: " + (e && e.message || e); }
+    }
+    if (bal && want.length) {
       if (bal.equity < S.floor && !S.paused) {
         await setSettings({ paused: true, pausedWhy: "la cuenta bajó a " + usdt(bal.equity) + " (el freno está en " + usdt(S.floor) + ")" });
         out.messages.push({ title: "Freno activado", text: "La cuenta real bajó a " + usdt(bal.equity) + ", debajo del freno de " + usdt(S.floor) + ". No abro nada más en BingX real hasta que me digas /reanudar. Las posiciones abiertas siguen con su stop en BingX. Si bajó porque retiraste plata, primero ajustá el freno con /freno (por ejemplo, la mitad de lo que quedó) y después /reanudar." });
@@ -230,24 +273,32 @@ async function step(positions, pageEquity, nowMs) {
       }
     }
     for (const p of want) {
-      if (S.paused) break;
+      if (S.paused || !bal) break;
       const fail = function (why, final) {
         const f = E.failed[p.id] = E.failed[p.id] || { tries: 0 };
         f.tries++; f.why = why; f.final = final || f.tries >= MAX_TRIES; changed = true;
         if (f.final) out.messages.push({ title: "No copié " + p.symbol + " en BingX real", text: "La posición de la página (" + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + ") no se abrió en tu cuenta real: " + why + "." });
       };
+      if (dayStop) { fail("hoy la cuenta perdió más de " + MAX_DAY_LOSS * 100 + "% y el freno del día no deja abrir nada hasta mañana", true); continue; }
       const c = cmap[p.perp];
       if (!c) { fail("ese contrato no está en BingX", true); continue; }
       if (!(p.lev >= 1 && p.lev <= MAX_LEV)) { fail("el apalancamiento x" + p.lev + " pasa el tope de x" + MAX_LEV, true); continue; }
       const scale = Math.min(MAX_SCALE, pageEquity > 0 ? bal.equity / pageEquity : 0);
-      const qty = roundQty(p.qty * scale, c.prec);
-      const notional = qty * p.entry, margin = notional / p.lev;
+      let qty = roundQty(p.qty * scale, c.prec);
+      let notional = qty * p.entry, margin = notional / p.lev;
       if (!(qty > 0) || qty < c.minQty || notional < Math.max(c.minUsd, 2)) { fail("a tu escala (" + n(scale * 100, 1) + "% de la página) quedaría por debajo del mínimo de BingX", true); continue; }
       const openMargin = Object.keys(E.pos).reduce(function (s, k) { return s + (E.pos[k].margin || 0) * (E.pos[k].qty / E.pos[k].qty0); }, 0);
       const day = new Date(nowMs - 3 * 3600000).toISOString().slice(0, 10);
       if (E.day !== day) { E.day = day; E.opens = 0; }
       if (margin > bal.equity * MAX_POS_SHARE) { fail("usaría " + usdt(margin) + " de margen, más del " + MAX_POS_SHARE * 100 + "% de la cuenta", true); continue; }
-      if (openMargin + margin > bal.equity * MAX_TOTAL_SHARE) { fail("con esta, el margen abierto pasaría el " + MAX_TOTAL_SHARE * 100 + "% de la cuenta", true); continue; }
+      // Tope total: si no entra completa, se achica al lugar que queda.
+      const room = bal.equity * MAX_TOTAL_SHARE - openMargin;
+      let shrunk = false;
+      if (margin > room) {
+        const q2 = room > 0 ? roundQty(qty * room / margin, c.prec) : 0;
+        if (!(q2 >= qty * MIN_FIT) || q2 < c.minQty || q2 * p.entry < Math.max(c.minUsd, 2)) { fail("con esta, el margen abierto pasaría el " + MAX_TOTAL_SHARE * 100 + "% de la cuenta", true); continue; }
+        qty = q2; notional = qty * p.entry; margin = notional / p.lev; shrunk = true;
+      }
       if (E.opens >= MAX_OPENS_DAY) { fail("ya abrí " + MAX_OPENS_DAY + " posiciones hoy en la cuenta real", true); continue; }
       try {
         const d = await openOn(p.perp, p.side, p.lev, qty, dual);
@@ -259,7 +310,7 @@ async function step(positions, pageEquity, nowMs) {
         E.opens = (E.opens || 0) + 1;
         delete E.failed[p.id]; changed = true;
         E.log = (E.log || []).concat([{ posId: p.id, at: nowMs, open: true, price: fp, qty: qty, symbol: p.perp, side: p.side, lev: p.lev, margin: margin, stopPrice: stopId ? stopPrice : null }]).slice(-150);
-        out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "En tu BingX REAL: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + " a " + px(fp) + ", con " + usdt(margin) + " de margen (" + n(scale * 100, 1) + "% del tamaño de la página). " + (stopId ? "Stop puesto en BingX en " + px(stopPrice) + (st.page ? " (el de la página, más cerca que el límite del " + PROTECT_LOSS * 100 + "%)." : " (ahí se pierde el " + PROTECT_LOSS * 100 + "% del margen" + (st.pageWider ? "; el stop de la página está más lejos" : "") + ").") : "⚠️ No pude poner el stop en BingX (" + stopErr + "): vuelvo a intentar en el próximo minuto.") });
+        out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "En tu BingX REAL: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + " a " + px(fp) + ", con " + usdt(margin) + " de margen (" + n(qty / p.qty * 100, 1) + "% del tamaño de la página). " + (shrunk ? "La achiqué para no pasar el " + MAX_TOTAL_SHARE * 100 + "% de margen en total. " : "") + (stopId ? "Stop puesto en BingX en " + px(stopPrice) + (st.page ? " (el de la página, más cerca que el límite del " + PROTECT_LOSS * 100 + "%)." : " (ahí se pierde el " + PROTECT_LOSS * 100 + "% del margen" + (st.pageWider ? "; el stop de la página está más lejos" : "") + ").") : "⚠️ No pude poner el stop en BingX (" + stopErr + "): vuelvo a intentar en el próximo minuto.") });
       } catch (e) {
         const msg = String(e && e.message || e);
         if (CLOSED.test(msg) && nowMs - p.openedAt < 3 * 86400000) {
@@ -337,7 +388,7 @@ async function status() {
     balanceOf().catch(function (e) { return { error: e.message }; }),
     call("GET", "/openApi/swap/v2/user/positions", {}, true).catch(function (e) { return { error: e.message }; })
   ]);
-  return { enabled: true, stops: SC, settings: S, since: E.since || null, startEquity: E.startEquity || null, tracked: E.pos, failed: E.failed, balance: bal, positions: pos };
+  return { enabled: true, stops: SC, settings: S, dayStop: E.dayStop === arDay(Date.now()), dayLoss: MAX_DAY_LOSS, since: E.since || null, startEquity: E.startEquity || null, tracked: E.pos, failed: E.failed, balance: bal, positions: pos };
 }
 // /cerrarreal: cierra todas las posiciones que copió y cancela sus stops (no toca otras posiciones de la cuenta).
 async function closeAll() {
@@ -420,7 +471,7 @@ async function cartera(nowMs) {
     income: Array.isArray(inc) ? sums : { error: inc && inc.error },
     log: (E.log || []).slice(-80), failed: E.failed || {},
     hist: (hist || []).map(store.parse).filter(Boolean),
-    limits: { maxLev: MAX_LEV, posShare: MAX_POS_SHARE, totalShare: MAX_TOTAL_SHARE, opensDay: MAX_OPENS_DAY, opensToday: E.day === new Date(nowMs - 3 * 3600000).toISOString().slice(0, 10) ? (E.opens || 0) : 0, maxScale: MAX_SCALE }
+    limits: { maxLev: MAX_LEV, posShare: MAX_POS_SHARE, totalShare: MAX_TOTAL_SHARE, opensDay: MAX_OPENS_DAY, dayLoss: MAX_DAY_LOSS, dayStop: E.dayStop === arDay(nowMs), opensToday: E.day === new Date(nowMs - 3 * 3600000).toISOString().slice(0, 10) ? (E.opens || 0) : 0, maxScale: MAX_SCALE }
   };
 }
 // Ingresos de la cuenta de futuros (ganancia realizada, comisiones, financiamiento) desde que se conectó; BingX da hasta 1000 por pedido.
@@ -443,7 +494,7 @@ async function info() {
   const c = await conf();
   const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
   const S = await settings();
-  return { connected: !!(c.key && c.secret), since: E.since || null, copying: Object.keys(E.pos || {}).length, paused: S.paused, pausedWhy: S.pausedWhy, floor: S.floor };
+  return { connected: !!(c.key && c.secret), since: E.since || null, copying: Object.keys(E.pos || {}).length, paused: S.paused, pausedWhy: S.pausedWhy, floor: S.floor, dayStop: E.dayStop === arDay(Date.now()) };
 }
 
 // ¿La copia y la Cartera de Claude coinciden? Cada 10 minutos compara las tres cosas (la página, lo que sigue la copia
@@ -519,9 +570,10 @@ async function daily(nowMs) {
     pos.forEach(function (q) { lines.push("• " + q.name + " " + (q.side === "short" ? "corto" : "largo") + (q.lev ? " x" + q.lev : "") + ": " + sg(q.pnl) + (q.margin > 0 ? " (" + (q.pnl >= 0 ? "+" : "−") + n(Math.abs(q.pnl / q.margin * 100), 1) + "% del margen)" : "") + (q.stop ? ", stop " + px(q.stop) : q.copied ? "" : ", no es del Radar")); });
   } else lines.push("No hay nada abierto.");
   if (c.info.paused) lines.push("La copia está frenada" + (c.info.pausedWhy ? " (" + c.info.pausedWhy + ")" : "") + ": mandá /reanudar para seguir.");
+  if (c.info.dayStop) lines.push("Saltó el freno del día (más de " + MAX_DAY_LOSS * 100 + "% de pérdida): vuelvo a abrir a partir de mañana.");
   out.messages.push({ title: "Resumen del día de tu BingX real", text: lines.join("\n") });
   return out;
 }
 function sg(x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + usdt(Math.abs(x)); }
 
-module.exports = { audit: audit, daily: daily, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, closeAll: closeAll, settings: settings, setSettings: setSettings, viewInfo: viewInfo, info: info, cartera: cartera, snapshot: snapshot, permIssues: permIssues, DEFAULT_FLOOR: DEFAULT_FLOOR };
+module.exports = { dayLossOf: dayLossOf, audit: audit, daily: daily, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, closeAll: closeAll, settings: settings, setSettings: setSettings, viewInfo: viewInfo, info: info, cartera: cartera, snapshot: snapshot, permIssues: permIssues, DEFAULT_FLOOR: DEFAULT_FLOOR };

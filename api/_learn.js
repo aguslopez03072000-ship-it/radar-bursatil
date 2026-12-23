@@ -7,10 +7,11 @@
 //      hora de la ruptura, volumen de la vela y acción. Resultado: del cierre de la vela de la señal al cierre de la rueda.
 //   2. Setups diarios (la lista de las 9 de Nueva York), por setup. Resultado: de los primeros 5 minutos de la rueda
 //      al cierre, en la dirección del setup.
+// A cada resultado se le descuenta la comisión de BingX (0,1% entre entrar y salir) y un grupo necesita 30 casos.
 //
 // Para no reaccionar a la suerte de unos pocos días, un grupo se marca solo si el promedio está claramente lejos de
 // cero comparado con cuánto varían sus resultados (el promedio dividido por su error, al menos 1,5 veces) y si
-// además es de 0,15% o más. Con pocos casos hace falta una diferencia grande; con muchos, alcanza una más chica.
+// además es de 0,15% o más. Con 30 casos hace falta una diferencia grande; con muchos, alcanza una más chica.
 // Y para no ir y venir todos los días, un tipo que ya está marcado sale solo si vuelve a menos de la mitad de eso.
 // El archivo empieza con "_" para que Vercel no lo publique como ruta.
 
@@ -19,10 +20,12 @@ const store = require("./_store");
 const STATE_KEY = "radar:learn";
 const SETUP_KEY = "radar:setupjournal";
 const WINDOW_DAYS = 45;      // se aprende de las señales de los últimos 45 días
-const MIN_N = 8;             // casos mínimos de un grupo para opinar
+const MIN_N = 30;            // casos mínimos de un grupo para opinar (eran 8 hasta el 22/12/2026: con tan pocos, muchos parecían buenos por azar)
+const COST = 0.1;            // comisión de entrar y salir en BingX, en % de la posición (0,05% por lado)
+const RULES = 2;             // versión de estas reglas: si cambia, lo guardado se vuelve a juzgar
 const T_MIN = 1.5;           // cuántas veces su error tiene que estar el promedio lejos de cero
 const AVG_MIN = 0.15;        // y por lo menos esta diferencia, en %
-const MIN_ORB = 20;          // rupturas evaluadas mínimas antes de aprender algo
+const MIN_ORB = 30;          // rupturas evaluadas mínimas antes de aprender algo
 const MIN_SET = 30;          // setups evaluados mínimos antes de aprender algo
 const KEEP_DAYS = 120;
 
@@ -65,14 +68,51 @@ function setupGroups(tags) {
   return (tags || []).map(function (t) { return { id: "tag:" + t, label: "el setup " + (SETUP_NAMES[t] || t) }; });
 }
 
+function net(r) { return r.closePct - COST; }
+// ¿Gana, pierde o nada? avg ya viene sin la comisión. Para entrar hace falta pasar los dos umbrales; para salir, volver
+// a menos de la mitad.
+function verdictOf(n, avg, t, was) {
+  if (n < MIN_N) return null;
+  if ((t <= -T_MIN && avg <= -AVG_MIN) || (was === "pierde" && t <= -T_MIN / 2 && avg <= -AVG_MIN / 2)) return "pierde";
+  if ((t >= T_MIN && avg >= AVG_MIN) || (was === "gana" && t >= T_MIN / 2 && avg >= AVG_MIN / 2)) return "gana";
+  return null;
+}
+// Un subgrupo con el mismo veredicto que toda su dirección no dice nada nuevo: se marca para no repetirlo en los avisos.
+function markDups(out) {
+  Object.keys(out).forEach(function (id) {
+    delete out[id].dup;
+    const m = /:(largo|corto)$/.exec(id);
+    if (!m || /^dir:/.test(id) || !out[id].verdict) return;
+    const parent = out["dir:" + m[1]];
+    if (parent && parent.verdict === out[id].verdict) out[id].dup = true;
+  });
+  return out;
+}
+// Lo guardado con reglas anteriores (sin descontar comisión y con 8 casos) se vuelve a juzgar con las de ahora.
+function migrate(st) {
+  if (!st || st.rules === RULES) return st;
+  [st.orb, st.setups].forEach(function (tbl) {
+    Object.keys(tbl || {}).forEach(function (id) {
+      const a = tbl[id], err = a.t ? Math.abs(a.avg / a.t) : 0;
+      a.avg = r2(a.avg - COST);
+      a.t = err > 0 ? r2(a.avg / err) : 0;
+      a.verdict = verdictOf(a.n, a.avg, a.t, null);
+    });
+    if (tbl) markDups(tbl);
+  });
+  st.rules = RULES;
+  return st;
+}
+
 // Tabla de un tipo de señal: por grupo, casos, promedio, promedio achicado y veredicto.
 function table(list, groupsOf, prev, minTotal) {
   const acc = {};
   list.forEach(function (r) {
     groupsOf(r).forEach(function (g) {
       const a = acc[g.id] || (acc[g.id] = { label: g.label, n: 0, sum: 0, sq: 0, favor: 0, contra: 0, ticker: !!g.ticker });
-      a.n++; a.sum += r.closePct; a.sq += r.closePct * r.closePct;
-      if (r.closePct > 0) a.favor++; else if (r.closePct < 0) a.contra++;
+      const x = net(r);
+      a.n++; a.sum += x; a.sq += x * x;
+      if (x > 0) a.favor++; else if (x < 0) a.contra++;
     });
   });
   const ready = list.length >= minTotal;
@@ -83,24 +123,12 @@ function table(list, groupsOf, prev, minTotal) {
     const sd = a.n > 1 ? Math.sqrt(Math.max(0, (a.sq - a.n * avg * avg) / (a.n - 1))) : 0;
     const t = sd > 0 ? avg / (sd / Math.sqrt(a.n)) : avg ? (avg > 0 ? 99 : -99) : 0;
     const was = prev && prev[id] && prev[id].verdict;
-    let v = null;
-    if (ready && a.n >= MIN_N) {
-      // Para entrar hace falta pasar los dos umbrales; para salir, volver a menos de la mitad.
-      if ((t <= -T_MIN && avg <= -AVG_MIN) || (was === "pierde" && t <= -T_MIN / 2 && avg <= -AVG_MIN / 2)) v = "pierde";
-      else if ((t >= T_MIN && avg >= AVG_MIN) || (was === "gana" && t >= T_MIN / 2 && avg >= AVG_MIN / 2)) v = "gana";
-    }
+    const v = ready ? verdictOf(a.n, avg, t, was) : null;
     // Las acciones sueltas sin veredicto no se guardan, para que el estado no crezca de más.
     if (a.ticker && !v && a.n < MIN_N) return;
     out[id] = { label: a.label, n: a.n, favor: a.favor, contra: a.contra, avg: r2(avg), t: r2(Math.max(-99, Math.min(99, t))), verdict: v, ticker: a.ticker || undefined };
   });
-  // Un subgrupo con el mismo veredicto que toda su dirección no dice nada nuevo: se marca para no repetirlo en los avisos.
-  Object.keys(out).forEach(function (id) {
-    const m = /:(largo|corto)$/.exec(id);
-    if (!m || /^dir:/.test(id) || !out[id].verdict) return;
-    const parent = out["dir:" + m[1]];
-    if (parent && parent.verdict === out[id].verdict) out[id].dup = true;
-  });
-  return out;
+  return markDups(out);
 }
 
 // Veredictos que tocan a una señal: cuáles de sus grupos vienen perdiendo y cuáles ganando.
@@ -183,7 +211,7 @@ function compute(orbRecs, setRecs, today, prev) {
   const orb = orbRecs.filter(function (r) { return r.outcome && r.closePct != null && r.date >= from; });
   const set = setRecs.filter(function (r) { return r.outcome && r.closePct != null && r.date >= from; });
   return {
-    updated: Date.now(), date: today, orbN: orb.length, setN: set.length,
+    rules: RULES, updated: Date.now(), date: today, orbN: orb.length, setN: set.length,
     orb: table(orb, orbGroups, prev && prev.orb, MIN_ORB),
     setups: table(set, function (r) { return setupGroups(r.tags); }, prev && prev.setups, MIN_SET)
   };
@@ -211,11 +239,11 @@ function changes(prev, next, on) {
   if (!lines.length) return null;
   return {
     kind: "diario", title: "El Radar aprendió algo",
-    text: lines.join("\n\n") + "\n\nCuenta todas las señales de los últimos " + WINDOW_DAYS + " días, también las que no te mandé (por eso pueden volver si mejoran). Resultados sin apalancamiento. Todo lo aprendido: /aprendizaje. Para apagarlo: /aprendizaje no."
+    text: lines.join("\n\n") + "\n\nCuenta todas las señales de los últimos " + WINDOW_DAYS + " días, también las que no te mandé (por eso pueden volver si mejoran). Resultados sin apalancamiento y ya sin la comisión. Todo lo aprendido: /aprendizaje. Para apagarlo: /aprendizaje no."
   };
 }
 
-async function getState() { if (!store.enabled()) return null; try { return await store.getJSON(STATE_KEY); } catch (e) { return null; } }
+async function getState() { if (!store.enabled()) return null; try { return migrate(await store.getJSON(STATE_KEY)); } catch (e) { return null; } }
 
 // Recalcula, guarda y devuelve el estado nuevo y el aviso de cambios (si hubo).
 async function refresh(nowMs, on, opts) {
@@ -251,7 +279,7 @@ function describe(st, on) {
   };
   out.push(block(st.orb, st.orbN || 0, MIN_ORB, "Rupturas del rango de apertura", "orb"));
   out.push(block(st.setups, st.setN || 0, MIN_SET, "Setups diarios", "setups"));
-  out.push("Las rupturas se miden del cierre de la vela de la señal al cierre de la rueda; los setups, de los primeros 5 minutos al cierre. Sin apalancamiento, comisiones ni financiamiento. Lo que pasó, no una predicción.");
+  out.push("Las rupturas se miden del cierre de la vela de la señal al cierre de la rueda; los setups, de los primeros 5 minutos al cierre. Sin apalancamiento ni financiamiento, y ya descontada la comisión de BingX (0,1% entre entrar y salir). Un tipo necesita " + MIN_N + " casos o más para tener veredicto. Lo que pasó, no una predicción.");
   return out.join("\n\n");
 }
 
@@ -270,7 +298,7 @@ function forPage(st, on) {
 }
 
 module.exports = {
-  orbGroups: orbGroups, setupGroups: setupGroups, table: table, judge: judge, statText: statText, compute: compute, changes: changes,
+  orbGroups: orbGroups, setupGroups: setupGroups, table: table, migrate: migrate, judge: judge, statText: statText, compute: compute, changes: changes,
   getState: getState, refresh: refresh, describe: describe, forPage: forPage,
   recordSetups: recordSetups, setupRecord: setupRecord, evaluateSetup: evaluateSetup, evaluateSetupsDay: evaluateSetupsDay, setupsAll: setupsAll,
   SETUP_NAMES: SETUP_NAMES, WINDOW_DAYS: WINDOW_DAYS, MIN_ORB: MIN_ORB, MIN_SET: MIN_SET

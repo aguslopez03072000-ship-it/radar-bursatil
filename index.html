@@ -1523,7 +1523,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       if (!LR.ready) {
         var need = el("div", "learn-item");
         need.appendChild(el("span", "k", "Todavía juntando señales"));
-        var pct = Math.min(100, Math.round(Math.max((LR.orbN || 0) / (LR.minOrb || 20), (LR.setN || 0) / (LR.minSet || 30)) * 100));
+        var pct = Math.min(100, Math.round(Math.max((LR.orbN || 0) / (LR.minOrb || 30), (LR.setN || 0) / (LR.minSet || 30)) * 100));
         var bar = el("div", "learn-bar"), fill = el("i"); fill.style.width = pct + "%"; bar.appendChild(fill); need.appendChild(bar);
         need.appendChild(el("span", "src2", "Empieza a sacar conclusiones con " + (LR.minSet || 30) + " setups evaluados al cierre. Se evalúan solas cada día después del cierre."));
         lBox.appendChild(need);
@@ -1534,7 +1534,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
         LR.items.filter(function (it) { return it.kind === "setups"; }).forEach(function (it) {
           var d = el("div", "learn-item " + it.verdict);
           d.appendChild(el("span", "k", (it.verdict === "gana" ? "🔥 " : "📉 ") + it.label));
-          d.appendChild(el("span", "src2", (it.verdict === "gana" ? "Viene funcionando" : LR.on === false ? "Viene perdiendo" : "Viene perdiendo, no te la aviso") + " · " + fR(it.avg) + " promedio al cierre en " + it.n + " · " + it.favor + " a favor, " + it.contra + " en contra"));
+          d.appendChild(el("span", "src2", (it.verdict === "gana" ? "Viene funcionando" : LR.on === false ? "Viene perdiendo" : "Viene perdiendo, no te la aviso") + " · " + fR(it.avg) + " promedio al cierre, ya sin comisión, en " + it.n + " · " + it.favor + " a favor, " + it.contra + " en contra"));
           list.appendChild(d);
         });
         lBox.appendChild(list);
@@ -2351,7 +2351,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (!J.info || !J.info.connected) {
       var intro = el("div", "dm-hero rl-hero");
       intro.appendChild(el("div", "k", "Todavía no hay una cuenta conectada"));
-      intro.appendChild(el("p", "dm-note", "Cuando conectes tu clave, esta pestaña muestra tu saldo real de BingX y opera con él: cada posición en futuros que abra en la Cartera de Claude la abro acá, a un tamaño proporcional a tu saldo (con 200 USDT, cerca del 9% de lo que abro allá), con su stop puesto en BingX: si una posición pierde el 30% de su margen, se cierra sola. Topes: hasta el 35% de la cuenta por posición, el 90% entre todas, x5 y 8 aperturas por día. Si la cuenta baja de 100 USDT, freno solo."));
+      intro.appendChild(el("p", "dm-note", "Cuando conectes tu clave, esta pestaña muestra tu saldo real de BingX y opera con él: cada posición en futuros que abra en la Cartera de Claude la abro acá, a un tamaño proporcional a tu saldo (con 200 USDT, cerca del 9% de lo que abro allá), con su stop puesto en BingX: si una posición pierde el 30% de su margen, se cierra sola. Topes: hasta el 35% de la cuenta por posición, el 60% entre todas, x5 y 8 aperturas por día. Si en un día la cuenta pierde 8%, no abro más hasta el día siguiente. Si baja de 100 USDT, freno solo."));
       wrap.appendChild(intro);
       wrap.appendChild(brNode());
       wrap.appendChild(rlCalendar(J));
@@ -2376,7 +2376,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     cell("Disponible", b.error ? "—" : rlU(b.available, false, true), b.error ? "" : "USDT para abrir");
     hero.appendChild(trio);
     var L = J.limits || {};
-    hero.appendChild(el("p", "dm-foot", (I.paused ? "Frenada" + (I.pausedWhy ? " (" + I.pausedWhy + ")" : "") + ": no abro nada nuevo. " : "") + "Copio las posiciones en futuros que abro en la Cartera de Claude desde el " + (J.since ? dmDate(J.since, true) : "momento en que conectaste") + ", a un tamaño proporcional a tu saldo. Hoy abrí " + (L.opensToday || 0) + " de " + (L.opensDay || 8) + ". Si la cuenta baja de " + nf(0).format(I.floor) + " USDT, freno solo." + (b.error ? " No pude leer el saldo ahora (" + b.error + ")." : "")));
+    hero.appendChild(el("p", "dm-foot", (I.paused ? "Frenada" + (I.pausedWhy ? " (" + I.pausedWhy + ")" : "") + ": no abro nada nuevo. " : "") + "Copio las posiciones en futuros que abro en la Cartera de Claude desde el " + (J.since ? dmDate(J.since, true) : "momento en que conectaste") + ", a un tamaño proporcional a tu saldo. Hoy abrí " + (L.opensToday || 0) + " de " + (L.opensDay || 8) + ". " + (L.dayStop ? "Freno del día: hoy la cuenta perdió más de " + nf(0).format((L.dayLoss || 0.08) * 100) + "%, así que no abro nada más hasta mañana. " : "Si en un día pierde " + nf(0).format((L.dayLoss || 0.08) * 100) + "%, no abro más hasta el día siguiente. ") + "Si la cuenta baja de " + nf(0).format(I.floor) + " USDT, freno solo." + (b.error ? " No pude leer el saldo ahora (" + b.error + ")." : "")));
     wrap.appendChild(hero);
 
     if (realized != null) {
@@ -2385,7 +2385,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       box("Ganancia realizada", rlU(inc.pnl, true), "de lo que ya cerré", dmCls(inc.pnl));
       box("Comisiones", rlU(inc.fees, true), "de BingX");
       box("Financiamiento", rlU(inc.funding, true), inc.funding >= 0 ? "cobrado" : "pagado", dmCls(inc.funding));
-      box("Margen en uso", b.error ? "—" : rlU(b.used), b.equity > 0 ? nf(0).format(b.used / b.equity * 100) + "% de la cuenta (tope 90%)" : "");
+      box("Margen en uso", b.error ? "—" : rlU(b.used), b.equity > 0 ? nf(0).format(b.used / b.equity * 100) + "% de la cuenta (tope " + nf(0).format((J.limits && J.limits.totalShare || 0.6) * 100) + "%)" : "");
       wrap.appendChild(st);
     } else if (inc.error) wrap.appendChild(el("p", "dm-note", "No pude leer las ganancias y comisiones de BingX ahora (" + inc.error + ")."));
 

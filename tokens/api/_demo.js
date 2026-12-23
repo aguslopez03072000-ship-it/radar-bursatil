@@ -9,6 +9,7 @@
 // El precio se revisa cada minuto (sin mechas): un desplome entre dos revisiones se vende al precio de la siguiente.
 
 const tg = require("./_tg");
+const chk = require("./_checks");
 
 const KEY = "tok:demo", INBOX = "tok:demo:inbox";
 const START_USD = 1000;
@@ -265,6 +266,8 @@ function step(st, ctx) {
     const auto = function (mint, extra) {
       const q = quotes[mint], rec = (ctx.feed || {})[mint] || {};
       if (!q || (S.minLiq && (q.liqMain || 0) < S.minLiq)) return false;
+      const ft = rec.alert && rec.alert.feat; // pool armado a mano: el precio es falso, no se compra
+      if (chk.fakePool(q.liq, q.mcap) || (ft && chk.fakePool(ft.liq, ft.mcap))) return false;
       const amt = size();
       if (amt < MIN_USD) return false;
       const why = extra.charAt(0).toUpperCase() + extra.slice(1) + (S.why ? " " + S.why : "");

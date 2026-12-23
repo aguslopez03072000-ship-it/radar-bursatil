@@ -465,7 +465,7 @@ async function scan(opts) {
 // ---------- Resumen del día ----------
 function summary(nowMs, alerts, feed, st, ghosts, ghostList, mine) {
   const today = demo.arDate(nowMs), xs = function (x) { return x == null ? "—" : "x" + (Math.round(x * 100) / 100).toLocaleString("es-AR"); };
-  const al = Object.keys(alerts).map(function (k) { return alerts[k]; }).filter(function (a) { return demo.arDate(a.at) === today; }).sort(function (a, b) { return a.at - b.at; });
+  const al = Object.keys(alerts).map(function (k) { return alerts[k]; }).filter(function (a) { return demo.arDate(a.at) === today && !extra.isFake(a); }).sort(function (a, b) { return a.at - b.at; });
   const parts = [];
   if (al.length) {
     const up = al.filter(function (a) { return a.track && a.track.lastX > 1; }).length;
@@ -495,7 +495,10 @@ async function pageData(nowMs, strategy, ghostRaw) {
     return (rank[a.ev.status] - rank[b.ev.status]) || (b.ev.passed - a.ev.passed) || ((b.m.buyers1h || b.m.buys1h || 0) - (a.m.buyers1h || a.m.buys1h || 0));
   });
   const hist = alerts.sort(function (a, b) { return b.at - a.at; });
-  const done = hist.filter(function (a) { return a.track && a.track.h24 != null; });
+  // Las estadísticas no cuentan los pools armados a mano (precio falso); en el historial quedan marcados.
+  hist.forEach(function (a) { if (extra.isFake(a)) a.fake = true; });
+  const good = hist.filter(function (a) { return !a.fake; });
+  const done = good.filter(function (a) { return a.track && a.track.h24 != null; });
   const stat = function (list, key) {
     const xs = list.map(function (a) { return a.track && a.track[key]; }).filter(function (x) { return x != null; });
     if (!xs.length) return null;
@@ -506,7 +509,7 @@ async function pageData(nowMs, strategy, ghostRaw) {
     ok: true, now: nowMs, scan: store.parse(r[3]), settings: { alerts: S.alerts !== false && S.envio === "todo", muteUntil: S.muteUntil || 0, th: Object.assign({}, chk.DEFAULTS, S.th || {}) },
     tokens: tokens.slice(0, 80),
     alerts: hist.slice(0, 100),
-    alertStats: { total: hist.length, h1: stat(hist, "h1"), h6: stat(hist, "h6"), h24: stat(done, "h24"), peak: stat(hist, "peakX") },
+    alertStats: { total: good.length, fake: hist.length - good.length, h1: stat(good, "h1"), h6: stat(good, "h6"), h24: stat(done, "h24"), peak: stat(good, "peakX") },
     demo: demo.view(store.parse(r[2]), strategy, nowMs),
     ghosts: extra.ghostsView(store.parse(r[5]) || {}, extra.ghostCfg(ghostRaw), nowMs),
     learn: store.parse(r[6]) || null

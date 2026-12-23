@@ -23,11 +23,15 @@ const DEFAULTS = {
   exitSellRatio: 1.5,    // aviso de salida: vendedores / compradores en la última hora
   minMcapAlert: 100000,  // capitalización mínima en US$ para avisar
   maxMcapAlert: 5000000, // capitalización máxima en US$
-  maxAgeAlertH: 24       // horas máximas desde la graduación
+  maxAgeAlertH: 24,      // horas máximas desde la graduación
+  maxLiqRatio: 1         // liquidez / capitalización máxima: en un pool normal da 0,5 o menos; más de 1 es un pool armado a mano
 };
 
 const GRAD_DEXES = { pumpswap: true, raydium: true, meteora: true, "meteora-damm-v2": true, orca: true };
 
+// Pool armado a mano: más liquidez que capitalización. Su precio es falso (muestra subas que no se pueden cobrar). El
+// 22/12/2026 eran 14 de los 45 avisos, todos con 1,28 o más; los demás daban 0,5 o menos.
+function fakePool(liq, mcap, max) { return liq > 0 && mcap > 0 && liq / mcap > (max || DEFAULTS.maxLiqRatio); }
 function isPumpMint(mint) { return /pump$/.test(String(mint || "")); }
 
 // Une lo de DexScreener (pares) y GeckoTerminal (pool) en un solo resumen del mercado del token.
@@ -140,6 +144,8 @@ function evaluate(m, rug, nowMs, th, twins, bundle) {
   // Con el informe vacío ningún control de RugCheck se puede dar por bueno (si algo falla, queda como falla).
   if (rugEmpty(rug)) c.forEach(function (x) { if (RUG_IDS.indexOf(x.id) >= 0 && x.ok !== false) { x.ok = null; x.detail = "sin dato: RugCheck todavía no cargó este token"; } });
   add("liquidez", "Liquidez de al menos " + usdK(T.minLiq), m.liq == null ? null : m.liq >= T.minLiq, usdK(m.liq));
+  add("poolreal", "El pool no está armado a mano", m.liq == null || !(m.mcap > 0) ? null : !fakePool(m.liq, m.mcap, T.maxLiqRatio),
+    m.liq == null || !(m.mcap > 0) ? "sin dato" : fakePool(m.liq, m.mcap, T.maxLiqRatio) ? "Tiene más liquidez (" + usdK(m.liq) + ") que capitalización (" + usdK(m.mcap) + "): es un pool armado a mano, con precio falso, o un token ya hundido" : "La liquidez es " + pct(m.liq / m.mcap * 100) + " de la capitalización");
   const actOk = m.buyers1h != null ? m.buyers1h >= T.minBuyers : (m.buys1h != null ? m.buys1h >= T.minBuysTx : null);
   add("actividad", "Actividad real: " + T.minBuyers + "+ compradores en la última hora", actOk,
     m.buyers1h != null ? m.buyers1h + " compradores distintos" : (m.buys1h != null ? m.buys1h + " compras" : "sin dato"));
@@ -158,4 +164,4 @@ function evaluate(m, rug, nowMs, th, twins, bundle) {
   return { checks: c, passed: passed, total: must.length, status: status, missing: failed.map(function (x) { return x.id; }), unknown: unknown.map(function (x) { return x.id; }) };
 }
 
-module.exports = { rugEmpty: rugEmpty, copyOf: copyOf, DEFAULTS: DEFAULTS, market: market, evaluate: evaluate, usdK: usdK, pct: pct, ago: ago, isPumpMint: isPumpMint };
+module.exports = { fakePool: fakePool, rugEmpty: rugEmpty, copyOf: copyOf, DEFAULTS: DEFAULTS, market: market, evaluate: evaluate, usdK: usdK, pct: pct, ago: ago, isPumpMint: isPumpMint };
