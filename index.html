@@ -2514,6 +2514,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     var todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
     if (!MAIN && D.cartera) wrap.appendChild(el("p", "bx-note", D.cartera.desc + " Se maneja sola con esa regla y no se copia en BingX."));
+    var RV = !MAIN && D.cartera && D.cartera.review;
+    if (RV) wrap.appendChild(el("p", "dm-note", "Última revisión: " + dmDate(RV.at, true) + ". Miró " + RV.stocks + " acciones, " + RV.hits + (RV.hits === 1 ? " pasó" : " pasaron") + " el filtro y abrió " + RV.opened + "." + (RV.market === false ? " El S&P 500 está debajo de su promedio de 50 ruedas, así que no compra." : "") + (RV.secErrors ? " La SEC no respondió en " + RV.secErrors + "." : "")));
     // Resumen
     var top = el("div", "dm-top");
     var hero = el("div", "dm-hero");

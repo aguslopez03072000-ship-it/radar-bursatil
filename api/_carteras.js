@@ -162,12 +162,23 @@ function sessionsSince(fromIso, toIso) {
   return n;
 }
 async function decide(id, st, maps, now, nowMs, errors) {
-  if (id === "tendencia") { trailStops(st); await openPicks(st, trendPicks(scan.f), TREND.perDay, maps, nowMs); return; }
+  // Constancia de cada revisión, para distinguir "no hubo ninguna" de "no pudo revisar".
+  const rev = st.review = { at: nowMs, stocks: Object.keys(scan.f).length - 1, hits: 0, opened: 0, secErrors: 0 };
+  if (id === "tendencia") {
+    trailStops(st);
+    const t = trendPicks(scan.f);
+    rev.hits = t.length; rev.above = Object.keys(scan.f).filter(function (k) { return k !== "SPY" && scan.f[k].price > scan.f[k].max; }).length;
+    rev.market = scan.f.SPY.price > scan.f.SPY.ma50;
+    rev.opened = await openPicks(st, t, TREND.perDay, maps, nowMs);
+    return;
+  }
   st.positions.slice().forEach(function (p) {
     if (sessionsSince(S.ny(p.openedAt).date, now.date) >= EARN.hold) C.closePos(st, p, 1, p.last, nowMs, "orden", "Se cumplieron las " + EARN.hold + " ruedas de plazo.");
   });
-  await openPicks(st, earnMoves(scan.f), EARN.perDay, maps, nowMs, async function (x) {
-    try { return await reported(x.t, x.prevDate); } catch (e) { errors.push("reportes, " + x.t + ": " + String(e && e.message || e)); return false; }
+  const e = earnMoves(scan.f);
+  rev.hits = e.length;
+  rev.opened = await openPicks(st, e, EARN.perDay, maps, nowMs, async function (x) {
+    try { return await reported(x.t, x.prevDate); } catch (e) { rev.secErrors++; errors.push("reportes, " + x.t + ": " + String(e && e.message || e)); return false; }
   });
 }
 async function buyControl(st, nowMs) {
@@ -270,7 +281,7 @@ async function getView(id, nowMs) {
   const sum = function (k) { return r2(v.closed.reduce(function (a, c) { return a + (c[k] || 0); }, 0)); };
   v.trades = { closed: v.closed.length, wins: v.closed.filter(function (c) { return c.pnl > 0; }).length, losses: v.closed.filter(function (c) { return c.pnl < 0; }).length, realized: sum("pnl"), fees: sum("fees") };
   v.goal = null; v.days.forEach(function (d) { d.goal = null; }); // la meta x3 es solo de la principal
-  v.cartera = { id: x.id, name: x.name, desc: x.desc };
+  v.cartera = { id: x.id, name: x.name, desc: x.desc, decided: st.decided || null, review: st.review || null };
   return v;
 }
 
