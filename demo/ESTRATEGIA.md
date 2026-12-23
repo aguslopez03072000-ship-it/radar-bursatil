@@ -12,6 +12,22 @@ Se busca una noticia que cambia lo que vale una empresa y que el mercado tarda d
 - `rebote`: caída exagerada con señal de que dejó de caer. Nunca solo porque "está barato" o cerca del mínimo.
 - `cobertura`: para que la cartera no dependa de una sola cosa. Se cierra cuando pasa el evento que cubría.
 
+## La receta de las que ganaron (pedido de Agus del 23/12/2026)
+
+Agus pidió repetir operaciones como las que hicieron ganar 10% en menos de tres semanas. Las tres principales (Broadcom, Oracle y Jabil) tuvieron lo mismo, y se buscan primero en cada revisión, en cualquier sector y también al revés, en corto:
+
+1. Balance de hoy o de la rueda anterior que superó lo esperado en ventas y ganancia, **y** la empresa subió su proyección. Las dos cosas, leídas en la noticia.
+2. La acción saltó fuerte y sostiene la suba: no borró más de la mitad del salto desde el máximo.
+3. x2, cerca de 11% de la cartera en margen, con la salida apenas arriba del cierre previo al balance (si borra el salto, la idea murió).
+4. El stop sube a la entrada cuando la ganancia lo permite, y después debajo de los mínimos recientes. Si llega un evento que la puede arrastrar, se cobra una parte.
+5. Como mucho dos del mismo sector: las tres eran de chips y el 22/12 cayeron juntas.
+
+La segunda fuente fue una noticia con efecto que dura en otro sector (Exxon con los ataques a petroleros): misma disciplina.
+
+**Lo que NO es la receta: comprar porque saltó.** Probado el 23/12 con un año de precios de unas 145 acciones: comprar al cierre después de cualquier suba de 8% o más y esperar 5 ruedas ganó 253 de 530 veces contra el S&P 500, y a 10 ruedas 214 de 452; en la segunda mitad del año dio negativo. Sin el balance y la proyección no hay ventaja. Con ellos no está probado: esos datos no separan los balances.
+
+Hay semanas sin balances (fin de diciembre; la temporada empieza a mediados de enero). Ahí no se fuerza: se busca la segunda fuente o se espera.
+
 ## Antes de abrir, siempre y en este orden
 
 1. **El clima**: índices, tasa a 10 años, petróleo, bitcoin y qué dato o reunión de la Fed viene en los próximos días.
