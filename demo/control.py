@@ -135,6 +135,14 @@ def main():
                 errores.append('falta "expires" (fecha y hora con -03:00, hasta 7 días).')
         if o.get("tipo") not in TIPOS:
             errores.append('falta "tipo": ' + ", ".join(TIPOS) + " (ver demo/ESTRATEGIA.md).")
+        # Condición de Agus para dejar el límite de 6% (23/12/2026): que cada operación tenga fundamento sólido.
+        urls = {str(f.get("url", "")).split("/")[2] for f in (o.get("sources") or []) if str(f.get("url", "")).startswith("http")}
+        if len(urls) < 2:
+            errores.append('"sources" tiene que traer al menos dos fuentes de sitios distintos, leídas en esta revisión.')
+        por_que = str(o.get("why") or "").lower()
+        falta = [n for n, claves in (("Qué vi", ("qué vi",)), ("En contra", ("en contra",)), ("Qué me haría salir", ("qué me haría salir",))) if not any(c in por_que for c in claves)]
+        if falta:
+            errores.append("al why le falta: " + ", ".join(falta) + ".")
         if usd > demo["equity"] * MAX_PARTE / 100:
             errores.append("US$%.0f pasa el %.0f%% de la cartera." % (usd, MAX_PARTE))
 

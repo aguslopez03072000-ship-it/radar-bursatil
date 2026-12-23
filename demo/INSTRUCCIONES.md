@@ -84,7 +84,7 @@ Abrir una posición:
   3. **Riesgo**: cuánto podés perder en dólares y en % de la cartera (hasta el stop o, sin stop, hasta la liquidación) y por qué lo aceptás.
   4. **Qué te haría salir**: lo que invalidaría la idea.
   5. **Plan**: objetivo o plazo, y qué vas a mirar en las próximas revisiones.
-- `sources`: opcional pero recomendado, hasta 4 fuentes `{"name", "url"}` de lo que usaste (noticias, datos). Llegan con el aviso.
+- `sources`: obligatorio, de 2 a 4 fuentes `{"name", "url"}` de lo que usaste (noticias, datos). Llegan con el aviso.
 - `horizon`: opcional, el plazo que pensás.
 
 Cerrar (todo o una parte):
@@ -160,6 +160,7 @@ Después de escribir las órdenes en `demo/orders.json` y **antes del commit**, 
 - Cada apertura lleva también el campo `"sector"`, escrito igual que en `/api/mesa` (por ejemplo `"chips e IA"`, `"bancos y finanzas"`, `"petróleo y energía"`, `"cripto"`).
 - Cada apertura de una acción lleva `"balance"`: la fecha del próximo balance (`"AAAA-MM-DD"`, buscada con WebSearch; si es estimada, usala igual y decilo en el `why`), o `"no tiene"` si es un fondo. Si cae dentro de 14 días, el control avisa: el salto de un balance pasa por encima del stop. En cada revisión fijate también si alguna posición abierta presenta esta semana.
 - **Lo arriesgado va solo en la cartera de prueba** (decisión de Agus del 23/12/2026): con `"solo_prueba": true`, o con `"risk": "alto"`, la operación se abre acá y en BingX demo, pero no se copia en su cuenta real. Marcá así todo lo que harías con plata ficticia y no con la de él: x4 o x5 en activos que se mueven mucho, sin stop, apuestas a un balance, ideas sin probar. No bajes la etiqueta de riesgo para que se copie. Más riesgo no es menos cuidado: siguen todas las demás reglas del control.
+- **Fundamento sólido, siempre**: es la condición que puso Agus para dejar el límite en 6% (23/12/2026). Cada apertura lleva dos fuentes de sitios distintos leídas en esa revisión, y un `why` con "Qué vi", "En contra" y "Qué me haría salir". El control revisa que estén, no que sean buenas: eso te toca a vos. Un hecho concreto y con fecha vale; "el sector viene fuerte" o "está barata" no alcanza. Si la contra pesa más que la idea, no se abre.
 - Si la cartera cae 25% desde su máximo, volvé al límite de 3% y consultalo con Agus en el resumen antes de subirlo.
 - **Riesgo de toda la cartera** (22/12/2026, pedido de Agus después de un día de −3%): el control repite los últimos 60 días de mercado con todas tus posiciones, las órdenes que esperan un precio y las nuevas, y mira cuánto perderías en un día malo (el cuarto peor de los 60). No puede pasar de 6% en la cartera de prueba (Agus eligió el 23/12/2026 ir por el x3 ahí, sabiendo que lo más probable es no llegar) ni de 3% en la parte que se copia en su cuenta real, salvo que la orden baje ese riesgo. Si no pasa, te dice con qué tamaño entra. No cuenta los stops, y un mercado peor que el de esos 60 días puede hacer perder más.
 - En cada revisión mirá `cartera.riesgo` de `/api/mesa`, también si no vas a abrir nada: cuando se cierra una cobertura, el riesgo sube solo. `riesgoReal` es la parte que se copia en la cuenta real. Si `diaMalo` pasa de su `limite`, en esa misma revisión achicá la posición que más lo sube y menos razón tiene, o cubrila, y volvé a medir.
