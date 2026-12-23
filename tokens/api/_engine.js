@@ -83,6 +83,29 @@ async function pxCandles(mint, tf, nowMs) {
   return buckets;
 }
 
+// Historia para probar estrategias: a las 12 horas de cada aviso real se copian sus precios por minuto, desde una hora
+// antes del aviso, a tok:hist:<mint> (120 días). Así no se pierden cuando vence tok:px. Son pocos por revisión.
+const HIST = "tok:hist:", HIST_AFTER = 12 * 3600000, HIST_KEEP = 120 * 86400000;
+async function saveHist(alerts, nowMs) {
+  const due = Object.keys(alerts).filter(function (k) {
+    const a = alerts[k], age = nowMs - a.at;
+    return age >= HIST_AFTER && age < 24 * 3600000 && !extra.isFake(a);
+  });
+  if (!due.length) return 0;
+  const have = await store.pipeline(due.map(function (k) { return ["EXISTS", HIST + k]; }));
+  let n = 0;
+  for (const k of due.filter(function (_, i) { return !+have[i]; }).slice(0, 3)) {
+    const a = alerts[k], raw = (await store.cmd(["LRANGE", PX + k, "0", "-1"])) || [];
+    const pts = raw.map(function (s) { const z = String(s).split(","); return [+z[0], +z[1]]; })
+      .filter(function (p) { return p[1] > 0 && p[0] >= a.at - 3600000 && p[0] <= a.at + HIST_AFTER; });
+    if (!pts.length) continue;
+    await store.setJSON(HIST + k, { mint: k, symbol: a.symbol, at: a.at, price: a.price, liq: a.feat && a.feat.liq, points: pts }, HIST_KEEP);
+    n++;
+  }
+  return n;
+}
+async function hist(mint) { return store.enabled() ? store.getJSON(HIST + mint) : null; }
+
 function slimBundle(b) { return b ? { at: b.at, held: b.held, snipers: b.snipers, bundlers: b.bundlers, fresh: b.fresh, insiders: b.insiders, devPct: b.devPct, score: b.score } : null; }
 
 // Solana Tracker: clave y tope diario de consultas (el plan gratis trae 2.500 por mes).
@@ -431,6 +454,8 @@ async function scan(opts) {
   const outExits = S.exits === false ? [] : exitItems;
   const del = await deliver(S.envio === "todo" ? outAlerts.concat(outExits, mineItems, demoItems, learnItems, summaryItems) : demoItems, cfg, muted, S.envio === "nada");
 
+  if (store.enabled()) await saveHist(alerts, nowMs).catch(function (e) { errors.push("Historia de precios: " + String(e && e.message || e)); });
+
   // 6) Guardar
   const keepSet = {};
   Object.keys(allFeed).sort(function (a, b) {
@@ -516,4 +541,4 @@ async function pageData(nowMs, strategy, ghostRaw) {
   };
 }
 
-module.exports = { pxCandles: pxCandles, summary: summary, LEARN: LEARN, GHOSTS: GHOSTS, scan: scan, analyze: analyze, analysisMessage: analysisMessage, pageData: pageData, settings: settings, deliver: deliver, SETTINGS: SETTINGS, SCAN: SCAN, FEED: FEED, ALERTS: ALERTS, _test: { alertMessage: alertMessage, checksHtml: checksHtml } };
+module.exports = { hist: hist, saveHist: saveHist, pxCandles: pxCandles, summary: summary, LEARN: LEARN, GHOSTS: GHOSTS, scan: scan, analyze: analyze, analysisMessage: analysisMessage, pageData: pageData, settings: settings, deliver: deliver, SETTINGS: SETTINGS, SCAN: SCAN, FEED: FEED, ALERTS: ALERTS, _test: { alertMessage: alertMessage, checksHtml: checksHtml } };

@@ -62,6 +62,16 @@ function tpList(raw) {
   return raw.map(function (t) { return { x: +t.x, pct: Math.min(100, Math.max(1, +t.pct || 100)), done: false }; })
     .filter(function (t) { return t.x > 1; }).sort(function (a, b) { return a.x - b.x; }).slice(0, 5);
 }
+// Protección de ganancia: { desde: 1.5, retroceso: 20 } = si llegó a 1,5 veces la entrada, vende todo lo que quede cuando
+// cae 20% desde su máximo.
+function guardOf(raw) {
+  const d = raw ? +raw.desde : 0, r = raw ? +raw.retroceso : 0;
+  return d > 1 && r > 0 && r < 100 ? { desde: d, retroceso: r } : null;
+}
+function guardPx(p) { // precio en el que salta, o null si todavía no se activó
+  const g = p.guard;
+  return g && p.peakPx >= p.entry * g.desde ? p.peakPx * (1 - g.retroceso / 100) : null;
+}
 function stopOf(raw) { const s = +raw; return s > 0 && s < 1 ? s : null; }
 
 function sourcesOf(raw) {
@@ -87,7 +97,7 @@ function open(st, o, q, nowMs, notes) {
   const p = {
     id: o.id || ("auto-" + nowMs + "-" + st.seq), mint: o.mint, symbol: q.symbol || o.symbol || o.mint.slice(0, 4), name: q.name || null, image: q.image || null,
     qty: f.qty, qty0: f.qty, cost: amount, cost0: amount, entry: f.avg, openedAt: nowMs, by: o.by || "claude",
-    tp: tpList(o.tp), stop: stopOf(o.stop), maxHours: +o.maxHours > 0 ? +o.maxHours : null,
+    tp: tpList(o.tp), stop: stopOf(o.stop), guard: guardOf(o.proteger), maxHours: +o.maxHours > 0 ? +o.maxHours : null,
     risk: /^(bajo|medio|alto)$/.test(o.risk || "") ? o.risk : "alto",
     why: String(o.why || "").slice(0, 2000), sources: sourcesOf(o.sources),
     lastPx: q.price, lastAt: nowMs, peakPx: q.price, liq: q.liqMain, mcapIn: q.mcap || null, proceeds: 0
@@ -119,11 +129,12 @@ function planText(p) {
   const bits = [];
   if (p.tp.length) bits.push("vendo " + p.tp.map(function (t) { return t.pct + "% si llega a x" + String(t.x).replace(".", ","); }).join(", "));
   if (p.stop) bits.push("vendo todo si cae a x" + String(p.stop).replace(".", ",") + " (" + pctS((p.stop - 1) * 100) + ")");
+  if (p.guard) bits.push("después de llegar a x" + String(p.guard.desde).replace(".", ",") + ", vendo lo que quede si cae " + p.guard.retroceso + "% desde su máximo");
   if (p.maxHours) bits.push("salgo a las " + p.maxHours + " horas si sigue abierta");
   return bits.length ? "Plan: " + bits.join("; ") + "." : "Sin salida automática: la decido en cada revisión.";
 }
 
-// Vende una parte (frac de la cantidad actual). reason: "orden", "objetivo", "stop", "tiempo", "sin liquidez".
+// Vende una parte (frac de la cantidad actual). reason: "orden", "objetivo", "stop", "tiempo", "protección", "sin liquidez".
 function sell(st, p, frac, price, liq, nowMs, reason, why, notes, extra) {
   frac = Math.min(1, Math.max(0, frac));
   const qty = p.qty * frac;
@@ -144,7 +155,7 @@ function sell(st, p, frac, price, liq, nowMs, reason, why, notes, extra) {
   st.closed.unshift(rec);
   st.closed = st.closed.slice(0, KEEP_CLOSED);
   if (full) st.positions = st.positions.filter(function (x) { return x !== p; });
-  const head = { orden: "Vendí", salida: "🚪 Señal de salida: vendí", objetivo: "🎯 Objetivo: vendí", stop: "🛑 Stop: vendí", tiempo: "⏱️ Se cumplió el plazo: vendí", "sin liquidez": "💥 Se quedó sin liquidez: vendí" }[reason] || "Vendí";
+  const head = { orden: "Vendí", salida: "🚪 Señal de salida: vendí", objetivo: "🎯 Objetivo: vendí", stop: "🛑 Stop: vendí", tiempo: "⏱️ Se cumplió el plazo: vendí", "protección": "🔒 Protegí la ganancia: vendí", "sin liquidez": "💥 Se quedó sin liquidez: vendí" }[reason] || "Vendí";
   const lines = [];
   lines.push(head + " " + (full ? "todo " : Math.round(frac * 100) + "% de ") + esc(p.symbol) + " a " + px(f.avg) + " (x" + (rec.x ? (Math.round(rec.x * 100) / 100).toLocaleString("es-AR") : "?") + " desde mi entrada)." + (extra ? " " + esc(extra) : ""));
   lines.push("Resultado de esta venta: " + sgn(pnl) + " (" + pctS(rec.pnlPct) + ") sobre " + usd(costPart) + ". Deslizamiento " + (Math.round(f.impact * 1000) / 10).toLocaleString("es-AR") + "%, comisión " + usd(f.fee) + ".");
@@ -203,6 +214,8 @@ function step(st, ctx) {
     if (q.liqMain != null && q.liqMain < RUG_LIQ) { sell(st, p, 1, q.price, q.liqMain, nowMs, "sin liquidez", null, notes, "El pool tiene " + usdShort(q.liqMain) + "."); return; }
     const x = q.price / p.entry;
     if (p.stop && x <= p.stop) { sell(st, p, 1, q.price, q.liqMain, nowMs, "stop", null, notes); return; }
+    const gp = guardPx(p);
+    if (gp != null && q.price <= gp) { sell(st, p, 1, q.price, q.liqMain, nowMs, "protección", null, notes, "Cayó más de " + p.guard.retroceso + "% desde su máximo."); return; }
     for (let i = 0; i < p.tp.length; i++) {
       const t = p.tp[i];
       if (t.done || x < t.x) continue;
@@ -247,6 +260,7 @@ function step(st, ctx) {
       if (!p) return fail("no tengo esa posición");
       if (o.tp !== undefined) p.tp = tpList(o.tp);
       if (o.stop !== undefined) p.stop = stopOf(o.stop);
+      if (o.proteger !== undefined) p.guard = guardOf(o.proteger);
       if (o.maxHours !== undefined) p.maxHours = +o.maxHours > 0 ? +o.maxHours : null;
       st.done[o.id] = nowMs;
       notes.push({ title: "Ajusté " + p.symbol, html: planText(p) + (o.why ? "\n\n<b>Por qué:</b> " + esc(o.why) : "") });
@@ -271,7 +285,7 @@ function step(st, ctx) {
       const amt = size();
       if (amt < MIN_USD) return false;
       const why = extra.charAt(0).toUpperCase() + extra.slice(1) + (S.why ? " " + S.why : "");
-      const r = open(st, { mint: mint, usd: amt, tp: S.tp, stop: S.stop, maxHours: S.maxHoras, risk: "alto", why: why, by: "estrategia", symbol: rec.symbol }, q, nowMs, notes);
+      const r = open(st, { mint: mint, usd: amt, tp: S.tp, stop: S.stop, proteger: S.proteger, maxHours: S.maxHoras, risk: "alto", why: why, by: "estrategia", symbol: rec.symbol }, q, nowMs, notes);
       return !!r.ok;
     };
     (ctx.newPass || []).forEach(function (mint) {
@@ -352,7 +366,7 @@ function view(st, strategy, nowMs) {
       const v = posValue(p);
       return { id: p.id, mint: p.mint, symbol: p.symbol, name: p.name, image: p.image, by: p.by, risk: p.risk, openedAt: p.openedAt, cost: r2(p.cost), cost0: r2(p.cost0 || p.cost), value: r2(v), pnl: r2(v + (p.proceeds || 0) - (p.cost0 || p.cost)), pnlPct: (p.cost0 || p.cost) ? r2((v + (p.proceeds || 0) - (p.cost0 || p.cost)) / (p.cost0 || p.cost) * 100) : 0, upnl: r2(v - p.cost),
         entry: p.entry, price: p.lastPx, x: p.entry ? r2(p.lastPx / p.entry * 100) / 100 : null, maxX: p.entry && p.peakPx ? r2(p.peakPx / p.entry * 100) / 100 : null, sold: r2(p.proceeds || 0),
-        tp: p.tp, stop: p.stop, maxHours: p.maxHours, liq: p.liq, why: p.why, sources: p.sources, lastAt: p.lastAt };
+        tp: p.tp, stop: p.stop, guard: p.guard || null, maxHours: p.maxHours, liq: p.liq, why: p.why, sources: p.sources, lastAt: p.lastAt };
     }),
     closed: closedFull.slice(0, 60),
     stats: { sales: closedFull.length, wins: wins.length, losses: losses.length, realized: r2(realized),

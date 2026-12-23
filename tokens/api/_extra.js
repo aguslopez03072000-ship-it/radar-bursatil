@@ -68,7 +68,7 @@ function ghostCfg(raw) {
     return Object.assign({ maxAbiertas: 10, maxPorDia: 8, minLiq: 25000 }, g, { auto: true });
   });
 }
-function sig(g) { return JSON.stringify([g.entrada, g.retroceso, g.ventanaHoras, g.pct, g.usd, g.tp, g.stop, g.maxHoras, g.salirConSenal, g.maxAbiertas, g.maxPorDia, g.minLiq]); }
+function sig(g) { return JSON.stringify([g.entrada, g.retroceso, g.ventanaHoras, g.pct, g.usd, g.tp, g.stop, g.maxHoras, g.salirConSenal, g.maxAbiertas, g.maxPorDia, g.minLiq].concat(g.proteger ? [g.proteger] : [])); } // lo nuevo se suma solo si está, para no reiniciar las demás
 
 function ghostsStep(states, cfg, ctx) {
   const out = {};

@@ -22,6 +22,13 @@ module.exports = async function handler(req, res) {
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) { res.status(400).json({ error: "Esa no parece una dirección de Solana" }); return; }
   // Gráfico: /api/token?mint=...&chart=1h|6h|24h|7d&pool=<pool> (velas de GeckoTerminal)
   const q = req.query || {};
+  // Precios por minuto de un aviso viejo, para probar estrategias: /api/token?mint=...&hist=1
+  if (q.hist) {
+    const h = await engine.hist(mint).catch(function () { return null; });
+    res.setHeader("Cache-Control", "no-store");
+    res.status(200).json(h || { mint: mint, points: [], error: "Sin historia guardada" });
+    return;
+  }
   if (q.chart) {
     const tf = ["1h", "6h", "24h", "7d"].indexOf(q.chart) >= 0 ? q.chart : "6h";
     let pool = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q.pool || "") ? q.pool : null;

@@ -79,19 +79,27 @@
       "maxHoras": 24
     },
     {
-      "id": "rapida",
-      "name": "Entra y sale en una hora",
-      "desc": "Compra en el aviso, vende todo en x1,25 y corta en −20% o a la hora.",
-      "entrada": "aviso",
+      "id": "protege",
+      "name": "Protege la ganancia",
+      "desc": "Después del aviso espera una caída de 15% desde el máximo (hasta 2 horas) y compra si el pool conserva US$25.000 o más; vende la mitad en x1,5 y el resto cuando cae 20% desde su máximo. Corta en −40%, con señal de salida o a las 6 horas.",
+      "entrada": "retroceso",
+      "retroceso": 15,
+      "ventanaHoras": 2,
       "pct": 4,
+      "minLiq": 25000,
       "tp": [
         {
-          "x": 1.25,
-          "pct": 100
+          "x": 1.5,
+          "pct": 50
         }
       ],
-      "stop": 0.8,
-      "maxHoras": 1
+      "proteger": {
+        "desde": 1.5,
+        "retroceso": 20
+      },
+      "stop": 0.6,
+      "maxHoras": 6,
+      "salirConSenal": true
     },
     {
       "id": "retroceso-corto",

@@ -1091,7 +1091,7 @@ function openCard(p) {
   whyBox(c, { out: true, title: "Cuándo saldría", key: "sal:" + p.id, lead: p.stop || tp.length ? "Se vende sola" + (p.stop ? " si cae a x" + nf(2).format(p.stop) + " (" + pct((p.stop - 1) * 100) + ")" : "") + (p.stop && tp.length ? " o" : "") + (tp.length ? " si llega a " + tp.join(" y ") : "") + "." : "No tiene stop ni objetivo: la vendo yo en una revisión." });
   return c;
 }
-var SALE = { orden: "La vendí yo", salida: "Señal de salida", objetivo: "Llegó al objetivo", stop: "Tocó el stop", tiempo: "Plazo cumplido", "sin liquidez": "Sin liquidez" };
+var SALE = { orden: "La vendí yo", salida: "Señal de salida", objetivo: "Llegó al objetivo", stop: "Tocó el stop", tiempo: "Plazo cumplido", "protección": "Protegí la ganancia", "sin liquidez": "Sin liquidez" };
 function saleCard(c) {
   var k = cardBase(c, [(SALE[c.reason] || c.reason) + (c.partial ? " (parte)" : ""), c.by === "estrategia" ? "Estrategia" : null], c.pnl, pct(c.pnlPct),
     [[c.partial ? "Puse en esa parte" : "Puse", usd(c.invested)], ["Saqué", usd(c.proceeds)], ["Entrada", px(c.entry)], ["Salida", px(c.exit)], ["Múltiplo", xx(c.x)], c.maxX ? ["Máximo que llegó", xx(c.maxX)] : null]);
@@ -1100,6 +1100,7 @@ function saleCard(c) {
     objetivo: "Se vendió sola: llegó a mi objetivo y salí en " + xx(c.x) + ".",
     stop: c.x < 0.05 ? "Se vendió sola por el stop, pero el token se desplomó de golpe: recuperé solo " + usd(c.proceeds) + "." : "Se vendió sola: tocó mi stop y salí en " + xx(c.x) + " (el precio cayó " + nf(0).format((1 - c.x) * 100) + "%).",
     salida: "Se vendió sola: apareció una señal de salida.",
+    "protección": "Se vendió sola para proteger la ganancia: cayó desde su máximo.",
     tiempo: "Se vendió sola: se cumplió el plazo sin llegar al objetivo.",
     "sin liquidez": "El token se quedó casi sin liquidez: no había a quién venderle y recuperé " + usd(c.proceeds) + ".",
     orden: c.partial ? "La vendí yo, solo una parte." : "La vendí yo."

@@ -144,7 +144,8 @@ async function importar() {
   console.log("Copiadas y comparadas " + a.length + " claves.");
 }
 async function respaldo() {
-  const a = await dump(local);
+  // La historia de precios (tok:hist:) queda afuera: ocupa mucho y solo sirve para probar estrategias.
+  const a = (await dump(local)).filter(function (x) { return x.k.indexOf("tok:hist:") !== 0; });
   if (!a.length) throw new Error("La memoria local está vacía: no piso el respaldo");
   const z = zlib.gzipSync(JSON.stringify({ at: Date.now(), items: a })).toString("base64");
   ok((await upstash([["SET", BACKUP, z]]))[0]);
