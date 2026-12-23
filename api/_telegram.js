@@ -7,6 +7,7 @@ const SILENT = { senal: true, setups: true, diario: true };
 const HEADERS = {
   rapido: "⚡ MOVIMIENTO RÁPIDO",
   fuerte: "📊 MOVIMIENTO FUERTE",
+  estudio: "🎓 LO QUE APRENDIÓ LA CARTERA",
   motivo: "📰 MOVIMIENTOS DEL DÍA (con el motivo)",
   reporte: "📅 REPORTES DE TU LISTA",
   bitcoin: "₿ BITCOIN",

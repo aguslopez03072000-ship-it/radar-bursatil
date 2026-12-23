@@ -17,17 +17,25 @@ Se busca una noticia que cambia lo que vale una empresa y que el mercado tarda d
 1. **El clima**: índices, tasa a 10 años, petróleo, bitcoin y qué dato o reunión de la Fed viene en los próximos días.
 2. **La cartera**: ¿sigue viva la razón de cada posición? ¿Alguna presenta balance esta semana? Si hoy no la abrirías, se cierra.
 3. **Los sectores**: `/api/mesa` completa. Al menos una idea de dos sectores que no tenga.
-4. **La noticia**: qué pasó, cuándo y quién lo dice, leída en esta revisión.
-5. **El gráfico**: con `/api/ticker?s=TICKER&range=3mo&hist=0`, leer la serie completa de cierres (máximos y mínimos de 3 meses, de 20 ruedas, dónde frenó antes) y con `range=5d` cómo se movió estos días. Los niveles de entrada, salida y objetivo salen de ahí.
-6. **Las cuentas**: salida a 1,5 días típicos o más, objetivo al menos 1,5 veces más lejos que la salida, financiamiento, fecha del balance.
-7. **La contra**: la mejor razón para no hacerla, escrita en el `why`. Si pesa más que la idea, no se hace.
-8. `python3 demo/control.py`.
+   Buscar siempre los balances de los últimos 5 días y los de los próximos 2 (es la idea que mejor viene), de cualquier sector, y mirar los que superaron lo esperado y subieron la proyección, o al revés.
+4. **Las finalistas**: comparar por lo menos tres ideas concretas con sus números antes de elegir, y nombrar en el resumen las que quedaron afuera y por qué. Agus dio libertad para gastar más del plan en esta cartera (22/12/2026): el tiempo extra va a investigar mejor, no a operar más seguido.
+5. **La noticia**: qué pasó, cuándo y quién lo dice, leída en esta revisión.
+6. **El gráfico**: con `/api/ticker?s=TICKER&range=3mo&hist=0`, leer la serie completa de cierres (máximos y mínimos de 3 meses, de 20 ruedas, dónde frenó antes) y con `range=5d` cómo se movió estos días. Los niveles de entrada, salida y objetivo salen de ahí.
+7. **Las cuentas**: salida a 1,5 días típicos o más, objetivo al menos 1,5 veces más lejos que la salida, financiamiento, fecha del balance.
+8. **La contra**: la mejor razón para no hacerla, escrita en el `why`. Si pesa más que la idea, no se hace.
+9. `python3 demo/control.py`.
 
 Si la idea es buena pero el precio no, se deja una orden a un precio en vez de perseguirlo.
 
 ## Cómo se sabe si sirve
 
 `/api/mesa` trae `cartera.porTipo`: operaciones, cuántas ganan y resultado de cada tipo. Los domingos, compararlo con el S&P 500 y con bitcoin y anotarlo en `demo/aprendizaje.md`. Con 10 operaciones de un tipo y resultado negativo, ese tipo va con la mitad del margen; con 20, se deja o se cambia la regla. Un tipo que gana no se agranda antes de tener 20.
+
+## El estudio de los domingos
+
+Todos los domingos a las 18:47 una tarea aparte estudia la cartera sin operar: repasa cada salida con `cartera.despues` de `/api/mesa` (cuánto siguió el precio después de cerrar), controla si las reglas ayudan y prueba **una** pregunta con historia de precios. El detalle queda en `demo/estudios.md` y la conclusión en `demo/aprendizaje.md`. Leé el último estudio en la primera revisión de cada semana.
+
+Para no engañarse: una regla nueva se prueba contra todas las operaciones y con historia, no contra la última pérdida; se anota cuántas variantes se probaron (con muchas, alguna siempre gana por azar); y se mide en datos distintos de los que la inspiraron.
 
 ## Hablarlo con Agus
 

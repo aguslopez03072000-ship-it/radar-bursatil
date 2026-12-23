@@ -61,7 +61,9 @@ module.exports = async function handler(req, res) {
   const auto = await signals.autoUniverse(maps.bingx, fixed, 150, nowMs);
   const cartera = await demo.getView(nowMs).catch(function (e) { errors.push("cartera: " + e.message); return null; });
   const held = ((cartera && cartera.positions) || []).filter(function (p) { return p.asset !== "cripto"; }).map(function (p) { return p.symbol; });
-  const tickers = Array.from(new Set(fixed.concat(auto, EXTRA, held)));
+  const recent = ((cartera && cartera.closed) || []).filter(function (c) { return c.reason !== "reseteo" && nowMs - c.closedAt < 30 * 86400000; });
+  const gone = recent.filter(function (c) { return c.asset !== "cripto"; }).map(function (c) { return c.symbol; });
+  const tickers = Array.from(new Set(fixed.concat(auto, EXTRA, held, gone)));
   const syms = tickers.map(function (t) { return t.replace(".", "-"); }).concat(CRYPTO.map(function (t) { return t + "-USD"; }));
   const [sp, fund] = await Promise.all([
     signals.yahooSpark(syms, "3mo", "1d").catch(function (e) { errors.push("Yahoo: " + e.message); return {}; }),
@@ -87,12 +89,19 @@ module.exports = async function handler(req, res) {
     return { sector: k, acciones: g.length, hoy: pick("hoy"), d5: pick("d5"), d20: pick("d20") };
   }).sort(function (a, b) { return b.d5 - a.d5; });
 
+  // Qué pasó después de cada salida: "siguio" es cuánto se movió el precio desde ahí a favor de la posición que cerré.
+  // Positivo: salí antes de tiempo. Negativo: la salida evitó una pérdida.
+  const despues = recent.map(function (c) {
+    const b = byTicker[c.symbol];
+    return b ? { id: c.posId, t: c.symbol, lado: c.side, tipo: c.tipo || OLD[c.posId] || null, motivo: c.reason, dias: r((nowMs - c.closedAt) / 86400000), salida: c.exit, ahora: b.precio, resultado: c.pnl, siguio: r((b.precio / c.exit - 1) * 100 * (c.side === "short" ? -1 : 1)) } : null;
+  }).filter(Boolean);
+
   let mine = null;
   if (cartera) {
     const cashPct = cartera.equity > 0 ? cartera.cash / cartera.equity * 100 : null;
     mine = {
       valor: cartera.equity, efectivo: cartera.cash, efectivoPct: r(cashPct),
-      porTipo: byType(cartera), esperando: cartera.pending || [],
+      porTipo: byType(cartera), esperando: cartera.pending || [], despues: despues,
       posiciones: (cartera.positions || []).map(function (p) {
         const d = p.side === "short" ? -1 : 1, b = byTicker[p.symbol] || {};
         const cap = p.entry * (1 - d * MAX_LOSS / 100 / p.lev), salida = p.stop && (p.stop - cap) * d > 0 ? p.stop : cap;
