@@ -1189,6 +1189,78 @@
       "position": "2026-12-17-1441-4",
       "stop": 155.5,
       "why": "Qué cambió: Exxon vale US$158,70 (+1,8%, perpetuo US$158,99), en su quinta suba seguida con el petróleo WTI cerca de US$82, y el largo gana cerca de 17% sobre el margen (unos US$40). Subo el stop de US$151,50 a US$155,50, debajo del cierre de ayer (US$155,90): si vuelve ahí, la suba de hoy se borró. Riesgo: si lo toca salgo con unos US$25 a favor en vez de unos US$5; una noticia de tregua en Ormuz podría abrirla más abajo de noche. Plan: mantengo el objetivo en US$161, a 1,5%, y aplico lo aprendido el 17/12: con una suba fuerte, el stop va debajo del cierre anterior."
+    },
+    {
+      "id": "2026-12-23-1237-1",
+      "at": "2026-12-23T12:41:38-03:00",
+      "action": "close",
+      "position": "2026-12-17-1441-4",
+      "pct": 50,
+      "why": "Qué cambió: el petróleo cae cerca de 3% (el fondo USO baja 3,9%) porque Trump dijo que no tiene un plan inmediato para volver a atacar Irán y las reservas de crudo de EE.UU. subieron 2,48 millones de barriles según el dato privado, cuando se esperaba una baja. Exxon igual aguanta en US$158,69, sin cambios, y el largo gana cerca de 17% sobre el margen (unos US$41). Por qué cobro la mitad: hasta el objetivo de US$161 queda 1,3% y hasta el stop de US$155,50, 2,2%; arriesgo más de lo que puedo ganar, y además pago 0,037% de financiamiento cada 8 horas. No cierro todo porque la razón sigue viva: Irán dice que hoy explotaron tres petroleros en Ormuz y Trump le puso un plazo para enero. Qué aprendo: cuando se enfría la noticia que movía el precio y el objetivo quedó cerca, cobro una parte sin esperar el último dólar.",
+      "sources": [
+        {
+          "name": "Invezz, Trump, Irán y el petróleo (23/12)",
+          "url": "https://invezz.com/sg/news/2026/12/23/oil-price-today-trumps-iran-remarks-pushes-brent-towards-dollar90/"
+        },
+        {
+          "name": "Quartz, baja del petróleo (23/12)",
+          "url": "https://qz.com/oil-prices-fall-trump-no-immediate-iran-strike-122326"
+        },
+        {
+          "name": "Radar, precio de XOM",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=XOM"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-23-1237-2",
+      "at": "2026-12-23T12:41:38-03:00",
+      "action": "adjust",
+      "position": "2026-12-17-1441-4",
+      "stop": 156.9,
+      "target": 163,
+      "why": "Qué cambió: cobré la mitad de Exxon y ajusto el resto, con el perpetuo en US$158,98. Subo el stop de US$155,50 a US$156,90, debajo del mínimo de hoy en la acción (US$157,30): si lo pierde, la fuerza que mostró con el petróleo en baja se terminó. Corro el objetivo de US$161 a US$163, la zona donde cerró entre el 2 y el 9 de diciembre, antes del derrumbe. Riesgo: así arriesgo 1,3% para buscar 2,5%, y si salta el stop esta mitad cierra con unos US$15 a favor, salvo un salto brusco por una tregua. En contra: el stop queda a un día común de movimiento y puede saltar sin una noticia; lo acepto porque es ganancia. Plan: si el petróleo sigue bajando mañana y Exxon deja de aguantar, cierro lo que queda."
+    },
+    {
+      "id": "2026-12-23-1237-3",
+      "at": "2026-12-23T12:41:38-03:00",
+      "action": "adjust",
+      "position": "2026-12-18-1441-4",
+      "stop": 302,
+      "why": "Qué cambió: JPMorgan vale US$307,43 (perpetuo US$307,83), casi sin cambios hoy, después de cinco cierres seguidos en alza desde los US$290,41 del 15/12 y con mínimos cada día más altos. Subo el stop de US$299 a US$302, debajo de donde operó el viernes (US$302,77): si vuelve ahí, la recuperación se cortó. Riesgo: la pérdida máxima baja de unos US$16 a unos US$9 (0,4% de la cartera), y quedo arriesgando 1,9% para buscar 4,1%. En contra: la inflación de noviembre salió en 3,8% anual contra 3,7% esperado y los bancos grandes vienen de caer más de 20% desde agosto. Plan: mantengo el objetivo en US$320,50 y salgo antes de su balance de mediados de enero."
+    },
+    {
+      "id": "2026-12-23-1237-4",
+      "at": "2026-12-23T12:41:38-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "DIS",
+      "asset": "accion",
+      "sector": "consumo",
+      "tipo": "noticia",
+      "balance": "2027-02-02",
+      "lev": 3,
+      "usd": 300,
+      "stop": 131.1,
+      "target": 143.5,
+      "horizon": "1 a 4 semanas",
+      "risk": "medio",
+      "why": "Qué vi: Disney vale US$135,17 (+2,3% contra el cierre de ayer, perpetuo US$135,33), en su máximo de un año, mientras el S&P 500 está quieto. La nueva película de Avengers juntó US$1.080 millones en seis días, con el mejor estreno de la historia en EE.UU. (US$365 millones); el banco de inversión Needham calcula que puede sumar US$0,23 por acción contra US$0,10 que esperaba el mercado, y subió su precio objetivo de US$135 a US$160. Además, su último balance superó lo esperado en ventas y ganancia. Por qué así: es un hecho que suma ganancia concreta, en un sector que no tenía y que no depende de los chips ni del petróleo; la comparé con Visa (ventas de las fiestas +5%, pero se mueve junto con JPMorgan) y con MP Materials (depende de lo que haga China y cobra financiamiento caro). Futuros x3 porque se mueve 1,2% en un día común; US$300 de margen (14% de la cartera, US$900 de posición), riesgo medio. Riesgo: con el stop en US$131,10, debajo de donde operó ayer, pierdo unos US$28 (1,3% de la cartera). En contra: ya subió 7% en cuatro ruedas, el objetivo promedio de los analistas es de solo US$138,20 y la recaudación del segundo fin de semana se conoce con Wall Street cerrado, así que el lunes puede abrir con un salto. Qué me haría salir: que cierre debajo del cierre de ayer (US$132,15) o que la película se desplome este fin de semana. Plan: objetivo en US$143,50 (+6%, unos US$54); si pasa US$139,50 subo el stop a la entrada, y salgo antes del balance, que se estima para principios de febrero.",
+      "sources": [
+        {
+          "name": "Benzinga, Disney el miércoles (23/12)",
+          "url": "https://www.benzinga.com/analyst-stock-ratings/analyst-color/26/12/64400192/needham-crowns-disney-its-top-stock-pick-for-2027"
+        },
+        {
+          "name": "MarketBeat, máximo de 12 meses y analistas (23/12)",
+          "url": "https://www.marketbeat.com/instant-alerts/price-walt-disney-nyse-dis-sets-new-12-month-high-after-analyst-upgrade-2026-12-23/"
+        },
+        {
+          "name": "Radar, precio de DIS",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=DIS"
+        }
+      ]
     }
   ]
 }
