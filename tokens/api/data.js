@@ -13,7 +13,8 @@ module.exports = async function handler(req, res) {
     ghostRaw = r[1].status === "fulfilled" ? r[1].value : null;
   }
   try {
-    const d = await engine.pageData(Date.now(), strategy, ghostRaw);
+    const gid = String((req.query || {}).ghost || "");
+    const d = gid ? await engine.ghostData(gid, Date.now(), ghostRaw) : await engine.pageData(Date.now(), strategy, ghostRaw);
     res.setHeader("Cache-Control", "public, s-maxage=15, stale-while-revalidate=45");
     res.status(200).json(d);
   } catch (e) {

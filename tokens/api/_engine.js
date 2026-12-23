@@ -506,6 +506,15 @@ function summary(nowMs, alerts, feed, st, ghosts, ghostList, mine) {
 }
 
 // ---------- Datos para la página ----------
+// Una cartera en paralelo con sus operaciones: /api/data?ghost=<id>
+async function ghostData(id, nowMs, ghostRaw) {
+  const g = extra.ghostCfg(ghostRaw).find(function (x) { return x.id === id; });
+  if (!g) return { ok: false, error: "Esa cartera ya no está en la comparación." };
+  const st = store.enabled() ? ((await store.getJSON(GHOSTS)) || {})[id] : null;
+  const v = demo.view(st || null, g, nowMs);
+  v.buys = new Set(v.positions.concat(v.closed).map(function (x) { return x.id; })).size;
+  return { ok: true, id: id, name: g.name || id, desc: g.desc || "", demo: v };
+}
 async function pageData(nowMs, strategy, ghostRaw) {
   nowMs = nowMs || Date.now();
   if (!store.enabled()) return { ok: false, error: "Falta conectar la base Upstash (variables KV_REST_API_URL y KV_REST_API_TOKEN)." };
@@ -541,4 +550,4 @@ async function pageData(nowMs, strategy, ghostRaw) {
   };
 }
 
-module.exports = { hist: hist, saveHist: saveHist, pxCandles: pxCandles, summary: summary, LEARN: LEARN, GHOSTS: GHOSTS, scan: scan, analyze: analyze, analysisMessage: analysisMessage, pageData: pageData, settings: settings, deliver: deliver, SETTINGS: SETTINGS, SCAN: SCAN, FEED: FEED, ALERTS: ALERTS, _test: { alertMessage: alertMessage, checksHtml: checksHtml } };
+module.exports = { ghostData: ghostData, hist: hist, saveHist: saveHist, pxCandles: pxCandles, summary: summary, LEARN: LEARN, GHOSTS: GHOSTS, scan: scan, analyze: analyze, analysisMessage: analysisMessage, pageData: pageData, settings: settings, deliver: deliver, SETTINGS: SETTINGS, SCAN: SCAN, FEED: FEED, ALERTS: ALERTS, _test: { alertMessage: alertMessage, checksHtml: checksHtml } };

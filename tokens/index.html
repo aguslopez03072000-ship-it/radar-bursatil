@@ -222,6 +222,9 @@ nav.tabs .cnt { font-size: 11px; background: var(--accent-soft); color: var(--ac
 .rank li:last-child { border-bottom: 0; }
 .rank .sw { width: 12px; height: 12px; border-radius: 3px; }
 .rank .nm { font-weight: 600; font-size: 14px; }
+.rank button.nm { border: 0; background: none; padding: 0; text-align: left; color: var(--accent); cursor: pointer; }
+.rank li.go { cursor: pointer; }
+.g-back { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 10px 16px; margin: 0 0 12px; font-weight: 600; font-size: 14px; cursor: pointer; }
 .rank .ds { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); }
 
 /* Cartera: mismo formato que la Cartera de Claude del Radar bursátil */
@@ -728,7 +731,10 @@ function closeSheet() {
   if (history.state && history.state.sheet) { history.back(); return; }
   hideSheet(); if (/^#t=/.test(location.hash)) history.replaceState(null, "", "#" + TAB);
 }
-window.addEventListener("popstate", function () { if ($("sheet").classList.contains("open")) { hideSheet(); if (/^#t=/.test(location.hash)) history.replaceState(null, "", "#" + TAB); } });
+window.addEventListener("popstate", function () {
+  if ($("sheet").classList.contains("open")) { hideSheet(); if (/^#t=/.test(location.hash)) history.replaceState(G_SEL ? { ghost: 1 } : null, "", G_SEL && TAB === "cartera" ? "#e=" + G_SEL : "#" + TAB); return; }
+  if (G_SEL) hideGhost();
+});
 // Deslizar hacia abajo para cerrar (cuando el panel está arriba de todo).
 (function () {
   var sh = $("sheet"), x0 = null, y0 = null, dy = 0, t0 = 0, drag = false;
@@ -1088,7 +1094,7 @@ function openCard(p) {
   c.appendChild(ladder(p));
   whyBox(c, { title: "Por qué entré", when: dt(p.openedAt) + " · a " + px(p.entry), text: p.why, key: "in:" + p.id });
   var tp = (p.tp || []).filter(function (t) { return !t.done; }).map(function (t) { return "x" + nf(t.x % 1 ? 1 : 0).format(t.x); });
-  whyBox(c, { out: true, title: "Cuándo saldría", key: "sal:" + p.id, lead: p.stop || tp.length ? "Se vende sola" + (p.stop ? " si cae a x" + nf(2).format(p.stop) + " (" + pct((p.stop - 1) * 100) + ")" : "") + (p.stop && tp.length ? " o" : "") + (tp.length ? " si llega a " + tp.join(" y ") : "") + "." : "No tiene stop ni objetivo: la vendo yo en una revisión." });
+  whyBox(c, { out: true, title: "Cuándo saldría", key: "sal:" + p.id, lead: p.stop || tp.length ? "Se vende sola" + (p.stop ? " si cae a x" + nf(2).format(p.stop) + " (" + pct((p.stop - 1) * 100) + ")" : "") + (p.stop && tp.length ? " o" : "") + (tp.length ? " si llega a " + tp.join(" y ") : "") + "." + (p.guard ? " Después de llegar a x" + nf(1).format(p.guard.desde) + ", vende lo que queda si cae " + p.guard.retroceso + "% desde su máximo." : "") : "No tiene stop ni objetivo: la vendo yo en una revisión." });
   return c;
 }
 var SALE = { orden: "La vendí yo", salida: "Señal de salida", objetivo: "Llegó al objetivo", stop: "Tocó el stop", tiempo: "Plazo cumplido", "protección": "Protegí la ganancia", "sin liquidez": "Sin liquidez" };
@@ -1108,8 +1114,45 @@ function saleCard(c) {
   whyBox(k, { out: true, title: c.partial ? "Por qué salí de una parte" : "Por qué salí", when: dt(c.closedAt) + " · a " + px(c.exit), lead: L[c.reason] || "", text: c.why, key: "out:" + c.id });
   return k;
 }
+// ---------- Operaciones de una cartera en paralelo ----------
+var G_SEL = null, G_DATA = null, G_Y = 0;
+function openGhost(id) {
+  G_Y = window.scrollY; G_SEL = id; G_DATA = null;
+  try { history.pushState({ ghost: 1 }, "", "#e=" + id); } catch (e) { /* sin historial */ }
+  renderCartera(); window.scrollTo(0, 0); loadGhost();
+}
+function hideGhost() { G_SEL = null; G_DATA = null; if (/^#e=/.test(location.hash)) history.replaceState(null, "", "#" + TAB); if (TAB === "cartera") { renderCartera(); window.scrollTo(0, G_Y); } }
+function closeGhost() { if (history.state && history.state.ghost) history.back(); else hideGhost(); }
+function loadGhost() {
+  var id = G_SEL; if (!id) return;
+  fetch("/api/data?ghost=" + encodeURIComponent(id), { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return G_DATA || { ok: false, error: "No pude leer las operaciones. Probá en un rato." }; })
+    .then(function (j) { if (G_SEL !== id) return; G_DATA = j; if (TAB === "cartera") { var y = window.scrollY; renderCartera(); window.scrollTo(0, y); } });
+}
+function renderGhost(s) {
+  var bk = el("button", "g-back", "‹ Volver a la cartera"); bk.type = "button"; bk.onclick = closeGhost; s.appendChild(bk);
+  var J = G_DATA;
+  if (!J || !J.ok) { s.appendChild(el("div", "empty", J ? J.error : "Cargando…")); return; }
+  var C = J.demo, p1 = el("div", "panel");
+  p1.appendChild(el("h2", null, J.name)); p1.appendChild(el("p", "lead", J.desc));
+  p1.appendChild(el("div", "hero-eq num", usd(C.equity)));
+  p1.appendChild(el("div", "hero-sub num " + cls(C.totalPnl), usd(C.totalPnl, true) + " (" + pct(C.totalPct) + ") sobre US$1.000 ficticios, desde el " + dt(C.created)));
+  var mn = el("div", "minis");
+  [["Hoy", usd(C.today.pnl, true), cls(C.today.pnl)], ["Compras", String(J.demo.buys), ""], ["Ventas con ganancia", C.stats.sales ? C.stats.wins + " de " + C.stats.sales : "—", ""], ["Efectivo", usd(C.cash), ""]]
+    .forEach(function (x) { var d = el("div"); d.appendChild(el("span", null, x[0])); d.appendChild(el("b", "num " + x[2], x[1])); mn.appendChild(d); });
+  p1.appendChild(mn); s.appendChild(p1);
+  var pp = el("div", "panel mt"); pp.appendChild(el("h2", null, "Posiciones abiertas"));
+  pp.appendChild(el("p", "lead", C.positions.length ? "Tocá una para ver su gráfico." : C.watch.length ? "Sin posiciones abiertas. Está esperando que retroceda " + (C.watch.length === 1 ? "un token avisado" : C.watch.length + " tokens avisados") + " para comprar." : "Sin posiciones abiertas ahora."));
+  if (C.positions.length) { var oc = el("div", "ccards"); C.positions.forEach(function (p) { oc.appendChild(openCard(p)); }); pp.appendChild(oc); }
+  s.appendChild(pp);
+  var pv = el("div", "panel mt"); pv.appendChild(el("h2", null, "Operaciones cerradas"));
+  pv.appendChild(el("p", "lead", C.closed.length ? "Si vende por partes, cada venta va en su tarjeta. Tocá el nombre para ver el gráfico." : C.positions.length ? "Todavía no vendió nada." : "Todavía no hizo ninguna operación: compra sola cuando sale un aviso nuevo que cumple sus reglas."));
+  if (C.closed.length) { var sc = el("div", "ccards"); C.closed.forEach(function (c) { sc.appendChild(saleCard(c)); }); pv.appendChild(sc); }
+  if (C.stats.sales > C.closed.length || C.stats.sales >= 60) pv.appendChild(el("p", "note", "Se muestran las últimas 60 ventas."));
+  s.appendChild(pv);
+}
 function renderCartera() {
   var s = $("tab-cartera"); s.innerHTML = "";
+  if (G_SEL) { renderGhost(s); return; }
   if (!D || !D.ok) { s.appendChild(el("div", "empty", D ? D.error : "Cargando…")); return; }
   var C = D.demo;
   var top = el("div", "grid2");
@@ -1160,7 +1203,7 @@ function renderCartera() {
   if (D.ghosts && D.ghosts.length) {
     var cmp = el("div", "panel mt");
     cmp.appendChild(el("h2", null, "Estrategias en paralelo"));
-    cmp.appendChild(el("p", "lead", "Carteras fantasma de US$1.000 que operan los mismos avisos con otras reglas, para saber con números cuál rinde. No te mandan avisos."));
+    cmp.appendChild(el("p", "lead", "Carteras fantasma de US$1.000 que operan los mismos avisos con otras reglas, para saber con números cuál rinde. No te mandan avisos. Tocá una para ver sus operaciones."));
     var rows = [{ me: true, name: "Claude", desc: "La estrategia automática más sus decisiones.", equity: C.equity, totalPct: C.totalPct, sales: C.stats.sales, wins: C.stats.wins, open: C.positions.length, base: C.deposits || 1000, days: C.days.map(function (d) { return [d.date, d.end]; }) }]
       .concat(D.ghosts.map(function (g) { return Object.assign({ base: 1000 }, g); }));
     rows.forEach(function (r, i) { r.color = GCOL[i % GCOL.length]; });
@@ -1173,7 +1216,9 @@ function renderCartera() {
     var ol = el("ol", "rank");
     rows.slice().sort(function (a, b) { return b.totalPct - a.totalPct; }).forEach(function (r) {
       var li = el("li"); var sw = el("span", "sw"); sw.style.background = r.color; li.appendChild(sw);
-      li.appendChild(el("span", "nm", r.name)); li.appendChild(el("b", "num " + cls(r.totalPct), pct(r.totalPct)));
+      if (r.me) li.appendChild(el("span", "nm", r.name));
+      else { li.className = "go"; li.onclick = function () { openGhost(r.id); }; var nb = el("button", "nm", r.name + " ›"); nb.type = "button"; nb.setAttribute("aria-label", "Ver las operaciones de " + r.name); li.appendChild(nb); }
+      li.appendChild(el("b", "num " + cls(r.totalPct), pct(r.totalPct)));
       li.appendChild(el("span", "ds", r.desc + " " + usd(r.equity) + " · " + r.sales + " ventas" + (r.sales ? " (" + r.wins + " con ganancia)" : "") + " · " + r.open + " abiertas."));
       ol.appendChild(li);
     });
@@ -1265,6 +1310,7 @@ function load() {
     else if (!first && TAB === "como") renderHeader();
     else render();
     window.scrollTo(0, y);
+    if (G_SEL && !first && TAB === "cartera") loadGhost();
   }).catch(function () { if (!D) { D = { ok: false, error: "No pude leer los datos. Probá en un rato." }; render(); } });
 }
 function setTab(t, push) {
@@ -1274,7 +1320,7 @@ function setTab(t, push) {
   if (push !== false) history.replaceState(null, "", "#" + t);
   render();
 }
-document.querySelectorAll("nav.tabs button").forEach(function (b) { b.onclick = function () { setTab(b.dataset.tab); }; });
+document.querySelectorAll("nav.tabs button").forEach(function (b) { b.onclick = function () { G_SEL = null; setTab(b.dataset.tab); }; });
 $("search").onsubmit = function (e) {
   e.preventDefault();
   var m = /([1-9A-HJ-NP-Za-km-z]{32,44})/.exec($("q").value.trim());
@@ -1302,7 +1348,9 @@ applyTheme(themeNow());
   var h = location.hash.replace(/^#/, "");
   var t = /^t=([1-9A-HJ-NP-Za-km-z]{32,44})$/.exec(h);
   if (t) SEL = t[1];
-  if (["avisos", "cartera", "como"].indexOf(h) >= 0) setTab(h, false); else render();
+  var ge = /^e=([a-z0-9-]{1,20})$/.exec(h);
+  if (ge) { G_SEL = ge[1]; setTab("cartera", false); loadGhost(); }
+  else if (["avisos", "cartera", "como"].indexOf(h) >= 0) setTab(h, false); else render();
   load().then(function () { if (t && !WIDE.matches) openToken(t[1]); });
   setInterval(function () { if (!document.hidden) load(); }, 30000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden && Date.now() - lastLoad > 20000) load(); });
