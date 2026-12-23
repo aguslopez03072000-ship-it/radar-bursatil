@@ -8,6 +8,9 @@
 //     queda más lejos o no tiene, el que pierde el 30% del margen de esa posición (regla de Agus del 21/12; primero fue 15%);
 //   - cierre total o parcial en la página → cierra lo mismo en BingX real y cancela el stop si ya no hace falta.
 //
+// Las operaciones arriesgadas ("solo_prueba" o riesgo "alto") NO se copian acá: quedan en la cartera de prueba y en la
+// demo (decisión de Agus del 23/12/2026).
+//
 // PROTECCIONES (además del stop en el exchange):
 //   - FRENO: si la cuenta real baja de "floor" (100 USDT por defecto), no se abre nada más y se avisa. /frenar lo frena a mano.
 //   - FRENO DEL DÍA: si en el día (hora de Argentina) la cuenta pierde 8% o más, contando lo abierto y sin contar
@@ -167,6 +170,7 @@ function stopFor(p, entry) {
   return { price: cap, page: false, pageWider: p.stop > 0 };
 }
 
+function onlyTest(p) { return !!p && (p.soloPrueba === true || p.risk === "alto"); }
 function n(x, d) { return Number(x).toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
 function px(x) { return "US$" + (x >= 1 ? n(x, 2) : Number(x).toPrecision(4).replace(".", ",")); }
 function usdt(x) { return n(x, 2) + " USDT"; }
@@ -214,7 +218,7 @@ async function step(positions, pageEquity, nowMs) {
   const S = await settings();
   const futs = (positions || []).filter(function (p) { return p.market === "futuros" && p.perp; });
   const byId = {}; futs.forEach(function (p) { byId[p.id] = p; });
-  const want = futs.filter(function (p) { return p.openedAt >= E.since && !E.pos[p.id] && !(E.failed[p.id] && E.failed[p.id].final); });
+  const want = futs.filter(function (p) { return !onlyTest(p) && p.openedAt >= E.since && !E.pos[p.id] && !(E.failed[p.id] && E.failed[p.id].final); });
   const toFix = Object.keys(E.pos).filter(function (id) {
     const m = E.pos[id], p = byId[id];
     if (!p) return true;
@@ -512,7 +516,7 @@ async function audit(positions, nowMs) {
   const paused = (await settings()).paused; // frenada a propósito: lo que no copia no es una diferencia
   futs.forEach(function (p) {
     const f = failed[p.id];
-    if (paused) return;
+    if (paused || onlyTest(p)) return;
     if (p.openedAt >= since && !pos[p.id] && !(f && (f.final || f.waiting)) && nowMs - p.openedAt > 10 * 60000)
       issues.push({ k: "falta:" + p.id, t: p.symbol + ": abierta en la Cartera de Claude desde " + hhmm(p.openedAt) + ", pero no en BingX real" + (f && f.why ? " (último error: " + f.why + ")" : "") + "." });
   });

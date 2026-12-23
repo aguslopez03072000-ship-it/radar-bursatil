@@ -17,7 +17,8 @@ MAX_MARGEN = 30.0    # BingX corta cuando se pierde este % del margen (regla de 
 YA_CORRIO = 3.0      # % del día a favor de la orden desde el que hay que explicar la entrada
 MAX_FUND = 0.03      # % cada 8 horas en contra desde el que se avisa (aprendizaje del 14/12)
 MIN_RELACION = 1.5   # el objetivo tiene que estar al menos 1,5 veces más lejos que la salida
-MAX_DIA_MALO = 3.0   # % de la cartera: lo que se perdería en un día malo (ver riesgo_dia()), regla del 22/12 a pedido de Agus
+MAX_DIA_MALO = 6.0   # % de la cartera de prueba que se perdería en un día malo (ver riesgo_dia()); era 3 hasta el 23/12
+MAX_REAL = 3.0       # lo mismo, para la parte que se copia en la cuenta real de Agus
 MAX_PARTE = 35.0     # % de la cartera en una posición
 TIPOS = ("balance", "noticia", "tendencia", "rebote", "cobertura")
 MAX_SECTOR = 2       # posiciones en la misma dirección y el mismo sector sin explicación extra
@@ -66,6 +67,10 @@ def riesgo_dia(cartera, valor, hoy):
         raise RuntimeError("faltan cierres para medir el riesgo de la cartera (%d días en común)" % len(dias))
     r = sorted(sum(q * (h[s][b] / h[s][a] - 1) for s, q in cartera) / valor * 100 for a, b in zip(dias, dias[1:]))
     return max(0.0, -r[min(3, len(r) - 1)]), max(0.0, -r[0])
+
+
+def solo_prueba(o):
+    return o.get("solo_prueba") is True or o.get("soloPrueba") is True or o.get("risk") == "alto"
 
 
 def yahoo(o):
@@ -192,17 +197,21 @@ def main():
         for a in avisos:
             print("  - Ojo: " + a)
     # Toda la cartera junta: cuánto se perdería en un día malo. Una apertura que baja ese riesgo (una cobertura) siempre pasa.
+    # Dos medidas: la cartera de prueba entera y la parte que se copia en la cuenta real de Agus.
     hoy, valor = max(o["at"][:10] for o in abren), demo["equity"]
-    base = [expuesto(p) for p in abiertas]
-    antes, _ = riesgo_dia(base, valor, hoy)
-    despues, peor = riesgo_dia(base + [expuesto(o) for o in abren], valor, hoy)
-    print("Riesgo de la cartera en un día malo: %.1f%% antes, %.1f%% con estas órdenes (límite %.1f%%; el peor de 60 días: %.1f%%)."
-          % (antes, despues, MAX_DIA_MALO, peor))
-    if despues > MAX_DIA_MALO and despues > antes:
-        mal = True
-        entra = next((k for k in range(95, 0, -5) if riesgo_dia(base + [(s, q * k / 100) for s, q in map(expuesto, abren)], valor, hoy)[0] <= MAX_DIA_MALO), 0)
-        print("  - Corregir: pasa el límite. " + ("Con el %d%% del tamaño entra." % entra if entra else "No entra ni achicándola: bajá antes otra posición.")
-              + " También podés elegir algo que no caiga junto con lo que ya tenés.")
+    for nombre, limite, vale in (("la cartera de prueba", MAX_DIA_MALO, lambda x: True), ("lo que se copia en la cuenta real", MAX_REAL, lambda x: not solo_prueba(x))):
+        base, suma = [expuesto(p) for p in abiertas if vale(p)], [expuesto(o) for o in abren if vale(o)]
+        if not suma:
+            continue
+        antes, _ = riesgo_dia(base, valor, hoy)
+        despues, peor = riesgo_dia(base + suma, valor, hoy)
+        print("Día malo de %s: %.1f%% antes, %.1f%% con estas órdenes (límite %.1f%%; el peor de 60 días: %.1f%%)."
+              % (nombre, antes, despues, limite, peor))
+        if despues > limite and despues > antes:
+            mal = True
+            entra = next((k for k in range(95, 0, -5) if riesgo_dia(base + [(s, q * k / 100) for s, q in suma], valor, hoy)[0] <= limite), 0)
+            print("  - Corregir: pasa el límite. " + ("Con el %d%% del tamaño entra." % entra if entra else "No entra ni achicándola: bajá antes otra posición.")
+                  + (' O marcala con "solo_prueba": true, y no se copia en la cuenta real.' if limite == MAX_REAL else " También podés elegir algo que no caiga junto con lo que ya tenés."))
     return 1 if mal else 0
 
 

@@ -30,8 +30,8 @@ function byType(v) {
 }
 
 // Repite los últimos 60 días de mercado con la cartera entera, sin contar los stops (igual que riesgo_dia() en demo/control.py).
-// diaMalo: el cuarto peor de los 60, en % del valor. Límite: 3%.
-function riskOf(list, value, seriesOf, nowMs) {
+// diaMalo: el cuarto peor de los 60, en % del valor. Límite: 6% en la cartera de prueba y 3% en lo que se copia en la cuenta real.
+function riskOf(list, value, seriesOf, nowMs, limit) {
   const today = signals.ny(nowMs).date, H = [];
   for (const p of list) {
     const s = seriesOf(p); if (!s) return null;
@@ -39,13 +39,13 @@ function riskOf(list, value, seriesOf, nowMs) {
     d.dates.forEach(function (k, i) { if (k < today) m[k] = d.closes[i]; });
     H.push({ q: p.notional * (p.side === "short" ? -1 : 1), m: m });
   }
-  if (!H.length || !(value > 0)) return { diaMalo: 0, peorDia: 0, limite: 3 };
+  if (!H.length || !(value > 0)) return { diaMalo: 0, peorDia: 0, limite: limit };
   const days = Object.keys(H[0].m).filter(function (k) { return H.every(function (h) { return h.m[k] > 0; }); }).sort().slice(-61);
   if (days.length < 31) return null;
   const v = [];
   for (let i = 1; i < days.length; i++) v.push(H.reduce(function (a, h) { return a + h.q * (h.m[days[i]] / h.m[days[i - 1]] - 1); }, 0) / value * 100);
   v.sort(function (a, b) { return a - b; });
-  return { diaMalo: r(Math.max(0, -v[3])), peorDia: r(Math.max(0, -v[0])), limite: 3 };
+  return { diaMalo: r(Math.max(0, -v[3])), peorDia: r(Math.max(0, -v[0])), limite: limit };
 }
 
 function r(x, d) { if (x == null || !isFinite(x)) return null; const f = Math.pow(10, d == null ? 1 : d); return Math.round(x * f) / f; }
@@ -115,18 +115,20 @@ module.exports = async function handler(req, res) {
     return b ? { id: c.posId, t: c.symbol, lado: c.side, tipo: c.tipo || OLD[c.posId] || null, motivo: c.reason, dias: r((nowMs - c.closedAt) / 86400000), salida: c.exit, ahora: b.precio, resultado: c.pnl, siguio: r((b.precio / c.exit - 1) * 100 * (c.side === "short" ? -1 : 1)) } : null;
   }).filter(Boolean);
 
+  const seriesOf = function (p) { return sp[(p.asset === "cripto" ? p.symbol + "-USD" : p.symbol.replace(".", "-")).toUpperCase()]; };
   let mine = null;
   if (cartera) {
     const cashPct = cartera.equity > 0 ? cartera.cash / cartera.equity * 100 : null;
     mine = {
       valor: cartera.equity, efectivo: cartera.cash, efectivoPct: r(cashPct),
-      riesgo: riskOf(cartera.positions || [], cartera.equity, function (p) { return sp[(p.asset === "cripto" ? p.symbol + "-USD" : p.symbol.replace(".", "-")).toUpperCase()]; }, nowMs),
+      riesgo: riskOf(cartera.positions || [], cartera.equity, seriesOf, nowMs, 6),
+      riesgoReal: riskOf((cartera.positions || []).filter(function (p) { return !p.soloPrueba && p.risk !== "alto"; }), cartera.equity, seriesOf, nowMs, 3),
       porTipo: byType(cartera), esperando: cartera.pending || [], despues: despues,
       posiciones: (cartera.positions || []).map(function (p) {
         const d = p.side === "short" ? -1 : 1, b = byTicker[p.symbol] || {};
         const cap = p.entry * (1 - d * MAX_LOSS / 100 / p.lev), salida = p.stop && (p.stop - cap) * d > 0 ? p.stop : cap;
         const dist = (p.price - salida) / p.price * 100 * d;
-        return { id: p.id, t: p.symbol, lado: p.side, lev: p.lev, tipo: p.tipo || OLD[p.id] || null, balance: p.balance || null, sector: p.sector || sectores.of(p.symbol), margen: p.invested, resultado: p.pnl, resultadoPct: p.pnlPct, precio: p.price, stop: p.stop, objetivo: p.target,
+        return { id: p.id, t: p.symbol, lado: p.side, lev: p.lev, tipo: p.tipo || OLD[p.id] || null, balance: p.balance || null, soloPrueba: !!p.soloPrueba || p.risk === "alto", sector: p.sector || sectores.of(p.symbol), margen: p.invested, resultado: p.pnl, resultadoPct: p.pnlPct, precio: p.price, stop: p.stop, objetivo: p.target,
           salida: r(salida, 2), salidaPct: r(dist), salidaDias: b.tipico ? r(dist / b.tipico) : null, fund: p.fundRate != null ? r(p.fundRate * 100, 4) : b.fund != null ? b.fund : null, dias: r((nowMs - p.openedAt) / 86400000) };
       })
     };

@@ -21,7 +21,7 @@ Se busca una noticia que cambia lo que vale una empresa y que el mercado tarda d
 4. **Las finalistas**: comparar por lo menos tres ideas concretas con sus números antes de elegir, y nombrar en el resumen las que quedaron afuera y por qué. Agus dio libertad para gastar más del plan en esta cartera (22/12/2026): el tiempo extra va a investigar mejor, no a operar más seguido.
 5. **La noticia**: qué pasó, cuándo y quién lo dice, leída en esta revisión.
 6. **El gráfico**: con `/api/ticker?s=TICKER&range=3mo&hist=0`, leer la serie completa de cierres (máximos y mínimos de 3 meses, de 20 ruedas, dónde frenó antes) y con `range=5d` cómo se movió estos días. Los niveles de entrada, salida y objetivo salen de ahí.
-7. **Las cuentas**: riesgo de toda la cartera en un día malo de hasta 3%, salida a 1,5 días típicos o más, objetivo al menos 1,5 veces más lejos que la salida, financiamiento, fecha del balance.
+7. **Las cuentas**: riesgo de toda la cartera en un día malo de hasta 6% (3% en lo que se copia en la cuenta real), salida a 1,5 días típicos o más, objetivo al menos 1,5 veces más lejos que la salida, financiamiento, fecha del balance.
 8. **La contra**: la mejor razón para no hacerla, escrita en el `why`. Si pesa más que la idea, no se hace.
 9. `python3 demo/control.py`.
 
