@@ -38,7 +38,7 @@ Costos y realismo:
 ## Cómo se ejecuta una orden
 
 1. La escribís en `demo/orders.json` (lista `orders`, agregando al final) y hacés commit y push a `main`.
-2. Vercel publica en un minuto. Cada minuto, `/api/rapid` lee las órdenes nuevas y las ejecuta **al precio de ese momento**. No hay órdenes con precio límite.
+2. El servidor la baja en un minuto. Cada minuto, `/api/rapid` lee las órdenes nuevas y las ejecuta **al precio de ese momento**. No hay órdenes con precio límite.
 3. El Radar le avisa a Agus por Telegram cada operación, con tu "por qué". También avisa las liquidaciones, los stops, los objetivos y las órdenes rechazadas.
 4. Una orden que no se puede ejecutar (por ejemplo, con el mercado cerrado) queda esperando hasta 4 días; después se rechaza.
 
@@ -93,6 +93,7 @@ Para sacar el stop o el objetivo, mandalo en 0.
 
 ## Qué mirar antes de decidir
 
+- **Empezá por la mesa**: `https://bursatil.157-151-157-152.sslip.io/api/mesa` (pedido de Agus del 22/12/2026). En una sola lectura trae tu cartera (efectivo, cuánto falta invertir para no pasar el 40% y a cuántos días típicos está la salida de cada posición), cómo viene cada sector y, de todas las acciones que se vigilan, cuánto corrieron, cuánto se mueven en un día típico, el financiamiento y el apalancamiento máximo que pasa el control (`levMax`; 0 es que se mueve demasiado). Bajala con curl a un archivo y ordenala con python, así no gastás de más. **Mirá todos los sectores antes de elegir**, no solo tecnología: compará al menos una idea de dos sectores que no tengas. La mesa solo muestra números; la idea y la noticia que la sostiene las ponés vos. Si no responde, seguí con lo de abajo.
 - **Estado de tu cartera**: `https://bursatil.157-151-157-152.sslip.io/api/demo`. Ahí están el efectivo, las posiciones abiertas con su resultado, el precio de liquidación, las operaciones cerradas, los días y las órdenes rechazadas.
 - **Lo que aprendiste**: `demo/aprendizaje.md`. Leelo siempre antes de operar.
 - **Mercado y señales del Radar** (todo es opcional; usá tu criterio):
@@ -133,7 +134,9 @@ Después de escribir las órdenes en `demo/orders.json` y **antes del commit**, 
 - Si termina con 0 ("bien"), podés subir. Si dice **Corregir**, cambiá la orden y volvé a correrlo hasta que pase: no subas una apertura que no pasó. Si no pudo leer los datos (termina con 2), no abras nada en esa revisión; los cierres y ajustes sí se pueden subir (sacá las aperturas del archivo). Estas dos cosas mandan sobre el tope de 40% de efectivo: si por eso queda arriba, decilo en el resumen.
 - Qué exige: que la salida (tu stop, o el corte de 30% del margen de BingX si está más cerca) quede a 1,5 movimientos diarios típicos o más; y no más de dos posiciones en la misma dirección y el mismo sector, salvo que agregues `"sector_ok"` con el motivo.
 - Qué avisa sin frenar: que el activo ya corrió 3% o más en el día a favor de la orden. Se puede entrar, pero el `why` tiene que decir qué noticia lo sostiene.
-- Cada apertura lleva también el campo `"sector"` (por ejemplo `"chips e IA"`, `"bancos"`, `"petróleo"`, `"cripto"`), siempre escrito igual.
+- Cada apertura lleva también el campo `"sector"`, escrito igual que en `/api/mesa` (por ejemplo `"chips e IA"`, `"bancos y finanzas"`, `"petróleo y energía"`, `"cripto"`).
+- Cada apertura de una acción lleva `"balance"`: la fecha del próximo balance (`"AAAA-MM-DD"`, buscada con WebSearch; si es estimada, usala igual y decilo en el `why`), o `"no tiene"` si es un fondo. Si cae dentro de 14 días, el control avisa: el salto de un balance pasa por encima del stop. En cada revisión fijate también si alguna posición abierta presenta esta semana.
+- También avisa, sin frenar, si el financiamiento cobra más de 0,03% cada 8 horas en tu contra.
 - Las operaciones sin stop siguen permitidas. Si hace falta bajar el riesgo, bajá primero el apalancamiento y dejá el margen, así también cumplís el tope de efectivo.
 - No cambies `demo/control.py` durante una revisión para que una orden pase. Si creés que una regla está mal, anotalo en `demo/aprendizaje.md` con los números.
 

@@ -10,6 +10,7 @@
 const futures = require("./_futures");
 const learn = require("./_learn");
 const store = require("./_store");
+const sectores = require("./_sectores");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 const YAHOO = ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"];
 
@@ -457,8 +458,17 @@ async function autoUniverse(map, fixed, max, nowMs) {
   // Solo las que siguen en BingX; las que BingX sumó después van al final.
   const ranked = saved ? saved.list.filter(function (t) { return has[t]; }) : [];
   ranked.forEach(function (t) { delete has[t]; });
-  return ranked.concat(all.filter(function (t) { return has[t]; })).filter(function (t) { return !skip[t]; })
-    .map(function (t) { return TICKER_ALIAS[t] || t; }).slice(0, Math.max(0, max));
+  const pool = ranked.concat(all.filter(function (t) { return has[t]; })).filter(function (t) { return !skip[t] && !sectores.isLevered(t); });
+  return spread(pool, Math.max(0, max)).map(function (t) { return TICKER_ALIAS[t] || t; });
+}
+// Reparte el cupo: primero los lugares reservados por sector (las más operadas de cada uno) y el resto por volumen, sin
+// mirar el sector. Queda en orden de volumen.
+function spread(list, max) {
+  const left = Object.assign({}, sectores.RESERVE), take = {};
+  let n = 0;
+  list.forEach(function (t) { const s = sectores.of(t); if (n < max && left[s] > 0) { left[s]--; take[t] = true; n++; } });
+  list.forEach(function (t) { if (n < max && !take[t]) { take[t] = true; n++; } });
+  return list.filter(function (t) { return take[t]; });
 }
 
 // Velas de 5 minutos del perpetuo de BingX, con el mismo formato que Yahoo (segundos).
@@ -971,6 +981,6 @@ async function run(opts) {
 
 module.exports = {
   run: run, markSent: markSent, sessionBars: sessionBars, yahooChart: yahooChart, bingx5m: bingx5m, closeMin: closeMin, nyToUtc: nyToUtc, histMark: histMark, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels, mergeLevels: mergeLevels,
-  SETUPS: SETUPS, isTradingDay: isTradingDay, yahooSpark: yahooSpark, setupLearn: setupLearn, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse, rankUniverse: rankUniverse, autoUniverse: autoUniverse,
+  SETUPS: SETUPS, isTradingDay: isTradingDay, yahooSpark: yahooSpark, setupLearn: setupLearn, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse, rankUniverse: rankUniverse, autoUniverse: autoUniverse, dailyCloses: dailyCloses, rsiSeries: rsiSeries,
   _test: { isBest: isBest, rsi: rsi, rsiSeries: rsiSeries, setupFacts: setupFacts, setupEvents: setupEvents, setupOdds: setupOdds, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levLine: levLine, setupScore: setupScore, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };

@@ -15,9 +15,10 @@ API = "https://bursatil.157-151-157-152.sslip.io/api/"
 MIN_VECES = 1.5      # distancia mínima a la salida, en movimientos diarios típicos
 MAX_MARGEN = 30.0    # BingX corta cuando se pierde este % del margen (regla de Agus)
 YA_CORRIO = 3.0      # % del día a favor de la orden desde el que hay que explicar la entrada
+MAX_FUND = 0.03      # % cada 8 horas en contra desde el que se avisa (aprendizaje del 14/12)
 MAX_SECTOR = 2       # posiciones en la misma dirección y el mismo sector sin explicación extra
 SECTORES = {"NVDA": "chips e IA", "AVGO": "chips e IA", "ORCL": "chips e IA", "JBL": "chips e IA", "MU": "chips e IA",
-            "AMD": "chips e IA", "XOM": "petróleo", "TLT": "bonos", "TSLA": "autos", "JPM": "bancos", "BTC": "cripto", "ETH": "cripto"}
+            "AMD": "chips e IA", "XOM": "petróleo y energía", "TLT": "bonos", "TSLA": "autos", "JPM": "bancos y finanzas", "BTC": "cripto", "ETH": "cripto"}
 
 
 def leer(url):
@@ -68,7 +69,7 @@ def main():
         signo = 1 if o["side"] == "long" else -1
         y = s + "-USD" if o.get("asset") == "cripto" and not s.endswith("-USD") else s
         tip, cierre = tipico(y, o["at"][:10])
-        t = leer(API + "ticker?hist=0&range=1d&s=" + y)
+        t = leer(API + "ticker?hist=0&range=1d&fund=1&s=" + y)
         precio = (t.get("perp") or {}).get("price") or t["price"]
         corrio = (precio / cierre - 1) * 100 * signo
         errores, avisos = [], []
@@ -92,9 +93,27 @@ def main():
         if corrio >= YA_CORRIO:
             avisos.append("ya corrió %.1f%% hoy a favor de la orden. No está prohibido (varias de las mejores fueron así), "
                           "pero el why tiene que decir qué noticia lo sostiene y por qué puede seguir." % corrio)
+        fund = (t.get("perp") or {}).get("fundRatePct")
+        if fund is not None and fund * signo > MAX_FUND:
+            avisos.append("el financiamiento cobra %.3f%% cada 8 horas en tu contra (cerca de %.1f%% del margen por día). "
+                          "Achicá el plazo, bajá el apalancamiento o elegí otro activo." % (fund * signo, fund * signo * 3 * lev))
+        if o.get("asset") != "cripto":
+            bal = str(o.get("balance") or "").strip()
+            if not bal:
+                errores.append('falta el campo "balance": la fecha del próximo balance (AAAA-MM-DD), o "no tiene" si es un fondo.')
+            elif bal != "no tiene":
+                try:
+                    faltan = (datetime.strptime(bal, "%Y-%m-%d") - datetime.strptime(o["at"][:10], "%Y-%m-%d")).days
+                    if faltan < 0:
+                        errores.append('la fecha de "balance" (%s) ya pasó: buscá la próxima.' % bal)
+                    elif faltan <= 14:
+                        avisos.append("presenta balance en %d días (%s). Decí en el why si salís antes o si esa es la apuesta: "
+                                      "un salto en el balance pasa por encima del stop." % (faltan, bal))
+                except ValueError:
+                    errores.append('"balance" tiene que ser AAAA-MM-DD o "no tiene".')
         sec = sector(o)
         if not sec:
-            errores.append('falta el campo "sector" (por ejemplo "bancos").')
+            errores.append('falta el campo "sector" (el que figura en /api/mesa, por ejemplo "bancos y finanzas").')
         else:
             otras = [p for p in abiertas + [x for x in abren if x is not o] if p["side"] == o["side"] and sector(p) == sec]
             if len(otras) >= MAX_SECTOR and not o.get("sector_ok"):
