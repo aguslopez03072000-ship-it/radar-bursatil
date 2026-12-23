@@ -60,7 +60,6 @@ Podés dejar una apertura esperando un precio. El servidor la mira cada minuto y
 - Las de acciones se cumplen solo con Wall Street abierto, desde 5 minutos después de la apertura, salvo `"fuera_de_rueda": true`. Las de cripto, a toda hora.
 - Si el precio pasa de largo más de 1,5%, no lo persigue: espera que vuelva. Si al cumplirse no alcanza el efectivo, o ya hay dos posiciones iguales en el sector, sigue esperando hasta vencer. No reserva efectivo: podés dejar una idea lista para cuando un stop libere plata.
 - En el `why` decí por qué ese precio, no solo por qué el activo. Revisalas en cada revisión: si la razón cambió, cancelala con `{"id": "...", "at": "...", "action": "cancel", "order": "<id de la orden>", "why": "..."}`.
-- No cuentan como invertidas para el tope de 40% de efectivo.
 - En `/api/demo` están en `pending` (y las comunes que esperan la apertura, en `queued`). Las que vencieron o cancelaste están en `notOpened`: que no aparezcan como posición no significa que la lectura sea vieja.
 - Hasta 4 esperando a la vez, y nunca una que se cumpla con la misma noticia que ya tenés puesta en otra posición.
 
@@ -113,7 +112,7 @@ Para sacar el stop o el objetivo, mandalo en 0.
 
 **Tres revisiones en días hábiles** (desde el 23/12/2026): 12:37, 14:37 y 17:37. La de las 12:37 es para reaccionar a la apertura. En sábados, domingos y feriados de Wall Street, la de las 12:37 no hace nada: mandá el latido con estado=ok y terminá.
 
-- **Empezá por la mesa**: `https://bursatil.157-151-157-152.sslip.io/api/mesa` (pedido de Agus del 22/12/2026). En una sola lectura trae tu cartera (efectivo, cuánto falta invertir para no pasar el 40% y a cuántos días típicos está la salida de cada posición), cómo viene cada sector y, de todas las acciones que se vigilan, cuánto corrieron, cuánto se mueven en un día típico, el financiamiento y el apalancamiento máximo que pasa el control (`levMax`; 0 es que se mueve demasiado). Bajala con curl a un archivo y ordenala con python, así no gastás de más. **Mirá todos los sectores antes de elegir**, no solo tecnología: compará al menos una idea de dos sectores que no tengas. La mesa solo muestra números; la idea y la noticia que la sostiene las ponés vos. Si no responde, seguí con lo de abajo.
+- **Empezá por la mesa**: `https://bursatil.157-151-157-152.sslip.io/api/mesa` (pedido de Agus del 22/12/2026). En una sola lectura trae tu cartera (efectivo, órdenes que esperan, resultado por tipo de idea y a cuántos días típicos está la salida de cada posición), cómo viene cada sector y, de todas las acciones que se vigilan, cuánto corrieron, cuánto se mueven en un día típico, el financiamiento y el apalancamiento máximo que pasa el control (`levMax`; 0 es que se mueve demasiado). Bajala con curl a un archivo y ordenala con python, así no gastás de más. **Mirá todos los sectores antes de elegir**, no solo tecnología: compará al menos una idea de dos sectores que no tengas. La mesa solo muestra números; la idea y la noticia que la sostiene las ponés vos. Si no responde, seguí con lo de abajo.
 - **Estado de tu cartera**: `https://bursatil.157-151-157-152.sslip.io/api/demo`. Ahí están el efectivo, las posiciones abiertas con su resultado, el precio de liquidación, las operaciones cerradas, los días y las órdenes rechazadas.
 - **Lo que aprendiste**: `demo/aprendizaje.md`. Leelo siempre antes de operar.
 - **Mercado y señales del Radar** (todo es opcional; usá tu criterio):
@@ -133,6 +132,10 @@ Agus pidió explícitamente que no todas las operaciones sean prudentes ni lleve
 
 Como referencia, con la meta de x3 la cartera tiene que ser agresiva: lo normal es tener posiciones de riesgo medio y alto, y que entre todas las de riesgo alto sumen hasta 50% de la cartera en margen. Sin stop no significa sin plan: decí igual en el fundamento qué te haría cerrar.
 
+## Cuánto invertir
+
+Desde el 22/12/2026 Agus sacó el tope de 40% de efectivo: vos decidís qué parte de la cartera está invertida. Ninguna posición se abre ni se agranda para gastar efectivo; entra si la idea vale por sí sola y pasa el control. Si terminás una revisión con más de 60% en efectivo, contá en el resumen qué ideas miraste y por qué no entraste.
+
 ## Disciplina
 
 Estas son guías tuyas, no reglas del sistema; podés apartarte si lo explicás en el `why`:
@@ -151,14 +154,14 @@ Después de escribir las órdenes en `demo/orders.json` y **antes del commit**, 
 
     python3 demo/control.py
 
-- Si termina con 0 ("bien"), podés subir. Si dice **Corregir**, cambiá la orden y volvé a correrlo hasta que pase: no subas una apertura que no pasó. Si no pudo leer los datos (termina con 2), no abras nada en esa revisión; los cierres y ajustes sí se pueden subir (sacá las aperturas del archivo). Estas dos cosas mandan sobre el tope de 40% de efectivo: si por eso queda arriba, decilo en el resumen.
+- Si termina con 0 ("bien"), podés subir. Si dice **Corregir**, cambiá la orden y volvé a correrlo hasta que pase: no subas una apertura que no pasó. Si no pudo leer los datos (termina con 2), no abras nada en esa revisión; los cierres y ajustes sí se pueden subir (sacá las aperturas del archivo).
 - Qué exige: que la salida (tu stop, o el corte de 30% del margen de BingX si está más cerca) quede a 1,5 movimientos diarios típicos o más; y no más de dos posiciones en la misma dirección y el mismo sector, salvo que agregues `"sector_ok"` con el motivo.
 - Qué avisa sin frenar: que el activo ya corrió 3% o más en el día a favor de la orden. Se puede entrar, pero el `why` tiene que decir qué noticia lo sostiene.
 - Cada apertura lleva también el campo `"sector"`, escrito igual que en `/api/mesa` (por ejemplo `"chips e IA"`, `"bancos y finanzas"`, `"petróleo y energía"`, `"cripto"`).
 - Cada apertura de una acción lleva `"balance"`: la fecha del próximo balance (`"AAAA-MM-DD"`, buscada con WebSearch; si es estimada, usala igual y decilo en el `why`), o `"no tiene"` si es un fondo. Si cae dentro de 14 días, el control avisa: el salto de un balance pasa por encima del stop. En cada revisión fijate también si alguna posición abierta presenta esta semana.
 - Cada apertura lleva `"tipo"` (`balance`, `noticia`, `tendencia`, `rebote` o `cobertura`, ver `demo/ESTRATEGIA.md`), y el objetivo tiene que estar al menos 1,5 veces más lejos que la salida.
 - También avisa, sin frenar, si el financiamiento cobra más de 0,03% cada 8 horas en tu contra.
-- Las operaciones sin stop siguen permitidas. Si hace falta bajar el riesgo, bajá primero el apalancamiento y dejá el margen, así también cumplís el tope de efectivo.
+- Las operaciones sin stop siguen permitidas. Si hace falta bajar el riesgo, bajá primero el apalancamiento.
 - No cambies `demo/control.py` durante una revisión para que una orden pase. Si creés que una regla está mal, anotalo en `demo/aprendizaje.md` con los números.
 
 ## Después de cada revisión

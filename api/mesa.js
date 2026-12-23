@@ -14,7 +14,6 @@ const rapid = require("./rapid");
 const EXTRA = ["SPY", "QQQ", "TLT"];               // además de las acciones, si tienen perpetuo
 const CRYPTO = ["BTC", "ETH", "SOL"];
 const MAX_LOSS = 30, MIN_DAYS = 1.5;               // regla del 30% del margen y mínimo de demo/control.py
-const MAX_CASH = 40;                               // % de efectivo (regla de Agus)
 
 // Tipo de idea de las operaciones de antes del 23/12/2026, que no lo llevaban anotado.
 const OLD = { "2026-12-06-1959-1": "rebote", "2026-12-07-1440-2": "noticia", "2026-12-10-1440-2": "tendencia", "2026-12-10-1440-3": "tendencia", "2026-12-11-1440-2": "noticia", "2026-12-14-1440-1": "cobertura", "2026-12-14-1440-2": "cobertura", "2026-12-14-1440-3": "balance", "2026-12-14-1440-4": "rebote", "2026-12-14-1445-2": "cobertura", "2026-12-15-1440-3": "cobertura", "2026-12-15-1440-4": "balance", "2026-12-16-1445-5": "balance", "2026-12-17-1441-4": "noticia", "2026-12-17-1441-5": "noticia", "2026-12-17-1740-4": "cobertura", "2026-12-18-1441-3": "tendencia", "2026-12-18-1441-4": "tendencia", "2026-12-21-1441-1": "tendencia", "2026-12-22-1443-1": "noticia" };
@@ -93,7 +92,6 @@ module.exports = async function handler(req, res) {
     const cashPct = cartera.equity > 0 ? cartera.cash / cartera.equity * 100 : null;
     mine = {
       valor: cartera.equity, efectivo: cartera.cash, efectivoPct: r(cashPct),
-      faltaInvertir: cashPct > MAX_CASH ? r(cartera.cash - cartera.equity * MAX_CASH / 100, 0) : 0,
       porTipo: byType(cartera), esperando: cartera.pending || [],
       posiciones: (cartera.positions || []).map(function (p) {
         const d = p.side === "short" ? -1 : 1, b = byTicker[p.symbol] || {};
