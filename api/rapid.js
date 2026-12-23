@@ -68,7 +68,6 @@ function bingxStockCandidates(map, skip) {
 }
 const CANDLE_MIN = 1;
 const MAX_TICKERS = 150; // tope de acciones vigiladas (lista fija + automática)
-const YAHOO_ALIAS = { BRKB: "BRK-B", BRKA: "BRK-A", BFB: "BF-B" };
 const REF_TTL = 10 * 60 * 1000;
 const refCache = {};
 const SYMBOL_OK = /^[A-Z0-9.\-]{1,10}$/;
@@ -513,9 +512,8 @@ module.exports = async function handler(req, res) {
   const maps = await futures.futuresMaps();
   // Lista automática: además de la lista fija, todas las acciones que tienen perpetuo en BingX hoy
   // (contratos NCSK<TICKER>2USD). Así la lista no queda vieja cuando BingX suma acciones nuevas.
-  const fixedNorm = {};
-  fixed.forEach(function (t) { fixedNorm[normTicker(t)] = true; });
-  const auto = signals.stockUniverse(maps.bingx).filter(function (t) { return !fixedNorm[t]; }).map(function (t) { return YAHOO_ALIAS[t] || t; }).slice(0, Math.max(0, MAX_TICKERS - fixed.length));
+  // Entran las que más se operan (ver autoUniverse en _signals.js).
+  const auto = await signals.autoUniverse(maps.bingx, fixed, MAX_TICKERS - fixed.length, nowMs);
   const base = fixed.concat(auto);
   const [refs0, wl] = await Promise.all([pool(base, 10, cachedRef), wlP]);
   // Fuera de la rueda se suman las acciones de BingX que se están moviendo, aunque no estén en la lista.

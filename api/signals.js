@@ -24,11 +24,8 @@ module.exports = async function handler(req, res) {
     store.enabled() ? store.hgetall("radar:levels").catch(function () { return {}; }) : {}
   ]);
   const levelsDoc = signals.mergeLevels(levelsFile, botLevels);
-  // Lista fija + todas las acciones con perpetuo en BingX (como /api/rapid).
-  const norm = {};
-  fixed.forEach(function (t) { norm[t.replace(/[.\-]/g, "")] = true; });
-  const ALIAS = { BRKB: "BRK-B", BRKA: "BRK-A", BFB: "BF-B" };
-  const tickers = fixed.concat(signals.stockUniverse(maps.bingx).filter(function (t) { return !norm[t]; }).map(function (t) { return ALIAS[t] || t; })).slice(0, 150);
+  // Lista fija + las acciones con perpetuo en BingX que más se operan (como /api/rapid).
+  const tickers = fixed.concat(await signals.autoUniverse(maps.bingx, fixed, 150 - fixed.length, nowMs));
   const perps = {};
   tickers.forEach(function (t) { const d = signals.directPerp(maps.bingx, t); if (d) perps[t] = d.symbol; });
   const levels = signals.cleanLevels(levelsDoc, nowMs);
@@ -68,6 +65,7 @@ module.exports = async function handler(req, res) {
   res.status(200).json({
     updated: new Date(nowMs).toISOString(),
     bingxOk: !!maps.bingx,
+    tickers: tickers, // las que se vigilan: la lista fija y las que más se operan en BingX
     setups: { asOf: setups.asOf || null, fetched: setups.fetched || 0, scanned: setups.scanned || tickers.length, oddsSince: setups.oddsSince || null, hits: hits, error: setups.error || null },
     orb: { active: !!(orb && orb.active), reason: (orb && orb.reason) || null, expired: !!(orb && orb.expired), error: (orb && orb.error) || null, checked: (orb && orb.checked) || 0, breaks: breaks },
     journal: diary,

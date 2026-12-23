@@ -9,6 +9,7 @@
 
 const futures = require("./_futures");
 const learn = require("./_learn");
+const store = require("./_store");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 const YAHOO = ["https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com"];
 
@@ -422,6 +423,42 @@ function stockUniverse(map) {
   const out = [];
   Object.keys(map).forEach(function (k) { const m = /^NCSK([A-Z]{1,6})\d?USD$/.exec(k); if (m && out.indexOf(m[1]) === -1) out.push(m[1]); });
   return out.sort();
+}
+// Lista automática: las acciones con perpetuo en BingX que más se operan (US$ en 24 horas), sin las de la lista fija.
+// Se arma una vez por rueda, después del cierre de Wall Street, y queda fija hasta el cierre siguiente, así no entran y
+// salen acciones cada minuto ni la cambia el poco volumen del fin de semana. Hasta el 22/12/2026 iba por orden
+// alfabético y el cupo se terminaba en la I.
+const UNIVERSE = "radar:universe";
+const TICKER_ALIAS = { BRKB: "BRK-B", BRKA: "BRK-A", BFB: "BF-B" };
+let universeMem = null;
+function rankUniverse(map) {
+  const vol = {};
+  Object.keys(map || {}).forEach(function (k) { const m = /^NCSK([A-Z]{1,6})\d?USD$/.exec(k); if (m) vol[m[1]] = Math.max(vol[m[1]] || 0, +map[k].vol || 0); });
+  if (!Object.keys(vol).some(function (t) { return vol[t] > 0; })) return null; // BingX no mandó el volumen
+  return stockUniverse(map).sort(function (a, b) { return vol[b] - vol[a] || (a < b ? -1 : 1); });
+}
+async function autoUniverse(map, fixed, max, nowMs) {
+  if (!map) return [];
+  const now = ny(nowMs);
+  let saved = universeMem;
+  if (!saved && store.enabled()) saved = await store.getJSON(UNIVERSE).catch(function () { return null; });
+  const due = !saved || (isTradingDay(now.date) && now.mins >= 16 * 60 + 15 && saved.date !== now.date);
+  if (due) {
+    const list = rankUniverse(map);
+    if (list) {
+      saved = { date: now.date, at: nowMs, list: list };
+      if (store.enabled()) await store.setJSON(UNIVERSE, saved).catch(function () {});
+    }
+  }
+  universeMem = saved || null;
+  const all = stockUniverse(map), has = {}, skip = {};
+  all.forEach(function (t) { has[t] = true; });
+  fixed.forEach(function (t) { skip[String(t).toUpperCase().replace(/[.\-]/g, "")] = true; });
+  // Solo las que siguen en BingX; las que BingX sumó después van al final.
+  const ranked = saved ? saved.list.filter(function (t) { return has[t]; }) : [];
+  ranked.forEach(function (t) { delete has[t]; });
+  return ranked.concat(all.filter(function (t) { return has[t]; })).filter(function (t) { return !skip[t]; })
+    .map(function (t) { return TICKER_ALIAS[t] || t; }).slice(0, Math.max(0, max));
 }
 
 // Velas de 5 minutos del perpetuo de BingX, con el mismo formato que Yahoo (segundos).
@@ -934,6 +971,6 @@ async function run(opts) {
 
 module.exports = {
   run: run, markSent: markSent, sessionBars: sessionBars, yahooChart: yahooChart, bingx5m: bingx5m, closeMin: closeMin, nyToUtc: nyToUtc, histMark: histMark, sent: sent, dailySetups: dailySetups, orbScan: orbScan, orbHistory: orbHistory, historyVerdict: historyVerdict, levelScan: levelScan, cleanLevels: cleanLevels, mergeLevels: mergeLevels,
-  SETUPS: SETUPS, isTradingDay: isTradingDay, yahooSpark: yahooSpark, setupLearn: setupLearn, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse,
+  SETUPS: SETUPS, isTradingDay: isTradingDay, yahooSpark: yahooSpark, setupLearn: setupLearn, ny: ny, directPerp: directPerp, stockUniverse: stockUniverse, rankUniverse: rankUniverse, autoUniverse: autoUniverse,
   _test: { isBest: isBest, rsi: rsi, rsiSeries: rsiSeries, setupFacts: setupFacts, setupEvents: setupEvents, setupOdds: setupOdds, findSetups: findSetups, dailyCloses: dailyCloses, sessionBars: sessionBars, orbState: orbState, freshOrb: freshOrb, orbMessage: orbMessage, crossed: crossed, fullSessions: fullSessions, historyStats: historyStats, historyLine: historyLine, levLine: levLine, setupScore: setupScore, levelMessage: levelMessage, parseCurrentFeed: parseCurrentFeed, secMessage: secMessage, setupsMessage: setupsMessage, parseChart: parseChart, parseSpark: parseSpark, sparkCandidate: sparkCandidate, bingx5m: bingx5m, nyToUtc: nyToUtc, wasSent: wasSent, sent: sent }
 };
