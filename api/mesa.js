@@ -29,6 +29,25 @@ function byType(v) {
   return Object.keys(T).map(function (k) { T[k].resultado = r(T[k].resultado, 2); return T[k]; }).sort(function (a, b) { return b.resultado - a.resultado; });
 }
 
+// Repite los últimos 60 días de mercado con la cartera entera, sin contar los stops (igual que riesgo_dia() en demo/control.py).
+// diaMalo: el cuarto peor de los 60, en % del valor. Límite: 3%.
+function riskOf(list, value, seriesOf, nowMs) {
+  const today = signals.ny(nowMs).date, H = [];
+  for (const p of list) {
+    const s = seriesOf(p); if (!s) return null;
+    const d = signals.dailyCloses(s, nowMs), m = {};
+    d.dates.forEach(function (k, i) { if (k < today) m[k] = d.closes[i]; });
+    H.push({ q: p.notional * (p.side === "short" ? -1 : 1), m: m });
+  }
+  if (!H.length || !(value > 0)) return { diaMalo: 0, peorDia: 0, limite: 3 };
+  const days = Object.keys(H[0].m).filter(function (k) { return H.every(function (h) { return h.m[k] > 0; }); }).sort().slice(-61);
+  if (days.length < 31) return null;
+  const v = [];
+  for (let i = 1; i < days.length; i++) v.push(H.reduce(function (a, h) { return a + h.q * (h.m[days[i]] / h.m[days[i - 1]] - 1); }, 0) / value * 100);
+  v.sort(function (a, b) { return a - b; });
+  return { diaMalo: r(Math.max(0, -v[3])), peorDia: r(Math.max(0, -v[0])), limite: 3 };
+}
+
 function r(x, d) { if (x == null || !isFinite(x)) return null; const f = Math.pow(10, d == null ? 1 : d); return Math.round(x * f) / f; }
 function median(a) { const s = a.filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; }), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; }
 
@@ -101,6 +120,7 @@ module.exports = async function handler(req, res) {
     const cashPct = cartera.equity > 0 ? cartera.cash / cartera.equity * 100 : null;
     mine = {
       valor: cartera.equity, efectivo: cartera.cash, efectivoPct: r(cashPct),
+      riesgo: riskOf(cartera.positions || [], cartera.equity, function (p) { return sp[(p.asset === "cripto" ? p.symbol + "-USD" : p.symbol.replace(".", "-")).toUpperCase()]; }, nowMs),
       porTipo: byType(cartera), esperando: cartera.pending || [], despues: despues,
       posiciones: (cartera.positions || []).map(function (p) {
         const d = p.side === "short" ? -1 : 1, b = byTicker[p.symbol] || {};

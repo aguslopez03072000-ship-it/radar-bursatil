@@ -17,6 +17,7 @@ MAX_MARGEN = 30.0    # BingX corta cuando se pierde este % del margen (regla de 
 YA_CORRIO = 3.0      # % del día a favor de la orden desde el que hay que explicar la entrada
 MAX_FUND = 0.03      # % cada 8 horas en contra desde el que se avisa (aprendizaje del 14/12)
 MIN_RELACION = 1.5   # el objetivo tiene que estar al menos 1,5 veces más lejos que la salida
+MAX_DIA_MALO = 3.0   # % de la cartera: lo que se perdería en un día malo (ver riesgo_dia()), regla del 22/12 a pedido de Agus
 MAX_PARTE = 35.0     # % de la cartera en una posición
 TIPOS = ("balance", "noticia", "tendencia", "rebote", "cobertura")
 MAX_SECTOR = 2       # posiciones en la misma dirección y el mismo sector sin explicación extra
@@ -41,6 +42,40 @@ def tipico(simbolo, hoy):
     if len(c) < 21:
         raise RuntimeError("faltan cierres de " + simbolo)
     return sum(abs(c[i] / c[i - 1] - 1) * 100 for i in range(-20, 0)) / 20, c[-1]
+
+
+HIST = {}
+
+
+def cierres(simbolo, hoy):
+    if simbolo not in HIST:
+        d = leer(API + "ticker?hist=0&range=6mo&s=" + simbolo)
+        HIST[simbolo] = {datetime.fromtimestamp(t / 1000, timezone.utc).date().isoformat(): p for t, p in d.get("points", []) if p}
+    return {f: p for f, p in HIST[simbolo].items() if f < hoy}
+
+
+def riesgo_dia(cartera, valor, hoy):
+    """Repite los últimos 60 días de mercado con esta cartera entera, sin contar los stops. Devuelve (día malo, peor día) en %
+    del valor: el día malo es el cuarto peor de los 60, algo que pasa más o menos una vez cada tres semanas.
+    cartera: [(símbolo, posición en US$ con signo)]. Mira todo junto, así ve cuando varias posiciones caen a la vez."""
+    if not cartera:
+        return 0.0, 0.0
+    h = {s: cierres(s, hoy) for s, _ in cartera}
+    dias = sorted(set.intersection(*[set(x) for x in h.values()]))[-61:]
+    if len(dias) < 31:
+        raise RuntimeError("faltan cierres para medir el riesgo de la cartera (%d días en común)" % len(dias))
+    r = sorted(sum(q * (h[s][b] / h[s][a] - 1) for s, q in cartera) / valor * 100 for a, b in zip(dias, dias[1:]))
+    return max(0.0, -r[min(3, len(r) - 1)]), max(0.0, -r[0])
+
+
+def yahoo(o):
+    s = o["symbol"]
+    return s + "-USD" if o.get("asset") == "cripto" and not s.endswith("-USD") else s
+
+
+def expuesto(o):
+    monto = o.get("notional") or float(o.get("usd") or 0) * float(o.get("lev") or 1)
+    return (yahoo(o), monto * (1 if o["side"] == "long" else -1))
 
 
 def sector(o):
@@ -156,6 +191,18 @@ def main():
             print("  - Corregir: " + e)
         for a in avisos:
             print("  - Ojo: " + a)
+    # Toda la cartera junta: cuánto se perdería en un día malo. Una apertura que baja ese riesgo (una cobertura) siempre pasa.
+    hoy, valor = max(o["at"][:10] for o in abren), demo["equity"]
+    base = [expuesto(p) for p in abiertas]
+    antes, _ = riesgo_dia(base, valor, hoy)
+    despues, peor = riesgo_dia(base + [expuesto(o) for o in abren], valor, hoy)
+    print("Riesgo de la cartera en un día malo: %.1f%% antes, %.1f%% con estas órdenes (límite %.1f%%; el peor de 60 días: %.1f%%)."
+          % (antes, despues, MAX_DIA_MALO, peor))
+    if despues > MAX_DIA_MALO and despues > antes:
+        mal = True
+        entra = next((k for k in range(95, 0, -5) if riesgo_dia(base + [(s, q * k / 100) for s, q in map(expuesto, abren)], valor, hoy)[0] <= MAX_DIA_MALO), 0)
+        print("  - Corregir: pasa el límite. " + ("Con el %d%% del tamaño entra." % entra if entra else "No entra ni achicándola: bajá antes otra posición.")
+              + " También podés elegir algo que no caiga junto con lo que ya tenés.")
     return 1 if mal else 0
 
 
