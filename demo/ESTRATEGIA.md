@@ -31,9 +31,9 @@ Si la idea es buena pero el precio no, se deja una orden a un precio en vez de p
 
 `/api/mesa` trae `cartera.porTipo`: operaciones, cuántas ganan y resultado de cada tipo. Los domingos, compararlo con el S&P 500 y con bitcoin y anotarlo en `demo/aprendizaje.md`. Con 10 operaciones de un tipo y resultado negativo, ese tipo va con la mitad del margen; con 20, se deja o se cambia la regla. Un tipo que gana no se agranda antes de tener 20.
 
-## El estudio de los domingos
+## Aprender de cada salida
 
-Todos los domingos a las 18:47 una tarea aparte estudia la cartera sin operar: repasa cada salida con `cartera.despues` de `/api/mesa` (cuánto siguió el precio después de cerrar), controla si las reglas ayudan y prueba **una** pregunta con historia de precios. El detalle queda en `demo/estudios.md` y la conclusión en `demo/aprendizaje.md`. Leé el último estudio en la primera revisión de cada semana.
+En cada revisión mirá `cartera.despues` de `/api/mesa`: cuánto siguió el precio a favor de la posición después de cerrarla (positivo, salí antes de tiempo; negativo, la salida evitó una pérdida). Sirve para juzgar las salidas con varias juntas, no de a una.
 
 Para no engañarse: una regla nueva se prueba contra todas las operaciones y con historia, no contra la última pérdida; se anota cuántas variantes se probaron (con muchas, alguna siempre gana por azar); y se mide en datos distintos de los que la inspiraron.
 

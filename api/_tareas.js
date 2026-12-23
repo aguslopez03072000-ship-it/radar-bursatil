@@ -21,7 +21,6 @@ const TASKS = [
   { id: "finde", name: "Alertas fin de semana (BingX 24/7)", days: WEEKEND, times: ["10:20", "21:20"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
   { id: "bitcoin", name: "Alerta bitcoin ±10% (diaria)", days: ALL, times: ["8:17"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
   { id: "cartera", name: "Cartera de Claude", days: ALL, times: ["12:37", "14:37", "17:37"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
-  { id: "estudio", name: "Estudio semanal de la Cartera de Claude", days: [0], times: ["18:47"], since: Date.parse("2026-12-23T00:00:00-03:00") }, // pedido de Agus del 22/12
   { id: "tokens", name: "Cartera de tokens de Claude", days: ALL, times: ["17:43"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // una vez por día desde el 21/12 (para ahorrar el plan); reactivada el 21/12 a las 12:05 (estuvo pausada desde el 19/12)
   { id: "preguntas", name: "Preguntas a Claude", days: ALL, times: ["10:27"], since: Date.parse("2026-12-21T12:05:00-03:00") }, // una vez por día desde el 21/12
   // Esta no manda latido: se nota que corrió porque actualiza data.json.
