@@ -469,6 +469,7 @@ function chart(host, opts) {
         h += "<path d='" + d + "L" + X(pts[pts.length - 1][0]).toFixed(1) + " " + bottom.toFixed(1) + "L" + X(pts[0][0]).toFixed(1) + " " + bottom.toFixed(1) + "Z' fill='url(#" + uid + k + ")'/>";
       }
       h += "<path d='" + d + "' fill='none' stroke='" + s.color + "' stroke-width='" + (s.width || 2) + "' stroke-linejoin='round' stroke-linecap='round'" + (s.dash ? " stroke-dasharray='" + s.dash + "'" : "") + "/>";
+      if (s.end) { var le = pts[pts.length - 1]; h += "<circle cx='" + X(le[0]).toFixed(1) + "' cy='" + Y(le[1]).toFixed(1) + "' r='4' fill='" + s.color + "' stroke='var(--surface)' stroke-width='1.5'/>"; }
     });
     (opts.dots || []).forEach(function (d) {
       var cx = X(d.x).toFixed(1), cy = Y(d.y).toFixed(1);
@@ -1194,7 +1195,8 @@ function renderCartera() {
   var pc = el("div", "panel"); drawCal(pc, C); top.appendChild(pc);
   s.appendChild(top);
   if (C.days.length >= 2) {
-    chart(eh, { height: 200, series: [{ name: "Cartera", color: "var(--accent)", pts: C.days.map(function (d) { return [dayMs(d.date), d.end]; }), fill: true }, { name: "En SOL", color: "var(--faint)", dash: "4 4", width: 1.5, pts: C.days.filter(function (d) { return d.sol != null; }).map(function (d) { return [dayMs(d.date), d.sol]; }) }],
+    var f0 = C.flows && C.flows[0], t0 = f0 && f0.at < dayMs(C.days[0].date) ? [[f0.at, f0.usd]] : [];
+    chart(eh, { height: 200, series: [{ name: "Cartera", color: "var(--accent)", pts: t0.concat(C.days.map(function (d) { return [dayMs(d.date), d.end]; })), fill: true }, { name: "En SOL", color: "var(--faint)", dash: "4 4", width: 1.5, pts: t0.concat(C.days.filter(function (d) { return d.sol != null; }).map(function (d) { return [dayMs(d.date), d.sol]; })) }],
       yFmt: function (v) { return "$" + nf(0).format(v); }, xFmt: dm,
       tip: function (best, hits) { var d = C.days.find(function (z) { return dayMs(z.date) === best[0]; }); return "<div class='tl'>" + esc(dm(best[0])) + "</div>" + hits.map(function (h) { return "<div><b>" + esc(usd(h.p[1])) + "</b> " + esc(h.s.name) + "</div>"; }).join("") + (d ? "<div class='tl'>Ese día " + esc(usd(d.pnl, true)) + "</div>" : ""); } });
     var lg = el("div", "legend"); lg.innerHTML = "<span><i style='background:var(--accent)'></i>Cartera</span><span><i style='background:var(--faint)'></i>La misma plata en SOL</span>"; eh.appendChild(lg);
@@ -1203,13 +1205,15 @@ function renderCartera() {
   if (D.ghosts && D.ghosts.length) {
     var cmp = el("div", "panel mt");
     cmp.appendChild(el("h2", null, "Estrategias en paralelo"));
-    cmp.appendChild(el("p", "lead", "Carteras fantasma de US$1.000 que operan los mismos avisos con otras reglas, para saber con números cuál rinde. No te mandan avisos. Tocá una para ver sus operaciones."));
-    var rows = [{ me: true, name: "Claude", desc: "La estrategia automática más sus decisiones.", equity: C.equity, totalPct: C.totalPct, sales: C.stats.sales, wins: C.stats.wins, open: C.positions.length, base: C.deposits || 1000, days: C.days.map(function (d) { return [d.date, d.end]; }) }]
+    cmp.appendChild(el("p", "lead", "Carteras fantasma de US$1.000 que operan los mismos avisos con otras reglas, para saber con números cuál rinde. No te mandan avisos. Cada línea arranca en 0% el día que empezó esa cartera, así que no todas pasaron por los mismos días. Tocá una para ver sus operaciones."));
+    var rows = [{ me: true, name: "Claude", desc: "La estrategia automática más sus decisiones.", equity: C.equity, totalPct: C.totalPct, sales: C.stats.sales, wins: C.stats.wins, open: C.positions.length, since: C.created, base: C.deposits || 1000, days: C.days.map(function (d) { return [d.date, d.end]; }) }]
       .concat(D.ghosts.map(function (g) { return Object.assign({ base: 1000 }, g); }));
     rows.forEach(function (r, i) { r.color = GCOL[i % GCOL.length]; });
     var g2 = el("div", "grid2"), ch = el("div");
-    if (rows.some(function (r) { return r.days && r.days.length >= 2; })) {
-      chart(ch, { height: 230, baseline: 0, series: rows.map(function (r) { return { name: r.name, color: r.color, width: r.me ? 2.6 : 1.7, pts: r.days.map(function (d) { return [dayMs(d[0]), (d[1] / r.base - 1) * 100]; }) }; }),
+    // Cada línea arranca en 0% en el momento en que empezó esa cartera; el punto de hoy va en la hora actual.
+    var line = function (r) { var p = r.days.map(function (d) { return [Math.min(dayMs(d[0]), D.now || Date.now()), (d[1] / r.base - 1) * 100]; }); return r.since && p.length && r.since < p[0][0] ? [[r.since, 0]].concat(p) : p; };
+    if (rows.some(function (r) { return r.days && r.days.length; })) {
+      chart(ch, { height: 230, baseline: 0, series: rows.map(function (r) { return { name: r.name, color: r.color, width: r.me ? 2.6 : 1.7, end: true, pts: line(r) }; }),
         yFmt: pct, xFmt: dm });
     } else ch.appendChild(el("p", "note", "El gráfico comparativo aparece desde el segundo día. Mientras tanto, el ranking de la derecha se actualiza cada minuto."));
     g2.appendChild(ch);
