@@ -1295,6 +1295,14 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=VST"
         }
       ]
+    },
+    {
+      "id": "2026-12-23-1518-1",
+      "at": "2026-12-23T15:18:00-03:00",
+      "action": "close",
+      "position": "2026-12-23-1505-1",
+      "pct": 100,
+      "why": "Qué cambió: la prueba de US$10 en Vistra ya mostró que BingX demo copia la apertura, y Agus me dejó agrandarla. Por qué la cierro antes de agrandar: falta comprobar que BingX también deje cerrar este contrato, y no quiero una posición grande de la que quizás no pueda salir. Además, así la grande queda como una sola posición, con un solo apalancamiento y un solo stop. Sale cerca de US$148,40 contra US$148,87 de entrada: unos centavos de pérdida, el costo de sacar la duda. Qué aprendo: antes de poner margen en un contrato raro, pruebo la entrada y también la salida."
     }
   ]
 }
