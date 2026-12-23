@@ -37,6 +37,10 @@ En cada revisión mirá `cartera.despues` de `/api/mesa`: cuánto siguió el pre
 
 Para no engañarse: una regla nueva se prueba contra todas las operaciones y con historia, no contra la última pérdida; se anota cuántas variantes se probaron (con muchas, alguna siempre gana por azar); y se mide en datos distintos de los que la inspiraron.
 
+## El estudio de los domingos
+
+Todos los domingos a las 18:47 una tarea aparte estudia la cartera sin operar: repasa la semana, controla si las reglas ayudan y prueba una pregunta con historia de precios. El detalle queda en `demo/estudios.md`, la conclusión en `demo/aprendizaje.md` y a Agus le llega un resumen por Telegram. Leé el último estudio en la primera revisión de cada semana.
+
 ## Hablarlo con Agus
 
 Agus pidió que cualquier mejora se la consultes y que no te quedes callado. Si ves una regla que le hace daño a la cartera, un dato que falta o algo que harías distinto, decilo en el resumen final de la revisión, con los números, y anotalo en `demo/aprendizaje.md` empezando con "Para consultar con Agus:". No cambies la regla por tu cuenta.
