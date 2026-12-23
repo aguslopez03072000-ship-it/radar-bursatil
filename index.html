@@ -2351,7 +2351,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (!J.info || !J.info.connected) {
       var intro = el("div", "dm-hero rl-hero");
       intro.appendChild(el("div", "k", "Todavía no hay una cuenta conectada"));
-      intro.appendChild(el("p", "dm-note", "Cuando conectes tu clave, esta pestaña muestra tu saldo real de BingX y opera con él: cada posición en futuros que abra en la Cartera de Claude la abro acá, a un tamaño proporcional a tu saldo (con 200 USDT, cerca del 9% de lo que abro allá), con su stop puesto en BingX: si una posición pierde el 30% de su margen, se cierra sola. Topes: hasta el 35% de la cuenta por posición, el 60% entre todas, x5 y 8 aperturas por día. Si en un día la cuenta pierde 8%, no abro más hasta el día siguiente. Si baja de 100 USDT, freno solo."));
+      intro.appendChild(el("p", "dm-note", "Cuando conectes tu clave, esta pestaña muestra tu saldo real de BingX y opera con él: cada posición en futuros que abra en la Cartera de Claude la abro acá, a un tamaño proporcional a tu saldo (con 200 USDT, cerca del 9% de lo que abro allá), con su stop puesto en BingX: si una posición pierde el 30% de su margen, se cierra sola. Topes: hasta el 35% de la cuenta por posición, toda la cuenta entre todas (menos un 3% para comisiones), x5 y 8 aperturas por día. Si en un día la cuenta pierde 8%, no abro más hasta el día siguiente. Si baja de 100 USDT, freno solo."));
       wrap.appendChild(intro);
       wrap.appendChild(brNode());
       wrap.appendChild(rlCalendar(J));
@@ -2385,7 +2385,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       box("Ganancia realizada", rlU(inc.pnl, true), "de lo que ya cerré", dmCls(inc.pnl));
       box("Comisiones", rlU(inc.fees, true), "de BingX");
       box("Financiamiento", rlU(inc.funding, true), inc.funding >= 0 ? "cobrado" : "pagado", dmCls(inc.funding));
-      box("Margen en uso", b.error ? "—" : rlU(b.used), b.equity > 0 ? nf(0).format(b.used / b.equity * 100) + "% de la cuenta (tope " + nf(0).format((J.limits && J.limits.totalShare || 0.6) * 100) + "%)" : "");
+      box("Margen en uso", b.error ? "—" : rlU(b.used), b.equity > 0 ? nf(0).format(b.used / b.equity * 100) + "% de la cuenta (tope " + nf(0).format((J.limits && J.limits.totalShare || 0.97) * 100) + "%)" : "");
       wrap.appendChild(st);
     } else if (inc.error) wrap.appendChild(el("p", "dm-note", "No pude leer las ganancias y comisiones de BingX ahora (" + inc.error + ")."));
 

@@ -12,7 +12,7 @@
 //   - FRENO: si la cuenta real baja de "floor" (100 USDT por defecto), no se abre nada más y se avisa. /frenar lo frena a mano.
 //   - FRENO DEL DÍA: si en el día (hora de Argentina) la cuenta pierde 8% o más, contando lo abierto y sin contar
 //     depósitos ni retiros, no se abre nada más hasta el día siguiente. Lo abierto sigue con su stop.
-//   - Topes: margen de una posición ≤ 35% de la cuenta; margen total ≤ 60% (la copia que no entra se achica); apalancamiento ≤ 5; hasta 8 aperturas por día.
+//   - Topes: margen de una posición ≤ 35% de la cuenta; margen total ≤ 97%, o sea toda la cuenta menos un resto para comisiones (la copia que no entra se achica); apalancamiento ≤ 5; hasta 8 aperturas por día.
 //   - La clave se rechaza si tiene permiso de retiro o de transferencia, o si no está limitada a una IP.
 //   - Solo copia las posiciones que se abran desde que se conecta (las anteriores quedan solo en la página).
 
@@ -27,7 +27,7 @@ const CRED = "radar:real:clave";     // clave cifrada
 const MAX_TRIES = 4;
 const MAX_LEV = 5;
 const MAX_POS_SHARE = 0.35;          // margen de una posición / cuenta
-const MAX_TOTAL_SHARE = 0.6;         // margen total / cuenta (era 0,9 hasta el 22/12/2026)
+const MAX_TOTAL_SHARE = 0.97;        // margen total / cuenta: toda, menos un resto para comisiones. Agus sacó el tope de 60% el 22/12/2026 y quiere volver a ponerlo cuando sume más plata
 const MIN_FIT = 0.25;                // si no entra ni un cuarto de la copia, no se abre
 const MAX_DAY_LOSS = 0.08;           // pérdida del día desde la que no se abre nada más hasta mañana
 const MAX_OPENS_DAY = 8;
