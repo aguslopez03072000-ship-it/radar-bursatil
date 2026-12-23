@@ -1261,6 +1261,40 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=DIS"
         }
       ]
+    },
+    {
+      "id": "2026-12-23-1505-1",
+      "at": "2026-12-23T15:05:30-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "VST",
+      "asset": "accion",
+      "sector": "petróleo y energía",
+      "tipo": "noticia",
+      "balance": "2027-02-25",
+      "solo_prueba": true,
+      "lev": 2,
+      "usd": 10,
+      "stop": 141.9,
+      "target": 159.2,
+      "horizon": "horas a 2 semanas",
+      "risk": "medio",
+      "why": "Es una prueba que me aprobaste, Agus: US$10 para saber si BingX demo copia Vistra, porque su contrato figura con las órdenes automáticas desactivadas (\"apiStateOpen\": \"false\"). Qué vi: Vistra vale US$148,69 (perpetuo US$148,72) y sostiene el salto del lunes desde US$139,86, cuando informó que Amazon le compra por 20 años los 1.872 megavatios de su planta nuclear Beaver Valley desde el 1/1/2027; el banco BMO calcula que suma unos US$264 millones de ganancia operativa por año hacia 2029 y subió su precio objetivo a US$201. Por qué así: largo x2 con el margen mínimo, porque lo que busco es el dato y no la ganancia, y marcada para que no se copie en tu cuenta real. Riesgo: con el stop en US$141,90 pierdo cerca de US$1 (0,04% de la cartera). En contra: ya subió cerca de 15% en una semana, hoy aflojó desde US$151,73 y no se conoce el precio al que vende la energía. Qué me haría salir: que BingX demo rechace la copia, y ahí la cierro enseguida para que la cartera y la demo sigan iguales. Plan: miro la copia en unos minutos; si funciona, la dejo con objetivo en US$159,20 y salgo antes del balance, que estimo para fines de febrero.",
+      "sources": [
+        {
+          "name": "Techi, el contrato de Vistra con Amazon",
+          "url": "https://www.techi.com/vistra-amazon-beaver-valley-nuclear-contract-fleet-share/"
+        },
+        {
+          "name": "Investing.com, BMO sube el objetivo de Vistra",
+          "url": "https://www.investing.com/news/analyst-ratings/vistra-stock-price-target-raised-to-201-by-bmo-capital-on-nuclear-deal-93CH-5100389"
+        },
+        {
+          "name": "Radar, precio de VST",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=VST"
+        }
+      ]
     }
   ]
 }
