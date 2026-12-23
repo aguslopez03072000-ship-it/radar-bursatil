@@ -29,6 +29,7 @@ const store = require("./_store");
 const journal = require("./_journal");
 const learn = require("./_learn");
 const demo = require("./_demo");
+const carteras = require("./_carteras");
 const positions = require("./_positions");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
@@ -771,6 +772,13 @@ module.exports = async function handler(req, res) {
         if (ok) sent = true;
       }
     } catch (e) { journalErrs.push("Preguntas a Claude: " + String(e && e.message || e)); }
+    // Carteras de comparación: van al final para no demorar a la principal ni a sus copias en BingX.
+    try {
+      const cm = await carteras.step({ nowMs: Date.now(), maps: await futures.futuresMaps(20000) });
+      cm.errors.forEach(function (e) { journalErrs.push("Carteras de comparación: " + e); });
+      // El resumen semanal sale por la misma cola que los avisos de la principal (respeta /silencio).
+      for (const m of cm.messages) await store.cmd(["RPUSH", "radar:demo:outbox", JSON.stringify(m)]);
+    } catch (e) { journalErrs.push("Carteras de comparación: " + String(e && e.message || e)); }
   }
   if (errsAll.length) sendError = errsAll.join("; ");
 

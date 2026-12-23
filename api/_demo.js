@@ -859,4 +859,7 @@ async function getView(nowMs) {
 // Desde el bot: plata nueva o reseteo (se aplica en la próxima revisión de /api/rapid, en menos de un minuto).
 async function enqueue(item) { await store.cmd(["LPUSH", INBOX, JSON.stringify(Object.assign({ at: Date.now() }, item))]); }
 
-module.exports = { step: step, applyFills: applyFills, sgnUsd: sgnUsd, view: view, getView: getView, enqueue: enqueue, equity: equity, fresh: fresh, arDate: arDate, usd: usd, KEY: KEY, INBOX: INBOX, MAX_LEV: MAX_LEV, _test: { condCheck: condCheck, condError: condError, processOrders: processOrders, closePos: closePos, upnl: upnl, execOpen: execOpen, perpFor: perpFor, spotQuote: spotQuote } };
+module.exports = { step: step, applyFills: applyFills, sgnUsd: sgnUsd, view: view, getView: getView, enqueue: enqueue, equity: equity, fresh: fresh, arDate: arDate, usd: usd, KEY: KEY, INBOX: INBOX, MAX_LEV: MAX_LEV,
+  // Las cuentas, para las carteras de comparación (_carteras.js).
+  core: { FEE: FEE, equity: equity, closePos: closePos, touchDay: touchDay, markToMarket: markToMarket, benchPrices: benchPrices, benchValues: benchValues, perpFor: perpFor, spotQuote: spotQuote, arParts: arParts },
+  _test: { condCheck: condCheck, condError: condError, processOrders: processOrders, closePos: closePos, upnl: upnl, execOpen: execOpen, perpFor: perpFor, spotQuote: spotQuote } };

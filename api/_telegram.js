@@ -22,6 +22,7 @@ const HEADERS = {
   diario: "📒 DIARIO DE SEÑALES",
   posicion: "📌 TU POSICIÓN",
   demo: "🤖 CARTERA DE CLAUDE (dinero de prueba)",
+  carteras: "🧭 COMPARACIÓN DE CARTERAS (dinero de prueba)",
   respuesta: "💬 CLAUDE TE RESPONDE",
   codigo: "🔐 CÓDIGO PARA LA PÁGINA",
   espejo: "🧪 BINGX DEMO (copia de la cartera de Claude)",

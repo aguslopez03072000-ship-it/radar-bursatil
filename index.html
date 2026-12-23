@@ -468,6 +468,16 @@ details.more-info > div { display: grid; gap: 10px; }
 .ask-ex button.danger { color: var(--down); background: var(--down-soft); }
 @media (max-width: 899px) { .tabs-in.six .tab { font-size: 0.64rem; letter-spacing: -0.01em; } }
 .dm-top { display: grid; gap: 12px; }
+.dm-pick { display: flex; gap: 6px; flex-wrap: wrap; }
+.dm-pick button { font: inherit; font-size: 0.86rem; font-weight: 700; min-height: 40px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); cursor: pointer; }
+.dm-pick button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.dm-cmp { display: grid; gap: 10px; }
+@media (min-width: 900px) { .dm-cmp { grid-template-columns: repeat(2, 1fr); } }
+.dm-cmp button { font: inherit; text-align: left; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 14px 16px; display: grid; gap: 6px; align-content: start; cursor: pointer; }
+.dm-cmp .hd { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-weight: 800; }
+.dm-cmp .hd i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; }
+.dm-cmp .hd .n { font-size: 1.2rem; }
+.dm-cmp small { font-size: 0.8rem; line-height: 1.45; color: var(--muted); }
 .dm-hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px 18px 16px; display: grid; gap: 14px; }
 .dm-hero .k { font-size: 0.84rem; color: var(--muted); font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .dm-badge { font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--warn); }
@@ -507,7 +517,7 @@ details.more-info > div { display: grid; gap: 10px; }
 .dm-chart h4 span { font-size: 0.74rem; font-weight: 500; color: var(--muted); }
 .dm-chart svg { width: 100%; height: auto; display: block; overflow: visible; }
 .dm-chart .ax { font-size: 11px; fill: var(--muted); font-family: var(--font); }
-.dm-legend { display: flex; justify-content: center; gap: 16px; font-size: 0.78rem; color: var(--muted); }
+.dm-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px; font-size: 0.78rem; color: var(--muted); }
 .dm-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
 .dm-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dm-cal-head strong { font-size: 1rem; }
@@ -1639,13 +1649,63 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   function dmDate(ms, withTime) {
     try { return new Date(ms).toLocaleString("es-AR", withTime ? { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" } : { day: "numeric", month: "short", year: "numeric", timeZone: "America/Argentina/Buenos_Aires" }); } catch (e) { return ""; }
   }
+  // Carteras: la principal y las de comparación (ver api/_carteras.js). DM.main es siempre la principal (la usa la pestaña Real).
+  var DM_LIST = [["principal", "Principal"], ["tendencia", "Tendencia"], ["reportes", "Reportes"], ["control", "Nasdaq quieto"], ["comparar", "Comparar"]];
+  DM.sel = "principal"; DM.cache = {};
+  try { var dmSaved = localStorage.getItem("radar-cartera"); if (DM_LIST.some(function (x) { return x[0] === dmSaved; })) DM.sel = dmSaved; } catch (e) {}
+  function dmFetch(sel) { return fetch("/api/demo?" + (sel === "principal" ? "" : "cartera=" + sel + "&") + "t=" + Math.floor(Date.now() / 30000)).then(function (r) { return r.json(); }); }
+  function loadMain() { dmFetch("principal").then(function (d) { DM.main = DM.cache.principal = d; }).catch(function () {}); }
   function loadDemo() {
-    if (DM.loading) return;
-    DM.loading = true;
-    Promise.all([fetch("/api/demo?t=" + Math.floor(Date.now() / 30000)).then(function (r) { return r.json(); }), dmLoadOrders()])
-      .then(function (z) { var d = z[0]; DM.data = d; if (DM.hover) DM.pending = true; else renderDemo(); })
-      .catch(function () { if (!DM.data) { var root = document.getElementById("dm-root"); root.textContent = ""; root.appendChild(el("p", "empty", "No pude cargar la cartera. Probá de nuevo en un rato.")); } })
-      .then(function () { DM.loading = false; });
+    var sel = DM.sel;
+    if (DM.loading === sel) return;
+    DM.loading = sel;
+    Promise.all([dmFetch(sel), dmLoadOrders()])
+      .then(function (z) {
+        DM.cache[sel] = z[0]; if (sel === "principal") DM.main = z[0];
+        if (DM.sel !== sel) return;
+        DM.data = z[0]; if (DM.hover) DM.pending = true; else renderDemo();
+      })
+      .catch(function () { if (DM.sel === sel && !DM.data) { var root = document.getElementById("dm-root"); root.textContent = ""; root.appendChild(dmPicker()); root.appendChild(el("p", "empty", "No pude cargar la cartera. Probá de nuevo en un rato.")); } })
+      .then(function () { if (DM.loading === sel) DM.loading = false; });
+  }
+  function dmSelect(id) {
+    if (DM.sel === id) return;
+    DM.sel = id; DM.data = DM.cache[id] || null; DM.month = null; DM.hover = false; DM.pending = false;
+    try { localStorage.setItem("radar-cartera", id); } catch (e) {}
+    renderDemo(); loadDemo();
+  }
+  function dmPicker() {
+    var box = el("div", "dm-pick"); box.setAttribute("role", "group"); box.setAttribute("aria-label", "Elegir cartera"); box.style.marginBottom = "16px";
+    DM_LIST.forEach(function (x) {
+      var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("aria-pressed", DM.sel === x[0] ? "true" : "false");
+      b.addEventListener("click", function () { dmSelect(x[0]); });
+      box.appendChild(b);
+    });
+    return box;
+  }
+  var DM_COL = { principal: "var(--accent)", tendencia: "var(--up)", reportes: "var(--warn)", control: "var(--muted)" };
+  function dmPctFix(x) { return typeof x === "number" ? (x > 0.004 ? "+" : x < -0.004 ? "−" : "") + nf(2).format(Math.abs(x)) + "%" : "—"; }
+  function renderCompare(root, D) {
+    var wrap = el("div"); wrap.style.display = "grid"; wrap.style.gap = "18px";
+    var early = D.daysRun < D.needDays || D.items.some(function (x) { return x.id !== "control" && x.closed < D.needOps; });
+    if (early) wrap.appendChild(el("p", "bx-note warn", "Todavía es pronto para elegir una. Van " + D.daysRun + " de " + D.needDays + " días como mínimo, y hacen falta unas " + D.needOps + " operaciones cerradas en cada cartera: con menos, la que va primera puede ser pura suerte."));
+    var panel = el("div", "dm-panel");
+    panel.appendChild(dmCompare(D.days, { title: "Todas contra todas", note: "En %, desde el " + dmDayLabel(D.days[0].date), fmt: dmPctFix, off: "cmp-",
+      series: D.items.map(function (x) { return { key: x.id, label: x.name, color: DM_COL[x.id], w: x.id === "principal" ? 2.8 : 2, dash: { reportes: "6 4", control: "2 4" }[x.id] }; }) }));
+    wrap.appendChild(panel);
+    var list = el("div", "dm-cmp");
+    D.items.slice().sort(function (a, b) { return b.pct - a.pct; }).forEach(function (x) {
+      var b = el("button"), h = el("span", "hd"), n = el("span"), dot = el("i"); b.type = "button";
+      dot.style.background = DM_COL[x.id]; n.appendChild(dot); n.appendChild(document.createTextNode(x.name));
+      h.appendChild(n); h.appendChild(el("span", "n " + dmCls(x.pct), dmPctFix(x.pct))); b.appendChild(h);
+      b.appendChild(el("small", null, "Vale " + dmUsd(x.equity) + " · peor caída " + nf(1).format(x.drawdown) + "%" + (x.id === "control" ? "" : " · " + x.open + (x.open === 1 ? " abierta" : " abiertas") + " · " + x.closed + (x.closed === 1 ? " cerrada" : " cerradas") + (x.closed ? " (" + x.wins + (x.wins === 1 ? " ganada)" : " ganadas)") : ""))));
+      b.appendChild(el("small", null, x.desc));
+      b.addEventListener("click", function () { dmSelect(x.id); });
+      list.appendChild(b);
+    });
+    wrap.appendChild(list);
+    wrap.appendChild(el("p", "dm-note", "Todas se miden desde el mismo día y sin contar la plata que ponés o sacás. Comisiones y financiamiento incluidos. En BingX, demo y real, se copia solo la Principal."));
+    root.appendChild(wrap);
   }
   function dmSvg(w, h) { var s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 " + w + " " + h); s.setAttribute("role", "img"); return s; }
   function dmNode(tag, attrs, text) { var n = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); }); if (text != null) n.textContent = text; return n; }
@@ -1794,13 +1854,14 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     return box;
   }
   // Valor de la cartera contra la misma plata en el S&P 500 y en bitcoin.
-  function dmCompare(days) {
-    var series = [{ key: "end", label: "Mi cartera", color: "var(--accent)", w: 2.6 }, { key: "goal", label: "Meta x3", color: "var(--up)", w: 1.4, dash: "8 5" }, { key: "spy", label: "S&P 500", color: "var(--muted)", w: 1.8, dash: "5 4" }, { key: "btc", label: "Bitcoin", color: "var(--warn)", w: 1.8, dash: "2 4" }]
+  function dmCompare(days, o) {
+    o = o || {}; var fmt = o.fmt || dmUsd, off = o.off || "";
+    var series = (o.series || [{ key: "end", label: "Mi cartera", color: "var(--accent)", w: 2.6 }, { key: "goal", label: "Meta x3", color: "var(--up)", w: 1.4, dash: "8 5" }, { key: "spy", label: "S&P 500", color: "var(--muted)", w: 1.8, dash: "5 4" }, { key: "btc", label: "Bitcoin", color: "var(--warn)", w: 1.8, dash: "2 4" }])
       .filter(function (s) { return days.some(function (d) { return typeof d[s.key] === "number"; }); });
     if (series.length < 2) return dmChart(days, "end", "line", "Valor de la cartera", "En US$, al cierre de cada día");
-    var all = series; series = all.filter(function (s) { return !DM.off[s.key]; });
+    var all = series; series = all.filter(function (s) { return !DM.off[off + s.key]; });
     var box = el("div", "dm-chart");
-    var h4 = el("h4", null, "Contra el mercado"); h4.appendChild(el("span", null, "Misma plata, en US$")); box.appendChild(h4);
+    var h4 = el("h4", null, o.title || "Contra el mercado"); h4.appendChild(el("span", null, o.note || "Misma plata, en US$")); box.appendChild(h4);
     var wide = window.matchMedia && window.matchMedia("(min-width: 900px)").matches;
     var W = wide ? 340 : 600, H = wide ? 160 : 190, L = 46, R = 8, T = 10, B = 24;
     var svg = dmSvg(W, H);
@@ -1824,24 +1885,24 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       W: W, H: H, T: T, B: B, x: x,
       dots: function (i) { return series.filter(function (s) { return typeof days[i][s.key] === "number"; }).map(function (s) { return { y: y(days[i][s.key]), color: s.color }; }); },
       rows: function (i) {
-        var dep = dmDeposited(days[i].date);
-        return series.filter(function (s) { return typeof days[i][s.key] === "number"; }).map(function (s) { return [s.label, dmUsd(days[i][s.key]), "", s.color]; })
+        var dep = o.series ? 0 : dmDeposited(days[i].date);
+        return series.filter(function (s) { return typeof days[i][s.key] === "number"; }).map(function (s) { return [s.label, fmt(days[i][s.key]), "", s.color]; })
           .concat(dep > 0 ? [["Depositaste", dmUsd(dep, true)]] : []);
       }
     }));
     // Tocar un nombre saca o vuelve a poner esa línea, y la escala se ajusta a lo que queda.
     var lg = el("div", "dm-legend toggles");
     all.forEach(function (s) {
-      var on = !DM.off[s.key], b = el("button"), i = el("i"); b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
+      var on = !DM.off[off + s.key], b = el("button"), i = el("i"); b.type = "button"; b.setAttribute("aria-pressed", on ? "true" : "false");
       b.title = on ? (series.length > 1 ? "Ocultar " : "") + s.label : "Mostrar " + s.label;
       i.style.background = s.color; b.appendChild(i); b.appendChild(document.createTextNode(s.label));
-      b.addEventListener("click", function () { if (on && series.length < 2) return; DM.off[s.key] = on; renderDemo(); });
+      b.addEventListener("click", function () { if (on && series.length < 2) return; DM.off[off + s.key] = on; renderDemo(); });
       lg.appendChild(b);
     });
     box.appendChild(lg);
     // Si dos líneas van pegadas, una tapa a la otra: se aclara.
     var same = function (k) { return days.every(function (d) { return typeof d[k] !== "number" || Math.abs(d[k] - d.end) < 0.5; }); };
-    var hidden = series.filter(function (s) { return s.key !== "end" && s.key !== "goal" && same(s.key); }).map(function (s) { return s.label; });
+    var hidden = o.series ? [] : series.filter(function (s) { return s.key !== "end" && s.key !== "goal" && same(s.key); }).map(function (s) { return s.label; });
     if (hidden.length) box.appendChild(el("p", "dm-month", "Por ahora " + hidden.join(" y ") + " va" + (hidden.length > 1 ? "n" : "") + " igual que mi cartera, así que " + (hidden.length > 1 ? "sus líneas quedan" : "su línea queda") + " tapada" + (hidden.length > 1 ? "s" : "") + "."));
     return box;
   }
@@ -1983,7 +2044,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     var adj = dmLastAdjust(p.id, "stop", Date.now()), parts = all.filter(isOut);
     if (adj && adj.why) parts = dmParts(adj.why).map(function (x, i) { return i ? x : { t: "Último cambio, " + dmDate(Date.parse(adj.at), true), s: x.s }; }).concat(parts.map(function (x) { return { t: "Qué me haría salir (al abrir)", s: x.s }; }));
     else parts = parts.concat(all.filter(isPlan));
-    var lead = p.stop || p.target ? "Se cierra sola " + (p.stop ? "si toca el stop de " + dmPx(p.stop) : "") + (p.stop && p.target ? " o " : "") + (p.target ? "si llega al objetivo de " + dmPx(p.target) : "") + "." : "No tiene stop ni objetivo: la cierro yo en una revisión.";
+    var lead = p.stop || p.target ? "Se cierra sola " + (p.stop ? "si toca el stop de " + dmPx(p.stop) : "") + (p.stop && p.target ? " o " : "") + (p.target ? "si llega al objetivo de " + dmPx(p.target) : "") + "." : DM.sel === "control" ? "No se vende: queda quieta para comparar." : "No tiene stop ni objetivo: la cierro yo en una revisión.";
     dmWhyBox(c, { out: true, title: "Cuándo saldría", lead: lead, parts: parts, sources: adj && adj.sources, key: "sal:" + p.id });
   }
   function dmWhyClosed(c, t) {
@@ -1995,7 +2056,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       if (!parts.length && adj && adj.why) { parts = dmParts(adj.why).map(function (x, i) { return i ? x : { t: "Por qué el stop estaba ahí (lo moví el " + dmDate(Date.parse(adj.at), true) + ")", s: x.s }; }); src = adj.sources; }
     } else if (t.reason === "objetivo") lead = "Se cerró sola: llegó a mi objetivo, en " + dmPx(t.exit) + ".";
     else if (t.reason === "liquidación") lead = "Me liquidaron en " + dmPx(t.exit) + ": perdí el margen de esta posición.";
-    else if (t.reason === "orden") lead = t.partial ? "La cerré yo, solo una parte." : "La cerré yo.";
+    else if (t.reason === "orden") lead = DM.sel !== "principal" ? "Se cerró por la regla de la cartera." : t.partial ? "La cerré yo, solo una parte." : "La cerré yo.";
     dmWhyBox(c, { out: true, title: t.partial ? "Por qué salí de una parte" : "Por qué salí", when: dmDate(t.closedAt, true) + " · a " + dmPx(t.exit), lead: lead, parts: parts, sources: src, key: "out:" + tk });
   }
   function dmSources(parent, list) {
@@ -2031,7 +2092,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (t.market === "spot") kind.appendChild(el("span", "chip spot", "Spot"));
     else kind.appendChild(el("span", "chip " + (t.side === "short" ? "short" : "long"), "Futuros · " + (t.side === "short" ? "Corto" : "Largo") + " x" + t.lev));
     if (t.risk) kind.appendChild(el("span", "chip risk-" + t.risk, "Riesgo " + t.risk));
-    kind.appendChild(el("span", "chip", (DM_REASON[t.reason] || t.reason) + (t.partial ? " (parte)" : "")));
+    kind.appendChild(el("span", "chip", (t.reason === "orden" && DM.sel !== "principal" ? "Cerrada por la regla" : DM_REASON[t.reason] || t.reason) + (t.partial ? " (parte)" : "")));
     left.appendChild(kind);
     var res = el("div", "res");
     res.appendChild(el("span", "am " + dmCls(t.pnl), dmUsd(t.pnl, true)));
@@ -2282,7 +2343,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     return p;
   }
   function rlPageWhy(pageId) {
-    var D = DM.data; if (!D || !pageId) return null;
+    var D = DM.main; if (!D || !pageId) return null;
     var list = D.positions || [];
     for (var i = 0; i < list.length; i++) if (list[i].id === pageId) return list[i];
     return null;
@@ -2442,11 +2503,17 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   function renderDemo() {
     var root = document.getElementById("dm-root"), D = DM.data;
     root.textContent = "";
-    if (!D || !D.enabled) { root.appendChild(el("p", "empty", "La cartera necesita la memoria del servidor, que ahora no responde.")); return; }
+    root.appendChild(dmPicker());
+    if (!D) { root.appendChild(el("p", "empty", "Cargando la cartera…")); return; }
+    if (!D.enabled) { root.appendChild(el("p", "empty", "La cartera necesita la memoria del servidor, que ahora no responde.")); return; }
     if (!D.started) { root.appendChild(el("p", "empty", D.error ? "No pude leer la cartera: " + D.error : "La cartera arranca sola con US$1.000 en el próximo minuto. Volvé en un rato.")); return; }
+    DM.plots = []; DM.hover = false; DM.pending = false;
+    if (DM.sel === "comparar") { renderCompare(root, D); return; }
+    var MAIN = DM.sel === "principal";
     var wrap = el("div"); wrap.style.display = "grid"; wrap.style.gap = "18px";
     var todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
+    if (!MAIN && D.cartera) wrap.appendChild(el("p", "bx-note", D.cartera.desc + " Se maneja sola con esa regla y no se copia en BingX."));
     // Resumen
     var top = el("div", "dm-top");
     var hero = el("div", "dm-hero");
@@ -2461,9 +2528,9 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     });
     hero.appendChild(trio);
     var foot = el("div", "dm-foot");
-    foot.appendChild(document.createTextNode("Pusiste "));
+    foot.appendChild(document.createTextNode(MAIN ? "Pusiste " : "Arrancó con "));
     foot.appendChild(el("b", null, dmUsd(D.deposits)));
-    foot.appendChild(document.createTextNode(" en total. Resultado desde el comienzo: "));
+    foot.appendChild(document.createTextNode((MAIN ? " en total" : "") + ". Resultado desde el comienzo: "));
     foot.appendChild(el("b", dmCls(D.totalPnl), dmUsd(D.totalPnl, true) + " (" + dmPct(D.totalPct) + ")"));
     foot.appendChild(document.createTextNode(", comisiones incluidas."));
     hero.appendChild(foot);
@@ -2542,13 +2609,13 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     // Posiciones abiertas
     var g1 = el("div", "group");
     var h1 = el("div", "subhead", "Posiciones abiertas"); h1.appendChild(el("span", "sub", D.positions.length ? "· " + D.positions.length : "")); g1.appendChild(h1);
-    if (!D.positions.length) g1.appendChild(el("p", "empty", D.trades.closed ? "Ahora no tengo nada abierto: estoy todo en efectivo." : "Todavía no hice ninguna operación. Reviso el mercado todos los días, también sábados, domingos y feriados (14:37 y 17:37), y opero cuando algo me convence; te aviso cada operación por Telegram."));
+    if (!D.positions.length) g1.appendChild(el("p", "empty", !MAIN ? "No tiene nada abierto. Revisa sus reglas una vez por rueda, en la última media hora de Wall Street, y si ninguna acción las cumple no opera." : D.trades.closed ? "Ahora no tengo nada abierto: estoy todo en efectivo." : "Todavía no hice ninguna operación. Reviso el mercado todos los días, también sábados, domingos y feriados (14:37 y 17:37), y opero cuando algo me convence; te aviso cada operación por Telegram."));
     else { var l1 = el("div", "dm-list" + (D.positions.length > 1 ? " two" : "")); D.positions.forEach(function (p) { l1.appendChild(dmPosCard(p)); }); g1.appendChild(l1); }
     wrap.appendChild(g1);
 
     // Preguntas a Claude (solo en tus dispositivos)
-    wrap.appendChild(OWNER ? askNode() : loginNode());
-    if (OWNER) wrap.appendChild(bxNode());
+    if (MAIN) wrap.appendChild(OWNER ? askNode() : loginNode());
+    if (MAIN && OWNER) wrap.appendChild(bxNode());
 
     // Historial: todas las operaciones cerradas, siempre a la vista (vacío hasta que cierre la primera).
     var g2 = el("div", "group");
@@ -2556,7 +2623,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     var h2 = el("div", "subhead", "Historial de operaciones cerradas");
     if (closedAll.length) h2.appendChild(el("span", "sub", "· " + closedAll.length + (closedAll.length === 1 ? " operación" : " operaciones")));
     g2.appendChild(h2);
-    if (!closedAll.length) g2.appendChild(el("p", "empty", "Todavía no cerré ninguna operación. Cada una que cierre (por decisión mía, por stop, por objetivo o por liquidación) queda registrada acá con su resultado, las fechas y por qué entré y salí."));
+    if (!closedAll.length) g2.appendChild(el("p", "empty", !MAIN ? "Todavía no cerró ninguna operación." : "Todavía no cerré ninguna operación. Cada una que cierre (por decisión mía, por stop, por objetivo o por liquidación) queda registrada acá con su resultado, las fechas y por qué entré y salí."));
     else {
       var l2 = el("div", "dm-list two"), cards = [];
       closedAll.forEach(function (t, i) { var cc = dmClosedCard(t); if (i >= 8) cc.hidden = true; cards.push(cc); l2.appendChild(cc); });
@@ -2591,7 +2658,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       D.rejected.forEach(function (x) { dr.appendChild(el("p", null, dmDate(x.at, true) + " · " + (x.order && x.order.symbol || x.id) + ": " + x.error)); });
       g3.appendChild(dr);
     }
-    g3.appendChild(el("p", "dm-note", "Solo vos ponés plata, desde el bot: /demo depositar 500 o /demo reset 1000. Las órdenes se ejecutan al precio del momento (o, si dejé un precio, cuando el mercado llega) y desde el 15/12 son solo en futuros (nada en spot): perpetuos de BingX, margen aislado y liquidación como en BingX. Comisiones de 0,05% por lado; el financiamiento de los perpetuos se cobra o se paga con la tasa de BingX. La liquidación, el stop y el objetivo se revisan con las mechas de las velas, no solo con el último precio. «Misma plata en…» pone cada depósito tuyo en el S&P 500 (SPY) o en bitcoin al precio de ese día y no lo toca. Actualizado: " + hhmm(new Date(D.updated).toISOString())));
+    g3.appendChild(el("p", "dm-note", !MAIN ? "Dinero ficticio. Los futuros usan el precio de los perpetuos de BingX, con comisión de 0,05% por lado, financiamiento y liquidación como allá; el fondo QQQ se compra al contado, con 0,1%. Actualizado: " + hhmm(new Date(D.updated).toISOString()) : "Solo vos ponés plata, desde el bot: /demo depositar 500 o /demo reset 1000. Las órdenes se ejecutan al precio del momento (o, si dejé un precio, cuando el mercado llega) y desde el 15/12 son solo en futuros (nada en spot): perpetuos de BingX, margen aislado y liquidación como en BingX. Comisiones de 0,05% por lado; el financiamiento de los perpetuos se cobra o se paga con la tasa de BingX. La liquidación, el stop y el objetivo se revisan con las mechas de las velas, no solo con el último precio. «Misma plata en…» pone cada depósito tuyo en el S&P 500 (SPY) o en bitcoin al precio de ese día y no lo toca. Actualizado: " + hhmm(new Date(D.updated).toISOString())));
     wrap.appendChild(g3);
 
     root.appendChild(wrap);
@@ -2663,7 +2730,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (typeof markSeen === "function") markSeen(name);
     if (name === "hoy") requestAnimationFrame(checkSummary);
     if (name === "claude" && typeof loadDemo === "function") { loadDemo(); loadAsk(); }
-    if (name === "real" && typeof loadReal === "function") { loadReal(); if (!DM.data) loadDemo(); }
+    if (name === "real" && typeof loadReal === "function") { loadReal(); if (!DM.main) loadMain(); }
     try { localStorage.setItem("radar-view", name); } catch (e) {}
     if (!fromHash) { try { history.replaceState(null, "", "#" + (name === "hoy" ? "hoy" : name)); } catch (e) {} }
     window.scrollTo(0, 0);

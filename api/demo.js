@@ -1,5 +1,6 @@
 // Cartera de prueba de Claude, para la página (pestaña "Claude") y para las revisiones programadas de Claude.
 // GET /api/demo   → efectivo, valor, posiciones abiertas con su resultado, operaciones cerradas, días (gráfico y calendario).
+// GET /api/demo?cartera=tendencia|reportes|control → lo mismo, de una cartera de comparación; cartera=comparar → todas juntas (ver _carteras.js).
 // Es dinero ficticio: las órdenes salen de demo/orders.json y las ejecuta /api/rapid (ver _demo.js).
 //
 // Preguntas a Claude (ver _preguntas.js):
@@ -13,6 +14,7 @@ const preguntas = require("./_preguntas");
 const tg = require("./_telegram");
 const espejo = require("./_espejo");
 const real = require("./_real");
+const carteras = require("./_carteras");
 
 module.exports = async function handler(req, res) {
   const q = req.query || {};
@@ -60,7 +62,8 @@ module.exports = async function handler(req, res) {
   }
   res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=60");
   try {
-    res.status(200).json(await demo.getView(Date.now()));
+    const otra = q.cartera && q.cartera !== "principal" ? String(q.cartera) : null;
+    res.status(200).json(otra ? await carteras.getView(otra, Date.now()) : await demo.getView(Date.now()));
   } catch (e) {
     res.status(200).json({ enabled: true, started: false, error: String(e && e.message || e) });
   }

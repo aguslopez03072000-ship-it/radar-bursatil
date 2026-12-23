@@ -89,3 +89,4 @@ Agus opera los perpetuos sin stop loss ni take profit y con margen aislado, así
 
 ## Clave para la revisión de cada minuto
 - `/api/rapid` puede exigir una clave para que solo cron-job.org la llame. Se crea desde el bot con /clave (o con la variable `RAPID_KEY` en Vercel). La clave queda en espera hasta que llega la primera llamada con `?key=`, y recién ahí se activa: el Radar no se corta mientras se cambia la dirección en cron-job.org. /clave nueva la cambia (la anterior vale hasta que se use la nueva). /estado dice si está protegida.
+- Carteras de comparación (`api/_carteras.js`, pedido del 23/12/2026): Tendencia, Reportes y Nasdaq quieto, con US$1.000 ficticios cada una y reglas fijas que corre el servidor en `/api/rapid`. Se eligen arriba en la pestaña Claude, con una vista "Comparar". Datos: `/api/demo?cartera=tendencia|reportes|control|comparar`; memoria en `radar:cartera:<id>`. No se copian en BingX. Resumen por Telegram los domingos desde las 20.

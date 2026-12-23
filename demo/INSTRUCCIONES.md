@@ -175,3 +175,9 @@ Después de escribir las órdenes en `demo/orders.json` y **antes del commit**, 
 - Mantené ese archivo corto: cuando pase de unas 60 líneas, resumí lo viejo en pocas reglas.
 - Commit con un mensaje como `Cartera de Claude: <resumen>` y push a `main`. Reintentá una vez si falla por cambios remotos (`git pull --rebase`).
 - Solo tocás `demo/orders.json` y `demo/aprendizaje.md`. Nada más del repositorio.
+
+## Las carteras de comparación (23/12/2026)
+
+Agus pidió sumar carteras de prueba para ver a cuál le va mejor. Las maneja el servidor con reglas fijas (`api/_carteras.js`): Tendencia, Reportes y Nasdaq quieto. No tienen órdenes en `demo/orders.json` y no se copian en BingX: la única que se copia, en la demo y en la real, es esta. No las operes ni les cambies las reglas.
+
+En el estudio de los domingos mirá `/api/demo?cartera=comparar` (todas desde el mismo día) y el detalle con `?cartera=tendencia` o `?cartera=reportes`. Si una le gana a esta, buscá por qué y anotalo, pero no saques conclusiones con menos de 60 días y unas 30 operaciones cerradas en cada una.
