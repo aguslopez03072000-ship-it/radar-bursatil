@@ -19,4 +19,4 @@ Uno por semana, el más nuevo arriba. Cada uno: qué pregunté, con qué datos, 
 
 **Conclusión.** Superar lo esperado y saltar fuerte no alcanza. Si hay ventaja, está en la proyección o en elegir bien cada caso, y las 3 de 3 de la cartera no lo prueban.
 
-**Propuesta para Agus (sin aplicar).** Hasta juntar evidencia, abrir las de tipo `balance` con la mitad del margen, cerca de 5,5% en vez de 11%, y desde la temporada de enero anotar en cada balance con salto, se opere o no, si subió la proyección y cómo siguió a 10 ruedas. Con 30 casos se decide si vuelve al tamaño completo.
+**Decisión: Agus aprobó esta propuesta el 24/12/2026 y ya rige (demo/ESTRATEGIA.md).** Lo propuesto: Hasta juntar evidencia, abrir las de tipo `balance` con la mitad del margen, cerca de 5,5% en vez de 11%, y desde la temporada de enero anotar en cada balance con salto, se opere o no, si subió la proyección y cómo siguió a 10 ruedas. Con 30 casos se decide si vuelve al tamaño completo.

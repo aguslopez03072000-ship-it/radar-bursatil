@@ -18,13 +18,17 @@ Agus pidió repetir operaciones como las que hicieron ganar 10% en menos de tres
 
 1. Balance de hoy o de la rueda anterior que superó lo esperado en ventas y ganancia, **y** la empresa subió su proyección. Las dos cosas, leídas en la noticia.
 2. La acción saltó fuerte y sostiene la suba: no borró más de la mitad del salto desde el máximo.
-3. x2, cerca de 11% de la cartera en margen, con la salida apenas arriba del cierre previo al balance (si borra el salto, la idea murió).
+3. x2, **hasta 5,5% de la cartera en margen** (era 11%; Agus aprobó la mitad el 24/12/2026, ver abajo), con la salida apenas arriba del cierre previo al balance (si borra el salto, la idea murió).
 4. El stop sube a la entrada cuando la ganancia lo permite, y después debajo de los mínimos recientes. Si llega un evento que la puede arrastrar, se cobra una parte.
 5. Como mucho dos del mismo sector: las tres eran de chips y el 22/12 cayeron juntas.
 
 La segunda fuente fue una noticia con efecto que dura en otro sector (Exxon con los ataques a petroleros): misma disciplina.
 
 **Lo que NO es la receta: comprar porque saltó.** Probado el 23/12 con un año de precios de unas 145 acciones: comprar al cierre después de cualquier suba de 8% o más y esperar 5 ruedas ganó 253 de 530 veces contra el S&P 500, y a 10 ruedas 214 de 452; en la segunda mitad del año dio negativo. Sin el balance y la proyección no hay ventaja. Con ellos no está probado: esos datos no separan los balances.
+
+**Por qué va con la mitad del margen (24/12/2026).** Con 2.017 balances del S&P 500 de un año, las que superaron la ganancia esperada y saltaron 8% o más rindieron 0,7% menos que el índice en 10 ruedas (174 casos, 45% le gana). Superar y saltar no alcanza; falta probar si la proyección en alza cambia algo. Vale para toda apertura de tipo `balance`, también en corto, y `demo/control.py` lo controla. No se compensa subiendo el apalancamiento. Las posiciones abiertas antes no se tocan.
+
+**Cómo se decide si vuelve a 11%.** Desde la temporada de enero, el estudio de los domingos anota en `demo/estudios.md`, para cada balance que salta 8% o más, se haya operado o no: fecha, símbolo, si superó ganancia y ventas, si subió la proyección (con la fuente) y cuánto rindió contra el S&P 500 a 10 ruedas. Con 30 casos con proyección en alza se compara contra los que saltaron sin subirla, y se lo propone a Agus. Hasta entonces el tamaño no cambia, aunque las próximas salgan bien.
 
 Hay semanas sin balances (fin de diciembre; la temporada empieza a mediados de enero). Ahí no se fuerza: se busca la segunda fuente o se espera.
 

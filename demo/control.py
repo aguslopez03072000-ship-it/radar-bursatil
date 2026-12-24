@@ -20,6 +20,7 @@ MIN_RELACION = 1.5   # el objetivo tiene que estar al menos 1,5 veces más lejos
 MAX_DIA_MALO = 6.0   # % de la cartera de prueba que se perdería en un día malo (ver riesgo_dia()); era 3 hasta el 23/12
 MAX_REAL = 3.0       # lo mismo, para la parte que se copia en la cuenta real de Agus
 MAX_PARTE = 35.0     # % de la cartera en una posición
+MAX_BALANCE = 5.5    # % de la cartera en margen para las de tipo "balance" (aprobado por Agus el 24/12/2026; ver demo/ESTRATEGIA.md)
 TIPOS = ("balance", "noticia", "tendencia", "rebote", "cobertura")
 MAX_SECTOR = 2       # posiciones en la misma dirección y el mismo sector sin explicación extra
 SECTORES = {"NVDA": "chips e IA", "AVGO": "chips e IA", "ORCL": "chips e IA", "JBL": "chips e IA", "MU": "chips e IA",
@@ -160,6 +161,9 @@ def main():
             errores.append("al why le falta: " + ", ".join(falta) + ".")
         if usd > demo["equity"] * MAX_PARTE / 100:
             errores.append("US$%.0f pasa el %.0f%% de la cartera." % (usd, MAX_PARTE))
+        tope = demo["equity"] * MAX_BALANCE / 100
+        if o.get("tipo") == "balance" and usd > tope + 0.5:
+            errores.append("las de tipo balance van con hasta 5,5%% de la cartera en margen: US$%.0f como máximo, no US$%.0f." % (tope, usd))
 
         corte = MAX_MARGEN / lev
         dist = corte
