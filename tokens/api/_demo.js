@@ -183,7 +183,8 @@ function applyInbox(st, items, nowMs, solPx, notes) {
       st.positions = []; st.cash = amt; st.deposits = amt; st.fees = 0; st.watch = {};
       st.flows = [{ at: nowMs, usd: amt, kind: "reset" }];
       st.solUnits = solPx ? amt / solPx : null;
-      st.days = {}; st.started = false;
+      st.days = {}; st.started = false; st.fakePnl = 0; st.fakeSales = 0;
+      st.closed.forEach(function (c) { c.fake = false; }); // las de antes del reset ya no cuentan en el resultado
       notes.push({ title: "Agus reseteó la cartera", html: "La cartera vuelve a empezar con " + usd(amt) + " (valía " + usd(before) + "). Las posiciones abiertas se descartaron." });
     } else {
       st.cash = r2(st.cash + amt); st.deposits = r2(st.deposits + amt);
@@ -357,7 +358,14 @@ function view(st, strategy, nowMs) {
   const realized = closedFull.reduce(function (s, c) { return s + c.pnl; }, 0);
   const days = Object.keys(st.days).sort().map(function (k) { const d = st.days[k]; return { date: k, start: d.start, end: d.end, dep: d.dep || 0, pnl: r2(d.end - d.start - (d.dep || 0)), sol: d.sol }; });
   const today = days.length ? days[days.length - 1] : null;
+  // Sin los pools armados a mano que se compraron antes del filtro del 22/12/2026 (los marca markFakes en _extra.js).
+  const ids = {}; st.positions.concat(closedFull).forEach(function (x) { ids[x.id] = ids[x.id] || !!x.fake; });
+  const all = Object.keys(ids), good = all.filter(function (k) { return !ids[k]; }), cleanPnl = e - st.deposits - (st.fakePnl || 0);
+  const realSales = closedFull.filter(function (c) { return !c.fake; });
+  const clean = { pnl: r2(cleanPnl), pct: st.deposits ? r2(cleanPnl / st.deposits * 100) : 0, fakePnl: r2(st.fakePnl || 0), fakeBuys: all.length - good.length, buys: good.length,
+    sales: realSales.length, wins: realSales.filter(function (c) { return c.pnl > 0; }).length };
   return {
+    clean: clean, buys: all.length,
     enabled: st.enabled !== false, started: !!st.started, created: st.created, updated: st.updated,
     equity: r2(e), cash: r2(st.cash), invested: r2(e - st.cash), deposits: st.deposits, totalPnl: r2(e - st.deposits), totalPct: st.deposits ? r2((e - st.deposits) / st.deposits * 100) : 0,
     today: today ? { pnl: today.pnl, pct: today.start ? r2(today.pnl / today.start * 100) : 0 } : { pnl: 0, pct: 0 },

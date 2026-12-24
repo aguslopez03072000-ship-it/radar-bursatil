@@ -1205,9 +1205,10 @@ function renderCartera() {
   if (D.ghosts && D.ghosts.length) {
     var cmp = el("div", "panel mt");
     cmp.appendChild(el("h2", null, "Estrategias en paralelo"));
-    cmp.appendChild(el("p", "lead", "Carteras fantasma de US$1.000 que operan los mismos avisos con otras reglas, para saber con números cuál rinde. No te mandan avisos. Cada línea arranca en 0% el día que empezó esa cartera, así que no todas pasaron por los mismos días. Tocá una para ver sus operaciones."));
-    var rows = [{ me: true, name: "Claude", desc: "La estrategia automática más sus decisiones.", equity: C.equity, totalPct: C.totalPct, sales: C.stats.sales, wins: C.stats.wins, open: C.positions.length, since: C.created, base: C.deposits || 1000, days: C.days.map(function (d) { return [d.date, d.end]; }) }]
+    cmp.appendChild(el("p", "lead", "Carteras fantasma de US$1.000 que operan los mismos avisos con otras reglas, para saber con números cuál rinde. No te mandan avisos. Cada línea arranca en 0% el día que empezó esa cartera, así que no todas pasaron por los mismos días. El porcentaje de la lista no cuenta los pools armados a mano que se compraron antes del filtro del 22/12; el gráfico sí los incluye. Con menos de 30 compras, la diferencia entre una y otra puede ser suerte. Tocá una para ver sus operaciones."));
+    var rows = [{ me: true, name: "Claude", desc: "La estrategia automática más sus decisiones.", equity: C.equity, totalPct: C.totalPct, clean: C.clean, sales: C.stats.sales, wins: C.stats.wins, open: C.positions.length, since: C.created, base: C.deposits || 1000, days: C.days.map(function (d) { return [d.date, d.end]; }) }]
       .concat(D.ghosts.map(function (g) { return Object.assign({ base: 1000 }, g); }));
+    rows.forEach(function (r) { r.clean = r.clean || { pct: r.totalPct, buys: null, sales: r.sales, wins: r.wins, fakeBuys: 0 }; });
     rows.forEach(function (r, i) { r.color = GCOL[i % GCOL.length]; });
     var g2 = el("div", "grid2"), ch = el("div");
     // Cada línea arranca en 0% en el momento en que empezó esa cartera; el punto de hoy va en la hora actual.
@@ -1218,12 +1219,12 @@ function renderCartera() {
     } else ch.appendChild(el("p", "note", "El gráfico comparativo aparece desde el segundo día. Mientras tanto, el ranking de la derecha se actualiza cada minuto."));
     g2.appendChild(ch);
     var ol = el("ol", "rank");
-    rows.slice().sort(function (a, b) { return b.totalPct - a.totalPct; }).forEach(function (r) {
+    rows.slice().sort(function (a, b) { return b.clean.pct - a.clean.pct; }).forEach(function (r) {
       var li = el("li"); var sw = el("span", "sw"); sw.style.background = r.color; li.appendChild(sw);
       if (r.me) li.appendChild(el("span", "nm", r.name));
       else { li.className = "go"; li.onclick = function () { openGhost(r.id); }; var nb = el("button", "nm", r.name + " ›"); nb.type = "button"; nb.setAttribute("aria-label", "Ver las operaciones de " + r.name); li.appendChild(nb); }
-      li.appendChild(el("b", "num " + cls(r.totalPct), pct(r.totalPct)));
-      li.appendChild(el("span", "ds", r.desc + " " + usd(r.equity) + " · " + r.sales + " ventas" + (r.sales ? " (" + r.wins + " con ganancia)" : "") + " · " + r.open + " abiertas."));
+      li.appendChild(el("b", "num " + cls(r.clean.pct), pct(r.clean.pct)));
+      li.appendChild(el("span", "ds", r.desc + " " + (r.clean.buys != null ? r.clean.buys + (r.clean.buys === 1 ? " compra" : " compras") + " · " : "") + r.clean.sales + " ventas" + (r.clean.sales ? " (" + r.clean.wins + " con ganancia)" : "") + " · " + r.open + " abiertas." + (r.clean.fakeBuys ? " Con " + r.clean.fakeBuys + (r.clean.fakeBuys === 1 ? " pool falso" : " pools falsos") + " va " + pct(r.totalPct) + " (" + usd(r.equity) + ")." : "")));
       ol.appendChild(li);
     });
     g2.appendChild(ol);

@@ -60,7 +60,7 @@ Nunca borres ni edites órdenes viejas: solo se agregan nuevas. Cada `id` se eje
 
 ### Estrategias en paralelo (`tokens/demo/comparar.json`)
 
-Al lado de tu cartera corren carteras fantasma de US$1.000 con otras reglas sobre los mismos avisos (mismos campos que la estrategia, más `id`, `name` y `desc`). No mandan avisos. Están para que compares con números: si una fantasma le gana a tu estrategia con suficientes operaciones, copiá lo que hace bien. Podés cambiarlas o agregar una nueva (hasta 6); la que cambia de reglas vuelve a empezar de cero. Los resultados están en `ghosts` de `/api/data`. En las que venden por partes, una compra cuenta como más de una venta (`sales`).
+Al lado de tu cartera corren carteras fantasma de US$1.000 con otras reglas sobre los mismos avisos (mismos campos que la estrategia, más `id`, `name` y `desc`). No mandan avisos. Están para que compares con números: si una fantasma le gana a tu estrategia con suficientes operaciones, copiá lo que hace bien. Podés cambiarlas o agregar una nueva (hasta 6); la que cambia de reglas vuelve a empezar de cero. Los resultados están en `ghosts` de `/api/data`. En las que venden por partes, una compra cuenta como más de una venta (`sales`). Para comparar usá `clean` (`pct`, `pnl`, `buys`, `sales`, `wins`): no cuenta los pools armados a mano que se compraron antes del filtro del 22/12/2026, que siguen en `totalPct` (`fakePnl` dice cuánto pesan). Compará estrategias que hayan pasado por los mismos días y, desde el 24/12/2026 (aprobado por Agus), no cambies la que copia tu cartera por otra con menos de unas 30 compras limpias.
 
 Para probar una idea con historia antes de ponerla: a las 12 horas de cada aviso real se guardan sus precios por minuto durante 120 días, y se leen en `/api/token?mint=<dirección>&hist=1` (`points`: `[ms, precio]`, desde una hora antes del aviso). Empezó con los avisos del 22/12/2026.
 
@@ -85,7 +85,7 @@ Para probar una idea con historia antes de ponerla: a las 12 horas de cada aviso
 
 - Ninguna posición de más de 10% de la cartera: acá un token puede irse a cero en minutos.
 - Revisá los números de la estrategia antes que tus impresiones: si los avisados en promedio caen a las 6 horas, comprar en el aviso pierde; probá el retroceso, achicá el tamaño o tomá ganancia antes.
-- No cambies la estrategia por un solo resultado. Cambiala cuando tengas al menos 10 operaciones que lo justifiquen, y anotá por qué.
+- No cambies la estrategia por un solo resultado. Cambiala cuando tengas al menos 10 operaciones que lo justifiquen, y anotá por qué (para copiar otra estrategia en paralelo, unas 30 compras limpias).
 - Cerrar con pérdida está bien. No aguantes un token que perdió el motivo para tenerlo.
 - No hace falta operar a mano. Una revisión sin órdenes también está bien si la estrategia está haciendo su trabajo.
 

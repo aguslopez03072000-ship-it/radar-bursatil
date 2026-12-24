@@ -81,6 +81,20 @@ function ghostsStep(states, cfg, ctx) {
   });
   return out;
 }
+// Pools armados a mano: el filtro del 22/12/2026 ya no los deja comprar, pero los de antes siguen en la historia de cada
+// cartera. Se marca cada venta (fake) y se suma aparte su resultado (fakePnl, fakeSales), para poder mostrar cómo va la
+// estrategia sin ellos aunque la venta vieja ya no esté en la lista. No cambia la plata de la cartera.
+function markFakes(st, alerts) {
+  if (!st) return st;
+  (st.closed || []).forEach(function (c) {
+    if (c.fake != null) return;
+    const a = (alerts || {})[c.mint];
+    if (!a || !a.feat) return; // sin datos del aviso no se puede saber: se vuelve a mirar
+    c.fake = isFake(a);
+    if (c.fake) { st.fakePnl = Math.round(((st.fakePnl || 0) + c.pnl) * 100) / 100; st.fakeSales = (st.fakeSales || 0) + 1; }
+  });
+  return st;
+}
 function ghostsWanted(states) {
   let m = [];
   Object.keys(states || {}).forEach(function (k) { m = m.concat(demo.wanted(states[k], [])); });
@@ -89,7 +103,7 @@ function ghostsWanted(states) {
 function ghostsView(states, cfg, nowMs) {
   return cfg.map(function (g) {
     const v = demo.view(states && states[g.id], null, nowMs);
-    return { id: g.id, name: g.name || g.id, desc: g.desc || "", since: (states && states[g.id] && states[g.id].created) || null, equity: v.equity, totalPnl: v.totalPnl, totalPct: v.totalPct, sales: v.stats.sales, wins: v.stats.wins, open: v.positions.length, invested: v.invested,
+    return { id: g.id, name: g.name || g.id, desc: g.desc || "", since: (states && states[g.id] && states[g.id].created) || null, equity: v.equity, totalPnl: v.totalPnl, totalPct: v.totalPct, clean: v.clean, buys: v.buys, sales: v.stats.sales, wins: v.stats.wins, open: v.positions.length, invested: v.invested,
       days: v.days.slice(-60).map(function (d) { return [d.date, d.end]; }) };
   });
 }
@@ -199,4 +213,4 @@ function nextTurns(turns, measured, nowMs) {
   return out;
 }
 
-module.exports = { pickTurns: pickTurns, nextTurns: nextTurns, isDead: isDead, exitCheck: exitCheck, exitMessage: exitMessage, DEFAULT_GHOSTS: DEFAULT_GHOSTS, ghostCfg: ghostCfg, ghostsStep: ghostsStep, ghostsWanted: ghostsWanted, ghostsView: ghostsView, features: features, isFake: isFake, learn: learn, learnNews: learnNews, EXIT_WINDOW: EXIT_WINDOW };
+module.exports = { pickTurns: pickTurns, nextTurns: nextTurns, isDead: isDead, markFakes: markFakes, exitCheck: exitCheck, exitMessage: exitMessage, DEFAULT_GHOSTS: DEFAULT_GHOSTS, ghostCfg: ghostCfg, ghostsStep: ghostsStep, ghostsWanted: ghostsWanted, ghostsView: ghostsView, features: features, isFake: isFake, learn: learn, learnNews: learnNews, EXIT_WINDOW: EXIT_WINDOW };

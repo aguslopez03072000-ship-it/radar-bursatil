@@ -45,6 +45,17 @@ def tipico(simbolo, hoy):
     return sum(abs(c[i] / c[i - 1] - 1) * 100 for i in range(-20, 0)) / 20, c[-1]
 
 
+def cierre_anterior(t, hoy):
+    """Cierre de la rueda anterior a hoy según la consulta del día (range=1d). None si no se puede saber.
+    Los cierres de 3 meses a veces llegan sin la última rueda (pasó el 23/12/2026) y "ya corrió" comparaba con otro día."""
+    try:
+        dia = datetime.fromisoformat(t["marketTime"].replace("Z", "+00:00")).date().isoformat()
+    except (KeyError, AttributeError, ValueError):
+        return None
+    # Antes de la apertura, la consulta todavía muestra la rueda anterior: su último precio es el cierre que buscamos.
+    return t.get("prevClose") if dia >= hoy else t.get("price")
+
+
 HIST = {}
 
 
@@ -115,13 +126,17 @@ def main():
         y = s + "-USD" if o.get("asset") == "cripto" and not s.endswith("-USD") else s
         tip, cierre = tipico(y, o["at"][:10])
         t = leer(API + "ticker?hist=0&range=1d&fund=1&s=" + y)
+        if o.get("asset") != "cripto":
+            cierre = cierre_anterior(t, o["at"][:10])
         precio = (t.get("perp") or {}).get("price") or t["price"]
         espera = o.get("entry") is not None  # orden a un precio: se controla como si entrara ahí
         ahora = precio
         if espera:
             precio = float(o["entry"])
-        corrio = (precio / cierre - 1) * 100 * signo
+        corrio = (precio / cierre - 1) * 100 * signo if cierre else 0.0
         errores, avisos = [], []
+        if not cierre:
+            avisos.append("no pude confirmar el cierre de la rueda anterior: no sé cuánto corrió hoy. Miralo con /api/ticker?range=5d.")
         if espera:
             if o.get("trigger") not in ("baja", "sube"):
                 errores.append('falta "trigger": "baja" (entra cuando baja hasta el precio) o "sube".')

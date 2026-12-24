@@ -7,6 +7,10 @@
 // NUNCA se copian en BingX: ni _espejo.js ni _real.js leen estas claves; siguen solo a la principal (_demo.js).
 // /api/rapid llama a step() cada minuto, al final de todo, para no demorar a la principal ni a sus copias. Las reglas se
 // miran una vez por rueda, en la última media hora de Wall Street, con la vela del día casi completa.
+// Volumen: se decide con la rueda sin terminar, así que lo operado hasta ahí no se puede comparar con un día completo
+// (y en las ruedas cortas menos). Por eso el volumen de cada acción se divide por el de la acción del medio a esa misma
+// hora: 1,2 quiere decir 20% más que lo que está haciendo el resto. Cambiado el 24/12/2026, con las dos carteras
+// todavía en US$1.000 y sin ninguna operación.
 // Las reglas no se retocan a mitad de camino: si se cambia una, hay que arrancar esa cartera de nuevo.
 // El archivo empieza con "_" para que no se publique como ruta.
 
@@ -83,20 +87,27 @@ async function gather(maps, now, minsLeft) {
   scan.i += part.length;
   return scan.i >= scan.list.length || minsLeft <= LAST + 1;
 }
+// Pasa el volumen de cada acción a "veces lo que hace la acción del medio a esta hora" (volRaw guarda la cuenta de antes).
+function relVolume(F) {
+  const v = Object.keys(F).filter(function (t) { return t !== "SPY"; }).map(function (t) { return F[t].vol; }).filter(function (x) { return x > 0; }).sort(function (a, b) { return a - b; });
+  const n = v.length, mid = n ? (n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2) : 0, out = {};
+  Object.keys(F).forEach(function (t) { out[t] = Object.assign({}, F[t], { volRaw: F[t].vol, vol: mid > 0 ? F[t].vol / mid : 0 }); });
+  return { F: out, mid: mid };
+}
 // Sin SPY o con menos de la mitad de las acciones no se decide nada ese día.
 function good() { return !!(scan && scan.f.SPY && scan.ok >= scan.list.length / 2); }
 
 // ---------- Reglas ----------
-function trendPicks(F) {
+function trendPicks(F, anyVol) {
   const spy = F.SPY;
   if (!spy || spy.price <= spy.ma50) return [];
   return Object.keys(F).filter(function (t) {
     const f = F[t];
-    return t !== "SPY" && f.price >= 5 && f.price > f.max && f.vol >= TREND.vol && f.mom > spy.mom && f.chg > 0 && f.chg < TREND.maxDay && f.atr * TREND.trail <= TREND.maxStop;
+    return t !== "SPY" && f.price >= 5 && f.price > f.max && (anyVol || f.vol >= TREND.vol) && f.mom > spy.mom && f.chg > 0 && f.chg < TREND.maxDay && f.atr * TREND.trail <= TREND.maxStop;
   }).sort(function (a, b) { return F[b].mom - F[a].mom; }).map(function (t) {
     const f = F[t], d = f.atr * TREND.trail;
     return { t: t, side: "long", stop: d, trail: d, tipo: "tendencia",
-      why: "Qué vi: pasó su máximo de cierre de 50 ruedas con " + n1(f.vol) + " veces el volumen habitual. En tres meses hizo " + sg(f.mom) + " contra " + sg(spy.mom) + " del S&P 500. Qué me haría salir: que baje " + n1(d * 100) + "% desde su mejor precio (tres días de movimiento normal). Ese nivel sube con el precio y nunca baja." };
+      why: "Qué vi: pasó su máximo de cierre de 50 ruedas con " + n1(f.vol) + " veces su volumen habitual, descontando cómo viene el resto del mercado a esa hora. En tres meses hizo " + sg(f.mom) + " contra " + sg(spy.mom) + " del S&P 500. Qué me haría salir: que baje " + n1(d * 100) + "% desde su mejor precio (tres días de movimiento normal). Ese nivel sube con el precio y nunca baja." };
   });
 }
 function earnMoves(F) {
@@ -106,7 +117,7 @@ function earnMoves(F) {
   }).sort(function (a, b) { return Math.abs(F[b].chg) - Math.abs(F[a].chg); }).slice(0, EARN.checks).map(function (t) {
     const f = F[t], up = f.chg > 0, d = Math.min(EARN.maxStop, Math.max(EARN.minStop, Math.abs(f.prev / f.price - 1)));
     return { t: t, side: up ? "long" : "short", stop: d, tipo: "balance", prevDate: f.prevDate,
-      why: "Qué vi: presentó su balance y la acción hace " + sg(f.chg) + " con " + n1(f.vol) + " veces el volumen habitual, sin devolver más de la mitad del movimiento. Qué me haría salir: que se mueva " + n1(d * 100) + "% en contra, o que pasen " + EARN.hold + " ruedas." };
+      why: "Qué vi: presentó su balance y la acción hace " + sg(f.chg) + " con " + n1(f.vol) + " veces su volumen habitual (descontando cómo viene el resto del mercado a esa hora), sin devolver más de la mitad del movimiento. Qué me haría salir: que se mueva " + n1(d * 100) + "% en contra, o que pasen " + EARN.hold + " ruedas." };
   });
 }
 // ¿Presentó resultados (8-K con el punto 2.02) desde el cierre anterior? La hora de la SEC se compara como texto: sea de
@@ -163,11 +174,13 @@ function sessionsSince(fromIso, toIso) {
 }
 async function decide(id, st, maps, now, nowMs, errors) {
   // Constancia de cada revisión, para distinguir "no hubo ninguna" de "no pudo revisar".
-  const rev = st.review = { at: nowMs, stocks: Object.keys(scan.f).length - 1, hits: 0, opened: 0, secErrors: 0 };
+  const rv = relVolume(scan.f), F = rv.F;
+  const rev = st.review = { at: nowMs, stocks: Object.keys(F).length - 1, hits: 0, opened: 0, secErrors: 0, midVol: r2(rv.mid) };
   if (id === "tendencia") {
     trailStops(st);
-    const t = trendPicks(scan.f);
-    rev.hits = t.length; rev.above = Object.keys(scan.f).filter(function (k) { return k !== "SPY" && scan.f[k].price > scan.f[k].max; }).length;
+    const t = trendPicks(F);
+    rev.hits = t.length; rev.above = Object.keys(F).filter(function (k) { return k !== "SPY" && F[k].price > F[k].max; }).length;
+    rev.noVol = trendPicks(F, true).length - t.length; // cumplían todo lo demás y quedaron afuera solo por el volumen
     rev.market = scan.f.SPY.price > scan.f.SPY.ma50;
     rev.opened = await openPicks(st, t, TREND.perDay, maps, nowMs);
     return;
@@ -175,7 +188,7 @@ async function decide(id, st, maps, now, nowMs, errors) {
   st.positions.slice().forEach(function (p) {
     if (sessionsSince(S.ny(p.openedAt).date, now.date) >= EARN.hold) C.closePos(st, p, 1, p.last, nowMs, "orden", "Se cumplieron las " + EARN.hold + " ruedas de plazo.");
   });
-  const e = earnMoves(scan.f);
+  const e = earnMoves(F);
   rev.hits = e.length;
   rev.opened = await openPicks(st, e, EARN.perDay, maps, nowMs, async function (x) {
     try { return await reported(x.t, x.prevDate); } catch (e) { rev.secErrors++; errors.push("reportes, " + x.t + ": " + String(e && e.message || e)); return false; }
@@ -285,4 +298,4 @@ async function getView(id, nowMs) {
   return v;
 }
 
-module.exports = { step: step, getView: getView, LIST: LIST, _test: { facts: facts, trendPicks: trendPicks, earnMoves: earnMoves, has202: has202, perf: perf, sessionsSince: sessionsSince, trailStops: trailStops, weekly: weekly } };
+module.exports = { step: step, getView: getView, LIST: LIST, _test: { facts: facts, relVolume: relVolume, decide: decide, setScan: function (x) { scan = x; }, trendPicks: trendPicks, earnMoves: earnMoves, has202: has202, perf: perf, sessionsSince: sessionsSince, trailStops: trailStops, weekly: weekly } };

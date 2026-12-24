@@ -428,6 +428,8 @@ async function scan(opts) {
   const allFeed = Object.assign({}, feed, changed);
   const d = demo.step(st, { nowMs: nowMs, quotes: quotes, solPx: solPx, orders: orderList, strategy: strategy, feed: allFeed, newPass: newPass, inbox: inbox, exitNow: exitNow });
   const ghostsNew = extra.ghostsStep(ghosts, ghostList, { nowMs: nowMs, quotes: quotes, solPx: solPx, feed: allFeed, newPass: newPass, exitNow: exitNow });
+  extra.markFakes(d.state, alerts);
+  Object.keys(ghostsNew).forEach(function (k) { extra.markFakes(ghostsNew[k], alerts); });
   // Tokens de Agus y avisos de precio
   const mres = mineMod.step(mine, levels, markets, allFeed, th, nowMs);
   const mineItems = mres.notes.map(function (n) { return Object.assign({ at: nowMs }, n); });
@@ -500,8 +502,8 @@ function summary(nowMs, alerts, feed, st, ghosts, ghostList, mine) {
   if (mk.length) parts.push("<b>Tus tokens</b>\n" + mk.map(function (p) { return "• $" + esc(p.symbol || "?") + ": " + xs(p.lastX) + " de tu compra (tus " + demo.usd(p.usd) + " valen unos " + demo.usd(p.usd * (p.lastX || 1)) + "), máximo " + xs(p.peakX); }).join("\n"));
   const v = demo.view(st, null, nowMs);
   parts.push("<b>Cartera de Claude</b>: " + demo.usd(v.equity) + " (" + demo.pctS(v.today.pct) + " hoy, " + demo.pctS(v.totalPct) + " desde el inicio), " + v.positions.length + " posiciones abiertas." + (v.goal ? " Meta x" + v.goal.x + ": " + demo.usd(v.goal.target) + "; va " + (v.goal.ahead >= 0 ? "adelante" : "atrás") + " del camino por " + demo.usd(Math.abs(v.goal.ahead)) + "." : ""));
-  const gv = extra.ghostsView(ghosts, ghostList, nowMs).concat([{ name: "Claude", totalPct: v.totalPct }]).sort(function (a, b) { return b.totalPct - a.totalPct; });
-  parts.push("<b>Estrategias</b>: " + gv.map(function (g, i) { return (i + 1) + ". " + esc(g.name) + " " + demo.pctS(g.totalPct); }).join(" · "));
+  const gv = extra.ghostsView(ghosts, ghostList, nowMs).concat([{ name: "Claude", clean: v.clean }]).sort(function (a, b) { return b.clean.pct - a.clean.pct; });
+  parts.push("<b>Estrategias</b> (sin pools falsos): " + gv.map(function (g, i) { return (i + 1) + ". " + esc(g.name) + " " + demo.pctS(g.clean.pct); }).join(" · "));
   return { html: parts.join("\n\n") };
 }
 
@@ -512,7 +514,6 @@ async function ghostData(id, nowMs, ghostRaw) {
   if (!g) return { ok: false, error: "Esa cartera ya no está en la comparación." };
   const st = store.enabled() ? ((await store.getJSON(GHOSTS)) || {})[id] : null;
   const v = demo.view(st || null, g, nowMs);
-  v.buys = new Set(v.positions.concat(v.closed).map(function (x) { return x.id; })).size;
   return { ok: true, id: id, name: g.name || id, desc: g.desc || "", demo: v };
 }
 async function pageData(nowMs, strategy, ghostRaw) {

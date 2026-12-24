@@ -158,7 +158,7 @@ async function command(text, site) {
     const real = demo.view(st, null, now);
     const names = {}; require("./_extra").DEFAULT_GHOSTS.forEach(function (x) { names[x.id] = x.name; });
     if (!rows.length) return { html: "Las estrategias en paralelo arrancan con el próximo aviso." };
-    return { html: "<b>Estrategias en paralelo</b> (US$1.000 cada una, los mismos avisos)\n\n• Claude: " + demo.usd(real.equity) + " (" + demo.pctS(real.totalPct) + ")\n" + rows.map(function (r) { return "• " + esc(names[r.k] || r.k) + ": " + demo.usd(r.v.equity) + " (" + demo.pctS(r.v.totalPct) + "), " + r.v.stats.sales + " ventas, " + r.v.stats.wins + " con ganancia"; }).join("\n") + (site ? "\n\nDetalle: " + esc(site) + "#cartera" : "") };
+    return { html: "<b>Estrategias en paralelo</b> (US$1.000 cada una, los mismos avisos; el porcentaje no cuenta los pools armados a mano)\n\n• Claude: " + demo.usd(real.equity) + " (" + demo.pctS(real.clean.pct) + ")\n" + rows.map(function (r) { return "• " + esc(names[r.k] || r.k) + ": " + demo.usd(r.v.equity) + " (" + demo.pctS(r.v.clean.pct) + "), " + r.v.clean.buys + " compras, " + r.v.clean.sales + " ventas, " + r.v.clean.wins + " con ganancia"; }).join("\n") + (site ? "\n\nDetalle: " + esc(site) + "#cartera" : "") };
   }
   if (cmd === "aprendizaje") {
     const L = store.parse(await store.cmd(["GET", engine.LEARN]));

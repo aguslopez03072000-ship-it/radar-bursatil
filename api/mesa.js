@@ -29,15 +29,31 @@ function byType(v) {
   return Object.keys(T).map(function (k) { T[k].resultado = r(T[k].resultado, 2); return T[k]; }).sort(function (a, b) { return b.resultado - a.resultado; });
 }
 
+// Cierres completos anteriores a hoy, por fecha. Las cripto cierran a las 0 h UTC: su día se cuenta en UTC (como en
+// demo/control.py); con la fecha de Nueva York la vela de hoy pasaba por la de ayer y "hoy" daba siempre cerca de 0.
+function utcDate(ms) { return new Date(ms).toISOString().slice(0, 10); }
+function closesBefore(series, crypto, nowMs) {
+  const today = crypto ? utcDate(nowMs) : signals.ny(nowMs).date, m = {};
+  for (let i = 0; i < series.t.length; i++) {
+    const c = series.c[i], ms = series.t[i] * 1000, d = crypto ? utcDate(ms) : signals.ny(ms).date;
+    if (typeof c === "number" && c > 0 && d < today) m[d] = c;
+  }
+  return m;
+}
+// Fecha que tiene que tener el último cierre: la rueda anterior a hoy (en cripto, ayer).
+function lastSession(crypto, nowMs) {
+  let t = Date.parse((crypto ? utcDate(nowMs) : signals.ny(nowMs).date) + "T12:00:00Z");
+  do { t -= 86400000; } while (!crypto && !signals.isTradingDay(utcDate(t)));
+  return utcDate(t);
+}
+
 // Repite los últimos 60 días de mercado con la cartera entera, sin contar los stops (igual que riesgo_dia() en demo/control.py).
 // diaMalo: el cuarto peor de los 60, en % del valor. Límite: 6% en la cartera de prueba y 3% en lo que se copia en la cuenta real.
 function riskOf(list, value, seriesOf, nowMs, limit) {
-  const today = signals.ny(nowMs).date, H = [];
+  const H = [];
   for (const p of list) {
     const s = seriesOf(p); if (!s) return null;
-    const d = signals.dailyCloses(s, nowMs), m = {};
-    d.dates.forEach(function (k, i) { if (k < today) m[k] = d.closes[i]; });
-    H.push({ q: p.notional * (p.side === "short" ? -1 : 1), m: m });
+    H.push({ q: p.notional * (p.side === "short" ? -1 : 1), m: closesBefore(s, p.asset === "cripto", nowMs) });
   }
   if (!H.length || !(value > 0)) return { diaMalo: 0, peorDia: 0, limite: limit };
   const days = Object.keys(H[0].m).filter(function (k) { return H.every(function (h) { return h.m[k] > 0; }); }).sort().slice(-61);
@@ -52,15 +68,19 @@ function r(x, d) { if (x == null || !isFinite(x)) return null; const f = Math.po
 function median(a) { const s = a.filter(function (x) { return x != null; }).sort(function (x, y) { return x - y; }), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; }
 
 // Cuentas con los cierres completos anteriores a hoy (las mismas que hace demo/control.py) y el precio de ahora.
-function facts(series, price, nowMs) {
-  const d = signals.dailyCloses(series, nowMs), today = signals.ny(nowMs).date;
-  const c = d.closes.filter(function (_, i) { return d.dates[i] < today; }), n = c.length;
+// Si falta el cierre de la rueda anterior (Yahoo a veces tarda en publicarlo: pasó el 23/12/2026), usa "extra", el último
+// precio de esa rueda en las velas de una hora. Si tampoco está, "hoy", "d5" y "d20" van en null: es mejor no tener el
+// dato que comparar con un día equivocado.
+function facts(series, price, nowMs, crypto, extra) {
+  const m = closesBefore(series, crypto, nowMs), last = lastSession(crypto, nowMs);
+  if (!m[last] && extra > 0) m[last] = extra;
+  const ok = !!m[last], c = Object.keys(m).sort().map(function (k) { return m[k]; }), n = c.length;
   if (n < 21) return null;
   let sum = 0;
   for (let i = n - 20; i < n; i++) sum += Math.abs(c[i] / c[i - 1] - 1) * 100;
   const typ = sum / 20, last20 = c.slice(-20), all = c.concat([price]), rsi = signals.rsiSeries(all);
   return {
-    hoy: r((price / c[n - 1] - 1) * 100), d5: r((price / c[n - 5] - 1) * 100), d20: r((price / c[n - 20] - 1) * 100),
+    hoy: ok ? r((price / c[n - 1] - 1) * 100) : null, d5: ok ? r((price / c[n - 5] - 1) * 100) : null, d20: ok ? r((price / c[n - 20] - 1) * 100) : null,
     tipico: r(typ, 2), rsi: r(rsi[rsi.length - 1], 0),
     vsMax20: r((price / Math.max.apply(null, last20) - 1) * 100), vsMin20: r((price / Math.min.apply(null, last20) - 1) * 100),
     levMax: Math.min(5, Math.floor(MAX_LOSS / (MIN_DAYS * typ)))
@@ -70,6 +90,18 @@ async function funding() {
   const x = await fetch("https://open-api.bingx.com/openApi/swap/v2/quote/premiumIndex", { signal: AbortSignal.timeout(8000) });
   const j = await x.json(), out = {};
   (Array.isArray(j && j.data) ? j.data : []).forEach(function (f) { const v = parseFloat(f.lastFundingRate); if (f.symbol && isFinite(v)) out[f.symbol] = r(v * 100, 4); });
+  return out;
+}
+
+// Símbolos sin el cierre de la rueda anterior, y ese precio sacado de las velas de una hora (otra consulta a Yahoo).
+function missingClose(sp, nowMs) {
+  return Object.keys(sp).filter(function (k) { const cr = /-USD$/.test(k); return !closesBefore(sp[k], cr, nowMs)[lastSession(cr, nowMs)]; });
+}
+async function hourlyClose(syms, nowMs) {
+  const out = {};
+  if (!syms.length) return out;
+  const h = await signals.yahooSpark(syms, "5d", "1h");
+  Object.keys(h).forEach(function (k) { const cr = /-USD$/.test(k), v = closesBefore(h[k], cr, nowMs)[lastSession(cr, nowMs)]; if (v) out[k] = v; });
   return out;
 }
 
@@ -89,15 +121,19 @@ module.exports = async function handler(req, res) {
     funding().catch(function (e) { errors.push("financiamiento: " + e.message); return {}; })
   ]);
 
-  const rows = [], byTicker = {}, sinDatos = [];
+  const faltan = missingClose(sp, nowMs);
+  const hourly = await hourlyClose(faltan, nowMs).catch(function (e) { errors.push("cierre anterior: " + e.message); return {}; });
+
+  const rows = [], byTicker = {}, sinDatos = [], sinCierre = [];
   tickers.concat(CRYPTO).forEach(function (t) {
-    const crypto = CRYPTO.indexOf(t) >= 0, s = sp[(crypto ? t + "-USD" : t.replace(".", "-")).toUpperCase()];
+    const crypto = CRYPTO.indexOf(t) >= 0, key = (crypto ? t + "-USD" : t.replace(".", "-")).toUpperCase(), s = sp[key];
     const ref = s && s.meta.regularMarketPrice;
     const bx = !maps.bingx || !ref ? null : crypto ? maps.bingx[t] : futures.match(maps.bingx, t, ref) || signals.directPerp(maps.bingx, t, ref);
-    const f = bx ? facts(s, bx.price, nowMs) : null;
+    const f = bx ? facts(s, bx.price, nowMs, crypto, hourly[key]) : null;
     if (!f) { sinDatos.push(t); return; }
     const row = Object.assign({ t: t, sector: sectores.of(t), precio: bx.price }, f, { fund: fund[bx.symbol] != null ? fund[bx.symbol] : null, volBingx: r((bx.vol || 0) / 1e6, 1) });
     if (crypto) row.asset = "cripto";
+    if (row.hoy == null) sinCierre.push(t);
     rows.push(row); byTicker[t] = row;
   });
 
@@ -136,7 +172,8 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", errors.length ? "no-store" : "public, s-maxage=60");
   res.status(200).json({
     updated: new Date(nowMs).toISOString(), errors: errors,
-    unidades: "hoy, d5, d20, tipico, vsMax20 y vsMin20 en %; fund en % cada 8 horas (positivo: pagan los largos); levMax: x máximo que pasa el control, 0 = se mueve demasiado; volBingx en millones de US$ en 24 h",
-    cartera: mine, sectores: secs, acciones: rows, sinDatos: sinDatos
+    unidades: "hoy, d5, d20, tipico, vsMax20 y vsMin20 en %; fund en % cada 8 horas (positivo: pagan los largos); levMax: x máximo que pasa el control, 0 = se mueve demasiado; hoy, d5 y d20 en null: falta el cierre de la rueda anterior (lista en sinCierre), no lo tomes como 0; volBingx en millones de US$ en 24 h",
+    cartera: mine, sectores: secs, acciones: rows, sinDatos: sinDatos, sinCierre: sinCierre
   });
 };
+module.exports._test = { facts: facts, closesBefore: closesBefore, lastSession: lastSession, missingClose: missingClose, hourlyClose: hourlyClose, riskOf: riskOf };
