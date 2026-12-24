@@ -293,7 +293,10 @@ table.t .r { text-align: right; }
 table.t tr.click { cursor: pointer; }
 table.t tr.click:hover td { background: var(--raised); }
 .tsym { display: flex; gap: 8px; align-items: center; font-weight: 600; }
-.tsym .av { width: 26px; height: 26px; font-size: 10px; }
+.tsym .av { width: 26px; height: 26px; font-size: 10px; flex: none; }
+/* Nombre y etiquetas: si no entran en una línea, las etiquetas bajan en vez de ensanchar la tabla. */
+.tsym .tn { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; min-width: 0; }
+.tsym .tn > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .xbar { display: inline-block; vertical-align: middle; width: 56px; height: 6px; border-radius: 3px; background: var(--sunk); position: relative; margin-left: 8px; }
 .xbar span { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
 .buy { display: flex; gap: 8px; margin: 14px 0 4px; }
@@ -336,6 +339,8 @@ footer { color: var(--muted); font-size: 12px; margin-top: 30px; }
   .hero-eq { font-size: 36px; } .minis { grid-template-columns: repeat(2, 1fr); }
   .kv { grid-template-columns: repeat(2, 1fr); }
   .hide-s { display: none; }
+  table.t .r { white-space: nowrap; }
+  table.t td .xbar { display: block; margin: 4px 0 0 auto; }
 }
 </style>
 </head>
@@ -999,7 +1004,7 @@ function renderAvisos() {
   D.alerts.forEach(function (a) {
     var tr2 = el("tr", "click"), t2 = a.track || {};
     tr2.onclick = function () { openToken(a.mint); };
-    var c1 = el("td"); var ts = el("div", "tsym"); ts.appendChild(avatar(a)); ts.appendChild(el("span", null, "$" + (a.symbol || "?"))); if (a.exits && Object.keys(a.exits).length) ts.appendChild(el("span", "badge exit", "Salida")); if (a.fake) ts.appendChild(el("span", "badge mute", "Precio falso")); c1.appendChild(ts); tr2.appendChild(c1);
+    var c1 = el("td"); var ts = el("div", "tsym"); ts.appendChild(avatar(a)); var tn = el("span", "tn"); tn.appendChild(el("span", null, "$" + (a.symbol || "?"))); if (a.exits && Object.keys(a.exits).length) tn.appendChild(el("span", "badge exit", "Salida")); if (a.fake) tn.appendChild(el("span", "badge mute", "Precio falso")); ts.appendChild(tn); c1.appendChild(ts); tr2.appendChild(c1);
     tr2.appendChild(el("td", "hide-s", dt(a.at)));
     tr2.appendChild(el("td", "r num hide-s", usdK(a.mcap)));
     var cn = el("td", "r num " + cls((t2.lastX || 1) - 1), xx(t2.lastX));
