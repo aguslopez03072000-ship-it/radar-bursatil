@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-23T18:35:00-03:00",
+  "updated": "2026-12-24T18:25:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Miércoles 23/12, cierre: no hubo movimientos de 15% o más en acciones con perpetuo en BingX. Lo más fuerte fue Anthropic (ANT), que subió 10,9% a US$152,91 por el rebote tras dos ruedas de caída y la salida de acciones del primer vencimiento de bloqueo, y MP Materials y USA Rare Earth subieron cerca de 6% a 7% por el temor a nuevas restricciones chinas a las tierras raras. Trump Media (DJT) cayó alrededor de 7% a 12% (cierre US$2,12), por debajo del umbral. Fuera de horario no hubo movimientos de 10% o más: lo más grande en las acciones con perpetuo fue USAR (-2,6%) y MP (-2,4%).",
+  "note": "Jueves 24/12, cierre (rueda corta, cerró a las 15:00 de Argentina): no hubo movimientos de 15% o más en acciones con perpetuo en BingX. Lo más fuerte fue Onds (ONDS) con +10,0% (US$5,17) y Strategy (MSTR) con +7,3% (US$65,90), ambas por debajo del umbral; en la baja, AXT (AXTI) cayó 3,8%. Fuera de horario no hubo movimientos de 10% o más: lo más grande fue MSTR (-1,8%) y AXTI (-1,7%) después del cierre. No encontré suspensiones por noticia pendiente hoy.",
   "items": [
     {
       "date": "2026-12-22",
@@ -452,66 +452,6 @@
       "source": {
         "name": "Radar bursátil – pre-apertura del 11/12/2026 (función de la página, 9:26 de Nueva York)",
         "url": "https://radar-bursatil.vercel.app/api/extended?symbols=GME"
-      }
-    },
-    {
-      "date": "2026-12-09",
-      "label": "Mié 9/12",
-      "ticker": "AVAV",
-      "name": "AeroVironment",
-      "change": 33.84,
-      "price": "US$140,05",
-      "session": "cierre",
-      "reason": "Cerró con suba de 33,8% (de US$104,64 a US$140,05), su mejor rueda en años, por el segundo trimestre fiscal con ingresos y cartera de pedidos récord y la suba de la guía del año fiscal 2027; después del cierre quedó casi sin cambios.",
-      "futures": "Bitget y BingX",
-      "source": {
-        "name": "Radar bursátil – cierre del 9/12/2026 (función de la página, 16:32 de Nueva York)",
-        "url": "https://radar-bursatil.vercel.app/api/extended?symbols=AVAV,MOD"
-      }
-    },
-    {
-      "date": "2026-12-09",
-      "label": "Mié 9/12",
-      "ticker": "MOD",
-      "name": "Modexus Solutions (ex Modine)",
-      "change": 22.7,
-      "price": "US$251,00",
-      "session": "cierre",
-      "reason": "Cerró con suba de 22,7% (de US$204,57 a US$251,00) porque Samsung acordó comprarla a US$267,35 por acción en efectivo (unos US$14.500 millones); queda por debajo del precio de compra porque el cierre de la operación se espera para mediados de 2027.",
-      "futures": "BingX",
-      "source": {
-        "name": "Radar bursátil – cierre del 9/12/2026 (función de la página, 16:32 de Nueva York)",
-        "url": "https://radar-bursatil.vercel.app/api/extended?symbols=AVAV,MOD"
-      }
-    },
-    {
-      "date": "2026-12-09",
-      "label": "Mié 9/12",
-      "ticker": "AVAV",
-      "name": "AeroVironment",
-      "change": 21.58,
-      "price": "US$127,22",
-      "session": "BingX 24/7",
-      "reason": "Presentó un segundo trimestre fiscal con ingresos y cartera de pedidos récord y subió la guía del año fiscal 2027; antes de la apertura la acción ganaba 14% y el perpetuo de BingX llegó a +21,6% contra el cierre de US$104,64.",
-      "futures": "Bitget y BingX",
-      "source": {
-        "name": "StockTitan – Stock Market Today Live, 9/12/2026",
-        "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-9-2026"
-      }
-    },
-    {
-      "date": "2026-12-09",
-      "label": "Mié 9/12",
-      "ticker": "MOD",
-      "name": "Modexus Solutions (ex Modine)",
-      "change": 23.87,
-      "price": "US$253,40",
-      "session": "pre-apertura",
-      "reason": "Samsung Electronics anunció el martes a la noche, después del cierre, que la compra entera por US$267,35 por acción en efectivo (unos US$14.500 millones), su mayor adquisición; el cierre de la operación se espera para mediados de 2027, sujeto a la aprobación de los accionistas y de los reguladores.",
-      "futures": "BingX",
-      "source": {
-        "name": "Investing.com (8/12) y pre-apertura de Stock Analysis",
-        "url": "https://www.investing.com/news/stock-market-news/samsung-to-acquire-modexus-solutions-in-145-billion-cash-deal-for-ai-cooling-5075025"
       }
     },
     {
