@@ -57,26 +57,23 @@
       "salirConSenal": true
     },
     {
-      "id": "caida-fuerte",
-      "name": "Compra la caída fuerte",
-      "desc": "Después del aviso espera una caída de 60% desde el máximo (hasta 12 horas) y compra solo si el pool conserva US$25.000 o más; vende la mitad en x1,5 y el resto en x2,5, corta en −40% o a las 24 horas.",
+      "id": "retroceso-seis-horas",
+      "name": "Retroceso y duplica en seis horas",
+      "desc": "Igual que \"Retroceso corto y duplica\" (espera una caída de 15% en las primeras 2 horas, pool de US$25.000 o más, vende todo en x2, corta en −40%, con señal de salida), pero aguanta hasta 6 horas en vez de 2.",
       "entrada": "retroceso",
-      "retroceso": 60,
-      "ventanaHoras": 12,
+      "retroceso": 15,
+      "ventanaHoras": 2,
       "pct": 4,
       "minLiq": 25000,
       "tp": [
         {
-          "x": 1.5,
-          "pct": 50
-        },
-        {
-          "x": 2.5,
+          "x": 2,
           "pct": 100
         }
       ],
       "stop": 0.6,
-      "maxHoras": 24
+      "maxHoras": 6,
+      "salirConSenal": true
     },
     {
       "id": "protege",
