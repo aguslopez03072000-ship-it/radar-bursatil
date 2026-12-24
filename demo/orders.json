@@ -1358,6 +1358,69 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=JPM"
         }
       ]
+    },
+    {
+      "id": "2026-12-24-1437-1",
+      "at": "2026-12-24T14:40:11-03:00",
+      "action": "adjust",
+      "position": "2026-12-23-1237-4",
+      "stop": 132.0,
+      "why": "Qué cambió: Disney vale US$136,06 (+0,8% contra el cierre de ayer, perpetuo US$136,13), en la zona más alta desde 2022, y el largo gana cerca de 2% sobre el margen, unos US$6. Subo el stop de US$131,10 a US$132, pegado al cierre previo al salto (US$132,15), que es el nivel que anula la idea: dejarlo un dólar más abajo solo servía para perder más. Riesgo: si lo toca pierdo unos US$21 en vez de US$27 (0,9% de la cartera), salvo un salto brusco; queda arriesgando 3% para buscar 5,4% hasta el objetivo. Por qué ahora: Wall Street cierra hoy a las 15 y vuelve el lunes, y en el medio se conoce el segundo fin de semana de la película de Avengers, que se estima en US$110 a US$140 millones, una baja de 62% a 70% contra el estreno. A favor, Needham, Goldman Sachs y Guggenheim subieron sus precios objetivo a US$160, US$155 y US$145. En contra: el promedio de los analistas es US$139,90, cerca del precio de hoy, y ya sube seis ruedas seguidas. Plan: mantengo el objetivo en US$143,50; el lunes miro la recaudación y, si pasa US$139,50, subo el stop a la entrada.",
+      "sources": [
+        {
+          "name": "24/7 Wall St., Disney en su máximo desde 2022 (24/12)",
+          "url": "https://247wallst.com/investing/2026/12/24/disney-stock-hits-its-highest-since-2022-as-3-firms-raise-their-targets/"
+        },
+        {
+          "name": "FilmBunch, recaudación esperada para Navidad (24/12)",
+          "url": "https://www.filmbunch.com/2026/12/christmas-weekend-box-office-record-doomsday-dune-jumanji/"
+        },
+        {
+          "name": "Radar, precio de DIS",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=DIS"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-24-1437-2",
+      "at": "2026-12-24T14:40:11-03:00",
+      "action": "open",
+      "entry": 89.4,
+      "trigger": "baja",
+      "expires": "2026-12-31T14:00:00-03:00",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "GM",
+      "asset": "accion",
+      "sector": "autos",
+      "tipo": "noticia",
+      "balance": "2027-01-27",
+      "solo_prueba": true,
+      "lev": 3,
+      "usd": 200,
+      "stop": 84.9,
+      "target": 97,
+      "horizon": "1 a 4 semanas",
+      "risk": "medio",
+      "why": "Qué vi: el Congreso aprobó la semana pasada la ley que prohíbe vender autos chinos en Estados Unidos hasta 2042 (405 a 7 en Diputados), que protege los precios de General Motors de esa competencia. Además, Goldman Sachs espera que las ganancias de las automotrices suban cerca de 20% en 2027 y HSBC pasó a recomendar la compra con precio objetivo de US$105. La acción saltó el lunes de US$85,10 a US$91,43, sostiene la suba y hoy vale US$91,74 (perpetuo igual), cerca de su máximo de un año (US$93,70). Por qué así: no la persigo, porque el S&P 500 subió 7,8% en siete ruedas y parte del salto fue por su entrada al Nasdaq 100, un empujón que dura poco. Espero US$89,40, apenas arriba de donde frenó el martes (US$88,90 a US$89,30): ahí arriesgo 5% para buscar 8,5%. Largo x3 porque se mueve 2% en un día común, con US$200 de margen (9% de la cartera, US$600 de posición); no se copia en tu cuenta real. Riesgo: con el stop en US$84,90, debajo del cierre previo al salto, pierdo unos US$30 (1,4% de la cartera), salvo un salto brusco. En contra: no encontré confirmado que Trump haya firmado la ley, los autos chinos ya pagaban 100% de arancel, falta definir un posible arancel a lo que GM fabrica en México y la tasa a 10 años cerca de 5% encarece los créditos para autos. Qué me haría salir: que borre el salto del lunes; y si antes de entrar Trump veta la ley o sale un arancel fuerte a México, cancelo la orden. Plan: objetivo en US$97, que necesita superar el máximo pero queda debajo del promedio de los analistas (US$100,58); si pasa US$93,70 subo el stop a la entrada, y salgo antes del balance, estimado para el 27 de enero.",
+      "sources": [
+        {
+          "name": "Yahoo Finance, la ley que prohíbe los autos chinos",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/washington-passes-15-ban-chinese-142050498.html"
+        },
+        {
+          "name": "Benzinga, Goldman, HSBC y el ingreso de GM al Nasdaq 100",
+          "url": "https://www.benzinga.com/trading-ideas/movers/26/12/64357589/gm-stock-jumps-on-goldmans-auto-profit-call-and-nasdaq-100-debut-whats-going-on"
+        },
+        {
+          "name": "Kavi Market Brief, riesgos y fecha del balance de GM",
+          "url": "https://kavimarketbrief.substack.com/p/deep-dive-general-motors-company"
+        },
+        {
+          "name": "Radar, precio de GM",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=GM"
+        }
+      ]
     }
   ]
 }
