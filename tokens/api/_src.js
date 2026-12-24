@@ -207,7 +207,7 @@ function rugParse(j) {
 }
 
 // Velas de un pool (GeckoTerminal). tf: "1h" | "6h" | "24h" | "7d". Devuelve [[ms, apertura, máximo, mínimo, cierre]] de viejo a nuevo.
-const TF = { "1h": ["minute", 1, 60], "6h": ["minute", 5, 72], "24h": ["minute", 15, 96], "7d": ["hour", 1, 168] };
+const TF = { "1h": ["minute", 1, 60], "6h": ["minute", 5, 72], "24h": ["minute", 15, 96], "7d": ["hour", 1, 168], "30d": ["hour", 1, 720] };
 async function gtOhlcv(pool, tf) {
   const t = TF[tf] || TF["6h"];
   const j = await getJson(GT + "/networks/solana/pools/" + pool + "/ohlcv/" + t[0] + "?aggregate=" + t[1] + "&limit=" + t[2] + "&currency=usd", 8000, GT_H);
@@ -242,4 +242,4 @@ async function pumpGraduated() {
   });
 }
 
-module.exports = { stRisk: stRisk, symKey: symKey, dsSearchSymbol: dsSearchSymbol, imgUrl: imgUrl, gtOhlcv: gtOhlcv, getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };
+module.exports = { stRisk: stRisk, symKey: symKey, dsSearchSymbol: dsSearchSymbol, imgUrl: imgUrl, gtOhlcv: gtOhlcv, gtList: gtList, getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };

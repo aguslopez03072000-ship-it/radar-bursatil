@@ -7,6 +7,7 @@
 
 const store = require("./_store");
 const src = require("./_src");
+const viejos = require("./_viejos");
 const chk = require("./_checks");
 const demo = require("./_demo");
 const tg = require("./_tg");
@@ -463,6 +464,9 @@ async function scan(opts) {
   const del = await deliver(S.envio === "todo" ? outAlerts.concat(outExits, mineItems, demoItems, learnItems, summaryItems) : demoItems, cfg, muted, S.envio === "nada");
 
   if (store.enabled()) await saveHist(alerts, nowMs).catch(function (e) { errors.push("Historia de precios: " + String(e && e.message || e)); });
+
+  // Tokens con historia que despiertan (solo se anotan)
+  await viejos.step(disc[0].status === "fulfilled" ? disc[0].value.pools : [], nowMs).catch(function (e) { errors.push("Tokens con historia: " + String(e && e.message || e)); });
 
   // 6) Guardar
   const keepSet = {};

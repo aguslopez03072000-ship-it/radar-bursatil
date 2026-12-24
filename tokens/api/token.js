@@ -3,6 +3,7 @@
 const engine = require("./_engine");
 const store = require("./_store");
 const src = require("./_src");
+const viejos = require("./_viejos");
 
 // GeckoTerminal permite pocos pedidos por minuto y la revisión también los usa. Si dice que son demasiados (429), espera
 // y reintenta: poco si hay alguien esperando la respuesta, más si el pedido va por detrás.
@@ -24,6 +25,14 @@ function tfFor(tf, age) {
 }
 
 module.exports = async function handler(req, res) {
+  // Tokens con historia que despiertan: todas las señales (?viejos=1) o el recorrido de una (?viejos=<id>)
+  const vj = String((req.query || {}).viejos || "");
+  if (vj) {
+    res.setHeader("Cache-Control", "no-store");
+    try { res.status(200).json(vj === "1" ? await viejos.view(true) : { id: vj, points: /^[1-9A-HJ-NP-Za-km-z]{32,44}:\d{13}$/.test(vj) ? await viejos.path(vj) : [] }); }
+    catch (e) { res.status(200).json({ error: String(e && e.message || e) }); }
+    return;
+  }
   const mint = String((req.query || {}).mint || "").trim();
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)) { res.status(400).json({ error: "Esa no parece una dirección de Solana" }); return; }
   // Gráfico: /api/token?mint=...&chart=1h|6h|24h|7d&pool=<pool> (velas de GeckoTerminal)
@@ -36,11 +45,11 @@ module.exports = async function handler(req, res) {
     return;
   }
   if (q.chart) {
-    const tf = ["1h", "6h", "24h", "7d"].indexOf(q.chart) >= 0 ? q.chart : "6h";
+    const tf = ["1h", "6h", "24h", "7d", "30d"].indexOf(q.chart) >= 0 ? q.chart : "6h";
     let pool = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q.pool || "") ? q.pool : null;
     const kc = "tok:ch:" + mint + ":" + tf;
     // Las velas de 24 horas y 7 días cambian poco: se piden menos seguido.
-    const fresh = tf === "24h" || tf === "7d" ? 5 * 60000 : 60000;
+    const fresh = tf === "30d" ? 6 * 3600000 : tf === "24h" || tf === "7d" ? 5 * 60000 : 60000;
     let last = null;
     try {
       if (store.enabled()) last = await store.getJSON(kc).catch(function () { return null; });
