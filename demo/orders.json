@@ -1340,6 +1340,24 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=VST"
         }
       ]
+    },
+    {
+      "id": "2026-12-24-1237-1",
+      "at": "2026-12-24T12:40:49-03:00",
+      "action": "adjust",
+      "position": "2026-12-18-1441-4",
+      "stop": 306.5,
+      "why": "Qué cambió: JPMorgan vale US$311,57 (+0,8%, perpetuo US$311,80), en su séptima suba seguida desde los US$290,41 del 15/12, y el largo gana cerca de 7% sobre el margen, unos US$13. Subo el stop de US$302 a US$306,50, arriba de mi entrada (US$305,96) y debajo de la zona de US$307,20 donde aguantó ayer al mediodía: si vuelve ahí, la recuperación se frenó. Riesgo: si lo toca salgo casi hecho, con alrededor de US$1 a favor, en vez de perder unos US$9; queda arriesgando 1,7% para buscar 2,8% hasta el objetivo. Por qué ahora: Wall Street cierra hoy a las 15 y no vuelve hasta el lunes, y prefiero llegar a esos tres días sin que esta posición pueda dar pérdida, salvo un salto brusco. En contra: el perpetuo sigue operando con poco volumen y un movimiento sin noticia puede sacarme; lo acepto porque está a 1,6 días típicos. Plan: mantengo el objetivo en US$320,50 y salgo antes de su balance de mediados de enero.",
+      "sources": [
+        {
+          "name": "Zacks en Yahoo Finance, la rueda del 23/12",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/stock-market-news-dec-24-083400101.html"
+        },
+        {
+          "name": "Radar, precio de JPM",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=JPM"
+        }
+      ]
     }
   ]
 }
