@@ -191,10 +191,10 @@ nav.tabs .cnt { font-size: 11px; background: var(--accent-soft); color: var(--ac
 .trial { margin: 0 0 18px; }
 .trial .note { margin: 0 0 4px; }
 .outs .chips { padding: 4px 0 10px; }
-.out { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; width: 100%; padding: 8px 0; border: 0; background: transparent; color: var(--ink); font-size: 14px; text-align: left; cursor: pointer; }
-.out:disabled { cursor: default; color: var(--muted); }
-.out .ot { grid-column: 1 / -1; height: 10px; background: var(--sunk); border-radius: 4px; overflow: hidden; }
-.out .ot i { display: block; height: 100%; border-radius: 0 4px 4px 0; }
+.orow { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; width: 100%; padding: 8px 0; border: 0; background: transparent; color: var(--ink); font-size: 14px; text-align: left; cursor: pointer; }
+.orow:disabled { cursor: default; color: var(--muted); }
+.orow .ot { grid-column: 1 / -1; height: 10px; background: var(--sunk); border-radius: 4px; overflow: hidden; }
+.orow .ot i { display: block; height: 100%; border-radius: 0 4px 4px 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
 .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
 .legend i.c { width: 8px; height: 8px; border-radius: 50%; vertical-align: 0; }
@@ -449,8 +449,14 @@ function chart(host, opts) {
     var Y = function (v) { return P[0] + (1 - (tf(v) - y0) / (y1 - y0)) * (H - P[0] - P[2] - barH); };
     geo = { X: X, Y: Y, W: W, H: H, P: P, x0: x0, x1: x1 };
     var h = "", uid = "c" + Math.random().toString(36).slice(2, 8), ticks = 4;
-    for (var i = 0; i <= ticks; i++) {
-      var tv = y0 + (y1 - y0) * (i / ticks), val = opts.logY ? Math.exp(tv) : tv, yy = Y(val);
+    var tvs = [];
+    for (var i = 0; i <= ticks; i++) tvs.push(y0 + (y1 - y0) * (i / ticks));
+    if (opts.round && !opts.logY) { // marcas en números redondos (−10%, −5%, 0%)
+      var raw = (y1 - y0) / 5, mag = Math.pow(10, Math.floor(Math.log10(raw))), stp = [1, 2, 5, 10].map(function (k) { return k * mag; }).find(function (k) { return k >= raw; });
+      tvs = []; for (var tk = Math.ceil(y0 / stp); tk * stp <= y1; tk++) tvs.push(tk * stp);
+    }
+    for (i = 0; i < tvs.length; i++) {
+      var tv = tvs[i], val = opts.logY ? Math.exp(tv) : tv, yy = Y(val);
       h += "<line class='grid' x1='" + P[3] + "' x2='" + (W - P[1]) + "' y1='" + yy.toFixed(1) + "' y2='" + yy.toFixed(1) + "' stroke-dasharray='2 4'/>";
       h += "<text class='ax' x='" + (W - P[1] + 6) + "' y='" + (yy + 3.5).toFixed(1) + "'>" + esc((opts.yFmt || String)(val)) + "</text>";
     }
@@ -1038,7 +1044,7 @@ function drawOutcomes(host, al) {
   var max = Math.max.apply(null, rows.map(function (w) { return w.list.length; }));
   var box = el("div", "outs");
   rows.forEach(function (w, i) {
-    var open = OUT_OPEN === i && w.list.length, b = el("button", "out"); b.type = "button"; b.disabled = !w.list.length; b.setAttribute("aria-expanded", open ? "true" : "false");
+    var open = OUT_OPEN === i && w.list.length, b = el("button", "orow"); b.type = "button"; b.disabled = !w.list.length; b.setAttribute("aria-expanded", open ? "true" : "false");
     b.appendChild(el("span", "ol", w.o[0])); b.appendChild(el("b", "num", String(w.list.length)));
     var tr = el("span", "ot"), f = el("i"); f.style.width = (w.list.length / max * 100) + "%"; f.style.background = w.o[3]; tr.appendChild(f); b.appendChild(tr);
     b.onclick = function () { OUT_OPEN = open ? null : i; drawOutcomes(host, al); };
@@ -1207,7 +1213,7 @@ function trialBox(ghosts) {
   box.appendChild(el("b", null, left > 0 ? "La prueba: " + (left === 1 ? "queda 1 día" : "quedan " + left + " días") + " (hasta el " + dm(TRIAL.end) + ")" : "La prueba terminó el " + dm(TRIAL.end)));
   box.appendChild(el("p", "note", "Una estrategia gana si junta " + TRIAL.buys + " compras, va " + pct(TRIAL.pct) + " o más después de comisiones y sigue ganando aunque se le saquen sus dos mejores ventas. Si ninguna lo logra, se dejan de comprar recién graduados."));
   ghosts.slice().sort(function (a, b) { return b.clean.buys - a.clean.buys; }).forEach(function (g) {
-    var r = el("div", "out"), t = el("span", "ot"), f = el("i");
+    var r = el("div", "orow"), t = el("span", "ot"), f = el("i");
     r.style.cursor = "default";
     r.appendChild(el("span", null, g.name)); r.appendChild(el("b", "num", g.clean.buys + " de " + TRIAL.buys));
     f.style.width = Math.min(100, g.clean.buys / TRIAL.buys * 100) + "%"; f.style.background = "var(--accent)";
@@ -1269,17 +1275,17 @@ function renderCartera() {
   if (D.ghosts && D.ghosts.length) {
     var cmp = el("div", "panel mt");
     cmp.appendChild(el("h2", null, "Estrategias en paralelo"));
-    cmp.appendChild(el("p", "lead", "Carteras fantasma de US$1.000 que operan los mismos avisos con otras reglas, para saber con números cuál rinde. No te mandan avisos. Cada línea arranca en 0% el día que empezó esa cartera, así que no todas pasaron por los mismos días. El porcentaje de la lista no cuenta los pools armados a mano que se compraron antes del filtro del 22/12; el gráfico sí los incluye. Con menos de 30 compras, la diferencia entre una y otra puede ser suerte. Tocá una para ver sus operaciones."));
-    var rows = [{ me: true, name: "Claude", desc: "La estrategia automática más sus decisiones.", equity: C.equity, totalPct: C.totalPct, clean: C.clean, sales: C.stats.sales, wins: C.stats.wins, open: C.positions.length, since: C.created, base: C.deposits || 1000, days: C.days.map(function (d) { return [d.date, d.end]; }) }]
+    cmp.appendChild(el("p", "lead", "Carteras fantasma de US$1.000 que operan los mismos avisos con otras reglas, para saber con números cuál rinde. No te mandan avisos. Cada línea arranca en 0% el día que empezó esa cartera, así que no todas pasaron por los mismos días. Ni el gráfico ni el porcentaje de la lista cuentan los pools armados a mano que se compraron antes del filtro del 22/12. Con menos de 30 compras, la diferencia entre una y otra puede ser suerte. Tocá una para ver sus operaciones."));
+    var rows = [{ me: true, name: "Claude", desc: "La estrategia automática más sus decisiones.", equity: C.equity, totalPct: C.totalPct, clean: C.clean, sales: C.stats.sales, wins: C.stats.wins, open: C.positions.length, since: C.created, base: C.deposits || 1000, days: C.days.map(function (d) { return [d.date, d.end, d.clean]; }) }]
       .concat(D.ghosts.map(function (g) { return Object.assign({ base: 1000 }, g); }));
     rows.forEach(function (r) { r.clean = r.clean || { pct: r.totalPct, buys: null, sales: r.sales, wins: r.wins, fakeBuys: 0 }; });
     rows.forEach(function (r, i) { r.color = GCOL[i % GCOL.length]; });
     cmp.appendChild(trialBox(D.ghosts));
     var g2 = el("div", "grid2"), ch = el("div");
     // Cada línea arranca en 0% en el momento en que empezó esa cartera; el punto de hoy va en la hora actual.
-    var line = function (r) { var p = r.days.map(function (d) { return [Math.min(dayMs(d[0]), D.now || Date.now()), (d[1] / r.base - 1) * 100]; }); return r.since && p.length && r.since < p[0][0] ? [[r.since, 0]].concat(p) : p; };
+    var line = function (r) { var p = r.days.map(function (d) { return [Math.min(dayMs(d[0]), D.now || Date.now()), ((d[2] != null ? d[2] : d[1]) / r.base - 1) * 100]; }); return r.since && p.length && r.since < p[0][0] ? [[r.since, 0]].concat(p) : p; };
     if (rows.some(function (r) { return r.days && r.days.length; })) {
-      chart(ch, { height: 230, baseline: 0, series: rows.map(function (r) { return { name: r.name, color: r.color, width: r.me ? 2.6 : 1.7, end: true, pts: line(r) }; }),
+      chart(ch, { height: 230, baseline: 0, round: true, series: rows.map(function (r) { return { name: r.name, color: r.color, width: r.me ? 2.6 : 1.7, end: true, pts: line(r) }; }),
         yFmt: pct, xFmt: dm });
     } else ch.appendChild(el("p", "note", "El gráfico comparativo aparece desde el segundo día. Mientras tanto, el ranking de la derecha se actualiza cada minuto."));
     g2.appendChild(ch);

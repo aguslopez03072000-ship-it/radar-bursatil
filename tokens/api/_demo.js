@@ -358,7 +358,8 @@ function view(st, strategy, nowMs) {
   const closedFull = st.closed;
   const wins = closedFull.filter(function (c) { return c.pnl > 0; }), losses = closedFull.filter(function (c) { return c.pnl <= 0; });
   const realized = closedFull.reduce(function (s, c) { return s + c.pnl; }, 0);
-  const days = Object.keys(st.days).sort().map(function (k) { const d = st.days[k]; return { date: k, start: d.start, end: d.end, dep: d.dep || 0, pnl: r2(d.end - d.start - (d.dep || 0)), sol: d.sol }; });
+  const days = Object.keys(st.days).sort().map(function (k) { const d = st.days[k]; return { date: k, start: d.start, end: d.end, dep: d.dep || 0, pnl: r2(d.end - d.start - (d.dep || 0)), sol: d.sol,
+    clean: r2(d.end - Object.keys(st.fakeDays || {}).reduce(function (s, f) { return s + (f <= k ? st.fakeDays[f] : 0); }, 0)) }; }); // clean: valor sin los pools falsos
   const today = days.length ? days[days.length - 1] : null;
   // Sin los pools armados a mano que se compraron antes del filtro del 22/12/2026 (los marca markFakes en _extra.js).
   const ids = {}; st.positions.concat(closedFull).forEach(function (x) { ids[x.id] = ids[x.id] || !!x.fake; });

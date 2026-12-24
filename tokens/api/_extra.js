@@ -93,6 +93,11 @@ function markFakes(st, alerts) {
     c.fake = isFake(a);
     if (c.fake) { st.fakePnl = Math.round(((st.fakePnl || 0) + c.pnl) * 100) / 100; st.fakeSales = (st.fakeSales || 0) + 1; }
   });
+  // En qué día se perdió o ganó con cada uno, para dibujar la evolución sin ellos. Se arma una vez y queda guardado.
+  if (st.fakePnl && !st.fakeDays) {
+    st.fakeDays = {};
+    (st.closed || []).forEach(function (c) { if (c.fake) { const k = demo.arDate(c.closedAt); st.fakeDays[k] = Math.round(((st.fakeDays[k] || 0) + c.pnl) * 100) / 100; } });
+  }
   return st;
 }
 function ghostsWanted(states) {
@@ -104,7 +109,7 @@ function ghostsView(states, cfg, nowMs) {
   return cfg.map(function (g) {
     const v = demo.view(states && states[g.id], null, nowMs);
     return { id: g.id, name: g.name || g.id, desc: g.desc || "", since: (states && states[g.id] && states[g.id].created) || null, equity: v.equity, totalPnl: v.totalPnl, totalPct: v.totalPct, clean: v.clean, buys: v.buys, sales: v.stats.sales, wins: v.stats.wins, open: v.positions.length, invested: v.invested,
-      days: v.days.slice(-60).map(function (d) { return [d.date, d.end]; }) };
+      days: v.days.slice(-60).map(function (d) { return [d.date, d.end, d.clean]; }) };
   });
 }
 
