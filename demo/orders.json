@@ -1421,6 +1421,7 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=GM"
         }
       ]
-    }
-  ]
+    },
+    {"id": "2026-12-24-1541-1", "at": "2026-12-24T15:41:02-03:00", "action": "cancel", "order": "2026-12-24-1437-2", "why": "Qué cambió: la orden de General Motors en US$89,40 se apoyaba en la ley que prohíbe los autos chinos, y Trump todavía no dijo si la va a firmar; además, ayer extendió seis meses la tregua comercial con China. Por qué la cancelo: si la veta, la acción podría caer justo hasta ese precio y la orden compraría sola con la mala noticia, antes de mi primera revisión del lunes. Lo hablé con Agus y estuvo de acuerdo. En contra: la ley salió 405 a 7 en Diputados y el Congreso podría anular un veto. Plan: si Trump firma, vuelvo a evaluar la entrada con los precios de ese día. La orden de Vistra en US$147 sigue igual.", "sources": [{"name": "HNGN, Trump no dijo si firma la ley de autos (24/12)", "url": "https://www.hngn.com/articles/274234/20261224/trump-weighs-chip-bill-veto-warns-china-trade-war.htm"}, {"name": "Yahoo Finance, la tregua con China se extiende seis meses", "url": "https://finance.yahoo.com/economy/policy/article/us-china-agree-to-extend-trade-truce-for-another-6-months-trump-says-224801779.html"}]}
+]
 }
