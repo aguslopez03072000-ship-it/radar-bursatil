@@ -1010,6 +1010,7 @@ function hoursPanel() {
   p.appendChild(el("h2", null, "A qué hora conviene mirar"));
   var hrs = []; for (var i = 0; i < 24; i++) hrs.push({ n: 0, x2: 0, h6: [] });
   D.alerts.forEach(function (a) {
+    if (a.fake) return; // pool armado a mano: precio falso
     var h = +new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }).format(new Date(a.at)) % 24, t = a.track || {};
     hrs[h].n++; if ((t.peakX || 0) >= 2) hrs[h].x2++; if (t.h6 != null) hrs[h].h6.push(t.h6);
   });
