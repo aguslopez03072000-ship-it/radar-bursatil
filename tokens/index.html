@@ -579,7 +579,7 @@ function renderHeader() {
   var toks = D.tokens, today = arDay(Date.now());
   var pass = toks.filter(function (t) { return t.ev.status === "pasa" && !nicheWhy(t); }).length;
   var alertsToday = D.alerts.filter(function (a) { return arDay(a.at) === today; }).length;
-  var best = D.alerts.filter(function (a) { return Date.now() - a.at < 7 * 86400000 && a.track && a.track.peakX; }).sort(function (a, b) { return b.track.peakX - a.track.peakX; })[0];
+  var best = D.alerts.filter(function (a) { return !a.fake && Date.now() - a.at < 7 * 86400000 && a.track && a.track.peakX; }).sort(function (a, b) { return b.track.peakX - a.track.peakX; })[0];
   var C = D.demo;
   function tile(l, v, s, vc, go) { var t = el(go ? "button" : "div", "tile"); t.appendChild(el("div", "l", l)); t.appendChild(el("div", "v num " + (vc || ""), v)); t.appendChild(el("div", "s", s)); if (go) t.onclick = go; p.appendChild(t); }
   tile("Siguiendo ahora", String(toks.length), "graduados de las últimas " + (D.settings.th.maxAgeH || 72) + " h", "", function () { FILTER = "todos"; setTab("ahora"); });
