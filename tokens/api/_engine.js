@@ -557,7 +557,8 @@ async function pageData(nowMs, strategy, ghostRaw) {
     alertStats: { total: good.length, fake: hist.length - good.length, h1: stat(good, "h1"), h6: stat(good, "h6"), h24: stat(done, "h24"), peak: stat(good, "peakX") },
     demo: demo.view(store.parse(r[2]), strategy, nowMs),
     ghosts: extra.ghostsView(store.parse(r[5]) || {}, extra.ghostCfg(ghostRaw), nowMs),
-    learn: store.parse(r[6]) || null
+    learn: store.parse(r[6]) || null,
+    viejos: await viejos.view().catch(function () { return null; })
   };
 }
 

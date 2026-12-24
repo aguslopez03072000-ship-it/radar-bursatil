@@ -1002,6 +1002,8 @@ function renderAvisos() {
   if (al.length) drawOutcomes(host, al);
   else host.appendChild(el("div", "note", "Todavía no hubo avisos."));
 
+  if (D.viejos) s.appendChild(oldPanel(D.viejos));
+
   var p4 = el("div", "panel mt");
   p4.appendChild(el("h2", null, "Historial"));
   if (!D.alerts.length) { p4.appendChild(el("p", "lead", "Todavía no hubo avisos. Llegan apenas un token de nicho cumpla todos los controles.")); s.appendChild(p4); return; }
@@ -1022,6 +1024,29 @@ function renderAvisos() {
     tb.appendChild(tr2);
   });
   tbl.appendChild(tb); p4.appendChild(tbl); s.appendChild(p4);
+}
+
+// Plan B: tokens de más de una semana que vuelven a moverse. Se anotan y se siguen, sin comprar ni avisar.
+function oldPanel(V) {
+  var p = el("div", "panel mt"), G = V.groups || {}, w = G.despierta || { n: 0 }, q = G.quieto || { n: 0 };
+  p.appendChild(el("h2", null, "Tokens con historia"));
+  p.appendChild(el("p", "lead", "Tokens de más de una semana que subieron 30% o más en 24 horas. Los anoto y los sigo para saber si comprarlos rinde; no son avisos de compra. Al lado mido otros que estaban quietos, para comparar."));
+  var mn = el("div", "minis"); mn.style.gridTemplateColumns = "repeat(2, 1fr)";
+  [[w.n + " de 30", "despertaron"], [String(q.n), "quietos, para comparar"], [w.h24 ? xx(w.h24.mean) : "—", "a 24 h, despertaron"], [q.h24 ? xx(q.h24.mean) : "—", "a 24 h, quietos"]]
+    .forEach(function (x) { var d = el("div"); d.appendChild(el("span", null, x[1])); d.appendChild(el("b", "num", x[0])); mn.appendChild(d); });
+  p.appendChild(mn);
+  if (!V.list || !V.list.length) { p.appendChild(el("p", "note", "Todavía no despertó ninguno desde que empezó la medición" + (V.since ? " (" + dt(V.since) + ")" : "") + ".")); return p; }
+  var tbl = el("table", "t"); tbl.style.marginTop = "14px"; tbl.innerHTML = "<thead><tr><th>Token</th><th class='r'>Ahora</th><th class='r'>24 h</th><th class='r'>Máximo</th></tr></thead>";
+  var tb = el("tbody");
+  V.list.slice(0, 12).forEach(function (a) {
+    var tr = el("tr", "click"); tr.onclick = function () { openToken(a.mint); };
+    var c = el("td"), ts = el("div", "tsym"), tn = el("span", "tn"); ts.appendChild(avatar(a)); tn.appendChild(el("span", null, "$" + (a.symbol || "?"))); tn.appendChild(el("span", "note", dt(a.at))); tn.lastChild.style.margin = "0"; ts.appendChild(tn); c.appendChild(ts); tr.appendChild(c);
+    [a.x, a.h24, a.peak].forEach(function (v) { tr.appendChild(el("td", "r num " + cls((v == null ? 1 : v) - 1), xx(v))); });
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb); p.appendChild(tbl);
+  p.appendChild(el("p", "note", "x1 es el precio cuando lo anoté. Los recuadros muestran el promedio, sin descontar costos."));
+  return p;
 }
 
 // Cuántos avisos terminaron en cada resultado: ahora, o en su mejor momento. Tocar una fila muestra cuáles son.

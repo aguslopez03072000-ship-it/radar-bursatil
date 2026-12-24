@@ -10,6 +10,9 @@ const KEY = "tok:viejos", PATH = "tok:vpx:";
 const DAY = 86400000, HOUR = 3600000;
 const CFG = { minAgeD: 7, minLiq: 50000, minMcap: 300000, maxMcap: 30000000, up: 30, flat: 15, perDay: 10, again: 7 * DAY, follow: 7 * DAY, keep: 60 * DAY };
 const MARKS = { h1: HOUR, h6: 6 * HOUR, h24: DAY, h72: 3 * DAY, h168: 7 * DAY };
+// Una lista más por revisión, por turnos, para no pasar el tope de pedidos de GeckoTerminal.
+const LISTS = ["trending_pools?page=1&duration=24h", "pools?page=1&sort=h24_volume_usd_desc", "trending_pools?page=2&duration=24h", "pools?page=2&sort=h24_volume_usd_desc", "trending_pools?page=1&duration=6h",
+  "dexes/pumpswap/pools?page=1&sort=h24_volume_usd_desc", "pools?page=3&sort=h24_volume_usd_desc", "dexes/pumpswap/pools?page=2&sort=h24_volume_usd_desc", "trending_pools?page=3&duration=24h", "dexes/raydium/pools?page=1&sort=h24_volume_usd_desc"];
 const r3 = function (x) { return x == null ? null : Math.round(x * 1000) / 1000; };
 
 function ok(p, nowMs) {
@@ -68,7 +71,7 @@ function track(st, ds, nowMs) {
 async function step(pools, nowMs) {
   if (!store.enabled() || Math.floor(nowMs / 60000) % 5 !== 2) return;
   const st = (await store.getJSON(KEY)) || fresh();
-  const extra = await src.gtList("/networks/solana/trending_pools?page=1&duration=24h").catch(function () { return []; });
+  const extra = await src.gtList("/networks/solana/" + LISTS[Math.floor(nowMs / 300000) % LISTS.length]).catch(function () { return []; });
   add(st, (pools || []).concat(extra), nowMs);
   const mints = Array.from(new Set(Object.keys(st.sig).filter(function (k) { return !st.sig[k].done; }).map(function (k) { return st.sig[k].mint; })));
   const ds = mints.length ? await src.dsTokens(mints) : {};
