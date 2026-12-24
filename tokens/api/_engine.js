@@ -59,14 +59,20 @@ async function analyze(mint, nowMs) {
 }
 
 const PX = "tok:px:";
-// Velas armadas con los precios de cada minuto que guarda el escaneo. tf: 1h (velas de 1 minuto), 6h (5) o 24h (15).
-const PX_TF = { "1h": [60000, 60], "6h": [300000, 72], "24h": [900000, 96] };
+// Velas armadas con los precios de cada minuto que guarda el escaneo. tf: 1h (velas de 1 minuto), 6h (5), 24h (15) o
+// 7d (60). Si hay poca historia (token recién graduado) se usan velas más finas, así el gráfico siempre tiene detalle.
+const PX_TF = { "1h": [60000, 60], "6h": [300000, 72], "24h": [900000, 96], "7d": [3600000, 168] };
+const PX_STEPS = [3600000, 900000, 300000, 60000];
 async function pxCandles(mint, tf, nowMs) {
-  const cfg = PX_TF[tf];
+  let cfg = PX_TF[tf];
   if (!cfg || !store.enabled()) return null;
   const raw = (await store.cmd(["LRANGE", PX + mint, "0", "-1"]).catch(function () { return null; })) || [];
-  const from = Math.floor(nowMs / cfg[0]) * cfg[0] - (cfg[1] - 1) * cfg[0];
   const pts = raw.map(function (s) { const a = String(s).split(","); return [+a[0], +a[1]]; }).filter(function (p) { return p[1] > 0; });
+  if (!pts.length) return [];
+  const range = cfg[0] * cfg[1], span = Math.min(range, nowMs - pts[0][0]);
+  const step = PX_STEPS.find(function (s) { return s <= cfg[0] && span / s >= 24; }) || 60000;
+  cfg = [step, Math.round(range / step)];
+  const from = Math.floor(nowMs / cfg[0]) * cfg[0] - (cfg[1] - 1) * cfg[0];
   const buckets = [];
   let prevClose = null, cur = null;
   pts.forEach(function (p) {
@@ -551,4 +557,10 @@ async function pageData(nowMs, strategy, ghostRaw) {
   };
 }
 
-module.exports = { ghostData: ghostData, hist: hist, saveHist: saveHist, pxCandles: pxCandles, summary: summary, LEARN: LEARN, GHOSTS: GHOSTS, scan: scan, analyze: analyze, analysisMessage: analysisMessage, pageData: pageData, settings: settings, deliver: deliver, SETTINGS: SETTINGS, SCAN: SCAN, FEED: FEED, ALERTS: ALERTS, _test: { alertMessage: alertMessage, checksHtml: checksHtml } };
+// Hace cuánto se graduó un token que se viene siguiendo (ms), o null si no se sabe.
+async function gradAge(mint, nowMs) {
+  const f = store.enabled() ? store.parse(await store.cmd(["HGET", FEED, mint])) : null;
+  return f && f.gradAt ? nowMs - f.gradAt : null;
+}
+
+module.exports = { gradAge: gradAge, ghostData: ghostData, hist: hist, saveHist: saveHist, pxCandles: pxCandles, summary: summary, LEARN: LEARN, GHOSTS: GHOSTS, scan: scan, analyze: analyze, analysisMessage: analysisMessage, pageData: pageData, settings: settings, deliver: deliver, SETTINGS: SETTINGS, SCAN: SCAN, FEED: FEED, ALERTS: ALERTS, _test: { alertMessage: alertMessage, checksHtml: checksHtml } };

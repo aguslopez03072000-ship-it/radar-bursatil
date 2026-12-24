@@ -5,9 +5,8 @@ const store = require("./_store");
 const src = require("./_src");
 
 // GeckoTerminal permite pocos pedidos por minuto y la revisión también los usa. Si dice que son demasiados (429), espera
-// y reintenta, salvo que ya haya un gráfico guardado para mostrar.
-async function ohlcv(pool, tf, haveCopy) {
-  const waits = haveCopy ? [] : [4000, 8000];
+// y reintenta: poco si hay alguien esperando la respuesta, más si el pedido va por detrás.
+async function ohlcv(pool, tf, waits) {
   for (let i = 0; ; i++) {
     try { return await src.gtOhlcv(pool, tf); }
     catch (e) {
@@ -15,6 +14,13 @@ async function ohlcv(pool, tf, haveCopy) {
       await new Promise(function (r) { setTimeout(r, waits[i]); });
     }
   }
+}
+// Un token con 47 minutos de vida no necesita velas de 15 minutos: se piden las del período más corto que lo cubre entero.
+const SPANS = [["1h", 3600000], ["6h", 6 * 3600000], ["24h", 24 * 3600000], ["7d", 7 * 86400000]];
+function tfFor(tf, age) {
+  if (age == null) return tf;
+  const want = SPANS.findIndex(function (s) { return s[0] === tf; }), fit = SPANS.findIndex(function (s) { return age <= s[1]; });
+  return fit >= 0 && fit < want ? SPANS[fit][0] : tf;
 }
 
 module.exports = async function handler(req, res) {
@@ -38,17 +44,25 @@ module.exports = async function handler(req, res) {
     let last = null;
     try {
       if (store.enabled()) last = await store.getJSON(kc).catch(function () { return null; });
-      if (last && last.at && Date.now() - last.at < fresh) { res.setHeader("Cache-Control", "public, s-maxage=30"); res.status(200).json(last); return; }
-      // Al instante, con los precios de cada minuto que guarda el escaneo (si este token se viene siguiendo). Las velas
-      // de GeckoTerminal, con volumen, se piden aparte sin hacer esperar a nadie y reemplazan a estas en el próximo pedido.
-      const own = await engine.pxCandles(mint, tf, Date.now()).catch(function () { return null; });
-      const need = { "1h": 20, "6h": 12, "24h": 12 }[tf];
-      if (own && need && own.length >= need) {
-        if (pool && (await store.once("tok:chq:" + mint + ":" + tf, 60000).catch(function () { return false; }))) {
-          ohlcv(pool, tf, true).then(function (pts) { if (pts.length) return store.setJSON(kc, { mint: mint, pool: pool, tf: tf, at: Date.now(), points: pts }, 86400000); }).catch(function () {});
-        }
+      const own = await engine.pxCandles(mint, tf, Date.now()).catch(function () { return null; }) || [];
+      const lastN = last && last.points ? last.points.length : 0;
+      if (lastN > 1 && lastN * 2 >= own.length && Date.now() - last.at < fresh) { res.setHeader("Cache-Control", "public, s-maxage=30"); res.status(200).json(last); return; }
+      const age = await engine.gradAge(mint, Date.now()).catch(function () { return null; });
+      const get = async function (waits) {
+        const pts = await ohlcv(pool, tfFor(tf, age), waits);
+        const out = { mint: mint, pool: pool, tf: tf, at: Date.now(), points: pts };
+        // Queda guardado un día: si después GeckoTerminal no responde, se muestra el último.
+        if (store.enabled() && pts.length > 1) await store.setJSON(kc, out, 86400000).catch(function () {});
+        return out;
+      };
+      // Al instante, con los precios de cada minuto que guarda el escaneo (alcanzan dos) o, si no hay, con el último gráfico
+      // guardado. Las velas de GeckoTerminal, con volumen, se piden aparte sin hacer esperar a nadie y reemplazan a estas
+      // en el próximo pedido.
+      if (own.length > 1 || lastN > 1) {
+        pool = pool || (last && last.pool) || null;
+        if (pool && (await store.once("tok:chq:" + mint + ":" + tf, 60000).catch(function () { return false; }))) get([4000, 7000]).catch(function () {});
         res.setHeader("Cache-Control", "no-store");
-        res.status(200).json({ mint: mint, pool: pool, tf: tf, at: Date.now(), points: own, source: "radar" });
+        res.status(200).json(own.length > 1 ? { mint: mint, pool: pool, tf: tf, at: Date.now(), points: own, source: "radar" } : Object.assign({}, last, { stale: true }));
         return;
       }
       if (!pool) {
@@ -57,10 +71,7 @@ module.exports = async function handler(req, res) {
         pool = main && main.pool;
       }
       if (!pool) { res.status(200).json({ mint: mint, tf: tf, points: [], error: "Sin pool" }); return; }
-      const pts = await ohlcv(pool, tf, !!last);
-      const out = { mint: mint, pool: pool, tf: tf, at: Date.now(), points: pts };
-      // Queda guardado un día: si después GeckoTerminal no responde, se muestra el último.
-      if (store.enabled() && pts.length) await store.setJSON(kc, out, 86400000).catch(function () {});
+      const out = await get([3000]);
       res.setHeader("Cache-Control", "public, s-maxage=30");
       res.status(200).json(out);
     } catch (e) {

@@ -187,6 +187,12 @@ nav.tabs .cnt { font-size: 11px; background: var(--accent-soft); color: var(--ac
 .seg { display: inline-flex; background: var(--sunk); border-radius: 9px; padding: 3px; gap: 2px; }
 .seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--tab-on); color: var(--ink); box-shadow: var(--shadow); }
+.outs { margin-top: 12px; display: grid; gap: 4px; }
+.outs .chips { padding: 4px 0 10px; }
+.out { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; width: 100%; padding: 8px 0; border: 0; background: transparent; color: var(--ink); font-size: 14px; text-align: left; cursor: pointer; }
+.out:disabled { cursor: default; color: var(--muted); }
+.out .ot { grid-column: 1 / -1; height: 10px; background: var(--sunk); border-radius: 4px; overflow: hidden; }
+.out .ot i { display: block; height: 100%; border-radius: 0 4px 4px 0; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); margin-top: 6px; }
 .legend i { display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: 3px; }
 .legend i.c { width: 8px; height: 8px; border-radius: 50%; vertical-align: 0; }
@@ -387,7 +393,7 @@ function usd(x, sign) { if (x == null || !isFinite(x)) return "—"; return (x <
 function usdK(x) { if (x == null || !isFinite(x)) return "—"; if (x >= 1e9) return "US$" + nf(1).format(x / 1e9) + " mil M"; if (x >= 1e6) return "US$" + nf(x >= 1e8 ? 0 : 1).format(x / 1e6) + " M"; if (x >= 1e3) return "US$" + nf(0).format(x / 1e3) + " mil"; return "US$" + nf(0).format(x); }
 function px(p) { if (p == null || !isFinite(p)) return "—"; if (p < 0) return "−" + px(-p); if (p >= 1) return "US$" + nf(p >= 100 ? 2 : 4).format(p); var d = Math.min(12, Math.max(2, -Math.floor(Math.log10(p)) + 3)); return "US$" + new Intl.NumberFormat("es-AR", { maximumFractionDigits: d }).format(p); }
 function pct(x) { if (x == null || !isFinite(x)) return "—"; return (x > 0 ? "+" : x < 0 ? "−" : "") + nf(Math.abs(x) >= 100 ? 0 : 1).format(Math.abs(x)) + "%"; }
-function xx(x) { return x == null || !isFinite(x) ? "—" : "x" + nf(x >= 10 ? 1 : 2).format(x); }
+function xx(x) { return x == null || !isFinite(x) ? "—" : x > 0 && x < 0.01 ? "< x0,01" : "x" + nf(x >= 10 ? 1 : 2).format(x); }
 function cls(x) { return x > 0 ? "up" : x < 0 ? "down" : ""; }
 function ago(ms) { if (!ms) return "—"; var m = Math.max(0, Math.round((Date.now() - ms) / 60000)); if (m < 60) return m + "\u00a0min"; var h = Math.floor(m / 60); return h < 48 ? h + "\u00a0h" : Math.round(h / 24) + "\u00a0días"; }
 var TZ = "America/Argentina/Buenos_Aires";
@@ -923,15 +929,26 @@ function drawPrice(host, t) {
   ask();
   function ask() {
   host.innerHTML = ""; var sk = el("div", "skel"); sk.style.height = "240px"; host.appendChild(sk);
-  fetch("/api/token?mint=" + encodeURIComponent(t.mint) + "&chart=" + tf + (t.m && t.m.pool ? "&pool=" + encodeURIComponent(t.m.pool) : "")).then(function (r) { return r.json(); })
+  chartGet(key, t.mint, tf, t.m && t.m.pool)
     .then(function (j) {
       // Las velas propias del Radar salen al instante; las de GeckoTerminal (con volumen) se piden de nuevo a los 15 segundos.
-      if (!j.error) CHART_CACHE[key] = { at: j.source === "radar" ? Date.now() - 45000 : Date.now(), j: j };
+      var prov = j.source === "radar" || j.stale;
+      if (!j.error) CHART_CACHE[key] = { at: prov ? Date.now() - 45000 : Date.now(), j: j };
       go(j);
-      if (j.source === "radar" && !j.again) setTimeout(function () { if (tf === CHART_TF && kind === CHART_KIND && document.body.contains(host)) fetch("/api/token?mint=" + encodeURIComponent(t.mint) + "&chart=" + tf + (j.pool ? "&pool=" + encodeURIComponent(j.pool) : "")).then(function (r) { return r.json(); }).then(function (k) { if (k.source !== "radar" && k.points && k.points.length > 1) { CHART_CACHE[key] = { at: Date.now(), j: k }; go(k); } }).catch(function () {}); }, 15000);
+      if (prov) setTimeout(function () { if (tf === CHART_TF && kind === CHART_KIND && document.body.contains(host)) chartGet(key, t.mint, tf, j.pool).then(function (k) { if (k.source !== "radar" && !k.stale && k.points && k.points.length > 1) { CHART_CACHE[key] = { at: Date.now(), j: k }; go(k); } }).catch(function () {}); }, 15000);
     })
-    .catch(function () { host.innerHTML = ""; host.appendChild(el("div", "note", "No pude traer el gráfico ahora.")); });
+    .catch(function () { if (tf !== CHART_TF || kind !== CHART_KIND) return; host.innerHTML = ""; host.appendChild(el("div", "note", "No pude traer el gráfico ahora. Tocá el período para probar de nuevo.")); });
   }
+}
+// Un solo pedido a la vez por gráfico (el detalle se dibuja dos veces al abrirlo) y con límite de espera.
+var CHART_WAIT = {};
+function chartGet(key, mint, tf, pool) {
+  if (CHART_WAIT[key]) return CHART_WAIT[key];
+  var ctl = window.AbortController ? new AbortController() : null, tm = setTimeout(function () { if (ctl) ctl.abort(); }, 25000);
+  function done() { clearTimeout(tm); delete CHART_WAIT[key]; }
+  var p = fetch("/api/token?mint=" + encodeURIComponent(mint) + "&chart=" + tf + (pool ? "&pool=" + encodeURIComponent(pool) : ""), ctl ? { signal: ctl.signal } : {}).then(function (r) { return r.json(); });
+  CHART_WAIT[key] = p; p.then(done, done);
+  return p;
 }
 
 // ---------- Avisos ----------
@@ -941,8 +958,7 @@ function renderAvisos() {
   var A = D.alertStats || {};
   var top = el("div", "grid2");
   var p1 = el("div", "panel");
-  p1.appendChild(el("h2", null, "Dónde están los avisos"));
-  p1.appendChild(el("p", "lead", "Cada punto es un aviso, ubicado en el momento en que llegó. El punto lleno es dónde está ahora y el anillo, el máximo al que llegó, medidos contra el precio del aviso. Arriba de la línea, ganando. Tocá uno para verlo."));
+  p1.appendChild(el("h2", null, "Cómo terminaron los avisos"));
   var host = el("div"); p1.appendChild(host);
   top.appendChild(p1);
   var right = el("div", "stack");
@@ -970,17 +986,8 @@ function renderAvisos() {
 
   s.appendChild(hoursPanel());
   var al = D.alerts.filter(function (a) { return !a.fake && a.track && a.track.lastX; }).sort(function (a, b) { return a.at - b.at; });
-  if (al.length) {
-    chart(host, {
-      height: 270, logY: true, baseline: 1, pad: [12, 50, 22, 10],
-      series: [{ name: "", color: "transparent", noDot: true, pts: al.map(function (a) { return [a.at, a.track.lastX]; }) }],
-      dots: al.map(function (a) { return { x: a.at, y: a.track.peakX || a.track.lastX, color: a.track.lastX >= 1 ? "var(--pass)" : "var(--fail)", ring: true, to: a.track.lastX }; })
-        .concat(al.map(function (a) { return { x: a.at, y: a.track.lastX, color: a.track.lastX >= 1 ? "var(--pass)" : "var(--fail)" }; })),
-      yFmt: xx, xFmt: function (x) { return dm(x) + " " + hhmm(x); },
-      tip: function (best) { var a = al.find(function (z) { return z.at === best[0]; }); if (!a) return ""; return "<div><b>$" + esc(a.symbol) + "</b> · avisado " + esc(dt(a.at)) + "</div><div>Ahora <b>" + esc(xx(a.track.lastX)) + "</b> · máximo " + esc(xx(a.track.peakX)) + "</div><div class='tl'>Tocá para ver el detalle</div>"; },
-      onClick: function (cx, geo) { var best = null, bd = Infinity; al.forEach(function (a) { var d = Math.abs(geo.X(a.at) - cx); if (d < bd) { bd = d; best = a; } }); if (best && bd < 30) openToken(best.mint); }
-    });
-  } else host.appendChild(el("div", "note", "Todavía no hubo avisos."));
+  if (al.length) drawOutcomes(host, al);
+  else host.appendChild(el("div", "note", "Todavía no hubo avisos."));
 
   var p4 = el("div", "panel mt");
   p4.appendChild(el("h2", null, "Historial"));
@@ -1002,6 +1009,40 @@ function renderAvisos() {
     tb.appendChild(tr2);
   });
   tbl.appendChild(tb); p4.appendChild(tbl); s.appendChild(p4);
+}
+
+// Cuántos avisos terminaron en cada resultado: ahora, o en su mejor momento. Tocar una fila muestra cuáles son.
+var OUT_VIEW = "lastX", OUT_OPEN = null;
+var OUTCOMES = {
+  lastX: [["Duplicó o más", 2, Infinity, "var(--pass)"], ["Ganando", 1, 2, "var(--pass)"], ["Perdió hasta la mitad", 0.5, 1, "var(--fail)"], ["Perdió más de la mitad", 0.1, 0.5, "var(--fail)"], ["Perdió casi todo (90% o más)", 0, 0.1, "var(--fail)"]],
+  peakX: [["Llegó a x5 o más", 5, Infinity, "var(--pass)"], ["Llegó a duplicar (x2 a x5)", 2, 5, "var(--pass)"], ["Subió entre 20% y 100%", 1.2, 2, "var(--unk)"], ["Casi no subió (menos de 20%)", 0, 1.2, "var(--unk)"]]
+};
+function drawOutcomes(host, al) {
+  host.innerHTML = "";
+  var n = al.length, count = function (f) { return al.filter(f).length; };
+  var lost = count(function (a) { return a.track.lastX < 0.1; }), up = count(function (a) { return a.track.lastX >= 1; }), dbl = count(function (a) { return (a.track.peakX || 0) >= 2; });
+  host.appendChild(el("p", "lead", OUT_VIEW === "lastX"
+    ? "Si hubieras comprado en cada aviso y no hubieras vendido: de " + n + ", hoy " + lost + (lost === 1 ? " perdió" : " perdieron") + " casi todo y " + up + (up === 1 ? " está" : " están") + " ganando."
+    : "Lo más alto que llegó cada uno después del aviso: " + dbl + " de " + n + (dbl === 1 ? " llegó" : " llegaron") + " a duplicar en algún momento."));
+  var seg = el("div", "seg");
+  [["lastX", "Hoy"], ["peakX", "En su mejor momento"]].forEach(function (o) { var b = el("button", null, o[1]); b.setAttribute("aria-pressed", OUT_VIEW === o[0] ? "true" : "false"); b.onclick = function () { OUT_VIEW = o[0]; OUT_OPEN = null; drawOutcomes(host, al); }; seg.appendChild(b); });
+  host.appendChild(seg);
+  var rows = OUTCOMES[OUT_VIEW].map(function (o) { return { o: o, list: al.filter(function (a) { var x = a.track[OUT_VIEW] || a.track.lastX; return x >= o[1] && x < o[2]; }).sort(function (a, b) { return b.at - a.at; }) }; });
+  var max = Math.max.apply(null, rows.map(function (w) { return w.list.length; }));
+  var box = el("div", "outs");
+  rows.forEach(function (w, i) {
+    var open = OUT_OPEN === i && w.list.length, b = el("button", "out"); b.type = "button"; b.disabled = !w.list.length; b.setAttribute("aria-expanded", open ? "true" : "false");
+    b.appendChild(el("span", "ol", w.o[0])); b.appendChild(el("b", "num", String(w.list.length)));
+    var tr = el("span", "ot"), f = el("i"); f.style.width = (w.list.length / max * 100) + "%"; f.style.background = w.o[3]; tr.appendChild(f); b.appendChild(tr);
+    b.onclick = function () { OUT_OPEN = open ? null : i; drawOutcomes(host, al); };
+    box.appendChild(b);
+    if (!open) return;
+    var c = el("div", "chips");
+    w.list.forEach(function (a) { var k = el("button", "chip-btn", "$" + (a.symbol || "?")); k.type = "button"; k.title = "Avisado " + dt(a.at); k.appendChild(el("em", "num", xx(a.track[OUT_VIEW] || a.track.lastX))); k.onclick = function () { openToken(a.mint); }; c.appendChild(k); });
+    box.appendChild(c);
+  });
+  host.appendChild(box);
+  host.appendChild(el("p", "note", "Tocá una fila para ver qué tokens son. x1 es el precio del aviso; x2, el doble."));
 }
 
 // A qué hora (de Argentina) llegaron los avisos y cómo salieron: la altura es la cantidad y el color, qué parte llegó a duplicar.
