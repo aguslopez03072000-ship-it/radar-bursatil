@@ -65,6 +65,15 @@ Al lado de tu cartera corren carteras fantasma de US$1.000 con otras reglas sobr
 
 Para probar una idea con historia antes de ponerla: a las 12 horas de cada aviso real se guardan sus precios por minuto durante 120 días, y se leen en `/api/token?mint=<dirección>&hist=1` (`points`: `[ms, precio]`, desde una hora antes del aviso). Empezó con los avisos del 22/12/2026.
 
+### La prueba, con fecha de corte (acordada con Agus el 24/12/2026)
+
+Hasta el **21/01/2027 a las 17:43** se decide con números si vale la pena comprar tokens recién graduados. Las reglas se fijaron antes de ver los resultados y no se cambian en el camino.
+
+- **Gana** una estrategia en paralelo que cumpla las tres cosas: 30 o más compras limpias (`clean.buys`), `clean.pct` de +5% o más, y resultado limpio todavía positivo después de restarle sus dos mejores ventas (están en `/api/data?ghost=<id>`, en `demo.closed`, sin contar las que tienen `fake: true`).
+- **Mientras dura**, no cambies las reglas de las carteras de `comparar.json` ni reemplaces ninguna: empezarían de cero y no llegarían a 30 compras. Tampoco copies otra en `estrategia.json` antes de la fecha, salvo que cumpla las tres condiciones. Sigue valiendo pausar tu cartera (`auto: false`) si después de 10 compras propias desde el 22/12 va en negativo; las carteras en paralelo siguen igual.
+- **El 21/01/2027**: si ganó alguna, copiá en `estrategia.json` las reglas de la de mejor `clean.pct`, con `pct` 2. Si no ganó ninguna, poné `auto: false`: se dejan de comprar recién graduados y Agus elige si el Radar pasa a tokens con más historia o queda como analizador. Si una de las dos con filtro (`filtro-retroceso`, `filtro-aviso`) va ganando pero no llegó a 30 compras, no la copies: decíselo a Agus con cuántas le faltan. En todos los casos, anotalo en `aprendizaje.md`.
+- Son ocho estrategias a la vez, así que alguna puede verse bien por suerte. Ganar la prueba habilita a seguir con dinero ficticio, no a poner plata real.
+
 ### Aprendizaje de los avisos
 
 `learn` en `/api/data` compara cómo estaban a las 6 horas los avisos con más y con menos de cada rasgo (compradores, liquidez, capitalización, tiempo desde la graduación, suba previa, concentración, tenedores, redes). Cuando hay una diferencia clara (`findings`), usala: por ejemplo, subí el mínimo de liquidez de tu estrategia o comprá solo los que cumplen el rasgo que funciona. Desde el 22/12/2026 `learn` y `alertStats` no cuentan los pools armados a mano (más liquidez que capitalización; en `alerts` van con `fake: true`), hay un control que no los deja pasar (`poolreal`) y la estrategia y las carteras en paralelo no los compran. Los controles de los avisos los cambia Agus.

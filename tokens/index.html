@@ -188,6 +188,8 @@ nav.tabs .cnt { font-size: 11px; background: var(--accent-soft); color: var(--ac
 .seg button { border: 0; background: transparent; padding: 4px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--muted); cursor: pointer; }
 .seg button[aria-pressed="true"] { background: var(--tab-on); color: var(--ink); box-shadow: var(--shadow); }
 .outs { margin-top: 12px; display: grid; gap: 4px; }
+.trial { margin: 0 0 18px; }
+.trial .note { margin: 0 0 4px; }
 .outs .chips { padding: 4px 0 10px; }
 .out { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; width: 100%; padding: 8px 0; border: 0; background: transparent; color: var(--ink); font-size: 14px; text-align: left; cursor: pointer; }
 .out:disabled { cursor: default; color: var(--muted); }
@@ -1193,6 +1195,21 @@ function renderGhost(s) {
   if (C.stats.sales > C.closed.length || C.stats.sales >= 60) pv.appendChild(el("p", "note", "Se muestran las últimas 60 ventas."));
   s.appendChild(pv);
 }
+// La prueba acordada con Agus el 24/12/2026 (reglas en demo/INSTRUCCIONES.md): cuántas compras lleva cada estrategia.
+var TRIAL = { end: Date.parse("2027-01-21T17:43:00-03:00"), buys: 30, pct: 5 };
+function trialBox(ghosts) {
+  var box = el("div", "outs trial"), left = Math.ceil((TRIAL.end - Date.now()) / 86400000);
+  box.appendChild(el("b", null, left > 0 ? "La prueba: " + (left === 1 ? "queda 1 día" : "quedan " + left + " días") + " (hasta el " + dm(TRIAL.end) + ")" : "La prueba terminó el " + dm(TRIAL.end)));
+  box.appendChild(el("p", "note", "Una estrategia gana si junta " + TRIAL.buys + " compras, va " + pct(TRIAL.pct) + " o más después de comisiones y sigue ganando aunque se le saquen sus dos mejores ventas. Si ninguna lo logra, se dejan de comprar recién graduados."));
+  ghosts.slice().sort(function (a, b) { return b.clean.buys - a.clean.buys; }).forEach(function (g) {
+    var r = el("div", "out"), t = el("span", "ot"), f = el("i");
+    r.style.cursor = "default";
+    r.appendChild(el("span", null, g.name)); r.appendChild(el("b", "num", g.clean.buys + " de " + TRIAL.buys));
+    f.style.width = Math.min(100, g.clean.buys / TRIAL.buys * 100) + "%"; f.style.background = "var(--accent)";
+    t.appendChild(f); r.appendChild(t); box.appendChild(r);
+  });
+  return box;
+}
 function renderCartera() {
   var s = $("tab-cartera"); s.innerHTML = "";
   if (G_SEL) { renderGhost(s); return; }
@@ -1252,6 +1269,7 @@ function renderCartera() {
       .concat(D.ghosts.map(function (g) { return Object.assign({ base: 1000 }, g); }));
     rows.forEach(function (r) { r.clean = r.clean || { pct: r.totalPct, buys: null, sales: r.sales, wins: r.wins, fakeBuys: 0 }; });
     rows.forEach(function (r, i) { r.color = GCOL[i % GCOL.length]; });
+    cmp.appendChild(trialBox(D.ghosts));
     var g2 = el("div", "grid2"), ch = el("div");
     // Cada línea arranca en 0% en el momento en que empezó esa cartera; el punto de hoy va en la hora actual.
     var line = function (r) { var p = r.days.map(function (d) { return [Math.min(dayMs(d[0]), D.now || Date.now()), (d[1] / r.base - 1) * 100]; }); return r.since && p.length && r.since < p[0][0] ? [[r.since, 0]].concat(p) : p; };
