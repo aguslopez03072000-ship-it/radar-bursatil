@@ -64,11 +64,11 @@ const DEFAULT_GHOSTS = [
 
 function ghostCfg(raw) {
   const list = raw && Array.isArray(raw.estrategias) ? raw.estrategias : DEFAULT_GHOSTS;
-  return list.filter(function (g) { return g && /^[a-z0-9-]{1,20}$/.test(g.id || ""); }).slice(0, 6).map(function (g) {
+  return list.filter(function (g) { return g && /^[a-z0-9-]{1,20}$/.test(g.id || ""); }).slice(0, 8).map(function (g) {
     return Object.assign({ maxAbiertas: 10, maxPorDia: 8, minLiq: 25000 }, g, { auto: true });
   });
 }
-function sig(g) { return JSON.stringify([g.entrada, g.retroceso, g.ventanaHoras, g.pct, g.usd, g.tp, g.stop, g.maxHoras, g.salirConSenal, g.maxAbiertas, g.maxPorDia, g.minLiq].concat(g.proteger ? [g.proteger] : [])); } // lo nuevo se suma solo si está, para no reiniciar las demás
+function sig(g) { return JSON.stringify([g.entrada, g.retroceso, g.ventanaHoras, g.pct, g.usd, g.tp, g.stop, g.maxHoras, g.salirConSenal, g.maxAbiertas, g.maxPorDia, g.minLiq].concat(g.proteger ? [g.proteger] : []).concat(+g.maxRatio > 0 ? ["ratio" + g.maxRatio] : [])); } // lo nuevo se suma solo si está, para no reiniciar las demás
 
 function ghostsStep(states, cfg, ctx) {
   const out = {};

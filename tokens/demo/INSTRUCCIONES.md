@@ -30,6 +30,7 @@ Agus deposita o resetea desde el bot (`/cartera depositar 500`, `/cartera reset 
 - Tamaño: `pct` (porcentaje del valor de la cartera) o `usd` (monto fijo). Mínimo US$5.
 - `maxAbiertas`, `maxPorDia`: tope de posiciones de la estrategia abiertas y de compras por día.
 - `minLiq`: liquidez mínima del pool para comprar.
+- `maxRatio`: tope de compradores por vendedor en la hora del aviso (por ejemplo 2.8). No compra los que lo superan ni los que no tienen el dato. Sin el campo, no filtra.
 - `tp`: escalones de venta, `[{"x": 2, "pct": 50}]` vende 50% de lo comprado cuando el precio llega a 2 veces la entrada. Si el último escalón tiene `pct` 100, vende todo lo que quede.
 - `stop`: múltiplo de la entrada en el que vende todo (0,5 = −50%). Sin stop, `null`.
 - `proteger`: `{"desde": 1.5, "retroceso": 20}` protege la ganancia: una vez que el precio llegó a 1,5 veces la entrada, vende todo lo que quede cuando cae 20% desde su máximo. Sin el campo, no protege. También vale en las órdenes de compra y de ajuste.
@@ -60,7 +61,7 @@ Nunca borres ni edites órdenes viejas: solo se agregan nuevas. Cada `id` se eje
 
 ### Estrategias en paralelo (`tokens/demo/comparar.json`)
 
-Al lado de tu cartera corren carteras fantasma de US$1.000 con otras reglas sobre los mismos avisos (mismos campos que la estrategia, más `id`, `name` y `desc`). No mandan avisos. Están para que compares con números: si una fantasma le gana a tu estrategia con suficientes operaciones, copiá lo que hace bien. Podés cambiarlas o agregar una nueva (hasta 6); la que cambia de reglas vuelve a empezar de cero. Los resultados están en `ghosts` de `/api/data`. En las que venden por partes, una compra cuenta como más de una venta (`sales`). Para comparar usá `clean` (`pct`, `pnl`, `buys`, `sales`, `wins`): no cuenta los pools armados a mano que se compraron antes del filtro del 22/12/2026, que siguen en `totalPct` (`fakePnl` dice cuánto pesan). Compará estrategias que hayan pasado por los mismos días y, desde el 24/12/2026 (aprobado por Agus), no cambies la que copia tu cartera por otra con menos de unas 30 compras limpias.
+Al lado de tu cartera corren carteras fantasma de US$1.000 con otras reglas sobre los mismos avisos (mismos campos que la estrategia, más `id`, `name` y `desc`). No mandan avisos. Están para que compares con números: si una fantasma le gana a tu estrategia con suficientes operaciones, copiá lo que hace bien. Podés cambiarlas o agregar una nueva (hasta 8); la que cambia de reglas vuelve a empezar de cero. Los resultados están en `ghosts` de `/api/data`. En las que venden por partes, una compra cuenta como más de una venta (`sales`). Para comparar usá `clean` (`pct`, `pnl`, `buys`, `sales`, `wins`): no cuenta los pools armados a mano que se compraron antes del filtro del 22/12/2026, que siguen en `totalPct` (`fakePnl` dice cuánto pesan). Compará estrategias que hayan pasado por los mismos días y, desde el 24/12/2026 (aprobado por Agus), no cambies la que copia tu cartera por otra con menos de unas 30 compras limpias.
 
 Para probar una idea con historia antes de ponerla: a las 12 horas de cada aviso real se guardan sus precios por minuto durante 120 días, y se leen en `/api/token?mint=<dirección>&hist=1` (`points`: `[ms, precio]`, desde una hora antes del aviso). Empezó con los avisos del 22/12/2026.
 

@@ -283,6 +283,8 @@ function step(st, ctx) {
       if (!q || (S.minLiq && (q.liqMain || 0) < S.minLiq)) return false;
       const ft = rec.alert && rec.alert.feat; // pool armado a mano: el precio es falso, no se compra
       if (chk.fakePool(q.liq, q.mcap) || (ft && chk.fakePool(ft.liq, ft.mcap))) return false;
+      // Tope de compradores por vendedor en la hora del aviso: muchos más compradores que vendedores suele ser compra fabricada.
+      if (+S.maxRatio > 0 && !(ft && ft.ratio != null && ft.ratio <= +S.maxRatio)) return false;
       const amt = size();
       if (amt < MIN_USD) return false;
       const why = extra.charAt(0).toUpperCase() + extra.slice(1) + (S.why ? " " + S.why : "");

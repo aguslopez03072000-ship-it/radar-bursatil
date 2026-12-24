@@ -116,6 +116,43 @@
       "stop": 0.6,
       "maxHoras": 2,
       "salirConSenal": true
+    },
+    {
+      "id": "filtro-retroceso",
+      "name": "Filtro de compradores y retroceso",
+      "desc": "Igual que \"Retroceso corto y duplica\", pero solo compra si en la hora del aviso hubo hasta 2,8 compradores por vendedor.",
+      "entrada": "retroceso",
+      "retroceso": 15,
+      "ventanaHoras": 2,
+      "pct": 4,
+      "minLiq": 25000,
+      "tp": [
+        {
+          "x": 2,
+          "pct": 100
+        }
+      ],
+      "stop": 0.6,
+      "maxHoras": 2,
+      "salirConSenal": true,
+      "maxRatio": 2.8
+    },
+    {
+      "id": "filtro-aviso",
+      "name": "Filtro de compradores en el aviso",
+      "desc": "Igual que \"Duplica en seis horas o sale\", pero solo compra si en la hora del aviso hubo hasta 2,8 compradores por vendedor.",
+      "entrada": "aviso",
+      "pct": 4,
+      "tp": [
+        {
+          "x": 2,
+          "pct": 100
+        }
+      ],
+      "stop": 0.7,
+      "maxHoras": 6,
+      "salirConSenal": true,
+      "maxRatio": 2.8
     }
   ]
 }
