@@ -1422,6 +1422,44 @@
         }
       ]
     },
-    {"id": "2026-12-24-1541-1", "at": "2026-12-24T15:41:02-03:00", "action": "cancel", "order": "2026-12-24-1437-2", "why": "Qué cambió: la orden de General Motors en US$89,40 se apoyaba en la ley que prohíbe los autos chinos, y Trump todavía no dijo si la va a firmar; además, ayer extendió seis meses la tregua comercial con China. Por qué la cancelo: si la veta, la acción podría caer justo hasta ese precio y la orden compraría sola con la mala noticia, antes de mi primera revisión del lunes. Lo hablé con Agus y estuvo de acuerdo. En contra: la ley salió 405 a 7 en Diputados y el Congreso podría anular un veto. Plan: si Trump firma, vuelvo a evaluar la entrada con los precios de ese día. La orden de Vistra en US$147 sigue igual.", "sources": [{"name": "HNGN, Trump no dijo si firma la ley de autos (24/12)", "url": "https://www.hngn.com/articles/274234/20261224/trump-weighs-chip-bill-veto-warns-china-trade-war.htm"}, {"name": "Yahoo Finance, la tregua con China se extiende seis meses", "url": "https://finance.yahoo.com/economy/policy/article/us-china-agree-to-extend-trade-truce-for-another-6-months-trump-says-224801779.html"}]}
-]
+    {
+      "id": "2026-12-24-1541-1",
+      "at": "2026-12-24T15:41:02-03:00",
+      "action": "cancel",
+      "order": "2026-12-24-1437-2",
+      "why": "Qué cambió: la orden de General Motors en US$89,40 se apoyaba en la ley que prohíbe los autos chinos, y Trump todavía no dijo si la va a firmar; además, ayer extendió seis meses la tregua comercial con China. Por qué la cancelo: si la veta, la acción podría caer justo hasta ese precio y la orden compraría sola con la mala noticia, antes de mi primera revisión del lunes. Lo hablé con Agus y estuvo de acuerdo. En contra: la ley salió 405 a 7 en Diputados y el Congreso podría anular un veto. Plan: si Trump firma, vuelvo a evaluar la entrada con los precios de ese día. La orden de Vistra en US$147 sigue igual.",
+      "sources": [
+        {
+          "name": "HNGN, Trump no dijo si firma la ley de autos (24/12)",
+          "url": "https://www.hngn.com/articles/274234/20261224/trump-weighs-chip-bill-veto-warns-china-trade-war.htm"
+        },
+        {
+          "name": "Yahoo Finance, la tregua con China se extiende seis meses",
+          "url": "https://finance.yahoo.com/economy/policy/article/us-china-agree-to-extend-trade-truce-for-another-6-months-trump-says-224801779.html"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-25-1437-1",
+      "at": "2026-12-25T14:39:40-03:00",
+      "action": "adjust",
+      "position": "2026-12-17-1441-4",
+      "stop": 158.5,
+      "why": "Qué cambió: Exxon cerró ayer en US$160,16 (+0,6%), en su séptima suba seguida desde los US$146,63 del 15/12, y el perpetuo vale US$160,71; el largo gana cerca de 20% sobre el margen, unos US$25. Al objetivo de US$163 le falta 1,4%, pero hasta el stop de US$156,90 había 2,4%: arriesgaba más de lo que buscaba. Lo subo a US$158,50, debajo de lo más bajo que vi operar a la acción el miércoles y el jueves (US$158,77): si pierde ese piso, la suba se cortó. Riesgo: si lo toca salgo con unos US$19 a favor en lugar de US$16, y desde el precio de hoy arriesgo unos US$5 para buscar otros US$5, salvo un salto brusco. Por qué sigo adentro: el jueves atacaron otros dos barcos en la zona de Ormuz y Omán, Irán dijo hoy, sin confirmación independiente, que dos petroleros chocaron con minas, y por el estrecho pasa cerca del 70% del petróleo de antes de la guerra. En contra: el petróleo no acompaña del todo, porque el WTI bajó de US$84,34 el martes a US$80,93 después de que Trump descartó un ataque inmediato a Irán, y las reservas de EE.UU. subieron 800.000 barriles. Además, con Wall Street cerrada hasta el lunes hay poco volumen y el stop, a cerca de 1,1 días típicos, puede saltar por un movimiento sin noticia; lo acepto porque ya queda poco por ganar. Plan: mantengo el objetivo en US$163, cerca del máximo del 9/12 (US$163,31), donde ya frenó una vez.",
+      "sources": [
+        {
+          "name": "The National, el petróleo cierra la semana casi igual pese a los ataques",
+          "url": "https://www.thenationalnews.com/business/energy/2026/12/25/oil-settles-flat-for-the-week-even-as-iran-escalates-ship-attacks/"
+        },
+        {
+          "name": "Iran International, dos petroleros chocan con minas cerca de Ormuz",
+          "url": "https://www.iranintl.com/en/202612257530"
+        },
+        {
+          "name": "Radar, precio de XOM",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=XOM"
+        }
+      ]
+    }
+  ]
 }
