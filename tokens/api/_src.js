@@ -115,6 +115,24 @@ async function dsTokens(mints) {
   return out;
 }
 
+// Pools puntuales (hasta 30 por consulta): { pool: { price, liq } } con el precio en dólares del token pedido. want: { pool: mint }.
+// Si DexScreener tiene el par al revés (el token como contraparte), su precio sale de dividir los dos que informa.
+async function dsPools(want) {
+  const out = {}, pools = Object.keys(want), chunks = [];
+  for (let i = 0; i < pools.length; i += 30) chunks.push(pools.slice(i, i + 30));
+  const res = await Promise.allSettled(chunks.map(function (c) { return getJson(DS + "/latest/dex/pairs/solana/" + c.join(","), 8000); }));
+  res.forEach(function (r) {
+    if (r.status !== "fulfilled") return;
+    ((r.value && r.value.pairs) || []).forEach(function (p) {
+      const mint = want[p.pairAddress], usd = num(p.priceUsd), nat = num(p.priceNative);
+      if (!mint || !(usd > 0)) return;
+      const price = p.baseToken && p.baseToken.address === mint ? usd : p.quoteToken && p.quoteToken.address === mint && nat > 0 ? usd / nat : null;
+      if (price > 0) out[p.pairAddress] = { price: price, liq: num(p.liquidity && p.liquidity.usd) };
+    });
+  });
+  return out;
+}
+
 // Tokens de Solana con la misma sigla (para detectar copias). Devuelve uno por dirección, con su capitalización
 // y cuándo nació (el par más viejo: en pump.fun, el de la curva).
 function symKey(s) { return String(s || "").toUpperCase().replace(/^\$/, "").replace(/[^A-Z0-9]/g, ""); }
@@ -242,4 +260,4 @@ async function pumpGraduated() {
   });
 }
 
-module.exports = { stRisk: stRisk, symKey: symKey, dsSearchSymbol: dsSearchSymbol, imgUrl: imgUrl, gtOhlcv: gtOhlcv, gtList: gtList, getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };
+module.exports = { stRisk: stRisk, symKey: symKey, dsSearchSymbol: dsSearchSymbol, imgUrl: imgUrl, gtOhlcv: gtOhlcv, gtList: gtList, dsPools: dsPools, getJson: getJson, gtCandidates: gtCandidates, gtTokenPools: gtTokenPools, gtPool: gtPool, dsTokens: dsTokens, dsPair: dsPair, dsDiscovery: dsDiscovery, rugReport: rugReport, rugParse: rugParse, pumpGraduated: pumpGraduated };

@@ -51,10 +51,10 @@ function track(st, ds, nowMs) {
     if (age > CFG.keep) { delete st.sig[id]; return; }
     if (s.done) return;
     // Siempre el mismo pool: mezclar pools con precios distintos inventaría subas.
-    const all = ds[s.mint] || [], p = all.find(function (q) { return q.pool === s.pool; });
+    const p = ds[s.pool];
     if (p && p.price > 0) {
       if (s.price == null) s.price = p.price;
-      s.x = (p.liq || 0) < 1000 ? 0 : p.price / s.price;
+      s.x = p.liq != null && p.liq < 1000 ? 0 : p.price / s.price;
       s.liq = p.liq; s.lastAt = nowMs;
       s.peak = r3(Math.max(s.peak, s.x)); s.low = r3(Math.min(s.low, s.x));
       path.push([id, nowMs + "," + r3(s.x)]);
@@ -73,8 +73,9 @@ async function step(pools, nowMs) {
   const st = (await store.getJSON(KEY)) || fresh();
   const extra = await src.gtList("/networks/solana/" + LISTS[Math.floor(nowMs / 300000) % LISTS.length]).catch(function () { return []; });
   add(st, (pools || []).concat(extra), nowMs);
-  const mints = Array.from(new Set(Object.keys(st.sig).filter(function (k) { return !st.sig[k].done; }).map(function (k) { return st.sig[k].mint; })));
-  const ds = mints.length ? await src.dsTokens(mints) : {};
+  const want = {};
+  Object.keys(st.sig).forEach(function (k) { const s = st.sig[k]; if (!s.done) want[s.pool] = s.mint; });
+  const ds = Object.keys(want).length ? await src.dsPools(want) : {};
   const path = track(st, ds, nowMs), cmds = [["SET", KEY, JSON.stringify(st)]];
   path.forEach(function (x) { cmds.push(["RPUSH", PATH + x[0], x[1]], ["PEXPIRE", PATH + x[0], String(CFG.keep)]); });
   await store.pipeline(cmds);
