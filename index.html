@@ -2282,10 +2282,10 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       msg(); return;
     }
     if (I && I.connected) {
-      box.appendChild(el("p", "dm-note", (I.paused ? "Frenada" + (I.pausedWhy ? " (" + I.pausedWhy + ")" : "") + ": no abro posiciones nuevas; lo abierto sigue con su stop en BingX. " : "Frenar deja de abrir posiciones nuevas y lo abierto sigue con su stop. ") + "Cerrar todo cierra al instante lo que copié y frena. Desconectar borra la clave del servidor."));
+      box.appendChild(el("p", "dm-note", (I.paused ? "Frenada" + (I.pausedWhy ? " (" + I.pausedWhy + ")" : "") + ": no abro posiciones nuevas; lo abierto sigue con su stop en BingX. " : "Frenar deja de abrir posiciones nuevas (las que me pierda no las copio después) y lo abierto sigue con su stop. ") + "Cerrar todo cierra al instante lo que copié y frena. Desconectar borra la clave del servidor."));
       var row = el("div", "ask-ex");
       var t = el("button", null, I.paused ? "Reanudar" : "Frenar"); t.type = "button";
-      t.addEventListener("click", function () { brAct(I.paused ? "bingxreal-reanudar" : "bingxreal-frenar", I.paused ? "Reanudada: vuelvo a copiar las posiciones nuevas." : "Frenada: no abro nada nuevo. Lo abierto sigue con su stop en BingX."); });
+      t.addEventListener("click", function () { brAct(I.paused ? "bingxreal-reanudar" : "bingxreal-frenar", I.paused ? "Reanudada: copio las posiciones que abra desde ahora. Las que abrí mientras estaba frenada no se copian." : "Frenada: no abro nada nuevo. Lo abierto sigue con su stop en BingX."); });
       var off = el("button", null, "Desconectar"); off.type = "button";
       off.addEventListener("click", function () { brAct("bingxreal-borrar", "Desconectada: ya no opero en tu cuenta real. Lo que esté abierto sigue con su stop en BingX; cerralo desde la app si querés."); });
       var all = el("button", "danger", BR.arm && Date.now() - BR.arm < 8000 ? "Tocá de nuevo para cerrar todo" : "Cerrar todo"); all.type = "button";

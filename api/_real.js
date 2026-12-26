@@ -290,6 +290,12 @@ async function step(positions, pageEquity, nowMs) {
         S.paused = true;
       }
     }
+    // Frenada: lo que se abre en la página mientras tanto no se copia tampoco después, para no entrar tarde a otro precio
+    // (pedido de Agus del 26/12/2026). Al reanudar se copia solo lo que se abra desde ahí.
+    if (S.paused && want.length) {
+      want.forEach(function (p) { E.failed[p.id] = { tries: 0, final: true, why: p.symbol + " se abrió en la página mientras la copia estaba frenada" }; });
+      changed = true;
+    }
     for (const p of want) {
       if (S.paused || !bal) break;
       const fail = function (why, final) {
