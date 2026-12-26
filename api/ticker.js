@@ -106,11 +106,14 @@ module.exports = async function handler(req, res) {
     if (lt[1].status === "fulfilled" && lt[1].value) { perp.demoLastTradeAt = lt[1].value; perp.demoLastTradeMin = Math.round((Date.now() - lt[1].value) / 60000); }
 
     try { const c = await store.getJSON("radar:espejo:cerrado:" + perp.symbol); if (c) perp.closedSeen = c; } catch (e) { /* sin dato */ }
-    // "mercado": si ahora se puede operar en la cuenta demo de BingX (donde se copia la cartera). Cerrado = nadie operó
-    // ese contrato en la demo en la última media hora (o la copia vio "mercado cerrado" hace menos de 10 minutos).
-    const demoClosedRecent = perp.closedSeen && Date.now() - perp.closedSeen.at < 10 * 60000;
-    if (lt[1].status === "fulfilled") perp.mercado = demoClosedRecent || perp.demoLastTradeMin == null || perp.demoLastTradeMin >= 30 ? "cerrado" : "abierto";
+    // "mercado": si ahora se puede operar en el BingX real, que es el horario que manda (pedido de Agus del 26/12/2026).
+    // Cerrado = nadie operó ese contrato en la última media hora. "mercadoDemo": lo mismo en la cuenta demo (o la copia
+    // vio "mercado cerrado" hace menos de 10 minutos); si está cerrada, la demo copia más tarde.
+    if (lt[0].status === "fulfilled") perp.mercado = perp.lastTradeMin == null || perp.lastTradeMin >= 30 ? "cerrado" : "abierto";
     else perp.mercado = "sin dato";
+    const demoClosedRecent = perp.closedSeen && Date.now() - perp.closedSeen.at < 10 * 60000;
+    if (lt[1].status === "fulfilled") perp.mercadoDemo = demoClosedRecent || perp.demoLastTradeMin == null || perp.demoLastTradeMin >= 30 ? "cerrado" : "abierto";
+    else perp.mercadoDemo = "sin dato";
   }
 
   // Historial de la ruptura del rango de apertura (pesado: solo en la primera carga de la ficha).

@@ -122,6 +122,22 @@ async function funding(symbol) {
   const rate = parseFloat(d && d.lastFundingRate), next = +(d && d.nextFundingTime);
   return isFinite(rate) && next > 0 ? { rate: rate, next: next } : null;
 }
+// ¿Se está operando ahora este perpetuo en el BingX REAL? Manda este horario y no el de la cuenta demo, que para algunas
+// acciones es más corto (pedido de Agus del 26/12/2026); ahí la demo copia más tarde, cuando abre (ver _espejo.js).
+// Abierto = alguna operación en los últimos 30 minutos (dato público). Si no se puede saber, se da por abierto.
+const realCache = {};
+async function realOpen(symbol, nowMs) {
+  const c = realCache[symbol];
+  if (c && nowMs - c.at < 120000) return c.open;
+  let open = true;
+  try {
+    const j = await getJson("https://open-api.bingx.com/openApi/swap/v2/quote/trades?symbol=" + encodeURIComponent(symbol) + "&limit=1");
+    const t = Array.isArray(j && j.data) ? j.data[0] : null;
+    open = !!(t && nowMs - +t.time < 30 * 60000);
+  } catch (e) { open = true; }
+  realCache[symbol] = { at: nowMs, open: open };
+  return open;
+}
 // Liquidación de una posición en futuros según su margen actual (el financiamiento la mueve).
 function liqOf(p) {
   const q = p.qty, e = p.entry;
@@ -336,8 +352,8 @@ async function execOpen(st, o, nowMs, maps) {
     let pf;
     try { pf = await perpFor(sym, asset, maps); } catch (e) { return /no tiene perpetuo/.test(e.message) ? { reject: e.message } : { wait: e.message }; }
     price = pf.price; name = pf.name; perp = pf.symbol; perpKey = pf.key;
-    // Con la copia en la demo de BingX conectada, no se abre lo que BingX no deja operar en este momento.
-    if (await espejo.enabled().catch(function () { return false; }) && !(await espejo.demoOpen(perp, nowMs))) return { wait: "mercado cerrado en BingX para " + perp };
+    // No se abre lo que el BingX real no deja operar en este momento.
+    if (!(await realOpen(perp, nowMs))) return { wait: "mercado cerrado en BingX para " + perp };
   }
   const amount = +o.usd;
   const notional = amount * lev;
@@ -385,7 +401,7 @@ async function execClose(st, o, nowMs, maps) {
     if (!q.live) return { wait: "mercado cerrado" };
     price = q.price;
   } else {
-    if (await espejo.enabled().catch(function () { return false; }) && !(await espejo.demoOpen(p.perp, nowMs))) return { wait: "mercado cerrado en BingX para " + p.perp };
+    if (!(await realOpen(p.perp, nowMs))) return { wait: "mercado cerrado en BingX para " + p.perp };
     const m = maps && maps.bingx && maps.bingx[p.perpKey];
     if (!m || stale(maps)) return { wait: "BingX no respondió" };
     price = m.price;
