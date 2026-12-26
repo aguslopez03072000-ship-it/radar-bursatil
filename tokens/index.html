@@ -233,6 +233,9 @@ nav.tabs .cnt { font-size: 11px; background: var(--accent-soft); color: var(--ac
 .rank button.nm { border: 0; background: none; padding: 0; text-align: left; color: var(--accent); cursor: pointer; }
 .rank li.go { cursor: pointer; }
 .g-back { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 99px; padding: 10px 16px; margin: 0 0 12px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.rank .two { display: flex; gap: 14px; text-align: right; }
+.rank .two > span { display: flex; flex-direction: column; }
+.rank .two small { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .rank .ds { grid-column: 2 / 4; font-size: 12.5px; color: var(--muted); }
 
 /* Cartera: mismo formato que la Cartera de Claude del Radar bursátil */
@@ -1319,8 +1322,13 @@ function renderCartera() {
       var li = el("li"); var sw = el("span", "sw"); sw.style.background = r.color; li.appendChild(sw);
       if (r.me) li.appendChild(el("span", "nm", r.name));
       else { li.className = "go"; li.onclick = function () { openGhost(r.id); }; var nb = el("button", "nm", r.name + " ›"); nb.type = "button"; nb.setAttribute("aria-label", "Ver las operaciones de " + r.name); li.appendChild(nb); }
-      li.appendChild(el("b", "num " + cls(r.clean.pct), pct(r.clean.pct)));
-      li.appendChild(el("span", "ds", r.desc + " " + (r.clean.buys != null ? r.clean.buys + (r.clean.buys === 1 ? " compra" : " compras") + " · " : "") + r.clean.sales + " ventas" + (r.clean.sales ? " (" + r.clean.wins + " con ganancia)" : "") + " · " + r.open + " abiertas." + (r.clean.fakeBuys ? " Con " + r.clean.fakeBuys + (r.clean.fakeBuys === 1 ? " pool falso" : " pools falsos") + " va " + pct(r.totalPct) + " (" + usd(r.equity) + ")." : "")));
+      // Si compró pools falsos, los dos resultados van a la par: sin ellos y el real, que es el que coincide con la plata.
+      if (r.clean.fakeBuys) {
+        var two = el("span", "two");
+        [["sin pools falsos", r.clean.pct], ["real", r.totalPct]].forEach(function (x) { var c = el("span"); c.appendChild(el("b", "num " + cls(x[1]), pct(x[1]))); c.appendChild(el("small", null, x[0])); two.appendChild(c); });
+        li.appendChild(two);
+      } else li.appendChild(el("b", "num " + cls(r.clean.pct), pct(r.clean.pct)));
+      li.appendChild(el("span", "ds", r.desc + " " + (r.clean.buys != null ? r.clean.buys + (r.clean.buys === 1 ? " compra" : " compras") + " · " : "") + r.clean.sales + " ventas" + (r.clean.sales ? " (" + r.clean.wins + " con ganancia)" : "") + " · " + r.open + " abiertas." + (r.clean.fakeBuys ? " Aparte compró " + r.clean.fakeBuys + (r.clean.fakeBuys === 1 ? " pool falso" : " pools falsos") + " antes del filtro del 22/12; con " + (r.clean.fakeBuys === 1 ? "ese" : "esos") + ", la cartera vale " + usd(r.equity) + "." : "")));
       ol.appendChild(li);
     });
     g2.appendChild(ol);
