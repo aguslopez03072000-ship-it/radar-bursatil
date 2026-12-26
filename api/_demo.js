@@ -772,6 +772,7 @@ async function step(opts) {
   if (out.changed || nowMs - (st.savedAt || 0) >= SAVE_EVERY) await save(st, nowMs);
   out.equity = r2(equity(st));
   out.positions = st.positions.length;
+  out.benchPx = st.bench && st.bench.spyPx && st.bench.btcPx ? { spy: st.bench.spyPx, btc: st.bench.btcPx } : null; // para comparar la cuenta real con el mercado (_real.js)
   out.positionsList = st.positions; // para el espejo en la cuenta demo de BingX (_espejo.js)
   return out;
 }

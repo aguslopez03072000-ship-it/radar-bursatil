@@ -751,6 +751,7 @@ module.exports = async function handler(req, res) {
         }
         if (rm.error) journalErrs.push(rm.error);
       } catch (e) { journalErrs.push("BingX real: " + String(e && e.message || e)); }
+      await real.bench(dm.benchPx, nowMs).catch(function (e) { journalErrs.push("Comparación de BingX real: " + String(e && e.message || e)); });
       const sn = await real.snapshot(nowMs).catch(function () { return { messages: [] }; });
       const ra = await real.audit(dm.positionsList, nowMs).catch(function () { return { messages: [] }; });
       const rd = await real.daily(nowMs).catch(function (e) { journalErrs.push("Resumen de BingX real: " + String(e && e.message || e)); return { messages: [] }; });

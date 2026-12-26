@@ -2308,7 +2308,9 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     var W = wide ? 1150 : 600, H = wide ? 240 : 190, L = 46, R = 8, T = 10, B = 24;
     var svg = dmSvg(W, H), t0 = hist[0].t, t1 = hist[hist.length - 1].t;
     var vals = hist.map(function (p) { return p.eq; });
-    var sc = dmTicks(Math.min.apply(null, vals), Math.max.apply(null, vals), 3), lo = sc.lo, hi = sc.hi;
+    var others = [{ k: "spy", label: "Misma plata en el S&P 500", color: "var(--muted)", dash: "5 4" }, { k: "btc", label: "Misma plata en bitcoin", color: "var(--warn)", dash: "2 4" }].map(function (o) { o.p = hist.filter(function (p) { return p[o.k] > 0; }); return o; }).filter(function (o) { return o.p.length > 1; });
+    var all = vals.slice(); others.forEach(function (o) { o.p.forEach(function (p) { all.push(p[o.k]); }); });
+    var sc = dmTicks(Math.min.apply(null, all), Math.max.apply(null, all), 3), lo = sc.lo, hi = sc.hi;
     var x = function (t) { return L + (t1 > t0 ? (t - t0) / (t1 - t0) : 0.5) * (W - L - R); };
     var y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
     sc.ticks.forEach(function (gv) {
@@ -2319,11 +2321,17 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     var col = vals[vals.length - 1] >= vals[0] ? "var(--up)" : "var(--down)";
     svg.appendChild(dmNode("path", { d: "M" + pts.join(" L") + " L" + x(t1).toFixed(1) + "," + (H - B) + " L" + x(t0).toFixed(1) + "," + (H - B) + " Z", fill: col, opacity: 0.12 }));
     svg.appendChild(dmNode("polyline", { points: pts.join(" "), fill: "none", stroke: col, "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    others.forEach(function (o) { svg.appendChild(dmNode("polyline", { points: o.p.map(function (p) { return x(p.t).toFixed(1) + "," + y(p[o.k]).toFixed(1); }).join(" "), fill: "none", stroke: o.color, "stroke-width": 1.8, "stroke-dasharray": o.dash, "stroke-linejoin": "round" })); });
     svg.appendChild(dmNode("circle", { cx: x(t1), cy: y(vals[vals.length - 1]), r: 4, fill: col }));
     svg.appendChild(dmNode("text", { x: L, y: H - 6, class: "ax" }, dmDate(t0, true)));
     svg.appendChild(dmNode("text", { x: W - R, y: H - 6, "text-anchor": "end", class: "ax" }, dmDate(t1, true)));
     svg.setAttribute("aria-label", "Saldo de la cuenta real: de " + rlU(vals[0]) + " a " + rlU(vals[vals.length - 1]) + ".");
     box.appendChild(svg);
+    if (others.length) {
+      var lg = el("div", "dm-legend");
+      [{ label: "Tu cuenta", color: col }].concat(others).forEach(function (o) { var s = el("span"), i = el("i"); i.style.background = o.color; s.appendChild(i); s.appendChild(document.createTextNode(o.label)); lg.appendChild(s); });
+      box.appendChild(lg);
+    }
     return box;
   }
   // Calendario de la cuenta real: lo que BingX registró cada día (ganancia de lo cerrado, comisiones y financiamiento).
@@ -2449,6 +2457,20 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       box("Margen en uso", b.error ? "—" : rlU(b.used), b.equity > 0 ? nf(0).format(b.used / b.equity * 100) + "% de la cuenta (tope " + nf(0).format((J.limits && J.limits.totalShare || 0.97) * 100) + "%)" : "");
       wrap.appendChild(st);
     } else if (inc.error) wrap.appendChild(el("p", "dm-note", "No pude leer las ganancias y comisiones de BingX ahora (" + inc.error + ")."));
+
+    if (J.bench) {
+      var vs = el("div", "dm-vs");
+      var mkVs = function (name, x) {
+        var d = el("div"), diff = (J.bench.own.pct || 0) - (x.pct || 0);
+        d.appendChild(el("span", "lb", "Misma plata en " + name));
+        d.appendChild(el("span", "am", rlU(x.value))); d.appendChild(el("span", "pc " + dmCls(x.pnl), dmPct(x.pct)));
+        d.appendChild(el("span", Math.abs(diff) < 0.05 ? "verdict" : "verdict " + (diff > 0 ? "good" : "bad"), Math.abs(diff) < 0.05 ? "Empatado" : (diff > 0 ? "Le gano por " : "Pierdo por ") + nf(1).format(Math.abs(diff)) + " pts"));
+        return d;
+      };
+      vs.appendChild(mkVs("el S&P 500", J.bench.spy)); vs.appendChild(mkVs("bitcoin", J.bench.btc));
+      hero.appendChild(vs);
+      hero.appendChild(el("p", "dm-foot", "Comparación desde el " + dmDate(J.bench.since, true) + ", con " + rlU(J.bench.base) + ". Si pasás plata a futuros o la sacás, se ajusta sola. El S&P 500 se mueve solo cuando abre Wall Street."));
+    }
 
     var panel = el("div", "dm-panel"); panel.appendChild(rlLine(J.hist || [])); wrap.appendChild(panel);
     wrap.appendChild(rlCalendar(J));

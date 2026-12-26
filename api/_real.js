@@ -428,6 +428,38 @@ async function closeAll() {
 }
 // Saldo cada 30 minutos, para el gráfico de la pestaña Real.
 const HIST = "radar:real:hist";
+// ---------- Contra el mercado (pedido de Agus del 26/12/2026) ----------
+// La misma plata que hay en la cuenta de futuros, metida en el S&P 500 (SPY) y en bitcoin sin tocarla. Arranca con el
+// saldo de ese momento y suma o resta cada transferencia, al precio de cuando se ve. Solo lee la cuenta: no opera.
+// Se guarda en su propia clave, para no pisar el estado de la copia.
+const BENCH = "radar:real:bench";
+async function bench(px, nowMs) {
+  if (!px || !(px.spy > 0) || !(px.btc > 0) || !(await enabled())) return;
+  if (!(await store.once(BENCH + ":rev", 5 * 60000 - 20000))) return;
+  const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
+  let B = await store.getJSON(BENCH);
+  if (!B || B.conn !== (E.since || null)) { // cuenta recién conectada (o conectada de nuevo): se arranca de cero
+    const b = await balanceOf();
+    if (!(b.equity > 0)) return;
+    B = { conn: E.since || null, since: nowMs, base: b.equity, spyU: b.equity / px.spy, btcU: b.equity / px.btc, flowAt: nowMs };
+  } else {
+    try {
+      const r = await call("GET", "/openApi/swap/v2/user/income", { incomeType: "TRANSFER", startTime: Math.max(B.flowAt, nowMs - 7 * 86400000), endTime: nowMs, limit: 100 }, true);
+      (Array.isArray(r) ? r : []).filter(function (x) { return /TRANSFER/i.test(String(x.incomeType || "TRANSFER")) && +x.time > B.flowAt; }).sort(function (a, b) { return a.time - b.time; }).forEach(function (x) {
+        const v = +x.income || 0;
+        B.base += v; B.spyU = Math.max(0, B.spyU + v / px.spy); B.btcU = Math.max(0, B.btcU + v / px.btc); B.flowAt = +x.time;
+      });
+    } catch (e) { /* sin dato de transferencias: se prueba en la próxima */ }
+  }
+  B.spyPx = px.spy; B.btcPx = px.btc; B.at = nowMs;
+  await store.setJSON(BENCH, B);
+}
+function r2(x) { return Math.round(x * 100) / 100; }
+function benchView(B, equity, conn) {
+  if (!B || !(B.base > 0) || !(equity > 0) || B.conn !== conn) return null;
+  const mk = function (v) { return { value: r2(v), pnl: r2(v - B.base), pct: r2((v / B.base - 1) * 100) }; };
+  return { since: B.since, at: B.at, base: r2(B.base), own: mk(equity), spy: mk(B.spyU * B.spyPx), btc: mk(B.btcU * B.btcPx) };
+}
 // También se fija si sacaste plata de futuros (transferencia a spot para retirar): el freno no distingue un retiro de
 // una pérdida, así que te recuerda ajustarlo con /freno (pedido de Agus del 21/12).
 async function snapshot(nowMs) {
@@ -435,7 +467,9 @@ async function snapshot(nowMs) {
   if (!(await enabled())) return out;
   if (!(await store.once("radar:real:snap", 29 * 60000))) return out;
   const b = await balanceOf();
-  await store.pipeline([["RPUSH", HIST, JSON.stringify({ t: nowMs, eq: Math.round(b.equity * 100) / 100 })], ["LTRIM", HIST, -3000, -1]]);
+  const S0 = (await store.getJSON(KEY).catch(function () { return null; })) || {};
+  const bv = benchView(await store.getJSON(BENCH).catch(function () { return null; }), b.equity, S0.since || null);
+  await store.pipeline([["RPUSH", HIST, JSON.stringify(Object.assign({ t: nowMs, eq: Math.round(b.equity * 100) / 100 }, bv ? { spy: bv.spy.value, btc: bv.btc.value } : {}))], ["LTRIM", HIST, -3000, -1]]);
   try {
     const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
     const from = Math.max(E.trAt || E.since || nowMs, nowMs - 7 * 86400000);
@@ -467,6 +501,7 @@ async function cartera(nowMs) {
     store.cmd(["LRANGE", HIST, 0, -1]).catch(function () { return []; })
   ]);
   const b = bal && !bal.error ? (bal.balance || bal) : null;
+  const BN = await store.getJSON(BENCH).catch(function () { return null; });
   const tracked = E.pos || {};
   const bySym = {}; Object.keys(tracked).forEach(function (id) { const m = tracked[id]; bySym[m.symbol + "|" + m.side] = Object.assign({ id: id }, m); });
   const live = Array.isArray(pos) ? pos.filter(function (q) { return Math.abs(+q.positionAmt) > 0; }).map(function (q) {
@@ -490,6 +525,7 @@ async function cartera(nowMs) {
     balance: b ? { equity: +b.equity || 0, available: +b.availableMargin || 0, used: +b.usedMargin || 0, unrealized: +b.unrealizedProfit || 0, asset: b.asset || "USDT" } : { error: bal && bal.error || "sin datos" },
     positions: live, positionsError: live ? null : (pos && pos.error) || "sin datos",
     income: Array.isArray(inc) ? sums : { error: inc && inc.error },
+    bench: b ? benchView(BN, +b.equity || 0, E.since || null) : null,
     log: (E.log || []).slice(-80), failed: E.failed || {},
     hist: (hist || []).map(store.parse).filter(Boolean),
     limits: { maxLev: MAX_LEV, posShare: MAX_POS_SHARE, totalShare: MAX_TOTAL_SHARE, opensDay: MAX_OPENS_DAY, dayLoss: MAX_DAY_LOSS, dayStop: E.dayStop === arDay(nowMs), opensToday: E.day === new Date(nowMs - 3 * 3600000).toISOString().slice(0, 10) ? (E.opens || 0) : 0, maxScale: MAX_SCALE }
@@ -582,6 +618,7 @@ async function daily(nowMs) {
     const total = inc.pnl + inc.fees + inc.funding + inc.other + unreal;
     lines.push("Hoy, lo ya cerrado dejó " + sg(dayRes) + " (con comisiones y financiamiento). Desde que empezaste: " + sg(total) + (c.startEquity ? " (" + (total >= 0 ? "+" : "−") + n(Math.abs(total / c.startEquity * 100), 1) + "%)" : "") + ", contando lo abierto.");
   }
+  if (c.bench) lines.push("Contra el mercado, desde el " + hhmm(c.bench.since) + ": tu cuenta " + pc(c.bench.own.pct) + ", el S&P 500 " + pc(c.bench.spy.pct) + " y bitcoin " + pc(c.bench.btc.pct) + ".");
   const dayStart = Date.parse(today + "T00:00:00Z") + 3 * 3600000;
   const todayLog = (c.log || []).filter(function (x) { return x.at >= dayStart; });
   const opened = todayLog.filter(function (x) { return x.open; }).length, closed = todayLog.filter(function (x) { return !x.open && !x.part; }).length;
@@ -595,6 +632,7 @@ async function daily(nowMs) {
   out.messages.push({ title: "Resumen del día de tu BingX real", text: lines.join("\n") });
   return out;
 }
+function pc(x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + n(Math.abs(x), 1) + "%"; }
 function sg(x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + usdt(Math.abs(x)); }
 
-module.exports = { dayLossOf: dayLossOf, audit: audit, daily: daily, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, closeAll: closeAll, settings: settings, setSettings: setSettings, viewInfo: viewInfo, info: info, cartera: cartera, snapshot: snapshot, permIssues: permIssues, DEFAULT_FLOOR: DEFAULT_FLOOR };
+module.exports = { dayLossOf: dayLossOf, audit: audit, daily: daily, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, closeAll: closeAll, settings: settings, setSettings: setSettings, viewInfo: viewInfo, info: info, cartera: cartera, bench: bench, benchView: benchView, snapshot: snapshot, permIssues: permIssues, DEFAULT_FLOOR: DEFAULT_FLOOR };
