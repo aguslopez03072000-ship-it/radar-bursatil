@@ -27,6 +27,7 @@ Página aparte del Radar bursátil para seguir los tokens de Solana que se grad�
 - `TELEGRAM_TOKEN`: el token del bot nuevo (BotFather).
 - `TELEGRAM_CHAT_ID`: el chat de Agus (el mismo número que en el Radar bursátil).
 - `SCAN_KEY`: una clave cualquiera; la misma va en la dirección de cron-job.org.
+- `FOMO_API_KEY` (opcional): clave gratis de fomoapi.io. En cada aviso anota qué traders de Fomo ya tenían el token (`api/_fomo.js`); se lee en `/api/token?fomo=1`. Solo mide.
 - `KV_REST_API_URL` y `KV_REST_API_TOKEN`: la base Upstash (se puede conectar la misma del Radar; todo va con el prefijo `tok:`).
 
 Después de publicar, abrir una vez `/api/telegram?setup=1` para conectar el bot.
