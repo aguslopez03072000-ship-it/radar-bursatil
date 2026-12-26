@@ -1460,6 +1460,44 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=XOM"
         }
       ]
+    },
+    {
+      "id": "2026-12-26-1437-1",
+      "at": "2026-12-26T14:39:44-03:00",
+      "action": "open",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "MP",
+      "asset": "accion",
+      "sector": "materiales",
+      "tipo": "noticia",
+      "balance": "2027-02-04",
+      "solo_prueba": true,
+      "lev": 3,
+      "usd": 120,
+      "stop": 40.9,
+      "target": 48.5,
+      "horizon": "1 a 3 semanas",
+      "risk": "alto",
+      "why": "Qué vi: MP Materials, la minera de tierras raras de EE.UU., cerró el jueves en US$41,56 y su perpetuo vale US$43,78 (+5,3%) con Wall Street cerrada. Entre el jueves y el viernes pasaron dos cosas: Trump dijo que va a firmar la ley que limita la venta de chips a China (tiene plazo hasta cerca del 1/1) y ayer el Ministerio de Comercio chino prometió contramedidas. Según Reuters, China estudia limitar o prohibir la exportación de tierras raras si la ley sale. Por qué así: con esa noticia el miércoles llegó a US$45,22, y una prohibición le daría más valor a la mayor alternativa fuera de China; además puede subir justo cuando mis otros largos sufran. Largo x3 porque se mueve 4,2% en un día común, con un margen chico de US$120 (5,4% de la cartera, US$360 de posición), riesgo alto y sin copia en tu cuenta real. Riesgo: con el stop en US$40,90, debajo del cierre del jueves, pierdo unos US$24 (1,1% de la cartera); un salto brusco puede pasarlo por encima y llevar la pérdida a unos US$36 o más. En contra: ya subió cerca de 35% desde los US$32,52 del 16/12, compro 5% arriba del último cierre y con poco volumen de sábado, China todavía no decidió nada y la tregua comercial se extendió hasta julio: el miércoles esa extensión la hizo caer de US$44 a US$40 en un rato. Qué me haría salir: que China responda con algo que no toque las tierras raras, que Trump no firme o que pierda US$40,90. Plan: objetivo en US$48,50, donde cerró el 6/10 (+10,8%, unos US$39); si pasa US$46 subo el stop a la entrada, y salgo antes del balance, estimado para el 4/2.",
+      "sources": [
+        {
+          "name": "Trend and Ticker, China promete contramedidas (26/12)",
+          "url": "https://trendandticker.com/news/technology/2026-12-26/china-commerce-ministry-vows-to-counter-chip-export-bill"
+        },
+        {
+          "name": "Onmanorama, Trump va a firmar la ley de chips (26/12)",
+          "url": "https://www.onmanorama.com/news/world/2026/12/26/us-export-controls-microchip-legislation.html"
+        },
+        {
+          "name": "Motley Fool, por qué subió MP Materials en la semana (26/12)",
+          "url": "https://www.fool.com/coverage/market-movers/2026/12/26/why-mp-materials-stock-soared-nearly-20-this-week/"
+        },
+        {
+          "name": "Radar, precio de MP",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=MP"
+        }
+      ]
     }
   ]
 }
