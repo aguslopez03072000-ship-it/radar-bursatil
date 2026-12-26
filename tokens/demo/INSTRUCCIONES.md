@@ -84,6 +84,14 @@ El 21/01/2027 el plan B **gana** si cumple las tres cosas: 30 o más "despierta"
 
 `learn` en `/api/data` compara cómo estaban a las 6 horas los avisos con más y con menos de cada rasgo (compradores, liquidez, capitalización, tiempo desde la graduación, suba previa, concentración, tenedores, redes). Cuando hay una diferencia clara (`findings`), usala: por ejemplo, subí el mínimo de liquidez de tu estrategia o comprá solo los que cumplen el rasgo que funciona. Desde el 22/12/2026 `learn` y `alertStats` no cuentan los pools armados a mano (más liquidez que capitalización; en `alerts` van con `fake: true`), hay un control que no los deja pasar (`poolreal`) y la estrategia y las carteras en paralelo no los compran. Los controles de los avisos los cambia Agus.
 
+### Traders de Fomo en cada aviso (desde el 26/12/2026, aprobado por Agus)
+
+En cada aviso el Radar anota qué traders de Fomo ya tenían el token (fuente: fomoapi.io, no oficial). Se lee en `/api/token?fomo=1`: por aviso, `n` (traders de Fomo que devolvió la consulta), `usd` (cuánto tenían), `top7` y `top30` (cuántos están entre los 150 mejores de 7 y 30 días) y el resultado (`peakX`, `h1`, `h6`, `h24`). Solo mide: no compres ni cambies reglas por esto antes del 21/01/2027.
+
+- La pregunta principal, fijada antes de ver datos: ¿llegan a x2 (`peakX` de 2 o más) más seguido los avisos con `top30` de 1 o más que los que tienen 0? Contestala recién con 30 avisos medidos y al menos 8 en cada grupo, sin los pools armados a mano. Lo demás que aparezca es una pista, no una prueba.
+- La lista de tenedores puede venir incompleta: un 0 no asegura que nadie lo tenga. No mezcles los avisos con `scope` distinto.
+- En la primera revisión con avisos medidos, fijate que `n` y `usd` tengan sentido. Si `error` no es `null` o hay avisos sin `at` de más de 30 minutos, contáselo a Agus: el arreglo es código (`tokens/api/_fomo.js`).
+
 ## Costos y realismo
 
 - Comisión: 1% por lado (lo que cobran las aplicaciones como Fomo más la red).
