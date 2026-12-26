@@ -2233,7 +2233,26 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     var msg = el("p", "ask-msg" + (bad ? " bad" : " dm-note"), note || ""); box.appendChild(msg);
   }
   // Copia en la cuenta REAL de BingX (plata de verdad): conectar, frenar, reanudar y desconectar (solo en sus dispositivos).
-  var BR = { node: null, info: null, busy: false, arm: 0 };
+  // Los controles piden una contraseña que solo sabe Agus. Queda en esta pestaña del navegador por 5 minutos y no se guarda.
+  var BR = { node: null, info: null, busy: false, arm: 0, pass: "", passT: 0, change: false };
+  function brLock() { BR.pass = ""; clearTimeout(BR.passT); BR.arm = 0; BR.change = false; }
+  function brUnlock(p) { BR.pass = p; clearTimeout(BR.passT); BR.passT = setTimeout(function () { brLock(); renderBr("Pasaron 5 minutos: cerré los controles."); }, 5 * 60000); }
+  function brPassForm(fields, label, onOk) {
+    var form = el("form", "ask-form"), ins = fields.map(function (f) { var x = document.createElement("input"); x.type = "password"; x.placeholder = f[0]; x.autocomplete = f[1]; x.className = "bx-in"; x.maxLength = 100; x.setAttribute("aria-label", f[0]); form.appendChild(x); return x; });
+    var go = el("button", "btn", label); go.type = "submit"; go.style.justifySelf = "start"; form.appendChild(go);
+    form.addEventListener("submit", function (e) {
+      e.preventDefault(); if (BR.busy) return;
+      var fail = function (t) { var m = BR.node.querySelector(".ask-msg"); if (m) { m.className = "ask-msg bad"; m.textContent = t; } };
+      BR.busy = true; go.disabled = true;
+      Promise.resolve().then(function () { return onOk(ins.map(function (x) { return x.value; })); }).catch(function (err) { fail(err.message); }).then(function () { BR.busy = false; go.disabled = false; });
+    });
+    return form;
+  }
+  function brNewPass(p, p2, old) {
+    if (p.length < 8) throw new Error("Tiene que tener al menos 8 caracteres.");
+    if (p !== p2) throw new Error("Las dos no coinciden.");
+    return bxPost({ action: "bingxreal-candado", nueva: p, pass: old || "" }).then(function (j) { BR.info = j.info; BR.change = false; brUnlock(p); renderBr("Listo: contraseña guardada. Desde ahora los controles la piden, y por Telegram ya no se pueden usar."); });
+  }
   function brNode() {
     if (BR.node) return BR.node;
     var box = el("div", "ask real-box"); box.id = "br";
@@ -2243,15 +2262,27 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   }
   function brAct(action, okText, extra) {
     if (BR.busy) return; BR.busy = true;
-    bxPost(Object.assign({ action: action }, extra || {})).then(function (j) { BR.info = j.info; renderBr(typeof okText === "function" ? okText(j) : okText); loadReal(true); }).catch(function (e) { renderBr(e.message, true); }).then(function () { BR.busy = false; });
+    bxPost(Object.assign({ action: action, pass: BR.pass }, extra || {})).then(function (j) { BR.info = j.info; renderBr(typeof okText === "function" ? okText(j) : okText); loadReal(true); }).catch(function (e) { renderBr(e.message, true); }).then(function () { BR.busy = false; });
   }
   function renderBr(note, bad) {
     var box = BR.node; if (!box) return;
     box.textContent = "";
     var I = BR.info;
     box.appendChild(el("div", "subhead", I && I.connected ? "Controles" : "Conectá tu BingX real"));
+    var msg = function () { box.appendChild(el("p", "ask-msg" + (bad ? " bad" : " dm-note"), note || "")); };
+    if (I && I.candado && !BR.pass) {
+      box.appendChild(el("p", "dm-note", (I.connected ? (I.paused ? "La copia está frenada. " : "") + "Para frenar, reanudar, cambiar el freno, cerrar todo o desconectar, poné tu contraseña." : "Para conectar una clave, poné tu contraseña.") + " Los controles quedan abiertos 5 minutos en este navegador. Los frenos automáticos y los stops funcionan igual."));
+      box.appendChild(brPassForm([["Contraseña", "current-password"]], "Abrir controles", function (v) { return bxPost({ action: "bingxreal-abrir", pass: v[0] }).then(function (j) { BR.info = j.info; brUnlock(v[0]); renderBr(); }); }));
+      msg(); return;
+    }
+    if (I && BR.change) {
+      box.appendChild(el("p", "dm-note", (I.candado ? "Elegí la nueva." : "Elegí una contraseña que no uses en otro lado, de 8 caracteres o más.") + " La guardo como una huella que no se puede leer: ni Claude ni nadie puede verla, así que anotala en un lugar seguro. Si la olvidás, para cortar todo tenés que borrar la clave Radar real en BingX."));
+      box.appendChild(brPassForm([["Contraseña nueva", "new-password"], ["Repetila", "new-password"]], "Guardar contraseña", function (v) { return brNewPass(v[0], v[1], BR.pass); }));
+      var no = el("button", "ask-again", "Cancelar"); no.type = "button"; no.addEventListener("click", function () { BR.change = false; renderBr(); }); box.appendChild(no);
+      msg(); return;
+    }
     if (I && I.connected) {
-      box.appendChild(el("p", "dm-note", (I.paused ? "Frenada" + (I.pausedWhy ? " (" + I.pausedWhy + ")" : "") + ": no abro posiciones nuevas; lo abierto sigue con su stop en BingX. " : "Frenar deja de abrir posiciones nuevas y lo abierto sigue con su stop. ") + "Cerrar todo cierra al instante lo que copié y frena. Desconectar borra la clave del servidor. Lo mismo desde el bot: /frenar, /reanudar, /cerrarreal si y /freno."));
+      box.appendChild(el("p", "dm-note", (I.paused ? "Frenada" + (I.pausedWhy ? " (" + I.pausedWhy + ")" : "") + ": no abro posiciones nuevas; lo abierto sigue con su stop en BingX. " : "Frenar deja de abrir posiciones nuevas y lo abierto sigue con su stop. ") + "Cerrar todo cierra al instante lo que copié y frena. Desconectar borra la clave del servidor."));
       var row = el("div", "ask-ex");
       var t = el("button", null, I.paused ? "Reanudar" : "Frenar"); t.type = "button";
       t.addEventListener("click", function () { brAct(I.paused ? "bingxreal-reanudar" : "bingxreal-frenar", I.paused ? "Reanudada: vuelvo a copiar las posiciones nuevas." : "Frenada: no abro nada nuevo. Lo abierto sigue con su stop en BingX."); });
@@ -2263,7 +2294,12 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
         BR.arm = 0;
         brAct("bingxreal-cerrar", function (j) { return "Cerré " + j.closed + (j.closed === 1 ? " posición" : " posiciones") + " y frené la copia." + (j.errors && j.errors.length ? " No pude con: " + j.errors.join("; ") + "." : ""); }, { confirm: "si" });
       });
-      row.appendChild(t); row.appendChild(all); row.appendChild(off); box.appendChild(row);
+      var fr = el("button", null, "Freno: " + nf(0).format(I.floor) + " USDT"); fr.type = "button";
+      fr.addEventListener("click", function () { var v = window.prompt("Si la cuenta baja de este monto (en USDT), no abro nada más:", String(I.floor)); if (v == null) return; brAct("bingxreal-freno", function (j) { return "Freno en " + nf(0).format(j.info.floor) + " USDT." + (j.info.floor === 0 ? " Ojo: con 0 no frena nunca." : ""); }, { floor: v }); });
+      row.appendChild(t); row.appendChild(fr); row.appendChild(all); row.appendChild(off); box.appendChild(row);
+      var pw = el("button", "ask-again", I.candado ? "Cambiar contraseña" : "Ponerles contraseña a los controles"); pw.type = "button";
+      pw.addEventListener("click", function () { BR.change = true; renderBr(); }); box.appendChild(pw);
+      if (I.candado) { var lk = el("button", "ask-again", "Cerrar controles"); lk.type = "button"; lk.addEventListener("click", function () { brLock(); renderBr(); }); box.appendChild(lk); }
     } else {
       box.appendChild(el("p", "dm-note", "Plata real: pegá una clave de API nueva de BingX, distinta de la demo, con permiso de leer y de futuros perpetuos, SIN retiro ni transferencias, y limitada a la IP 157.151.157.152. Si tiene permisos de más, la rechazo. Copio a un tamaño proporcional a tu saldo y cada posición lleva un stop en BingX que la cierra si pierde el 30% del margen."));
       var form = el("form", "ask-form");
@@ -2276,7 +2312,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
         e.preventDefault(); if (BR.busy) return;
         if (!k.value.trim() || !s.value.trim()) { renderBr("Pegá las dos claves.", true); return; }
         BR.busy = true; go.disabled = true; go.textContent = "Probando…";
-        bxPost({ action: "bingxreal", key: k.value.trim(), secret: s.value.trim() })
+        bxPost({ action: "bingxreal", pass: BR.pass, key: k.value.trim(), secret: s.value.trim() })
           .then(function (j) { BR.info = j.info; renderBr("Listo: tu cuenta real respondió (saldo de futuros " + nf(2).format(j.balance) + " " + j.asset + "). Desde ahora copio ahí cada posición nueva."); loadReal(true); })
           .catch(function (err) { go.disabled = false; go.textContent = "Conectar"; var m = box.querySelector(".ask-msg"); if (m) { m.className = "ask-msg bad"; m.textContent = err.message; } })
           .then(function () { BR.busy = false; });
@@ -2299,7 +2335,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       .catch(function (e) { RL.err = e.message; })
       .then(function () { RL.loading = false; renderReal(); });
   }
-  setInterval(function () { var v = document.getElementById("view-real"); if (v && !v.hidden && !document.hidden) loadReal(true); }, 30000);
+  setInterval(function () { var v = document.getElementById("view-real"); if (v && !v.hidden && !document.hidden && !(BR.node && /^(INPUT)$/.test((document.activeElement || {}).tagName || "") && BR.node.contains(document.activeElement))) loadReal(true); }, 30000);
   function rlLine(hist) {
     var box = el("div", "dm-chart rl-chart");
     var h4 = el("h4", null, "Saldo de la cuenta"); h4.appendChild(el("span", null, "En USDT, cada media hora")); box.appendChild(h4);

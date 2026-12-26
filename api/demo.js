@@ -14,6 +14,7 @@ const preguntas = require("./_preguntas");
 const tg = require("./_telegram");
 const espejo = require("./_espejo");
 const real = require("./_real");
+const candado = require("./_candado");
 const carteras = require("./_carteras");
 
 module.exports = async function handler(req, res) {
@@ -33,6 +34,15 @@ module.exports = async function handler(req, res) {
         }
         if (/^bingxreal(-|$)/.test(String(body.action))) {
           if (!(await preguntas.ownerOk(body.owner))) return res.status(403).json({ ok: false, error: "Solo desde un dispositivo tuyo." });
+          if (body.action === "bingxreal-candado") { await candado.set(body.nueva, body.pass); return res.status(200).json({ ok: true, info: await real.info() }); }
+          if (body.action === "bingxreal-abrir") { await candado.check(body.pass); return res.status(200).json({ ok: true, info: await real.info() }); }
+          // Todo lo que no sea mirar pide la contraseña de los controles (si Agus ya la creó).
+          if (body.action !== "bingxreal-cartera" && body.action !== "bingxreal-estado") await candado.check(body.pass);
+          if (body.action === "bingxreal-freno") {
+            const v = parseFloat(String(body.floor == null ? "" : body.floor).replace(",", "."));
+            if (!(v >= 0 && v < 1e7)) throw new Error("Poné el freno en USDT, por ejemplo 100.");
+            await real.setSettings({ floor: v }); return res.status(200).json({ ok: true, info: await real.info() });
+          }
           if (body.action === "bingxreal-cartera") return res.status(200).json(Object.assign({ ok: true }, await real.cartera()));
           if (body.action === "bingxreal-cerrar") { if (body.confirm !== "si") return res.status(400).json({ ok: false, error: "Falta confirmar." }); const r = await real.closeAll(); return res.status(200).json({ ok: true, closed: r.closed, errors: r.errors, info: await real.info() }); }
           if (body.action === "bingxreal-estado") return res.status(200).json({ ok: true, info: await real.info() });

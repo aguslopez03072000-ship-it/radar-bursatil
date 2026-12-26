@@ -13,7 +13,7 @@
 // del tamaño proporcional y sin que el margen de todas las de riesgo alto juntas pase el 15% de la cuenta.
 //
 // PROTECCIONES (además del stop en el exchange):
-//   - FRENO: si la cuenta real baja de "floor" (100 USDT por defecto), no se abre nada más y se avisa. /frenar lo frena a mano.
+//   - FRENO: si la cuenta real baja de "floor" (100 USDT por defecto), no se abre nada más y se avisa. Se frena a mano desde la pestaña Real (con contraseña, ver _candado.js) o con /frenar si todavía no hay contraseña.
 //   - FRENO DEL DÍA: si en el día (hora de Argentina) la cuenta pierde 8% o más, contando lo abierto y sin contar
 //     depósitos ni retiros, no se abre nada más hasta el día siguiente. Lo abierto sigue con su stop.
 //   - Topes: margen de una posición ≤ 35% de la cuenta; margen total ≤ 97%, o sea toda la cuenta menos un resto para comisiones (la copia que no entra se achica); apalancamiento ≤ 5; hasta 8 aperturas por día.
@@ -23,6 +23,7 @@
 const crypto = require("crypto");
 const store = require("./_store");
 const stops = require("./_stops");
+const candado = require("./_candado");
 
 const HOST = "https://open-api.bingx.com";
 const PERM_PATH = "/openApi/v1/account/apiPermissions";
@@ -216,7 +217,7 @@ async function dayBrake(E, equity, nowMs, messages) {
   const loss = dayLossOf(equity, base, moved);
   if (loss < MAX_DAY_LOSS) return false;
   E.dayStop = day;
-  messages.push({ title: "Freno del día activado", text: "Hoy tu cuenta real perdió " + n(loss * 100, 1) + "% (el saldo es " + usdt(equity) + "), más que el límite de " + n(MAX_DAY_LOSS * 100, 0) + "% por día. No abro nada más hasta mañana. Lo abierto sigue con su stop en BingX; para cerrar todo ya: /cerrarreal si." });
+  messages.push({ title: "Freno del día activado", text: "Hoy tu cuenta real perdió " + n(loss * 100, 1) + "% (el saldo es " + usdt(equity) + "), más que el límite de " + n(MAX_DAY_LOSS * 100, 0) + "% por día. No abro nada más hasta mañana. Lo abierto sigue con su stop en BingX; para cerrar todo ya: \"Cerrar todo\" en la pestaña Real." });
   return true;
 }
 
@@ -285,7 +286,7 @@ async function step(positions, pageEquity, nowMs) {
     if (bal && want.length) {
       if (bal.equity < S.floor && !S.paused) {
         await setSettings({ paused: true, pausedWhy: "la cuenta bajó a " + usdt(bal.equity) + " (el freno está en " + usdt(S.floor) + ")" });
-        out.messages.push({ title: "Freno activado", text: "La cuenta real bajó a " + usdt(bal.equity) + ", debajo del freno de " + usdt(S.floor) + ". No abro nada más en BingX real hasta que me digas /reanudar. Las posiciones abiertas siguen con su stop en BingX. Si bajó porque retiraste plata, primero ajustá el freno con /freno (por ejemplo, la mitad de lo que quedó) y después /reanudar." });
+        out.messages.push({ title: "Freno activado", text: "La cuenta real bajó a " + usdt(bal.equity) + ", debajo del freno de " + usdt(S.floor) + ". No abro nada más en BingX real hasta que toques \"Reanudar\" en la pestaña Real. Las posiciones abiertas siguen con su stop en BingX. Si bajó porque retiraste plata, primero ajustá el freno ahí mismo (por ejemplo, a la mitad de lo que quedó) y después reanudá." });
         S.paused = true;
       }
     }
@@ -423,7 +424,7 @@ async function closeAll() {
     catch (e) { errors.push(nice(m.symbol) + ": " + (e && e.message || e)); }
   }
   await store.setJSON(KEY, E);
-  await setSettings({ paused: true, pausedWhy: "cerraste todo con /cerrarreal" });
+  await setSettings({ paused: true, pausedWhy: "cerraste todo a mano" });
   return { closed: closed, errors: errors };
 }
 // Saldo cada 30 minutos, para el gráfico de la pestaña Real.
@@ -479,7 +480,7 @@ async function snapshot(nowMs) {
       const amt = -outs.reduce(function (a, x) { return a + (+x.income || 0); }, 0);
       const S = await settings();
       const sug = Math.max(0, Math.floor(b.equity / 2 / 10) * 10);
-      out.messages.push({ title: "Sacaste plata de futuros: acordate del freno", text: "Vi que pasaste " + usdt(amt) + " de futuros a otra cuenta (¿un retiro?). Ahora el saldo es " + usdt(b.equity) + " y el freno está en " + usdt(S.floor) + ": el freno no distingue un retiro de una pérdida." + (S.paused && S.pausedWhy && /bajó/.test(S.pausedWhy) ? " Ya se activó, así que no estoy abriendo nada." : b.equity < S.floor * 1.3 ? " Quedó muy cerca: con poco que baje, frena solo." : "") + " Si querés seguir operando con este saldo, mandá /freno " + sug + " (la mitad de lo que queda)" + (S.paused ? " y después /reanudar." : ".") });
+      out.messages.push({ title: "Sacaste plata de futuros: acordate del freno", text: "Vi que pasaste " + usdt(amt) + " de futuros a otra cuenta (¿un retiro?). Ahora el saldo es " + usdt(b.equity) + " y el freno está en " + usdt(S.floor) + ": el freno no distingue un retiro de una pérdida." + (S.paused && S.pausedWhy && /bajó/.test(S.pausedWhy) ? " Ya se activó, así que no estoy abriendo nada." : b.equity < S.floor * 1.3 ? " Quedó muy cerca: con poco que baje, frena solo." : "") + " Si querés seguir operando con este saldo, poné el freno en " + sug + " (la mitad de lo que queda) desde la pestaña Real" + (S.paused ? " y después tocá \"Reanudar\"." : ".") });
       E.trLast = Math.max.apply(null, outs.map(function (x) { return +x.time || 0; }));
     }
     E.trAt = nowMs; await store.setJSON(KEY, E);
@@ -551,7 +552,7 @@ async function info() {
   const c = await conf();
   const E = (await store.getJSON(KEY).catch(function () { return null; })) || {};
   const S = await settings();
-  return { connected: !!(c.key && c.secret), since: E.since || null, copying: Object.keys(E.pos || {}).length, paused: S.paused, pausedWhy: S.pausedWhy, floor: S.floor, dayStop: E.dayStop === arDay(Date.now()) };
+  return { connected: !!(c.key && c.secret), since: E.since || null, copying: Object.keys(E.pos || {}).length, paused: S.paused, pausedWhy: S.pausedWhy, floor: S.floor, dayStop: E.dayStop === arDay(Date.now()), candado: await candado.exists().catch(function () { return true; }) };
 }
 
 // ¿La copia y la Cartera de Claude coinciden? Cada 10 minutos compara las tres cosas (la página, lo que sigue la copia
@@ -627,7 +628,7 @@ async function daily(nowMs) {
     lines.push("Abierto ahora (" + sg(unreal) + "):");
     pos.forEach(function (q) { lines.push("• " + q.name + " " + (q.side === "short" ? "corto" : "largo") + (q.lev ? " x" + q.lev : "") + ": " + sg(q.pnl) + (q.margin > 0 ? " (" + (q.pnl >= 0 ? "+" : "−") + n(Math.abs(q.pnl / q.margin * 100), 1) + "% del margen)" : "") + (q.stop ? ", stop " + px(q.stop) : q.copied ? "" : ", no es del Radar")); });
   } else lines.push("No hay nada abierto.");
-  if (c.info.paused) lines.push("La copia está frenada" + (c.info.pausedWhy ? " (" + c.info.pausedWhy + ")" : "") + ": mandá /reanudar para seguir.");
+  if (c.info.paused) lines.push("La copia está frenada" + (c.info.pausedWhy ? " (" + c.info.pausedWhy + ")" : "") + ": para seguir, tocá \"Reanudar\" en la pestaña Real.");
   if (c.info.dayStop) lines.push("Saltó el freno del día (más de " + MAX_DAY_LOSS * 100 + "% de pérdida): vuelvo a abrir a partir de mañana.");
   out.messages.push({ title: "Resumen del día de tu BingX real", text: lines.join("\n") });
   return out;

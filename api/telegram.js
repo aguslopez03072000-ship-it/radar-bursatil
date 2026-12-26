@@ -16,6 +16,7 @@ const demo = require("./_demo");
 const preguntas = require("./_preguntas");
 const espejo = require("./_espejo");
 const real = require("./_real");
+const candado = require("./_candado");
 
 const SETTINGS = "radar:settings", LEVELS = "radar:levels";
 const DEFAULTS = { learn: true, filter: false, muteUntil: 0, capital: null, marginPct: 10, lev: 5, fee: 0.05 };
@@ -279,12 +280,12 @@ async function command(text, site) {
   }
 
   if (cmd === "bingxreal") {
-    if (!(await real.enabled())) return { text: "Todavía no conectaste tu BingX real. Se conecta desde la página, pestaña Claude, recuadro \"Copia en tu BingX real\" (no mandes la clave por acá)." };
+    if (!(await real.enabled())) return { text: "Todavía no conectaste tu BingX real. Se conecta desde la página, pestaña Real (no mandes la clave por acá)." };
     const s = await real.status();
     const lines = [];
     if (s.balance && s.balance.error) lines.push("Saldo: no pude leerlo (" + s.balance.error + ").");
     else lines.push("Saldo de futuros: " + n2(s.balance.equity) + " USDT" + (s.startEquity ? " (empezó con " + n2(s.startEquity) + ")" : "") + ".");
-    lines.push(s.settings.paused ? "FRENADA" + (s.settings.pausedWhy ? ": " + s.settings.pausedWhy : "") + ". Mandá /reanudar para volver a copiar." : "Copiando. Freno automático si baja de " + n2(s.settings.floor, 0) + " USDT.");
+    lines.push(s.settings.paused ? "FRENADA" + (s.settings.pausedWhy ? ": " + s.settings.pausedWhy : "") + ". Para volver a copiar, tocá \"Reanudar\" en la pestaña Real." : "Copiando. Freno automático si baja de " + n2(s.settings.floor, 0) + " USDT.");
     lines.push(s.dayStop ? "⚠️ Saltó el freno del día: hoy la cuenta perdió más de " + n2(s.dayLoss * 100, 0) + "%, así que no abro nada hasta mañana." : "Freno del día: si hoy pierde " + n2(s.dayLoss * 100, 0) + "% o más, no abro nada hasta mañana.");
     const pos = Array.isArray(s.positions) ? s.positions.filter(function (p) { return +p.positionAmt; }) : [];
     lines.push(pos.length ? "Posiciones abiertas:\n" + pos.map(function (p) { return p.symbol + " " + (p.positionSide === "SHORT" ? "corto" : "largo") + " x" + p.leverage + ": " + n2(+p.unrealizedProfit) + " USDT"; }).join("\n") : "Sin posiciones abiertas.");
@@ -294,6 +295,11 @@ async function command(text, site) {
     const sc = s.stops || {}, miss = Object.keys(tr).filter(function (k) { return sc.at && sc.at > tr[k].at + 5 * 60000 && !(sc.seen || {})[k]; });
     if (stops.length) lines.push(!sc.at ? "Todavía no los controlé contra las órdenes de BingX." : (miss.length ? "⚠️ En el control de las " + fmtAR(sc.at) + " NO encontré el de: " + miss.map(function (k) { return tr[k].symbol; }).join(", ") + "." : "Control de las " + fmtAR(sc.at) + ": los que revisé siguen puestos en BingX.") + (sc.fails ? " Las últimas " + sc.fails + " lecturas fallaron: " + sc.err + "." : ""));
     return { text: esc(lines.join("\n\n")) };
+  }
+
+  // Con la contraseña creada, la cuenta real se maneja solo desde la página: por acá quedaría escrita en el chat.
+  if (cmd === "frenar" || cmd === "reanudar" || cmd === "cerrarreal" || (cmd === "freno" && args.length)) {
+    if (await candado.exists()) return { text: "Los controles de tu cuenta real tienen contraseña: usalos desde la página, pestaña Real. No la escribas por acá. Si la página no anda y es urgente, cerrá desde la app de BingX." };
   }
 
   if (cmd === "frenar") {
@@ -310,7 +316,7 @@ async function command(text, site) {
 
   if (cmd === "freno") {
     const v = parseFloat(String(args[0] || "").replace(",", "."));
-    if (!(v >= 0)) { const s = await real.settings(); return { text: "El freno está en " + n2(s.floor, 0) + " USDT: si la cuenta real baja de eso, no abro nada más. Para cambiarlo: /freno 80" }; }
+    if (!(v >= 0)) { const s = await real.settings(); return { text: "El freno está en " + n2(s.floor, 0) + " USDT: si la cuenta real baja de eso, no abro nada más. Se cambia desde la pestaña Real." }; }
     await real.setSettings({ floor: v });
     return { text: "Freno en " + n2(v, 0) + " USDT." + (v === 0 ? " Ojo: con 0 no frena nunca." : "") };
   }
