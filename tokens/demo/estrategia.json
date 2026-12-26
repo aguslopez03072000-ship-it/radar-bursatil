@@ -1,7 +1,7 @@
 {
   "nota": "Estrategia automática de la cartera de prueba de Claude en tokens. La escribe Claude; el Radar la aplica cada minuto. Ver INSTRUCCIONES.md.",
-  "version": "2026-12-22",
-  "auto": true,
+  "version": "2026-12-26",
+  "auto": false,
   "entrada": "retroceso",
   "retroceso": 15,
   "ventanaHoras": 2,
@@ -17,6 +17,6 @@
   ],
   "stop": 0.6,
   "maxHoras": 2,
-  "why": "Vuelvo a comprar copiando la única estrategia en paralelo que cumplió lo que pedí: \"Retroceso corto y duplica\" lleva 10 compras, 5 ganadas y +4,27%, mientras las que compran en el aviso pierden entre 10% y 18%. Espera una caída de 15% en las primeras 2 horas, vende todo en x2 y corta en −40%, con señal de salida o a las 2 horas. Es poca evidencia (sin el día de hoy iba −1,6%), por eso entro con la mitad del tamaño (2% por token) y como máximo 4 compras por día; si después de 10 compras mías voy en negativo, vuelvo a pausar.",
+  "why": "Pauso las compras automáticas, como me había comprometido: desde que volví a comprar el 22/12 llevo 15 compras y voy −US$13,26 en lo vendido (−US$11,30 contando ZANT, que sigue abierta con su plan). Hoy perdieron JellyStocks, HATTIE (el stop saltó en −59% por una caída de un minuto) y TELEPAD, y la estrategia que copio, \"Retroceso corto y duplica\", bajó de +5,85% a +1,11% con 25 compras limpias. Las carteras en paralelo siguen midiendo; vuelvo a comprar solo si alguna gana la prueba del 21/01/2027.",
   "salirConSenal": true
 }
