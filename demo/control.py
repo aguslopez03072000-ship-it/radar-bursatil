@@ -82,7 +82,13 @@ def riesgo_dia(cartera, valor, hoy):
 
 
 def solo_prueba(o):
-    return o.get("solo_prueba") is True or o.get("soloPrueba") is True or o.get("risk") == "alto"
+    return o.get("solo_prueba") is True or o.get("soloPrueba") is True or (o.get("risk") == "alto" and o.get("real") is not True)
+
+
+def expuesto_real(o):
+    """Las de riesgo alto se copian en la cuenta real a la mitad del tamaño (ver api/_real.js)."""
+    s, monto = expuesto(o)
+    return s, monto * (0.5 if o.get("risk") == "alto" else 1)
 
 
 def yahoo(o):
@@ -209,6 +215,18 @@ def main():
                                       "un salto en el balance pasa por encima del stop." % (faltan, bal))
                 except ValueError:
                     errores.append('"balance" tiene que ser AAAA-MM-DD o "no tiene".')
+        if o.get("real") is True:
+            if o.get("solo_prueba") is True:
+                errores.append('"real" y "solo_prueba" se contradicen: dejá uno solo.')
+            if o.get("risk") == "alto" and len(str(o.get("real_porque") or "").strip()) < 60:
+                errores.append('es de riesgo alto y va a la cuenta real: falta "real_porque", con qué aprendizaje o dato justifica arriesgar la plata de Agus.')
+        if o.get("real") is True and o.get("risk") == "alto":
+            if not o.get("stop"):
+                errores.append('de riesgo alto y en la cuenta real tiene que llevar stop propio (o sacale "real").')
+            if lev > 3:
+                errores.append('de riesgo alto y en la cuenta real va con x3 como mucho (o sacale "real").')
+            if o.get("tipo") == "balance":
+                errores.append('las apuestas a un balance de riesgo alto van solo en prueba: sacale "real".')
         sec = sector(o)
         if not sec:
             errores.append('falta el campo "sector" (el que figura en /api/mesa, por ejemplo "bancos y finanzas").')
@@ -226,8 +244,8 @@ def main():
     # Toda la cartera junta: cuánto se perdería en un día malo. Una apertura que baja ese riesgo (una cobertura) siempre pasa.
     # Dos medidas: la cartera de prueba entera y la parte que se copia en la cuenta real de Agus.
     hoy, valor = max(o["at"][:10] for o in abren), demo["equity"]
-    for nombre, limite, vale in (("la cartera de prueba", MAX_DIA_MALO, lambda x: True), ("lo que se copia en la cuenta real", MAX_REAL, lambda x: not solo_prueba(x))):
-        base, suma = [expuesto(p) for p in abiertas if vale(p)], [expuesto(o) for o in abren if vale(o)]
+    for nombre, limite, vale, mide in (("la cartera de prueba", MAX_DIA_MALO, lambda x: True, expuesto), ("lo que se copia en la cuenta real", MAX_REAL, lambda x: not solo_prueba(x), expuesto_real)):
+        base, suma = [mide(p) for p in abiertas if vale(p)], [mide(o) for o in abren if vale(o)]
         if not suma:
             continue
         antes, _ = riesgo_dia(base, valor, hoy)

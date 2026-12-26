@@ -152,19 +152,21 @@ module.exports = async function handler(req, res) {
   }).filter(Boolean);
 
   const seriesOf = function (p) { return sp[(p.asset === "cripto" ? p.symbol + "-USD" : p.symbol.replace(".", "-")).toUpperCase()]; };
+  // Las de riesgo alto se copian en la cuenta real solo con "real": true, y a la mitad del tamaño (ver _real.js).
+  const soloPrueba = function (p) { return !!p.soloPrueba || (p.risk === "alto" && !p.real); };
   let mine = null;
   if (cartera) {
     const cashPct = cartera.equity > 0 ? cartera.cash / cartera.equity * 100 : null;
     mine = {
       valor: cartera.equity, efectivo: cartera.cash, efectivoPct: r(cashPct),
       riesgo: riskOf(cartera.positions || [], cartera.equity, seriesOf, nowMs, 6),
-      riesgoReal: riskOf((cartera.positions || []).filter(function (p) { return !p.soloPrueba && p.risk !== "alto"; }), cartera.equity, seriesOf, nowMs, 3),
+      riesgoReal: riskOf((cartera.positions || []).filter(function (p) { return !soloPrueba(p); }).map(function (p) { return p.risk === "alto" ? Object.assign({}, p, { notional: p.notional / 2 }) : p; }), cartera.equity, seriesOf, nowMs, 3),
       porTipo: byType(cartera), esperando: cartera.pending || [], despues: despues,
       posiciones: (cartera.positions || []).map(function (p) {
         const d = p.side === "short" ? -1 : 1, b = byTicker[p.symbol] || {};
         const cap = p.entry * (1 - d * MAX_LOSS / 100 / p.lev), salida = p.stop && (p.stop - cap) * d > 0 ? p.stop : cap;
         const dist = (p.price - salida) / p.price * 100 * d;
-        return { id: p.id, t: p.symbol, lado: p.side, lev: p.lev, tipo: p.tipo || OLD[p.id] || null, balance: p.balance || null, soloPrueba: !!p.soloPrueba || p.risk === "alto", sector: p.sector || sectores.of(p.symbol), margen: p.invested, resultado: p.pnl, resultadoPct: p.pnlPct, precio: p.price, stop: p.stop, objetivo: p.target,
+        return { id: p.id, t: p.symbol, lado: p.side, lev: p.lev, tipo: p.tipo || OLD[p.id] || null, balance: p.balance || null, soloPrueba: soloPrueba(p), sector: p.sector || sectores.of(p.symbol), margen: p.invested, resultado: p.pnl, resultadoPct: p.pnlPct, precio: p.price, stop: p.stop, objetivo: p.target,
           salida: r(salida, 2), salidaPct: r(dist), salidaDias: b.tipico ? r(dist / b.tipico) : null, fund: p.fundRate != null ? r(p.fundRate * 100, 4) : b.fund != null ? b.fund : null, dias: r((nowMs - p.openedAt) / 86400000) };
       })
     };

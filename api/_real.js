@@ -8,8 +8,9 @@
 //     queda más lejos o no tiene, el que pierde el 30% del margen de esa posición (regla de Agus del 21/12; primero fue 15%);
 //   - cierre total o parcial en la página → cierra lo mismo en BingX real y cancela el stop si ya no hace falta.
 //
-// Las operaciones arriesgadas ("solo_prueba" o riesgo "alto") NO se copian acá: quedan en la cartera de prueba y en la
-// demo (decisión de Agus del 23/12/2026).
+// Las operaciones con "solo_prueba" NO se copian acá. Las de riesgo "alto" se copian solo si la orden lleva "real": true
+// (criterio de Claude en cada caso; pedido de Agus del 26/12/2026, antes no se copiaba ninguna), y con cuidado: a la MITAD
+// del tamaño proporcional y sin que el margen de todas las de riesgo alto juntas pase el 15% de la cuenta.
 //
 // PROTECCIONES (además del stop en el exchange):
 //   - FRENO: si la cuenta real baja de "floor" (100 USDT por defecto), no se abre nada más y se avisa. /frenar lo frena a mano.
@@ -34,6 +35,8 @@ const MAX_TOTAL_SHARE = 0.97;        // margen total / cuenta: toda, menos un re
 const MIN_FIT = 0.25;                // si no entra ni un cuarto de la copia, no se abre
 const MAX_DAY_LOSS = 0.08;           // pérdida del día desde la que no se abre nada más hasta mañana
 const MAX_OPENS_DAY = 8;
+const RISKY_SCALE = 0.5;            // las de riesgo alto se copian a la mitad del tamaño proporcional
+const MAX_RISKY_SHARE = 0.15;       // margen de todas las de riesgo alto juntas / cuenta
 const MAX_SCALE = 0.5;               // nunca más de la mitad del tamaño de la página
 const PROTECT_LOSS = 0.30;           // regla de Agus (21/12): cerrar si se pierde el 30% del margen o más
 const RULE = "loss30";                // si cambia la regla, se vuelven a poner los stops de lo abierto
@@ -170,7 +173,8 @@ function stopFor(p, entry) {
   return { price: cap, page: false, pageWider: p.stop > 0 };
 }
 
-function onlyTest(p) { return !!p && (p.soloPrueba === true || p.risk === "alto"); }
+function onlyTest(p) { return !!p && (p.soloPrueba === true || (p.risk === "alto" && p.real !== true)); }
+function risky(p) { return !!p && p.risk === "alto"; }
 function n(x, d) { return Number(x).toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
 function px(x) { return "US$" + (x >= 1 ? n(x, 2) : Number(x).toPrecision(4).replace(".", ",")); }
 function usdt(x) { return n(x, 2) + " USDT"; }
@@ -287,7 +291,7 @@ async function step(positions, pageEquity, nowMs) {
       const c = cmap[p.perp];
       if (!c) { fail("ese contrato no está en BingX", true); continue; }
       if (!(p.lev >= 1 && p.lev <= MAX_LEV)) { fail("el apalancamiento x" + p.lev + " pasa el tope de x" + MAX_LEV, true); continue; }
-      const scale = Math.min(MAX_SCALE, pageEquity > 0 ? bal.equity / pageEquity : 0);
+      const scale = Math.min(MAX_SCALE, pageEquity > 0 ? bal.equity / pageEquity : 0) * (risky(p) ? RISKY_SCALE : 1);
       let qty = roundQty(p.qty * scale, c.prec);
       let notional = qty * p.entry, margin = notional / p.lev;
       if (!(qty > 0) || qty < c.minQty || notional < Math.max(c.minUsd, 2)) { fail("a tu escala (" + n(scale * 100, 1) + "% de la página) quedaría por debajo del mínimo de BingX", true); continue; }
@@ -295,6 +299,10 @@ async function step(positions, pageEquity, nowMs) {
       const day = new Date(nowMs - 3 * 3600000).toISOString().slice(0, 10);
       if (E.day !== day) { E.day = day; E.opens = 0; }
       if (margin > bal.equity * MAX_POS_SHARE) { fail("usaría " + usdt(margin) + " de margen, más del " + MAX_POS_SHARE * 100 + "% de la cuenta", true); continue; }
+      if (risky(p)) {
+        const riskyMargin = Object.keys(E.pos).reduce(function (s, k) { const m = E.pos[k]; return s + (m.risky ? (m.margin || 0) * (m.qty / m.qty0) : 0); }, 0);
+        if (riskyMargin + margin > bal.equity * MAX_RISKY_SHARE) { fail("con esta, las de riesgo alto pasarían el " + MAX_RISKY_SHARE * 100 + "% de la cuenta en margen", true); continue; }
+      }
       // Tope total: si no entra completa, se achica al lugar que queda.
       const room = bal.equity * MAX_TOTAL_SHARE - openMargin;
       let shrunk = false;
@@ -310,11 +318,11 @@ async function step(positions, pageEquity, nowMs) {
         const st = stopFor(p, fp), stopPrice = roundPx(st.price, c.pricePrec);
         let stopId = null, stopErr = null;
         try { stopId = await placeStop(p.perp, p.side, stopPrice, dual, qty); } catch (e) { stopErr = String(e && e.message || e); }
-        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, at: nowMs, price: fp, margin: margin, stopId: stopId, stopPrice: stopId ? stopPrice : null, pageStop: p.stop || 0, rule: RULE, stopQty: stopId ? qty : null };
+        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, at: nowMs, price: fp, margin: margin, risky: risky(p), stopId: stopId, stopPrice: stopId ? stopPrice : null, pageStop: p.stop || 0, rule: RULE, stopQty: stopId ? qty : null };
         E.opens = (E.opens || 0) + 1;
         delete E.failed[p.id]; changed = true;
         E.log = (E.log || []).concat([{ posId: p.id, at: nowMs, open: true, price: fp, qty: qty, symbol: p.perp, side: p.side, lev: p.lev, margin: margin, stopPrice: stopId ? stopPrice : null }]).slice(-150);
-        out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "En tu BingX REAL: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + " a " + px(fp) + ", con " + usdt(margin) + " de margen (" + n(qty / p.qty * 100, 1) + "% del tamaño de la página). " + (shrunk ? "La achiqué para no pasar el " + MAX_TOTAL_SHARE * 100 + "% de margen en total. " : "") + (stopId ? "Stop puesto en BingX en " + px(stopPrice) + (st.page ? " (el de la página, más cerca que el límite del " + PROTECT_LOSS * 100 + "%)." : " (ahí se pierde el " + PROTECT_LOSS * 100 + "% del margen" + (st.pageWider ? "; el stop de la página está más lejos" : "") + ").") : "⚠️ No pude poner el stop en BingX (" + stopErr + "): vuelvo a intentar en el próximo minuto.") });
+        out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "En tu BingX REAL: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + " a " + px(fp) + ", con " + usdt(margin) + " de margen (" + n(qty / p.qty * 100, 1) + "% del tamaño de la página). " + (risky(p) ? "Es de riesgo alto: la copié a la mitad del tamaño. " : "") + (shrunk ? "La achiqué para no pasar el " + MAX_TOTAL_SHARE * 100 + "% de margen en total. " : "") + (stopId ? "Stop puesto en BingX en " + px(stopPrice) + (st.page ? " (el de la página, más cerca que el límite del " + PROTECT_LOSS * 100 + "%)." : " (ahí se pierde el " + PROTECT_LOSS * 100 + "% del margen" + (st.pageWider ? "; el stop de la página está más lejos" : "") + ").") : "⚠️ No pude poner el stop en BingX (" + stopErr + "): vuelvo a intentar en el próximo minuto.") });
       } catch (e) {
         const msg = String(e && e.message || e);
         if (CLOSED.test(msg) && nowMs - p.openedAt < 3 * 86400000) {

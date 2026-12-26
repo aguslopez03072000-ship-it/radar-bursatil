@@ -348,7 +348,7 @@ async function execOpen(st, o, nowMs, maps) {
     id: String(o.id), market: market, side: side, symbol: sym, name: name, asset: asset, perp: perp, perpKey: perpKey, lev: lev,
     qty: notional / price, entry: price, entryFee: fee, openedAt: nowMs, last: price, lastAt: nowMs,
     stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, why: clean(o.why), horizon: clean(o.horizon, 60), sources: cleanSources(o.sources), risk: /^(bajo|medio|alto)$/.test(o.risk) ? o.risk : null,
-    tipo: TIPOS.indexOf(o.tipo) >= 0 ? o.tipo : null, soloPrueba: o.solo_prueba === true || o.risk === "alto", sector: o.sector ? clean(o.sector, 40).toLowerCase() : null, balance: o.balance ? clean(o.balance, 12) : null
+    tipo: TIPOS.indexOf(o.tipo) >= 0 ? o.tipo : null, soloPrueba: o.solo_prueba === true || (o.risk === "alto" && o.real !== true), real: o.real === true, sector: o.sector ? clean(o.sector, 40).toLowerCase() : null, balance: o.balance ? clean(o.balance, 12) : null
   };
   if (market === "spot") p.cost = amount; else { p.margin = amount; p.margin0 = amount; p.funding = 0; p.liq = calc.liqPrice(price, lev, side === "long"); }
   p.checkAt = nowMs;
@@ -358,6 +358,7 @@ async function execOpen(st, o, nowMs, maps) {
   else lines.push("Abrí un " + (side === "short" ? "corto" : "largo") + " x" + lev + " en el perpetuo " + perp + " de BingX a " + px(price) + ". Margen " + usd(amount) + " → posición de " + usd(notional) + ". Margen aislado; liquidación en " + px(p.liq) + " (" + n2(Math.abs(p.liq / price - 1) * 100, 1) + "% en contra).");
   if (p.stop || p.target) lines.push((p.stop ? "Stop: " + px(p.stop) + ". " : "Sin stop. ") + (p.target ? "Objetivo: " + px(p.target) + "." : "Sin objetivo."));
   if (p.risk) lines.push("Riesgo: " + p.risk + (p.risk === "alto" && p.market === "futuros" && !p.stop ? " (sin stop: si va mal, se puede perder el margen entero, " + usd(amount) + ")" : "") + ".");
+  if (p.risk === "alto" && p.real && !p.soloPrueba) lines.push("Es de riesgo alto, pero la copio en tu cuenta real a la mitad del tamaño (si está conectada).");
   if (p.soloPrueba) lines.push("Es de las arriesgadas: queda solo en la cartera de prueba y en BingX demo, no se copia en tu cuenta real.");
   if (p.horizon) lines.push("Plazo pensado: " + p.horizon + ".");
   if (p.why) lines.push("Por qué lo hice: " + p.why);
@@ -446,7 +447,7 @@ async function execCond(st, o, at, nowMs, maps, out) {
     let pf;
     try { pf = await perpFor(String(o.symbol).toUpperCase(), o.asset === "cripto" ? "cripto" : "accion", maps); }
     catch (e) { return /no tiene perpetuo/.test(e.message) ? { reject: e.message } : Date.parse(o.expires) <= nowMs ? { expired: true } : { wait: e.message }; }
-    w = st.waiting[o.id] = { id: o.id, at: nowMs, key: pf.key, why: null, symbol: String(o.symbol).toUpperCase(), name: pf.name, asset: o.asset === "cripto" ? "cripto" : "accion", side: o.side === "short" ? "short" : "long", lev: Math.round(+o.lev || 1), usd: +o.usd, entry: +o.entry, trigger: o.trigger, expires: Date.parse(o.expires), stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, sector: o.sector || null, tipo: o.tipo || null, text: clean(o.why) };
+    w = st.waiting[o.id] = { id: o.id, at: nowMs, key: pf.key, why: null, symbol: String(o.symbol).toUpperCase(), name: pf.name, asset: o.asset === "cripto" ? "cripto" : "accion", side: o.side === "short" ? "short" : "long", lev: Math.round(+o.lev || 1), usd: +o.usd, entry: +o.entry, trigger: o.trigger, expires: Date.parse(o.expires), stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, sector: o.sector || null, tipo: o.tipo || null, risk: o.risk || null, real: o.real === true, soloPrueba: o.solo_prueba === true || (o.risk === "alto" && o.real !== true), text: clean(o.why) };
     out.changed = true;
     out.messages.push({ kind: "demo", title: "Dejé una orden: " + condName(o) + " " + condText(o), text: "Ahora vale " + px(pf.price) + ". Si se cumple, abro con " + usd(+o.usd) + " de margen." + (w.stop ? " Stop: " + px(w.stop) + "." : " Sin stop.") + (w.target ? " Objetivo: " + px(w.target) + "." : "") + " Vence el " + new Date(w.expires).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) + "." + (o.why ? "\n\nPor qué: " + clean(o.why) : "") });
   }
@@ -796,7 +797,7 @@ function view(st, nowMs) {
       id: p.id, market: p.market, side: p.side, symbol: p.symbol, name: p.name, asset: p.asset, perp: p.perp, lev: p.lev,
       qty: r6(p.qty), entry: p.entry, price: price, priceAt: p.lastAt, invested: r2(inv), notional: r2(p.qty * price), value: r2(posValue(p, price)),
       pnl: r2(u), pnlPct: inv ? r2(u / inv * 100) : 0, liq: p.liq ? r2(p.liq) : null, liqDistPct: p.liq ? r2(Math.abs(p.liq / price - 1) * 100) : null,
-      stop: p.stop, target: p.target, openedAt: p.openedAt, why: p.why, sources: p.sources || [], risk: p.risk || null, tipo: p.tipo || null, sector: p.sector || null, balance: p.balance || null, soloPrueba: !!p.soloPrueba,
+      stop: p.stop, target: p.target, openedAt: p.openedAt, why: p.why, sources: p.sources || [], risk: p.risk || null, tipo: p.tipo || null, sector: p.sector || null, balance: p.balance || null, soloPrueba: !!p.soloPrueba, real: !!p.real,
       funding: r2(p.funding || 0), fundRate: isFinite(p.fundRate) ? p.fundRate : null, nextFunding: p.nextFunding || null, horizon: p.horizon || "", fees: r2(p.entryFee)
     };
   });
