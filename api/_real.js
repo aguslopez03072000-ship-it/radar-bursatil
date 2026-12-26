@@ -25,6 +25,8 @@ const store = require("./_store");
 const stops = require("./_stops");
 
 const HOST = "https://open-api.bingx.com";
+const PERM_PATH = "/openApi/v1/account/apiPermissions";
+const SERVER_IP = "157.151.157.152";
 const KEY = "radar:real";            // estado: posiciones copiadas, fallas, registro
 const CONF = "radar:real:conf";      // { paused, floor }
 const CRED = "radar:real:clave";     // clave cifrada
@@ -77,19 +79,26 @@ async function call(method, path, params, signed, creds) {
   const url = HOST + path + "?" + qs + (signed ? "&signature=" + crypto.createHmac("sha256", c.secret).update(qs).digest("hex") : "");
   const r = await fetch(url, { method: method, headers: Object.assign({ "X-SOURCE-KEY": "BX-AI-SKILL" }, signed ? { "X-BX-APIKEY": c.key } : {}), redirect: "error", signal: AbortSignal.timeout(8000) });
   const j = parseBig(await r.text());
+  // La consulta de permisos contesta el objeto pelado ({ apiKey, permissions, ipAddresses, note }), sin "code" ni "data".
+  if (r.ok && path === PERM_PATH && j && j.code === undefined && j.data === undefined && !j.msg) return j;
   if (!r.ok || (j && j.code !== 0)) { const e = new Error((j && j.msg) || ("HTTP " + r.status)); e.code = j && j.code; throw e; }
   return j.data;
 }
 
 // ---------- conectar ----------
-// Permisos de BingX (apiPermissions): se rechaza la clave si puede retirar o transferir, o si no está atada a una IP.
+// Permisos de BingX (apiPermissions): 1 spot, 2 leer, 3 futuros perpetuos, 4 transferencia, 5 retiro, 7 transferir entre
+// subcuentas. Se rechaza la clave si puede retirar o transferir, si no puede operar futuros o si no está atada a la IP del
+// servidor. Si BingX contesta algo que no se entiende, también se rechaza (y se dice qué campos vinieron, nunca los valores).
 function permIssues(p) {
   const issues = [];
   const list = Array.isArray(p && p.permissions) ? p.permissions.map(String) : null;
-  const txt = JSON.stringify(p || {}).toLowerCase();
-  if ((list && (list.indexOf("5") >= 0 || list.indexOf("4") >= 0)) || /withdraw"\s*:\s*true|transfer"\s*:\s*true/.test(txt)) issues.push("tiene permiso de retiro o de transferencia: sacáselo");
-  const ips = p && (p.ipAddresses || p.ips || p.ipList);
-  if (Array.isArray(ips) && !ips.length) issues.push("no está limitada a una IP: agregale 157.151.157.152");
+  const raw = p && (p.ipAddresses || p.ips || p.ipList);
+  const ips = (Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : []).map(function (x) { return String(x).trim(); }).filter(Boolean);
+  if (!list) return ["llegó sin la lista de permisos (BingX mandó: " + (Object.keys(p || {}).join(", ") || "nada") + ")"];
+  if (["4", "5", "7"].some(function (k) { return list.indexOf(k) >= 0; })) issues.push("tiene permiso de retiro o de transferencia: sacáselo");
+  if (list.indexOf("3") < 0) issues.push("no tiene permiso de futuros perpetuos: agregáselo");
+  if (!ips.length) issues.push("no está limitada a una IP: agregale " + SERVER_IP);
+  else if (ips.some(function (x) { return x !== SERVER_IP; })) issues.push("tiene que estar limitada solo a la IP " + SERVER_IP);
   return issues;
 }
 async function balanceOf(creds) {
@@ -101,10 +110,10 @@ async function connect(key, secret) {
   key = String(key || "").trim(); secret = String(secret || "").trim();
   if (!/^[A-Za-z0-9_-]{16,128}$/.test(key) || !/^[A-Za-z0-9_-]{16,128}$/.test(secret)) throw new Error("Las claves no tienen el formato de BingX. Copialas de nuevo, sin espacios.");
   let creds = { key: key, secret: secret }, perm;
-  try { perm = await call("GET", "/openApi/v1/account/apiPermissions", {}, true, creds); }
+  try { perm = await call("GET", PERM_PATH, {}, true, creds); }
   catch (e) {
     if (+e.code === 100413) {
-      try { perm = await call("GET", "/openApi/v1/account/apiPermissions", {}, true, { key: secret, secret: key }); creds = { key: secret, secret: key }; }
+      try { perm = await call("GET", PERM_PATH, {}, true, { key: secret, secret: key }); creds = { key: secret, secret: key }; }
       catch (e2) { throw new Error("BingX no reconoce esa API Key (error 100413). Copiala de nuevo; si la acabás de crear, esperá un par de minutos."); }
     } else throw new Error("BingX no aceptó la clave: " + (e && e.message || e) + ".");
   }
