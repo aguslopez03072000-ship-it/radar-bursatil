@@ -102,7 +102,9 @@ nav.tabs .cnt { font-size: 11px; background: var(--accent-soft); color: var(--ac
 .score .frac { font: 800 21px/1 var(--display); }
 .score .frac span { font-size: 13px; color: var(--muted); font-weight: 600; }
 .score .st { font-size: 11.5px; font-weight: 600; margin-top: 4px; white-space: nowrap; }
-.st.pasa { color: var(--pass); } .st.no, .st.casi { color: var(--fail); } .st.pendiente { color: var(--muted); }
+.st.pasa { color: var(--pass); } .st.no, .st.casi, .st.copia { color: var(--fail); } .st.pendiente, .st.fuera { color: var(--muted); }
+.tokgroup { display: flex; flex-direction: column; min-width: 0; }
+.tokgroup .same { border: 0; background: none; color: var(--accent); font: 600 12.5px/1.4 var(--body); padding: 8px 14px 2px; text-align: left; cursor: pointer; }
 .gauge { grid-column: 1 / 4; display: flex; gap: 2px; height: 7px; margin-top: 12px; }
 .gauge i { flex: 1; border-radius: 2px; background: var(--unk); }
 .gauge i.ok { background: var(--pass); } .gauge i.no { background: var(--fail); } .gauge i.info { opacity: .35; }
@@ -594,6 +596,19 @@ function nicheWhy(t) {
   return "";
 }
 
+// Qué dice la tarjeta. "Le falta poco" queda solo para los que podrían llegar a tener aviso: una copia o uno fuera de los
+// topes (capitalización y tiempo desde la graduación) no se compra aunque pase los demás controles.
+function isCopy(t) { return (t.ev.checks || []).some(function (c) { return c.id === "copia" && c.ok === false; }); }
+function stOf(t) {
+  var e = t.ev.status;
+  if (e === "pasa") return { id: "pasa", text: ST.pasa, why: "" };
+  if (isCopy(t)) return { id: "copia", text: "Copia", why: "Ya había otro token más viejo con el mismo nombre" };
+  if (e !== "no" && nicheWhy(t)) return { id: "fuera", text: "Fuera de los topes", why: "No se avisa ni se compra: " + nicheWhy(t) };
+  if (e === "casi" && (t.ev.unknown || []).length > 2) return { id: "pendiente", text: ST.pendiente, why: "Todavía hay varios controles sin dato" };
+  return { id: e, text: ST[e] || "", why: "" };
+}
+function isNear(t) { var i = stOf(t).id; return i === "casi" || i === "pendiente"; }
+
 // ---------- Resumen y encabezado ----------
 function renderHeader() {
   var p = $("pulse"); p.innerHTML = "";
@@ -646,13 +661,13 @@ function filtered() {
     if (q && ((t.symbol || "") + " " + (t.name || "") + " " + t.mint).toLowerCase().indexOf(q) < 0) return false;
     if (FILTER === "pasa") return t.ev.status === "pasa";
     if (FILTER === "nicho") return t.ev.status === "pasa" && !nicheWhy(t);
-    if (FILTER === "casi") return t.ev.status === "casi" || t.ev.status === "pendiente";
+    if (FILTER === "casi") return isNear(t);
     if (FILTER === "avisados") return !!t.alert;
     if (FILTER === "salida") return exitList(t).length > 0;
     return true;
   });
   var key = {
-    controles: function (t) { return [{ pasa: 0, pendiente: 1, casi: 2, no: 3 }[t.ev.status], -t.ev.passed, -(t.m.buyers1h || t.m.buys1h || 0)]; },
+    controles: function (t) { return [{ pasa: 0, pendiente: 1, casi: 2, fuera: 3, no: 4, copia: 5 }[stOf(t).id], -t.ev.passed, -(t.m.buyers1h || t.m.buys1h || 0)]; },
     compradores: function (t) { return [-(t.m.buyers1h || t.m.buys1h || 0)]; },
     suba: function (t) { return [-(t.m.change && t.m.change.h1 != null ? t.m.change.h1 : -1e9)]; },
     cap: function (t) { return [t.m.mcap == null ? 1e15 : t.m.mcap]; },
@@ -686,7 +701,7 @@ function renderAhora() {
 function drawChips() {
   var chips = $("chips"); if (!chips) return; chips.innerHTML = "";
   var counts = { todos: D.tokens.length, pasa: 0, nicho: 0, casi: 0, avisados: 0, salida: 0 };
-  D.tokens.forEach(function (t) { if (t.ev.status === "pasa") { counts.pasa++; if (!nicheWhy(t)) counts.nicho++; } if (t.ev.status === "casi" || t.ev.status === "pendiente") counts.casi++; if (t.alert) counts.avisados++; if (exitList(t).length) counts.salida++; });
+  D.tokens.forEach(function (t) { if (t.ev.status === "pasa") { counts.pasa++; if (!nicheWhy(t)) counts.nicho++; } if (isNear(t)) counts.casi++; if (t.alert) counts.avisados++; if (exitList(t).length) counts.salida++; });
   FILTERS.forEach(function (o) {
     if (o[0] === "salida" && !counts.salida) return;
     var b = el("button", "chip-btn"); b.appendChild(document.createTextNode(o[1])); b.appendChild(el("em", null, String(counts[o[0]])));
@@ -699,7 +714,32 @@ function drawFeed() {
   var feed = $("feed"); if (!feed) return; feed.innerHTML = "";
   var list = filtered();
   if (!list.length) { feed.appendChild(el("div", "empty", D.tokens.length ? "Ninguno con ese filtro ahora." : "Todavía no hay tokens medidos. La revisión corre cada minuto.")); return; }
-  list.forEach(function (t) { feed.appendChild(tokCard(t)); });
+  groupSame(list).forEach(function (g) {
+    if (!g.more.length) { feed.appendChild(tokCard(g.t)); return; }
+    var w = el("div", "tokgroup"), n = g.more.length, open = !!OPEN_SAME[g.key];
+    w.appendChild(tokCard(g.t));
+    var b = el("button", "same", open ? "Ocultar los otros con este nombre" : (n === 1 ? "Hay 1 más con este nombre" : "Hay " + n + " más con este nombre") + " · ver");
+    b.type = "button"; b.setAttribute("aria-expanded", open ? "true" : "false");
+    b.onclick = function () { OPEN_SAME[g.key] = !open; drawFeed(); };
+    w.appendChild(b); feed.appendChild(w);
+    if (open) g.more.forEach(function (t) { feed.appendChild(tokCard(t)); });
+  });
+}
+// Junta los que tienen la misma sigla en la tarjeta del original (o del más viejo). Nunca esconde uno que pasa todo o le falta poco, que
+// está en cartera, que tuvo aviso o que tiene señal de salida. Al buscar por nombre se ven todos.
+var OPEN_SAME = {};
+function groupSame(list) {
+  var by = {}, key = function (t) { return String(t.symbol || "").toUpperCase().replace(/^\$/, "").trim() || t.mint; };
+  var keep = function (t) { return t.ev.status === "pasa" || isNear(t) || !!t.alert || holding(t.mint) || exitList(t).length > 0; };
+  var born = function (t) { return (t.m && t.m.bornAt) || t.gradAt || 1e15; };
+  if (QTXT) return list.map(function (t) { return { t: t, more: [] }; });
+  list.forEach(function (t) { var k = key(t); (by[k] = by[k] || []).push(t); });
+  var lead = {};
+  Object.keys(by).forEach(function (k) { lead[k] = by[k].slice().sort(function (a, b) { return (keep(b) - keep(a)) || (isCopy(a) - isCopy(b)) || (born(a) - born(b)); })[0]; });
+  return list.filter(function (t) { return lead[key(t)] === t || keep(t); }).map(function (t) {
+    var k = key(t);
+    return { t: t, key: k, more: lead[k] === t ? by[k].filter(function (x) { return x !== t && !keep(x); }) : [] };
+  });
 }
 function markSel() { document.querySelectorAll(".tok").forEach(function (c) { c.classList.toggle("sel", c.dataset.mint === SEL); }); }
 function tokCard(t) {
@@ -717,7 +757,7 @@ function tokCard(t) {
   if (t.alert) tags.appendChild(el("span", "badge", "Avisado " + hhmm(t.alert.at)));
   else if (t.skip && ev.status === "pasa") { var sk = el("span", "badge mute", "Sin aviso"); sk.title = "Pasa los controles pero no se avisa: " + t.skip; tags.appendChild(sk); }
   if (t.updated && Date.now() - t.updated > 5 * 60000) { var ol = el("span", "badge mute", "Datos de hace " + ago(t.updated)); ol.title = "Los tokens sin operaciones se miden cada 15 minutos; los demás, por turnos"; tags.appendChild(ol); }
-  var sc = el("div", "score"); var fr = el("div", "frac num"); fr.innerHTML = ev.passed + "<span>/" + ev.total + "</span>"; sc.appendChild(fr); sc.appendChild(el("div", "st " + ev.status, ST[ev.status] || "")); b.appendChild(sc);
+  var sc = el("div", "score"); var fr = el("div", "frac num"); fr.innerHTML = ev.passed + "<span>/" + ev.total + "</span>"; sc.appendChild(fr); var so = stOf(t), sl = el("div", "st " + so.id, so.text); if (so.why) sl.title = so.why; sc.appendChild(sl); b.appendChild(sc);
   b.appendChild(el("div", "sub", (t.name || "") + (t.gradAt ? " · graduado hace " + ago(t.gradAt) : "")));
   if (tags.childNodes.length) b.appendChild(tags);
   var g = el("div", "gauge"); g.setAttribute("aria-label", ev.passed + " de " + ev.total + " controles");
