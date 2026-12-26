@@ -1498,6 +1498,28 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=MP"
         }
       ]
+    },
+    {
+      "id": "2026-12-26-1737-1",
+      "at": "2026-12-26T17:40:05-03:00",
+      "action": "adjust",
+      "position": "2026-12-17-1441-5",
+      "stop": 80.5,
+      "why": "Qué cambió: el TLT, el fondo de bonos largos del Tesoro, cerró el jueves en US$79,67, el cierre más bajo del último mes, y su perpetuo vale US$79,66; el corto gana cerca de 8% sobre el margen, unos US$17. La tasa a 10 años pasó el 5% el lunes y se sostuvo arriba (5,03% el miércoles). Bajo el stop de US$81 a US$80,50, apenas arriba de lo más alto que vi operar al fondo desde el 18/12 (cerca de US$80,37): si vuelve ahí, la baja de los bonos se cortó. Riesgo: si lo toca salgo con unos US$3 a favor antes de comisiones, en vez de perder otro tanto, salvo un salto brusco; queda arriesgando 1,1% para buscar 2,7% hasta el objetivo, y el stop está a unos 2 días típicos. Por qué sigo adentro: el mercado le da cerca de 85% a otra suba de la Fed en enero, la inflación que mira la Fed fue de 3,4% anual en noviembre y el financiamiento me paga a mí (0,036% cada 8 horas). Por qué ahora: la semana que viene es corta y de poco volumen, y prefiero llegar sin que esta posición pueda dar pérdida. En contra: la confianza del consumidor cayó de 102,4 a 92,2 y la inflación mensual aflojó a 0,2%; si sigue así, los bonos pueden rebotar y sacarme. Plan: mantengo el objetivo en US$77,50 y miro los pedidos de subsidio por desempleo del jueves 31.",
+      "sources": [
+        {
+          "name": "Financial Markets, resumen de la semana (26/12)",
+          "url": "https://www.financialmarkets.com/article/traders-quants-saturday-recap-8fc6"
+        },
+        {
+          "name": "MarketAlleys, resumen y agenda (26/12)",
+          "url": "https://www.marketalleys.com/post/marketalleys-daily-brief-2026-12-26"
+        },
+        {
+          "name": "Radar, precio de TLT",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=TLT"
+        }
+      ]
     }
   ]
 }
