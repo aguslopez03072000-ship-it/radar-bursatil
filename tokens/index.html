@@ -1249,6 +1249,36 @@ function trialBox(ghosts) {
   });
   return box;
 }
+// Lo que dio la prueba contra lo que habría pagado Jupiter en ese momento. Se pide aparte, a lo sumo cada 2 minutos.
+var REAL = null, REAL_AT = 0;
+function realBox() {
+  var box = el("div", "panel mt"), body = el("div");
+  box.appendChild(el("h2", null, "¿Rendiría igual con plata real?"));
+  box.appendChild(el("p", "lead", "En cada compra y venta de prueba, el Radar le pregunta a Jupiter cuánto habría dado de verdad unos 20 segundos después. Solo pide precios: no compra nada. No cuenta las órdenes que la red rechaza, así que lo real sería algo peor."));
+  box.appendChild(body);
+  var draw = function () {
+    body.innerHTML = "";
+    var R = REAL;
+    if (!R || R.error) { body.appendChild(el("p", "note", R ? "No pude leer la comparación. Probá en un rato." : "Cargando…")); return; }
+    var names = { claude: "Claude" }; ((D && D.ghosts) || []).forEach(function (g) { names[g.id] = g.name; });
+    var W = R.wallets || {}, ks = Object.keys(W).filter(function (k) { return W[k].n && names[k]; }).sort(function (a, b) { return W[b].later / W[b].cost - W[a].later / W[a].cost; });
+    if (!ks.length) { body.appendChild(el("p", "note", R.n ? "Ya hay " + R.n + (R.n === 1 ? " operación medida" : " operaciones medidas") + ". La comparación aparece cuando se complete una compra con su venta." : "Todavía no hubo operaciones desde que empezó la medición (26/12).")); return; }
+    var ol = el("ol", "rank");
+    ks.forEach(function (k) {
+      var w = W[k], li = el("li"), two = el("span", "two");
+      li.appendChild(el("span")); li.appendChild(el("span", "nm", names[k]));
+      [["en la prueba", w.sim], ["con Jupiter", w.later]].forEach(function (x) { var c = el("span"); c.appendChild(el("b", "num " + cls(x[1]), usd(x[1], true))); c.appendChild(el("small", null, x[0])); two.appendChild(c); });
+      li.appendChild(two); li.appendChild(el("span", "ds", w.n + (w.n === 1 ? " venta comparada" : " ventas comparadas") + " de punta a punta, sobre " + usd(w.cost) + " invertidos."));
+      ol.appendChild(li);
+    });
+    body.appendChild(ol);
+    var sr = R.compra.sinRuta + R.venta.sinRuta;
+    if (sr) body.appendChild(el("p", "note", "En " + sr + (sr === 1 ? " operación" : " operaciones") + " Jupiter no encontró cómo hacer el cambio: con plata real no se habría podido operar en ese momento."));
+  };
+  draw();
+  if (Date.now() - REAL_AT > 120000) { REAL_AT = Date.now(); fetch("/api/token?real=1", { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return { error: true }; }).then(function (j) { REAL = j; if (box.isConnected) draw(); }); }
+  return box;
+}
 function renderCartera() {
   var s = $("tab-cartera"); s.innerHTML = "";
   if (G_SEL) { renderGhost(s); return; }
@@ -1334,6 +1364,8 @@ function renderCartera() {
     g2.appendChild(ol);
     cmp.appendChild(g2);
   }
+
+  s.appendChild(realBox());
 
   var pp = el("div", "panel mt");
   pp.appendChild(el("h2", null, "Posiciones abiertas"));

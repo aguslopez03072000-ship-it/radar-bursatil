@@ -5,6 +5,7 @@ const store = require("./_store");
 const src = require("./_src");
 const viejos = require("./_viejos");
 const fomo = require("./_fomo");
+const real = require("./_real");
 
 // GeckoTerminal permite pocos pedidos por minuto y la revisión también los usa. Si dice que son demasiados (429), espera
 // y reintenta: poco si hay alguien esperando la respuesta, más si el pedido va por detrás.
@@ -32,6 +33,12 @@ module.exports = async function handler(req, res) {
     res.setHeader("Cache-Control", "no-store");
     try { res.status(200).json(vj === "1" ? await viejos.view(true) : { id: vj, points: /^[1-9A-HJ-NP-Za-km-z]{32,44}:\d{13}$/.test(vj) ? await viejos.path(vj) : [] }); }
     catch (e) { res.status(200).json({ error: String(e && e.message || e) }); }
+    return;
+  }
+  // Precio simulado contra el que daba Jupiter en cada operación: ?real=1
+  if ((req.query || {}).real) {
+    res.setHeader("Cache-Control", "no-store");
+    try { res.status(200).json(await real.view()); } catch (e) { res.status(200).json({ error: String(e && e.message || e) }); }
     return;
   }
   // Traders de Fomo que ya tenían cada token al avisar, con su resultado: ?fomo=1

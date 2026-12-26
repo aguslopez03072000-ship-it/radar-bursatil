@@ -92,6 +92,10 @@ En cada aviso el Radar anota qué traders de Fomo ya tenían el token (fuente: f
 - La lista de tenedores puede venir incompleta: un 0 no asegura que nadie lo tenga. No mezcles los avisos con `scope` distinto.
 - En la primera revisión con avisos medidos, fijate que `n` y `usd` tengan sentido. Si `error` no es `null` o hay avisos sin `at` de más de 30 minutos, contáselo a Agus: el arreglo es código (`tokens/api/_fomo.js`).
 
+### ¿Rendiría igual con plata real? (desde el 26/12/2026, pedido por Agus)
+
+En cada compra y venta simulada, tuya o de las carteras en paralelo, el Radar le pregunta a Jupiter cuánto habría dado de verdad en ese momento y unos 20 segundos después. Solo pide precios. Se lee en `/api/token?real=1`: `compra` y `venta` (`later`: diferencia típica contra lo simulado, −0,05 es 5% peor; `worst`; `sinRuta`: no había cómo cambiarlo; `errors`) y `wallets` (por cartera, las ventas con compra y venta medidas: `sim` lo que dio la prueba, `later` lo que habría dado Jupiter). No cambia la plata de ninguna cartera ni las reglas de la prueba del 21/01/2027. Ese día contale a Agus, junto con el resultado, si la mejor estrategia seguiría en positivo con `later` y con cuántas ventas comparadas. No incluye órdenes rechazadas ni la propina de la red: lo real sería algo peor. Si `probe.ok` es `false` o casi todo son `errors`, contáselo a Agus: el arreglo es código (`tokens/api/_real.js`).
+
 ## Costos y realismo
 
 - Comisión: 1% por lado (lo que cobran las aplicaciones como Fomo más la red).

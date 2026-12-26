@@ -20,6 +20,7 @@ Página aparte del Radar bursátil para seguir los tokens de Solana que se grad�
 - Tus tokens (`api/_mine.js`, solo por el bot): /compre <dirección> <US$> [precio] los sigue y avisa en x2, x3, x5 y x10, en el stop (−50%) y con las señales de salida mientras los tengas; /mis, /vendi <sigla> [%].
 - Avisos de precio en cualquier token: /alerta <dirección> x2 | -30% | precio; /alertas (y /alertas borrar N). Duran 14 días.
 - Resumen del día por Telegram a las 22 (avisos, tus tokens, cartera de Claude y estrategias); /resumen lo manda en el momento, /resumen no lo apaga.
+- Precio real contra simulado (`api/_real.js`): en cada operación de prueba le pide a Jupiter (sin clave) cuánto daría en el momento y 20 segundos después. Solo mide; `/api/token?real=1` y el cuadro de la pestaña Cartera.
 - Página: botón «Comprar en Jupiter» y «Copiar para Fomo» en cada token, y el gráfico de a qué hora llegan los mejores avisos.
 
 ## Variables de Vercel (proyecto del Radar de tokens)

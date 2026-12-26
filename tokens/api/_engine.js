@@ -9,6 +9,7 @@ const store = require("./_store");
 const src = require("./_src");
 const viejos = require("./_viejos");
 const fomo = require("./_fomo");
+const real = require("./_real");
 const chk = require("./_checks");
 const demo = require("./_demo");
 const tg = require("./_tg");
@@ -496,6 +497,7 @@ async function scan(opts) {
     const info = { at: nowMs, ms: Date.now() - t0, candidates: Object.keys(cand).length, measured: Object.keys(markets).length, rugchecks: rugWant.length, newPass: newPass.length, alertsSent: outAlerts.length, exitsSent: outExits.length, delivered: del, solPx: solPx, errors: Array.from(new Set(errors)).slice(0, 8) };
     cmds.push(["SET", SCAN, JSON.stringify(info)]);
     await store.pipeline(cmds);
+    real.step(Object.assign({ claude: d.state }, ghostsNew), nowMs); // cuánto habría dado Jupiter; corre por detrás
     // Traders de Fomo en cada aviso (solo se anota). Va al final: si falla o tarda, la cartera ya quedó guardada.
     await fomo.step(newPass, nowMs).catch(function (e) { errors.push("Fomo: " + String(e && e.message || e)); });
   }

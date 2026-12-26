@@ -148,7 +148,7 @@ function sell(st, p, frac, price, liq, nowMs, reason, why, notes, extra) {
   const pnl = f.proceeds - costPart;
   const rec = {
     id: p.id, mint: p.mint, symbol: p.symbol, name: p.name, image: p.image, by: p.by, risk: p.risk, partial: !full,
-    openedAt: p.openedAt, closedAt: nowMs, invested: r2(costPart), proceeds: r2(f.proceeds), pnl: r2(pnl), pnlPct: costPart ? r2(pnl / costPart * 100) : 0,
+    openedAt: p.openedAt, closedAt: nowMs, invested: r2(costPart), qty: qty, proceeds: r2(f.proceeds), pnl: r2(pnl), pnlPct: costPart ? r2(pnl / costPart * 100) : 0,
     entry: p.entry, exit: f.avg, x: p.entry ? f.avg / p.entry : null, maxX: p.entry ? (p.peakPx || price) / p.entry : null, impact: r2(f.impact * 100),
     reason: reason, why: why ? String(why).slice(0, 2000) : null, openWhy: p.why
   };
