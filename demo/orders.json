@@ -1546,6 +1546,74 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=DIS"
         }
       ]
+    },
+    {
+      "id": "2026-12-27-1904-1",
+      "at": "2026-12-27T19:04:31-03:00",
+      "action": "open",
+      "entry": 674,
+      "trigger": "baja",
+      "expires": "2026-12-31T17:00:00-03:00",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "MA",
+      "asset": "accion",
+      "sector": "bancos y finanzas",
+      "tipo": "noticia",
+      "balance": "2027-01-28",
+      "solo_prueba": true,
+      "lev": 3,
+      "usd": 200,
+      "stop": 662,
+      "target": 700,
+      "horizon": "1 a 4 semanas",
+      "risk": "medio",
+      "precio_ahora": 682.52,
+      "descartadas": [
+        {
+          "symbol": "V",
+          "asset": "accion",
+          "side": "long",
+          "precio": 447.38,
+          "tipo": "noticia",
+          "por_que": "Misma idea, pero el objetivo promedio de los analistas está a solo 1,5% contra 6,5% de Mastercard."
+        },
+        {
+          "symbol": "AMZN",
+          "asset": "accion",
+          "side": "long",
+          "precio": 274.04,
+          "tipo": "noticia",
+          "por_que": "Sube más el riesgo de la cartera y el 5 de enero se liberan para la venta hasta 303 millones de acciones de Anthropic, de la que tiene una parte grande."
+        },
+        {
+          "symbol": "GM",
+          "asset": "accion",
+          "side": "long",
+          "precio": null,
+          "tipo": "noticia",
+          "por_que": "Falta que Trump firme la ley contra los autos chinos, y no pude leer su precio en BingX."
+        }
+      ],
+      "why": "Qué vi: las ventas de las fiestas en EE.UU. subieron 5,7% según Mastercard, con 13,7% por internet, y en su último trimestre la empresa facturó 14% más y ganó 21% más por acción. El jueves cerró en US$685,49, su máximo de un año, y el perpetuo vale US$682,52. Por qué así: ya subió 7% en siete ruedas, así que no la persigo y espero US$674, donde operó casi todo el miércoles antes del último salto. Largo x3 porque se mueve 0,9% en un día común, con US$200 de margen (9% de la cartera, US$600 de posición); lo aprobó Agus en el chat y no se copia en tu cuenta real. La elegí sobre Visa, Amazon y General Motors. Riesgo: con el stop en US$662, debajo de donde operó el martes, pierdo unos US$11 (0,5% de la cartera), salvo un salto brusco. En contra: está cara, a unas 39 veces sus ganancias, el dato de ventas es del martes y parte ya está en el precio, y JPMorgan ya es un largo del mismo sector. Qué me haría salir: que pierda US$662; y si antes de entrar sale una mala noticia de la empresa o de las comisiones de tarjetas, cancelo la orden. Plan: objetivo en US$700, unos US$23 a favor y por debajo del promedio de los analistas (US$730); si pasa US$687 subo el stop a la entrada, y salgo antes del balance, que estimo para fines de enero porque la fecha no está confirmada. La orden vence el jueves a las 17.",
+      "sources": [
+        {
+          "name": "TradingKey, Visa y Mastercard en máximos",
+          "url": "https://www.tradingkey.com/analysis/stocks/us-stocks/262361100-visa-mastercard-hit-records-investors-favor-payments-tradingkey"
+        },
+        {
+          "name": "Yahoo Finance, ventas de las fiestas",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/amzn-cost-wmt-tgt-focus-173616412.html"
+        },
+        {
+          "name": "Mastercard ante la SEC, tercer trimestre",
+          "url": "https://www.sec.gov/Archives/edgar/data/0001141391/000114139126000122/ma09302026-exx991xearnings.htm"
+        },
+        {
+          "name": "Radar, precio de MA",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=MA"
+        }
+      ]
     }
   ]
 }
