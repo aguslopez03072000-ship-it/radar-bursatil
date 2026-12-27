@@ -158,7 +158,9 @@ details.info p { margin: 0 0 6px; max-width: 64ch; }
 .sh-id .logo { width: 44px; height: 44px; padding: 4px; }
 .sh-id .logo.mono { font-size: 1rem; }
 .sh-id h2 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
-.sh-id .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-id > div { min-width: 0; }
+#sh-logo { flex: none; }
+.sh-id .sub { line-height: 1.25; overflow-wrap: anywhere; }
 .sh-close { flex: none; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
 .sh-price { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .sh-price .p { font-size: 2rem; font-weight: 800; letter-spacing: -0.02em; }
