@@ -38,7 +38,7 @@ Hay semanas sin balances (fin de diciembre; la temporada empieza a mediados de e
 2. **La cartera**: ¿sigue viva la razón de cada posición? ¿Alguna presenta balance esta semana? Si hoy no la abrirías, se cierra.
 3. **Los sectores**: `/api/mesa` completa. Al menos una idea de dos sectores que no tenga.
    Buscar siempre los balances de los últimos 5 días y los de los próximos 2 (es la idea que mejor viene), de cualquier sector, y mirar los que superaron lo esperado y subieron la proyección, o al revés.
-4. **Las finalistas**: comparar por lo menos tres ideas concretas con sus números antes de elegir, y nombrar en el resumen las que quedaron afuera y por qué. Agus dio libertad para gastar más del plan en esta cartera (22/12/2026): el tiempo extra va a investigar mejor, no a operar más seguido.
+4. **Las finalistas**: comparar por lo menos tres ideas concretas con sus números antes de elegir, y nombrar en el resumen las que quedaron afuera y por qué. En cada apertura van también en la orden, en `descartadas`, con dirección y precio (formato en `demo/INSTRUCCIONES.md`). Agus dio libertad para gastar más del plan en esta cartera (22/12/2026): el tiempo extra va a investigar mejor, no a operar más seguido.
 5. **La noticia**: qué pasó, cuándo y quién lo dice, leída en esta revisión.
 6. **El gráfico**: con `/api/ticker?s=TICKER&range=3mo&hist=0`, leer la serie completa de cierres (máximos y mínimos de 3 meses, de 20 ruedas, dónde frenó antes) y con `range=5d` cómo se movió estos días. Los niveles de entrada, salida y objetivo salen de ahí.
 7. **Las cuentas**: riesgo de toda la cartera en un día malo de hasta 6% (3% en lo que se copia en la cuenta real), salida a 1,5 días típicos o más, objetivo al menos 1,5 veces más lejos que la salida, financiamiento, fecha del balance.
@@ -58,6 +58,10 @@ Si la idea es buena pero el precio no, se deja una orden a un precio en vez de p
 En cada revisión mirá `cartera.despues` de `/api/mesa`: cuánto siguió el precio a favor de la posición después de cerrarla (positivo, salí antes de tiempo; negativo, la salida evitó una pérdida). Sirve para juzgar las salidas con varias juntas, no de a una.
 
 Para no engañarse: una regla nueva se prueba contra todas las operaciones y con historia, no contra la última pérdida; se anota cuántas variantes se probaron (con muchas, alguna siempre gana por azar); y se mide en datos distintos de los que la inspiraron.
+
+## ¿Elijo bien? (aprobado por Agus el 27/12/2026)
+
+El 27/12 probé que mover el stop casi no cambia el resultado, así que falta saber si la elección suma. Se mide así, fijado antes de tener datos: para cada apertura con `descartadas`, el estudio de los domingos calcula cuánto se movió la elegida a favor de su dirección a 10 ruedas, desde `precio_ahora`, y le resta el promedio de sus descartadas en ese mismo plazo, sin stops ni apalancamiento. Cuentan también las órdenes a un precio que no se cumplieron, porque la elección se hizo igual, y no cuentan las pruebas técnicas ni los precios en `null`. Lleva la cuenta en `demo/estudios.md`. Con 30 aperturas completas se saca la conclusión, con su margen de error, y se la cuenta a Agus; antes solo se anota cuántas van. No cambia ningún tamaño por sí sola.
 
 ## El estudio de los domingos
 

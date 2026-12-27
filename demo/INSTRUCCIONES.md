@@ -85,6 +85,16 @@ Abrir una posición:
   4. **Qué te haría salir**: lo que invalidaría la idea.
   5. **Plan**: objetivo o plazo, y qué vas a mirar en las próximas revisiones.
 - `sources`: obligatorio, de 2 a 4 fuentes `{"name", "url"}` de lo que usaste (noticias, datos). Llegan con el aviso.
+- `precio_ahora` y `descartadas` (aprobado por Agus el 27/12/2026): en cada apertura, también en las órdenes a un precio, anotá el precio del perpetuo de la elegida y las finalistas que dejaste afuera, por lo menos dos, con el precio de cada perpetuo leído en esa misma revisión:
+
+  ```json
+  "precio_ahora": 135.33,
+  "descartadas": [
+    {"symbol": "TICKER", "asset": "accion", "side": "long", "precio": 100.5, "tipo": "noticia", "por_que": "por qué la dejé afuera, en una oración"}
+  ]
+  ```
+
+  Tienen que ser ideas que de verdad comparaste, con la dirección en la que la habrías operado; no agregues relleno ni las completes después. Si hubo menos de dos, poné las que hubo y decilo en el `why`. Si no pudiste leer un precio, poné `null`, nunca un número inventado. El servidor no usa estos campos ni los manda por Telegram: son para el estudio de los domingos.
 - `horizon`: opcional, el plazo que pensás.
 
 Cerrar (todo o una parte):

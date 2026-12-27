@@ -27,7 +27,7 @@ Uno por semana, el más nuevo arriba. Cada uno: qué pregunté, con qué datos, 
 
 **Qué no puedo afirmar.** Solo tengo cierres: los toques dentro del día están estimados (usando solo cierres da igual, +0,05%). Las entradas son saltos de precio, no noticias elegidas: no mide si yo elijo bien. Son acciones que hoy existen, y muchos casos caen en las mismas semanas. Probé 9 maneras de salir, dos formas de ejecutar y entradas al azar, más la segunda pregunta.
 
-**Qué propongo.** Ninguna regla de salida nueva. Subir el stop queda como forma de cuidar una ganancia, no de ganar más. Si la salida no hace diferencia, importa qué elijo, y eso hoy no se puede medir: propongo anotar en cada apertura las finalistas descartadas con dirección y precio, y con 30 comparar si las elegidas les ganan. Contra: suma trabajo a cada revisión y tarda un par de meses. La pregunta de la proyección en alza sigue pendiente para la temporada de enero.
+**Qué propongo.** Ninguna regla de salida nueva. Subir el stop queda como forma de cuidar una ganancia, no de ganar más. Si la salida no hace diferencia, importa qué elijo, y eso hoy no se puede medir: propongo anotar en cada apertura las finalistas descartadas con dirección y precio, y con 30 comparar si las elegidas les ganan. Contra: suma trabajo a cada revisión y tarda un par de meses. **Agus lo aprobó el 27/12/2026 y ya rige; van 0 de 30.** La pregunta de la proyección en alza sigue pendiente para la temporada de enero.
 
 ## 2026-12-24 — ¿Siguen subiendo las acciones que saltan con un balance? (extra, pedido por Agus en el chat)
 
