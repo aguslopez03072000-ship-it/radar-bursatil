@@ -96,6 +96,13 @@ En cada aviso el Radar anota qué traders de Fomo ya tenían el token (fuente: f
 
 En cada compra y venta simulada, tuya o de las carteras en paralelo, el Radar le pregunta a Jupiter cuánto habría dado de verdad en ese momento y unos 20 segundos después. Solo pide precios. Se lee en `/api/token?real=1`: `compra` y `venta` (`later`: diferencia típica contra lo simulado, −0,05 es 5% peor; `worst`; `sinRuta`: no había cómo cambiarlo; `errors`) y `wallets` (por cartera, las ventas con compra y venta medidas: `sim` lo que dio la prueba, `later` lo que habría dado Jupiter). No cambia la plata de ninguna cartera ni las reglas de la prueba del 21/01/2027. Ese día contale a Agus, junto con el resultado, si la mejor estrategia seguiría en positivo con `later` y con cuántas ventas comparadas. No incluye órdenes rechazadas ni la propina de la red: lo real sería algo peor. Si `probe.ok` es `false` o casi todo son `errors`, contáselo a Agus: el arreglo es código (`tokens/api/_real.js`).
 
+### Los objetivos se cobran solo si Jupiter lo confirma (desde el 27/12/2026, aprobado por Agus)
+
+El 26/12 cinco carteras en paralelo cobraron x2 en $1PILLY por un precio que casi nadie pagaba: la prueba anotó US$75 y Jupiter daba US$49 en el momento y US$39 a los 20 segundos. Desde el 27/12/2026, en tu cartera y en todas las paralelas a la vez, un objetivo de `tp` se cobra solo si Jupiter paga en esa revisión al menos lo que daría vender justo en el objetivo. Si paga menos que lo simulado, se anota lo de Jupiter (`jup: true`, y `sim` con lo que habría anotado la prueba). Si no lo paga, no hay ruta o no responde, la posición sigue abierta con su plan y se vuelve a probar al minuto siguiente. Ese pico tampoco activa `proteger`. El stop, el tiempo, la protección y las señales de salida no esperan confirmación.
+
+- Los objetivos que no se cobraron quedan en `falsos` (`/api/data?ghost=<id>`, en `demo.falsos`; los tuyos, en `demo.falsos` de `/api/data`): `x` es lo que marcaba el precio, `xReal` lo que pagaba Jupiter, `n` cuántas revisiones, `motivo`. Si casi todos dicen `sin respuesta`, contáselo a Agus: el arreglo es código (`tokens/api/_real.js`).
+- Las reglas de las carteras y los criterios de la prueba del 21/01/2027 no cambian y ninguna vuelve a empezar. Las ventas de antes no se corrigen. El 21/01 contale a Agus también cómo queda la mejor estrategia sin su venta de $1PILLY del 26/12.
+
 ## Costos y realismo
 
 - Comisión: 1% por lado (lo que cobran las aplicaciones como Fomo más la red).

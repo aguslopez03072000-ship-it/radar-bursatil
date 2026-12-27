@@ -108,7 +108,7 @@ function ghostsWanted(states) {
 function ghostsView(states, cfg, nowMs) {
   return cfg.map(function (g) {
     const v = demo.view(states && states[g.id], null, nowMs);
-    return { id: g.id, name: g.name || g.id, desc: g.desc || "", since: (states && states[g.id] && states[g.id].created) || null, equity: v.equity, totalPnl: v.totalPnl, totalPct: v.totalPct, clean: v.clean, buys: v.buys, sales: v.stats.sales, wins: v.stats.wins, open: v.positions.length, invested: v.invested,
+    return { id: g.id, name: g.name || g.id, desc: g.desc || "", since: (states && states[g.id] && states[g.id].created) || null, equity: v.equity, totalPnl: v.totalPnl, totalPct: v.totalPct, clean: v.clean, buys: v.buys, sales: v.stats.sales, wins: v.stats.wins, falsos: v.falsos.length, open: v.positions.length, invested: v.invested,
       days: v.days.slice(-60).map(function (d) { return [d.date, d.end, d.clean]; }) };
   });
 }

@@ -6,6 +6,7 @@
 //   2. Las órdenes de Claude (demo/orders.json): compras, ventas y ajustes que decide en sus revisiones.
 //   3. Agus, desde el bot: /cartera depositar 500 o /cartera reset 1000.
 // Realismo: 1% de comisión por lado y deslizamiento según la liquidez del pool (fórmula de un pool x·y=k).
+// Un objetivo de venta se cobra solo si Jupiter confirma que en ese momento se podía vender a ese valor (desde el 27/12/2026).
 // El precio se revisa cada minuto (sin mechas): un desplome entre dos revisiones se vende al precio de la siguiente.
 
 const tg = require("./_tg");
@@ -135,11 +136,13 @@ function planText(p) {
 }
 
 // Vende una parte (frac de la cantidad actual). reason: "orden", "objetivo", "stop", "tiempo", "protección", "sin liquidez".
-function sell(st, p, frac, price, liq, nowMs, reason, why, notes, extra) {
+// real: lo que Jupiter pagaba por cada token en esta revisión, si se consultó; si es menos que lo simulado, se anota eso.
+function sell(st, p, frac, price, liq, nowMs, reason, why, notes, extra, real) {
   frac = Math.min(1, Math.max(0, frac));
   const qty = p.qty * frac;
   if (!(qty > 0)) return null;
-  const f = sellFill(qty, price, liq);
+  const f = sellFill(qty, price, liq), sim = f.proceeds;
+  if (real > 0 && qty * real < sim) { f.proceeds = qty * real; f.avg = real / (1 - FEE); f.fee = f.avg * qty * FEE; }
   const costPart = p.cost * frac;
   st.cash = r2(st.cash + f.proceeds);
   st.fees = r2(st.fees + f.fee);
@@ -152,6 +155,7 @@ function sell(st, p, frac, price, liq, nowMs, reason, why, notes, extra) {
     entry: p.entry, exit: f.avg, x: p.entry ? f.avg / p.entry : null, maxX: p.entry ? (p.peakPx || price) / p.entry : null, impact: r2(f.impact * 100),
     reason: reason, why: why ? String(why).slice(0, 2000) : null, openWhy: p.why
   };
+  if (real > 0) { rec.jup = true; rec.sim = r2(sim); }
   st.closed.unshift(rec);
   st.closed = st.closed.slice(0, KEEP_CLOSED);
   if (full) st.positions = st.positions.filter(function (x) { return x !== p; });
@@ -164,6 +168,42 @@ function sell(st, p, frac, price, liq, nowMs, reason, why, notes, extra) {
   lines.push("Efectivo: " + usd(st.cash) + ". La cartera vale " + usd(equity(st)) + ".");
   notes.push({ title: head.replace(/^[^A-Za-zÁÉÍÓÚáéíóú]+/, "") + " " + p.symbol, html: lines.join("\n\n") });
   return rec;
+}
+
+// ---------- Confirmación de los objetivos con Jupiter ----------
+// Un pico de un segundo o un precio atrasado puede marcar x2 sin que nadie pague eso. Antes de cobrar un objetivo, el motor
+// consulta a Jupiter (_real.js, confirm) y acá solo se vende si pagaba al menos lo que la prueba daría justo en el objetivo.
+function hits(p, price) { return p.tp.filter(function (t) { return !t.done && price / p.entry >= t.x; }); }
+function hitQty(p, price) {
+  const h = hits(p, price);
+  if (!h.length) return 0;
+  if (h.length === p.tp.filter(function (t) { return !t.done; }).length && h[h.length - 1].pct >= 100) return p.qty;
+  return Math.min(p.qty, h.reduce(function (s, t) { return s + p.qty0 * t.pct / 100; }, 0));
+}
+// Ventas que hay que confirmar en esta revisión.
+function toConfirm(st, quotes) {
+  const out = [];
+  ((st && st.positions) || []).forEach(function (p) {
+    const q = quotes[p.mint];
+    if (!q || !(q.price > 0) || (q.liqMain != null && q.liqMain < RUG_LIQ)) return;
+    const qty = hitQty(p, q.price);
+    if (qty > 0) out.push({ mint: p.mint, qty: qty, price: q.price });
+  });
+  return out;
+}
+// Respuesta de Jupiter para una cantidad parecida: { per } (US$ por token), { sinRuta } o { error }.
+function realFor(ctx, mint, qty) {
+  let best = null;
+  ((ctx.confirm && ctx.confirm[mint]) || []).forEach(function (c) { const d = Math.abs(c.qty / qty - 1); if (d <= 0.25 && (!best || d < best.d)) best = { d: d, c: c }; });
+  return best ? best.c : null;
+}
+// Anota el objetivo que no se pudo cobrar (uno por posición y objetivo, con la cantidad de revisiones).
+function noteFalse(st, p, t, x, r, nowMs) {
+  const per = r && r.per > 0 ? r.per : null, motivo = per ? "precio" : r && r.sinRuta ? "sin ruta" : "sin respuesta";
+  st.falsos = st.falsos || [];
+  let f = st.falsos.find(function (z) { return z.id === p.id && z.tp === t.x; });
+  if (!f) { f = { id: p.id, mint: p.mint, symbol: p.symbol, tp: t.x, at: nowMs, n: 0 }; st.falsos.unshift(f); st.falsos = st.falsos.slice(0, 40); }
+  f.n++; f.last = nowMs; f.x = r2(x); f.xReal = per ? r2(per / p.entry) : null; f.motivo = motivo;
 }
 
 function findPos(st, o) {
@@ -198,6 +238,7 @@ function applyInbox(st, items, nowMs, solPx, notes) {
 
 // ---------- Paso de cada minuto ----------
 // ctx: { nowMs, quotes: { mint: { price, liqMain, liq, mcap, symbol, name, image, change } }, solPx, orders: [...],
+//        confirm: { mint: [{ qty, per | sinRuta | error }] } (sin el campo, los objetivos se cobran sin confirmar),
 //        strategy: {...}, feed: { mint: registro }, newPass: [mints que pasaron todos los controles en esta revisión] }
 function step(st, ctx) {
   const nowMs = ctx.nowMs, quotes = ctx.quotes || {}, notes = [];
@@ -206,35 +247,47 @@ function step(st, ctx) {
   applyInbox(st, ctx.inbox, nowMs, ctx.solPx, notes);
 
   // 1) Precios de las posiciones y salidas automáticas
+  const seen = {}; // lo que pagaba Jupiter por cada posición consultada en esta revisión
   st.positions.slice().forEach(function (p) {
     const q = quotes[p.mint];
     if (!q || !(q.price > 0)) return;
     p.lastPx = q.price; p.lastAt = nowMs; p.liq = q.liqMain;
     if (!p.image && q.image) p.image = q.image;
-    if (!p.peakPx || q.price > p.peakPx) p.peakPx = q.price;
+    const peak0 = p.peakPx || 0;
+    if (q.price > peak0) p.peakPx = q.price;
     if (q.liqMain != null && q.liqMain < RUG_LIQ) { sell(st, p, 1, q.price, q.liqMain, nowMs, "sin liquidez", null, notes, "El pool tiene " + usdShort(q.liqMain) + "."); return; }
     const x = q.price / p.entry;
     if (p.stop && x <= p.stop) { sell(st, p, 1, q.price, q.liqMain, nowMs, "stop", null, notes); return; }
     const gp = guardPx(p);
     if (gp != null && q.price <= gp) { sell(st, p, 1, q.price, q.liqMain, nowMs, "protección", null, notes, "Cayó más de " + p.guard.retroceso + "% desde su máximo."); return; }
+    const r = ctx.confirm && hitQty(p, q.price) > 0 ? realFor(ctx, p.mint, hitQty(p, q.price)) : null, per = r && r.per > 0 ? r.per : null;
+    if (per) seen[p.id] = per;
     for (let i = 0; i < p.tp.length; i++) {
       const t = p.tp[i];
       if (t.done || x < t.x) continue;
+      if (ctx.confirm) {
+        const qt = Math.min(p.qty, p.qty0 * t.pct / 100);
+        if (!per || per * qt < sellFill(qt, p.entry * t.x, q.liqMain).proceeds) {
+          noteFalse(st, p, t, x, r, nowMs);
+          p.peakPx = Math.max(peak0, per || 0) || p.entry; // un pico que nadie pagaba tampoco activa la protección de ganancia
+          break;
+        }
+      }
       t.done = true;
       const left = p.tp.filter(function (z) { return !z.done; }).length;
       const want = p.qty0 * t.pct / 100;
       const frac = left === 0 && t.pct >= 100 ? 1 : Math.min(1, want / p.qty);
-      sell(st, p, frac, q.price, q.liqMain, nowMs, "objetivo", null, notes, "Llegó a x" + String(t.x).replace(".", ",") + ".");
+      sell(st, p, frac, q.price, q.liqMain, nowMs, "objetivo", null, notes, "Llegó a x" + String(t.x).replace(".", ",") + ".", per);
       if (st.positions.indexOf(p) < 0) return;
     }
-    if (p.maxHours && nowMs - p.openedAt >= p.maxHours * 3600000) sell(st, p, 1, q.price, q.liqMain, nowMs, "tiempo", null, notes);
+    if (p.maxHours && nowMs - p.openedAt >= p.maxHours * 3600000) sell(st, p, 1, q.price, q.liqMain, nowMs, "tiempo", null, notes, null, per);
   });
 
   // 1b) Señales de salida: la estrategia que lo pide vende lo suyo
   if (ctx.strategy && ctx.strategy.salirConSenal && ctx.exitNow) st.positions.slice().forEach(function (p) {
     if (p.by !== "estrategia" || !ctx.exitNow[p.mint]) return;
     const q = quotes[p.mint];
-    if (q && q.price > 0) sell(st, p, 1, q.price, q.liqMain, nowMs, "salida", null, notes, ctx.exitNow[p.mint]);
+    if (q && q.price > 0) sell(st, p, 1, q.price, q.liqMain, nowMs, "salida", null, notes, ctx.exitNow[p.mint], seen[p.id]);
   });
 
   // 2) Órdenes de Claude
@@ -379,7 +432,7 @@ function view(st, strategy, nowMs) {
         entry: p.entry, price: p.lastPx, x: p.entry ? r2(p.lastPx / p.entry * 100) / 100 : null, maxX: p.entry && p.peakPx ? r2(p.peakPx / p.entry * 100) / 100 : null, sold: r2(p.proceeds || 0),
         tp: p.tp, stop: p.stop, guard: p.guard || null, maxHours: p.maxHours, liq: p.liq, why: p.why, sources: p.sources, lastAt: p.lastAt };
     }),
-    closed: closedFull.slice(0, 60),
+    closed: closedFull.slice(0, 60), falsos: st.falsos || [],
     stats: { sales: closedFull.length, wins: wins.length, losses: losses.length, realized: r2(realized),
       best: closedFull.length > 1 ? closedFull.reduce(function (a, b) { return b.pnl > a.pnl ? b : a; }) : null,
       worst: closedFull.length > 1 ? closedFull.reduce(function (a, b) { return b.pnl < a.pnl ? b : a; }) : null },
@@ -393,4 +446,4 @@ function view(st, strategy, nowMs) {
   };
 }
 
-module.exports = { goalOf: goalOf, KEY: KEY, INBOX: INBOX, START_USD: START_USD, fresh: fresh, step: step, wanted: wanted, view: view, equity: equity, usd: usd, px: px, pctS: pctS, usdShort: usdShort, buyFill: buyFill, sellFill: sellFill, linksHtml: linksHtml, arDate: arDate };
+module.exports = { goalOf: goalOf, KEY: KEY, INBOX: INBOX, START_USD: START_USD, fresh: fresh, step: step, wanted: wanted, toConfirm: toConfirm, view: view, equity: equity, usd: usd, px: px, pctS: pctS, usdShort: usdShort, buyFill: buyFill, sellFill: sellFill, linksHtml: linksHtml, arDate: arDate };

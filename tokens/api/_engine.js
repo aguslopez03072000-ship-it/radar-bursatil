@@ -435,8 +435,13 @@ async function scan(opts) {
   const quotes = {};
   Object.keys(markets).forEach(function (k) { quotes[k] = quoteOf(markets[k]); });
   const allFeed = Object.assign({}, feed, changed);
-  const d = demo.step(st, { nowMs: nowMs, quotes: quotes, solPx: solPx, orders: orderList, strategy: strategy, feed: allFeed, newPass: newPass, inbox: inbox, exitNow: exitNow });
-  const ghostsNew = extra.ghostsStep(ghosts, ghostList, { nowMs: nowMs, quotes: quotes, solPx: solPx, feed: allFeed, newPass: newPass, exitNow: exitNow });
+  // Objetivos de venta alcanzados, en todas las carteras: se cobran solo si Jupiter pagaba eso. Sin respuesta, esperan al otro minuto.
+  let asks = demo.toConfirm(st, quotes);
+  ghostList.forEach(function (g) { asks = asks.concat(demo.toConfirm(ghosts[g.id], quotes)); });
+  const confirm = await real.confirm(asks).catch(function (e) { errors.push("Confirmar objetivos: " + String(e && e.message || e)); return {}; });
+  Object.keys(confirm).forEach(function (k) { confirm[k].forEach(function (c) { if (c.error) errors.push("Confirmar objetivos: " + c.error); }); });
+  const d = demo.step(st, { nowMs: nowMs, confirm: confirm, quotes: quotes, solPx: solPx, orders: orderList, strategy: strategy, feed: allFeed, newPass: newPass, inbox: inbox, exitNow: exitNow });
+  const ghostsNew = extra.ghostsStep(ghosts, ghostList, { nowMs: nowMs, confirm: confirm, quotes: quotes, solPx: solPx, feed: allFeed, newPass: newPass, exitNow: exitNow });
   extra.markFakes(d.state, alerts);
   Object.keys(ghostsNew).forEach(function (k) { extra.markFakes(ghostsNew[k], alerts); });
   // Tokens de Agus y avisos de precio

@@ -55,6 +55,31 @@ async function measure(o, decs) {
   return { ms: ms, diff: a.out ? r4(a.out / 1e6 / o.usd - 1) : a.sinRuta ? -1 : null, fee: a.fee, sinRuta: a.sinRuta, error: a.error };
 }
 
+// Antes de cobrar un objetivo: ¿cuánto paga Jupiter ahora por esa cantidad? Junta las carteras que venden parecido (hasta 20%
+// de diferencia) y consulta todo a la vez, porque la revisión espera la respuesta.
+// asks: [{ mint, qty, price }]. Devuelve { mint: [{ qty, per | sinRuta | error }] }, con per en US$ por token.
+const MAX_CONFIRM = 8;
+async function confirm(asks) {
+  const groups = [], out = {}, decs = {};
+  asks.forEach(function (a) { if (!groups.some(function (g) { return g.mint === a.mint && Math.abs(a.qty / g.qty - 1) <= 0.2; })) groups.push(a); });
+  if (!groups.length) return out;
+  if (groups.some(function (g) { return !/pump$/.test(g.mint); })) {
+    const all = await store.hgetall(KEY).catch(function () { return {}; }) || {};
+    Object.keys(all).forEach(function (k) { const o = store.parse(all[k]); if (o && o.dec != null) decs[o.mint] = o.dec; });
+  }
+  await Promise.all(groups.slice(0, MAX_CONFIRM).map(async function (g) {
+    let d = decs[g.mint] != null ? decs[g.mint] : /pump$/.test(g.mint) ? 6 : null, a;
+    if (d == null) { // no se conocen los decimales: salen de cuántos tokens da por US$10
+      const b = await quote(USDC, g.mint, 10000000);
+      if (b.out) d = decOf(b.out, 10 / g.price);
+      if (d == null) a = { sinRuta: b.sinRuta, error: b.error || "No sé cuántos decimales usa" };
+    }
+    if (!a) a = await quote(g.mint, USDC, BigInt(Math.floor(g.qty * Math.pow(10, d))).toString());
+    (out[g.mint] = out[g.mint] || []).push(a.out ? { qty: g.qty, per: a.out / 1e6 / g.qty } : a.sinRuta ? { qty: g.qty, sinRuta: a.sinRuta } : { qty: g.qty, error: a.error });
+  }));
+  return out;
+}
+
 let queue = Promise.resolve();
 async function run(ops, nowMs) {
   const all = await store.hgetall(KEY), decs = {}, old = [];
@@ -112,4 +137,4 @@ async function view() {
   const sum = summary(list);
   return Object.assign({ probe: r[1], n: list.length }, sum, { list: list.reverse().slice(0, 300) });
 }
-module.exports = { step: step, view: view, _t: { collect: collect, decOf: decOf, summary: summary, quote: quote } };
+module.exports = { step: step, confirm: confirm, view: view, _t: { collect: collect, decOf: decOf, summary: summary, quote: quote } };
