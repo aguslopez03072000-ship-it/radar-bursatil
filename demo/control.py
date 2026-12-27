@@ -105,6 +105,21 @@ def sector(o):
     return (o.get("sector") or SECTORES.get(o.get("symbol")) or "").strip().lower()
 
 
+def faltan_descartadas(o):
+    """Qué le falta a la orden para medir si elijo bien (aprobado por Agus el 27/12/2026). Solo avisa: nunca frena."""
+    def precio(x):
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0
+    lista = o.get("descartadas")
+    lista = lista if isinstance(lista, list) else []
+    bien = [d for d in lista if isinstance(d, dict) and d.get("symbol") and d.get("side") in ("long", "short") and precio(d.get("precio"))]
+    falta = []
+    if not precio(o.get("precio_ahora")):
+        falta.append('"precio_ahora"')
+    if len(bien) < 2:
+        falta.append('al menos dos "descartadas" con symbol, side y precio (hay %d completas)' % len(bien))
+    return falta
+
+
 def main():
     ordenes = json.load(open("demo/orders.json", encoding="utf-8"))["orders"]
     if len(sys.argv) == 3 and sys.argv[1] == "--probar":
@@ -227,6 +242,10 @@ def main():
                 errores.append('de riesgo alto y en la cuenta real va con x3 como mucho (o sacale "real").')
             if o.get("tipo") == "balance":
                 errores.append('las apuestas a un balance de riesgo alto van solo en prueba: sacale "real".')
+        sin = faltan_descartadas(o)
+        if sin:
+            avisos.append("falta " + " y ".join(sin) + ". Completalo si lo tenés de esta revisión; si no, se puede subir igual, "
+                          "pero no inventes precios.")
         sec = sector(o)
         if not sec:
             errores.append('falta el campo "sector" (el que figura en /api/mesa, por ejemplo "bancos y finanzas").')
