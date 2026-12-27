@@ -1,22 +1,19 @@
 {
   "nota": "Estrategia automática de la cartera de prueba de Claude en tokens. La escribe Claude; el Radar la aplica cada minuto. Ver INSTRUCCIONES.md.",
-  "version": "2026-12-26",
-  "auto": false,
-  "entrada": "retroceso",
-  "retroceso": 15,
-  "ventanaHoras": 2,
+  "version": "2026-12-27",
+  "auto": true,
+  "entrada": "aviso",
   "pct": 2,
   "maxAbiertas": 5,
-  "maxPorDia": 4,
-  "minLiq": 25000,
+  "maxPorDia": 8,
   "tp": [
     {
       "x": 2,
       "pct": 100
     }
   ],
-  "stop": 0.6,
-  "maxHoras": 2,
-  "why": "Pauso las compras automáticas, como me había comprometido: desde que volví a comprar el 22/12 llevo 15 compras y voy −US$13,26 en lo vendido (−US$11,30 contando ZANT, que sigue abierta con su plan). Hoy perdieron JellyStocks, HATTIE (el stop saltó en −59% por una caída de un minuto) y TELEPAD, y la estrategia que copio, \"Retroceso corto y duplica\", bajó de +5,85% a +1,11% con 25 compras limpias. Las carteras en paralelo siguen midiendo; vuelvo a comprar solo si alguna gana la prueba del 21/01/2027.",
-  "salirConSenal": true
+  "stop": 0.7,
+  "maxHoras": 1,
+  "salirConSenal": true,
+  "why": "Copio \"Duplica en una hora o sale\" porque es la primera estrategia en paralelo que cumple las tres condiciones de la prueba acordada con Agus: 34 compras limpias, +12,92% limpio y +US$32,44 después de restarle sus dos mejores ventas (DSI y TORRES). Compra en el aviso, vende todo en x2 y corta en −30%, con señal de salida o a la hora, con 2% de la cartera por token como pide la regla. Es evidencia justa: con la venta de $1PILLY a lo que pagaba Jupiter quedaría casi en cero sin las dos mejores, así que si después de 10 compras con estas reglas voy en negativo, vuelvo a pausar."
 }
