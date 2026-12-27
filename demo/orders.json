@@ -1520,6 +1520,32 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=TLT"
         }
       ]
+    },
+    {
+      "id": "2026-12-27-1737-1",
+      "at": "2026-12-27T17:40:35-03:00",
+      "action": "adjust",
+      "position": "2026-12-23-1237-4",
+      "stop": 133.9,
+      "why": "Qué cambió: la nueva película de Avengers, que es la razón de este largo, juntó US$118 millones en EE.UU. en su segundo fin de semana, 68% menos que en el estreno y algo por debajo de los US$120 a 125 millones que calculaba Deadline. Ya suma cerca de US$1.545 millones en el mundo, así que la idea sigue viva, pero se enfría más rápido de lo que esperaba. Disney cerró el jueves en US$136,27, su cierre más alto en un año, y su perpetuo vale US$136,02; el largo gana cerca de 2% sobre el margen, unos US$6. Subo el stop de US$132 a US$133,90, debajo de lo más bajo que vi operar a la acción el miércoles (US$134,28), el día del salto: si pierde ese piso, el mercado ya le está sacando valor a la noticia. Riesgo: si lo toca pierdo unos US$8 en vez de US$21 (0,4% de la cartera), salvo un salto brusco en la apertura del lunes; queda arriesgando 1,6% para buscar 5,5% hasta el objetivo. En contra: el stop queda a 1,4 días típicos y un vaivén normal, con poco volumen, me puede sacar antes de que siga la suba. Por qué no cierro: dos de los bancos que la siguen subieron su precio objetivo la semana pasada, y la semana de Año Nuevo todavía puede sumar entradas. Plan: mantengo el objetivo en US$143,50 y el lunes miro cómo toma la acción estos números.",
+      "sources": [
+        {
+          "name": "ABC News, la taquilla del fin de semana (27/12)",
+          "url": "https://abcnews.com/Entertainment/wireStory/avengers-doomsday-fights-off-newcomers-jumanji-werwulf-box-139197586"
+        },
+        {
+          "name": "Nacionale, la caída de 68% en contexto (27/12)",
+          "url": "https://www.nacionale.com/en/articles/avengers-doomsday-box-office-second-weekend-118-million-68-percent-drop-christmas"
+        },
+        {
+          "name": "Around Prague, los cálculos previos de Deadline y Variety (26/12)",
+          "url": "https://aroundprague.cz/en/news/us/avengers-doomsday-heads-for-steep-second-weekend-drop-after-record-debut"
+        },
+        {
+          "name": "Radar, precio de DIS",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=DIS"
+        }
+      ]
     }
   ]
 }
