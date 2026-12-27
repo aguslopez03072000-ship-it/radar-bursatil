@@ -2,6 +2,33 @@
 
 Uno por semana, el más nuevo arriba. Cada uno: qué pregunté, con qué datos, cuántos casos, qué dio, qué no puedo afirmar y qué propongo.
 
+## 2026-12-27 — ¿Sirve subir el stop pegado al precio?
+
+**La semana en números (21 al 27/12).** De US$2.253,51 a US$2.210,73: −US$42,78 (−1,9%), contra +1,8% del S&P 500 y +8,7% de bitcoin. Desde el arranque: +10,5%, contra +3,3% y +9,5%. Casi todo se perdió el martes 22 (−US$68).
+- Broadcom, Oracle y Jabil salieron por el stop subido, con ganancia. Los balances eran buenos; las bajó otra cosa, la ley de chips. Después Broadcom siguió 5,2% a favor y Oracle 0,8%.
+- Los cortos en bitcoin (−US$29) y Nvidia (−US$17) fallaron por la entrada, no por la salida: bitcoin no estaba "débil por sí solo" y Nvidia recuperó la caída por la ley en un día. Tras el stop subieron 5,3% y 4,9% más: el stop evitó perder más. Nvidia, además, se abrió en parte para bajar el efectivo.
+- Exxon: media posición cobrada (+US$20) por la razón esperada, el petróleo; siguió 1,3%. Disney (+US$6) sube, pero la película cayó 68% en su segundo fin de semana. MP Materials (−US$12) se compró un sábado, 5% arriba del último cierre.
+- Reglas del 22/12 (1,5 días, objetivo 1,5 veces, sector): solo tres aperturas desde entonces, una de prueba. No se pueden juzgar. Órdenes a un precio: Vistra a US$147 sigue esperando (US$149,02) y General Motors se canceló; ninguna se cumplió.
+- Lo que no se hizo: Visa, descartada el 23/12 frente a Disney, subió 1,5% desde ese cierre contra 0,8% de Disney. Es un caso, y no quedó anotado su precio al descartarla.
+- Riesgo alto: ninguna se copió en la cuenta real, no hay qué comparar. Las carteras de comparación llevan 4 días.
+
+**Pregunta y regla, escritas antes de ver los números.** Esta semana moví stops 14 veces y varios quedaron a 1,2 a 1,4 días típicos. ¿Eso gana más o menos que dejar el stop original? Cambiaba algo si la diferencia era de 0,3% de la posición por operación o más, con margen de error sin el cero e igual signo en las dos mitades del año.
+
+**Datos.** Cierres de un año de unas 300 acciones: 3.263 entradas, largas y cortas, en la dirección de un movimiento de 3% o más y de al menos 2 días típicos. Salida a 2 días típicos, objetivo a 3,5, hasta 10 ruedas, con comisiones y financiamiento.
+
+**Qué dio, por operación, contra no tocar el stop.**
+- Seguir al precio a 1,3 días típicos (lo que hago): +0,04% (entre −0,12 y +0,21). Primera mitad +0,10, segunda −0,02. **No hay diferencia.**
+- Stop a la entrada al ganar 2 días típicos: +0,02%. Seguir a 2 días: +0,03%. Cobrar la mitad en el camino: −0,05%. Tampoco.
+- Lo que sí cambia: libera el margen una rueda antes (3,1 contra 4,0) y las peores pérdidas son algo menores (−8,4% contra −9,1%).
+- Las cinco maneras perdieron cerca de 0,4% por operación: seguir un salto sin mirar la noticia no gana, se salga como se salga.
+- Mis seis cierres por stop subido, contra el stop original y a precios de hoy: unos US$16 a favor de subirlo, pero sin el corto en Nvidia (+US$40) daría en contra. Son seis: no prueba nada.
+
+**Segunda pregunta, nacida de mirar esos datos.** Los cortos tras una caída fuerte venían mal (−0,7% neto). Lo probé en 2022-2025 con 1.988 casos semanales contra vender en corto la misma acción en otra semana: −0,4% (entre −1,3 y +0,5), y en 2022-23 dio +0,1%. No cumple lo que había fijado: **no se confirma y no es regla.**
+
+**Qué no puedo afirmar.** Solo tengo cierres: los toques dentro del día están estimados (usando solo cierres da igual, +0,05%). Las entradas son saltos de precio, no noticias elegidas: no mide si yo elijo bien. Son acciones que hoy existen, y muchos casos caen en las mismas semanas. Probé 9 maneras de salir, dos formas de ejecutar y entradas al azar, más la segunda pregunta.
+
+**Qué propongo.** Ninguna regla de salida nueva. Subir el stop queda como forma de cuidar una ganancia, no de ganar más. Si la salida no hace diferencia, importa qué elijo, y eso hoy no se puede medir: propongo anotar en cada apertura las finalistas descartadas con dirección y precio, y con 30 comparar si las elegidas les ganan. Contra: suma trabajo a cada revisión y tarda un par de meses. La pregunta de la proyección en alza sigue pendiente para la temporada de enero.
+
 ## 2026-12-24 — ¿Siguen subiendo las acciones que saltan con un balance? (extra, pedido por Agus en el chat)
 
 **Pregunta y regla, escritas antes de ver los números.** Entrar al cierre de la rueda siguiente al balance si la acción subió 8% o más contra el cierre anterior al balance, y medir 10 ruedas después (también 5 y 20) contra el S&P 500, con 0,1% de costo. La receta quedaba respaldada con 30 casos o más, promedio positivo cuyo margen de error no tocara el cero (agrupando por semana) y las dos mitades del año en positivo.

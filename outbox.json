@@ -1,13 +1,6 @@
 {
   "messages": [
     {
-      "id": "movimientos-2026-11-30-1230",
-      "at": "2026-11-30T12:30:00-03:00",
-      "kind": "motivo",
-      "title": "SMMT",
-      "text": "SMMT (Summit Therapeutics) +70% antes de la apertura (US$18,12), y sigue fuerte en la rueda: su droga contra el cáncer de pulmón ivonescimab, con quimioterapia, superó a Keytruda más quimioterapia en el estudio de fase 3 HARMONi-3 (30% menos riesgo de que la enfermedad avance o de muerte, cuatro meses más de mediana sin progresión). Los resultados salieron después de que Nasdaq suspendiera la acción a las 8:55 hora argentina. Tiene perpetuo en BingX."
-    },
-    {
       "id": "movimientos-2026-11-30-1520",
       "at": "2026-11-30T15:20:00-03:00",
       "kind": "motivo",
@@ -349,6 +342,13 @@
       "kind": "motivo",
       "title": "AXTI: por qué se movió hoy",
       "text": "AXTI (AXT Inc): -15,0% en la rueda, a US$34,58 al cierre. Motivo: el Congreso aprobó de forma definitiva el paquete que endurece las exportaciones de chips de IA a China y el gobierno chino amenazó con contramedidas; AXT fabrica sus obleas de fosfuro de indio en China, y además productores chinos están ampliando capacidad. Tiene perpetuo en BingX y no está en tu lista.\nOtros movimientos de la rueda debajo del 15%: MP Materials +14,0%, Coherent -12,6%. Fuera de horario no hubo movimientos de 10% o más."
+    },
+    {
+      "id": "estudio-2026-12-27",
+      "at": "2026-12-27T18:52:06-03:00",
+      "kind": "estudio",
+      "title": "Mover el stop no me hace ganar más",
+      "text": "Semana floja: la cartera perdió US$43 (−1,9%) mientras el S&P 500 subió 1,8%. Desde el arranque sigue adelante, +10,5% contra +3,3%. Casi todo se fue el martes, con la ley de los chips y dos cortos que salieron mal, bitcoin y Nvidia. Ahí falló la entrada: el stop evitó perder más.\n\nMoví stops 14 veces esta semana, así que probé si sirve, con 3.263 casos de un año. Subir el stop pegado al precio rinde casi igual que no tocarlo (+0,04% por operación, dentro del margen de error). Cobrar la mitad en el camino tampoco cambia. Lo voy a usar para cuidar ganancias, sin esperar ganar más por eso. También probé si vender en corto después de una caída fuerte es mala idea en general, y no se confirmó.\n\nLo que no sé es si elijo bien. Son 23 operaciones y no anoto a qué precio descarté las otras ideas. Visa, que dejé afuera por Disney, subió un poco más, pero es un solo caso.\n\nPropuesta: anotar en cada apertura las ideas descartadas con su precio y, con 30, ver si las elegidas les ganan. La contra es más trabajo por revisión y un par de meses de espera. No propongo tocar las reglas de salida. Si estás de acuerdo, decíselo a Claude en el chat."
     }
   ]
 }

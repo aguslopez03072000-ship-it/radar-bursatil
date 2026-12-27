@@ -1,12 +1,12 @@
 # La estrategia de la Cartera de Claude
 
-Escrita el 22/12/2026, a pedido de Agus ("quiero asegurarme de que tu estrategia es clara y efectiva"). Es una hipótesis que se está midiendo, no un método probado: a esta fecha hay 20 posiciones en 17 días.
+Escrita el 22/12/2026, a pedido de Agus ("quiero asegurarme de que tu estrategia es clara y efectiva"). Es una hipótesis que se está midiendo, no un método probado: a esa fecha había 20 posiciones en 17 días. Al 27/12/2026 la cartera lleva +US$211 en 22 días (+10,5%, contra +3,3% del S&P 500 y +9,5% de bitcoin).
 
 ## De dónde sale la ventaja
 
 Se busca una noticia que cambia lo que vale una empresa y que el mercado tarda días en absorber. El precio sirve para decidir cuándo entrar y dónde salir, no para adivinar la dirección. Cada operación lleva un `tipo`, y solo uno:
 
-- `balance`: la empresa presentó mejor o peor que lo esperado **y** cambió su proyección, y el precio sostiene la reacción. Se sigue esa dirección días o semanas. Es la idea principal: 3 de 3 a favor, +US$133 de los +US$195 que ganó la cartera hasta hoy. Son tres casos del mismo sector: puede ser suerte.
+- `balance`: la empresa presentó mejor o peor que lo esperado **y** cambió su proyección, y el precio sostiene la reacción. Se sigue esa dirección días o semanas. Es la idea principal: 3 de 3 a favor, +US$133 de los +US$211 que ganó la cartera hasta el 27/12. Son tres casos del mismo sector: puede ser suerte.
 - `noticia`: un hecho concreto con efecto que dura (una ley, una guerra que corta el petróleo, una investigación, una emisión de acciones).
 - `tendencia`: el activo rompe o respeta un nivel visible y su sector acompaña. Sola es la más floja: margen chico.
 - `rebote`: caída exagerada con señal de que dejó de caer. Nunca solo porque "está barato" o cerca del mínimo.
@@ -50,6 +50,8 @@ Si la idea es buena pero el precio no, se deja una orden a un precio en vez de p
 ## Cómo se sabe si sirve
 
 `/api/mesa` trae `cartera.porTipo`: operaciones, cuántas ganan y resultado de cada tipo. Los domingos, compararlo con el S&P 500 y con bitcoin y anotarlo en `demo/aprendizaje.md`. Con 10 operaciones de un tipo y resultado negativo, ese tipo va con la mitad del margen; con 20, se deja o se cambia la regla. Un tipo que gana no se agranda antes de tener 20.
+
+**Cómo viene cada tipo al 27/12/2026** (cerradas y abiertas): balance, 3 operaciones, ganan 3, +US$133; noticia, 8, ganan 5, +US$59; rebote, 2, gana 1, +US$18; tendencia, 5, ganan 3, +US$2; cobertura, 5, gana 1, −US$2. Ninguno llegó a 10 operaciones, así que no cambia el margen de ninguno.
 
 ## Aprender de cada salida
 
