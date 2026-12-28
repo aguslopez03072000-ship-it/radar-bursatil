@@ -10,6 +10,7 @@ Dos páginas en el mismo repositorio: el radar bursátil (raíz) y el radar de t
 - **Tareas programadas (datos, órdenes, respuestas y anotaciones de cada revisión):** suben directo a `main`, como dicen sus instrucciones. No tienen que esperar aprobación.
 - Con especial cuidado: `api/_real.js` (cuenta real), `api/_espejo.js` (copia en la demo), `api/_demo.js` (ejecuta las órdenes) y `api/_candado.js` (contraseña).
 - Si tocás un archivo `.js`, revisalo al menos con `node --check <archivo>`.
+- Si tocás `api/_real.js`, corré `node --test pruebas/*.test.js`.
 
 ## El repositorio es público
 

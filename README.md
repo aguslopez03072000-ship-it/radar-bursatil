@@ -67,6 +67,9 @@ Agus opera los perpetuos sin stop loss ni take profit y con margen aislado, así
 - Setups del día con puntaje (fuerza de la regla más volumen en dólares): la página muestra las 10 más claras, primero las de tu lista, y el resto detrás de un botón; el mensaje de las 9:00 trae las 10 más claras en una sola lista ordenada.
 - Chance de cada setup (solo en la página, `/api/signals`): con 2 años de cierres diarios, cuántas veces la acción terminó más arriba o más abajo 5 ruedas después de mostrar la misma combinación de setups, sin ventanas superpuestas. El porcentaje de largo y de corto junta el historial de la acción con el de todas las acciones del Radar (la acción pesa como 20 casos frente al promedio general). Si Yahoo no da los 2 años, los setups siguen con 3 meses y sin porcentaje. La pestaña Señales muestra solo los setups (sin rupturas ni su diario, desde el 14/12/2026).
 
+## Pruebas
+`node --test pruebas/*.test.js` (Node 20 o más nuevo, sin instalar nada). `pruebas/real.test.js` prueba las protecciones de la cuenta real: hasta 35% de margen por posición, apalancamiento hasta x5, 8 aperturas por día, stop donde se pierde el 30% del margen (o el de la página si está más cerca), freno del día al perder 8% y freno en 100 USDT. BingX y la memoria se simulan y la red queda cerrada: nunca se manda una orden. No prueban los cierres, el tope de las de riesgo alto ni el tope total de margen. El servidor no las corre solo.
+
 ## Cartera de prueba de Claude (pestaña "Claude")
 
 - Dinero ficticio: arranca con US$1.000. Claude decide en sus revisiones programadas (todos los días, también fines de semana, a las 14:37 y 17:37 de Argentina) y escribe las órdenes en `demo/orders.json` siguiendo `demo/INSTRUCCIONES.md`; lo que aprende lo anota en `demo/aprendizaje.md`.
