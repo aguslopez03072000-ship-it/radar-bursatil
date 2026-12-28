@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T18:24:41-03:00",
+  "updated": "2026-12-28T18:25:00-03:00",
   "items": [
     {
       "ticker": "DELL",
@@ -254,9 +254,10 @@
       "ticker": "TSM",
       "name": "TSMC",
       "next": {
-        "date": null,
-        "window": "entre el 14 y el 21 de enero de 2027 (estimada)",
-        "confirmed": false,
+        "date": "2027-01-14",
+        "time": "antes de la apertura",
+        "hour": "01:00",
+        "confirmed": true,
         "quarter": "4T 2026"
       },
       "expect": "",
@@ -268,6 +269,10 @@
         {
           "name": "Clearthesis (21/1, sin confirmar)",
           "url": "https://www.clearthesis.ai/earnings/TSM"
+        },
+        {
+          "name": "TSMC Relaciones con Inversores (conferencia del 4T 2026: jueves 14/1/2027, 14:00 de Taiwán = 01:00 de Nueva York)",
+          "url": "https://investor.tsmc.com/english/quarterly-results/2026/q4"
         }
       ]
     },

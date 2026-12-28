@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-25T18:25:00-03:00",
+  "updated": "2026-12-28T18:25:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Viernes 25/12: Wall Street cerró por Navidad, no hubo rueda ni horario extendido, así que no hay movimientos nuevos de 15% o más (rueda) ni de 10% o más (fuera de horario). En los futuros perpetuos 24/7 de BingX lo más grande contra el último cierre fue COIN con -3,8%, y ninguna acción de la lista de seguimiento pasó de 2,5% en el último cierre (jueves 24/12). No encontré suspensiones por noticia pendiente: no hubo mercado.",
+  "note": "Lunes 28/12: no encontré movimientos de 15% o más en la rueda ni de 10% o más fuera de horario en acciones con perpetuo en BingX. La función de la página revisó 53 acciones y futuros de BingX 24/7 sin alertas: lo más fuerte fue ANF +3,6% y DELL -3,3% en la rueda, y MSTR -3,5%; en el horario posterior a las 18:20 nada pasó de 0,7%. No pude leer listados de movimientos del día ni suspensiones por noticia pendiente de hoy (las búsquedas solo devolvieron páginas de días anteriores).",
   "items": [
     {
       "date": "2026-12-22",
@@ -407,51 +407,6 @@
       "source": {
         "name": "Raspberry Trades – Stock Market Today, 14/12/2026 (cierre)",
         "url": "https://raspberrytrades.com/stock-market-today"
-      }
-    },
-    {
-      "date": "2026-12-11",
-      "label": "Vie 11/12",
-      "ticker": "GME",
-      "name": "GameStop",
-      "change": -17.56,
-      "price": "US$20,80",
-      "session": "cierre",
-      "reason": "Cerró con baja de 17,6% (de US$25,23 a US$20,80), la peor del día entre las acciones grandes: presentó un programa para vender en el mercado hasta 600 millones de acciones nuevas, más que las que tiene en circulación, y los fondos podrían ir en parte a la oferta por eBay. Después del cierre casi no se mueve (+0,9% en BingX).",
-      "futures": "Bitget y BingX",
-      "source": {
-        "name": "Business Upturn – US Stocks: Top Movers After Friday's Close, 11/12/2026",
-        "url": "https://businessupturn.com/usa/money/us-markets/us-stocks-top-movers-after-fridays-close-11-december-2026/"
-      }
-    },
-    {
-      "date": "2026-12-11",
-      "label": "Vie 11/12",
-      "ticker": "JBLU",
-      "name": "JetBlue Airways",
-      "change": 15.9,
-      "price": "US$3,71",
-      "session": "intradiario",
-      "reason": "Llegó a subir 15,9% en la rueda (US$3,71) con todas las aerolíneas porque el petróleo cae más de 5%, a su mínimo desde agosto, por la votación en Estados Unidos para frenar la guerra con Irán y el cambio de gobierno en Israel; al cierre recortó a +14,7% (US$3,67), apenas debajo del umbral.",
-      "futures": "BingX",
-      "source": {
-        "name": "Investrade – Mid-Morning Look, 11/12/2026",
-        "url": "https://investrade.com/mid-morning-look-december-11-2026/"
-      }
-    },
-    {
-      "date": "2026-12-11",
-      "label": "Vie 11/12",
-      "ticker": "GME",
-      "name": "GameStop",
-      "change": -16.15,
-      "price": "US$21,16",
-      "session": "pre-apertura",
-      "reason": "Cae 16,1% en la pre-apertura (de US$25,23 a US$21,16; en su perpetuo de BingX, US$21,18) porque presentó un programa para vender en el mercado hasta 600 millones de acciones nuevas, más que las unos 504 millones que tiene en circulación; los fondos podrían usarse en parte para la oferta por eBay.",
-      "futures": "Bitget y BingX",
-      "source": {
-        "name": "Radar bursátil – pre-apertura del 11/12/2026 (función de la página, 9:26 de Nueva York)",
-        "url": "https://radar-bursatil.vercel.app/api/extended?symbols=GME"
       }
     },
     {
