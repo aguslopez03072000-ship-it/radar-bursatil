@@ -58,7 +58,7 @@ Instala Redis (solo accesible desde la máquina), frena los radares un momento, 
 ## Uso diario
 
 - Los cambios de `main` se bajan solos cada minuto; un radar se reinicia solo si cambió su código.
-- Antes de usar código nuevo se prueba (`revisar.js`): que cargue y que los dos radares arranquen. Después de reiniciar, el bursátil tiene que responder en `/api/health` y el de tokens en `/api/data`. Si algo falla, queda o vuelve la versión anterior, los datos y las órdenes se actualizan igual y llega un aviso por Telegram. No detecta errores de cálculo, ni una revisión que falla con el radar respondiendo (de eso avisa `/api/health`). Se ve con `journalctl -u radar-actualizar -n 50`.
+- Antes de usar código nuevo se prueba (`revisar.js`): que cargue y que los dos radares arranquen. Después de reiniciar, el bursátil tiene que responder en `/api/health?dry=1` (no manda avisos) y el de tokens en `/api/data`. Solo cuenta que arranquen y respondan: que BingX, Telegram o la memoria estén caídos no hace volver atrás. Una versión que falló no se vuelve a probar. Si algo falla, queda o vuelve la versión anterior, los datos y las órdenes se actualizan igual y llega un aviso por Telegram. No detecta errores de cálculo, ni una revisión que falla con el radar respondiendo (de eso avisa `/api/health`). Se ve con `journalctl -u radar-actualizar -n 50`.
 - Si una versión quedó rechazada por algo que no era del código, se vuelve a probar con `sudo rm /etc/radar/rechazado` y el próximo cambio en `main`.
 - Estado: `systemctl status radar@tokens radar@bursatil`
 - Registro: `journalctl -u radar@tokens -n 50`
