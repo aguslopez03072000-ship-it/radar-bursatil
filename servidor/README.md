@@ -3,6 +3,7 @@
 Reemplaza a Vercel: una máquina chica con Ubuntu atiende las dos páginas, las funciones de `/api` y la revisión de cada minuto. El código de los radares es el mismo, así que se puede volver a Vercel cuando se quiera.
 
 - `servidor.js`: atiende un radar (`bursatil` o `tokens`). Corre un proceso por radar, cada uno con su bot y sus claves.
+- `actualizador.sh`: instala lo que baja los cambios de `main` cada minuto. Se puede correr solo: no toca claves ni memoria y no reinicia los radares.
 - `revisar.js`: prueba el código nuevo antes de que el servidor lo use (ver "Uso diario").
 - `instalar.sh`: deja todo funcionando en Ubuntu. Se puede volver a correr para cambiar claves.
 - `memoria.js` y `memoria.sh`: pasan la memoria de Upstash a la propia máquina (ver abajo).
@@ -16,7 +17,11 @@ Salen de la dirección IP de la máquina: si se crea otra máquina, cambian y ha
 
 ## Regla importante: una sola revisión a la vez
 
-Los dos radares guardan todo en la misma base Upstash. Si Vercel y este servidor revisan al mismo tiempo, se pueden repetir compras y avisos. Mientras se use este servidor, las tareas de cron-job.org quedan desactivadas. Para volver a Vercel: primero apagar acá (`sudo systemctl disable --now radar@bursatil radar@tokens`), después activar cron-job.org y por último abrir `/api/telegram?setup=1` en las direcciones de Vercel para devolverles los bots.
+Los dos radares guardan todo en la misma base Upstash. Si Vercel y este servidor revisan al mismo tiempo, se pueden repetir compras y avisos. Mientras se use este servidor, las tareas de cron-job.org que hacen la revisión quedan desactivadas. Para volver a Vercel: primero apagar acá (`sudo systemctl disable --now radar@bursatil radar@tokens`), después activar cron-job.org y por último abrir `/api/telegram?setup=1` en las direcciones de Vercel para devolverles los bots.
+
+## Control desde afuera
+
+cron-job.org llama a `/api/health` y avisa por mail si falla. Es el control que sigue funcionando si se apaga la máquina entera, y queda activado: no revisa el mercado, así que no repite compras ni avisos.
 
 ## Crear la máquina (Oracle Cloud, Always Free)
 
@@ -53,9 +58,14 @@ Instala Redis (solo accesible desde la máquina), frena los radares un momento, 
 ## Uso diario
 
 - Los cambios de `main` se bajan solos cada minuto; un radar se reinicia solo si cambió su código.
-- Antes de usar código nuevo se prueba (`revisar.js`): que cargue y que los dos radares arranquen. Si falla, sigue la versión anterior, los datos y las órdenes se actualizan igual y llega un aviso por Telegram. No detecta errores de cálculo. Se ve con `journalctl -u radar-actualizar -n 50`.
+- Antes de usar código nuevo se prueba (`revisar.js`): que cargue y que los dos radares arranquen. Después de reiniciar, el bursátil tiene que responder en `/api/health` y el de tokens en `/api/data`. Si algo falla, queda o vuelve la versión anterior, los datos y las órdenes se actualizan igual y llega un aviso por Telegram. No detecta errores de cálculo, ni una revisión que falla con el radar respondiendo (de eso avisa `/api/health`). Se ve con `journalctl -u radar-actualizar -n 50`.
+- Si una versión quedó rechazada por algo que no era del código, se vuelve a probar con `sudo rm /etc/radar/rechazado` y el próximo cambio en `main`.
 - Estado: `systemctl status radar@tokens radar@bursatil`
 - Registro: `journalctl -u radar@tokens -n 50`
-- Si cambia `instalar.sh`, hay que volver a correrlo a mano.
+- Si cambia `instalar.sh`, hay que volver a correrlo a mano. Si cambia `actualizador.sh`, alcanza con correr ese:
+
+```
+curl -fsSL https://raw.githubusercontent.com/aguslopez03072000-ship-it/radar-bursatil/main/servidor/actualizador.sh -o actualizador.sh && sudo bash actualizador.sh
+```
 
 Oracle puede detener las máquinas gratuitas que considera sin uso. Si pasa, se vuelve a encender desde su panel.

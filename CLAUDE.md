@@ -24,7 +24,7 @@ Una máquina de Oracle Cloud reemplaza a Vercel. Detalle en `servidor/README.md`
 
 El `README.md` todavía menciona a Vercel en varias partes: para saber dónde corre, vale `servidor/README.md`.
 
-No prendas Vercel ni cron-job.org mientras el servidor esté andando: los dos comparten datos y se repetirían compras y avisos.
+No prendas Vercel ni las tareas de revisión de cron-job.org mientras el servidor esté andando: comparten datos y se repetirían compras y avisos. La tarea de cron-job.org que llama a `/api/health` y avisa por mail es el control externo y sí queda activada.
 
 Para ver la cartera en vivo: `GET /api/demo` en la dirección del bursátil. En una sesión en la nube, el dominio tiene que estar permitido en la red del entorno.
 
