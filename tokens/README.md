@@ -1,10 +1,18 @@
 # Radar de tokens
 
-Página aparte del Radar bursátil para seguir los tokens de Solana que se gradúan de pump.fun. Vive en esta carpeta del mismo repositorio y se publica como **otro proyecto de Vercel** (con "Root Directory" = `tokens`), así tiene sus propias funciones y no choca con el límite de 12 del Radar.
+Página aparte del Radar bursátil para seguir los tokens de Solana que se gradúan de pump.fun. Vive en esta carpeta del mismo repositorio y corre en el mismo servidor propio (Oracle Cloud), como un proceso aparte (`radar@tokens`), con su propio bot y sus propias claves.
+
+## Dónde corre
+
+- **Dirección:** https://tokens.157-151-157-152.sslip.io
+- **Despliegue:** el servidor baja `main` cada minuto. Ver [`servidor/README.md`](../servidor/README.md).
+- **Revisión de cada minuto:** la corre el propio servidor (`servidor/servidor.js`), no cron-job.org.
+
+**No volver a activar Vercel ni la tarea de revisión de cron-job.org mientras el servidor esté andando:** comparten datos y se repetirían compras y avisos. La tarea de cron-job.org que llama a `/api/health` del radar bursátil es otra cosa (el control externo) y sí queda activada.
 
 ## Qué hace
 
-- `/api/scan` (cada minuto, desde cron-job.org con `?key=<SCAN_KEY>`): busca graduados de pump.fun que se mueven (GeckoTerminal, DexScreener, pump.fun), mide su mercado, les pide el informe a RugCheck y, cuando uno pasa **todos** los controles por primera vez, avisa por Telegram. Sigue cómo les va a los avisados (máximo y múltiplo a 1, 6 y 24 horas). Mueve la cartera de prueba de Claude.
+- `/api/scan` (cada minuto, lo llama el servidor con `?key=<SCAN_KEY>`): busca graduados de pump.fun que se mueven (GeckoTerminal, DexScreener, pump.fun), mide su mercado, les pide el informe a RugCheck y, cuando uno pasa **todos** los controles por primera vez, avisa por Telegram. Sigue cómo les va a los avisados (máximo y múltiplo a 1, 6 y 24 horas). Mueve la cartera de prueba de Claude.
 - `/api/data`: lo que muestra la página. `/api/token?mint=<dirección>`: análisis a pedido (buscador de la página y bot).
 - `/api/telegram`: el bot nuevo. Comandos: /token, /ultimos, /cartera, /avisos, /silencio, /controles, /estado, /ayuda. Pegarle una dirección sola también la analiza.
 - Controles (`api/_checks.js`, se cambian con /controles): graduado y con 15 minutos en un pool real; sin permiso de emitir ni de congelar; 10 mayores < 25%, mayor < 5%, creador < 3% (sin contar el pool); sin grupo de billeteras conectadas ni alertas graves de RugCheck; liquidez ≥ US$25.000 y no mayor que la capitalización (si la supera, el pool está armado a mano y su precio es falso; esos avisos viejos tampoco cuentan para las estadísticas ni el aprendizaje); 120+ compradores distintos en la última hora, más compradores que vendedores y sin caída de más de 40% en la hora. Para avisar (y para que compre la estrategia), además: capitalización de entre US$100.000 y US$5 millones y graduado hace menos de 24 horas.
@@ -24,16 +32,21 @@ Página aparte del Radar bursátil para seguir los tokens de Solana que se grad�
 - Confirmación de objetivos (`confirm` en `api/_real.js`, desde el 27/12/2026): cuando una posición llega a un objetivo de venta, se cobra solo si Jupiter paga en ese momento al menos lo que daría vender justo en el objetivo; si paga menos que lo simulado, se anota lo de Jupiter. Si no, o si no responde, espera a la revisión siguiente. Stop, tiempo, protección y señal de salida no esperan.
 - Página: botón «Comprar en Jupiter» y «Copiar para Fomo» en cada token, y el gráfico de a qué hora llegan los mejores avisos.
 
-## Variables de Vercel (proyecto del Radar de tokens)
+## Claves (`/etc/radar/tokens.env`)
 
-- `TELEGRAM_TOKEN`: el token del bot nuevo (BotFather).
+Van en el servidor, nunca en el repositorio. Las principales las pide `servidor/instalar.sh`; las que se agregan a mano se conservan al volver a correrlo. Un cambio a mano se toma al reiniciar (`sudo systemctl restart radar@tokens`).
+
+- `TELEGRAM_TOKEN`: el token del bot de tokens (BotFather).
 - `TELEGRAM_CHAT_ID`: el chat de Agus (el mismo número que en el Radar bursátil).
-- `SCAN_KEY`: una clave cualquiera; la misma va en la dirección de cron-job.org.
+- `SCAN_KEY`: la clave de `/api/scan`. La inventa el instalador y solo la usa el servidor.
+- `SOLANATRACKER_KEY` (opcional) y `SOLANATRACKER_DAILY`: ver el control de francotiradores.
 - `FOMO_API_KEY` (opcional): clave gratis de fomoapi.io. En cada aviso anota qué traders de Fomo ya tenían el token (`api/_fomo.js`); se lee en `/api/token?fomo=1`. Solo mide.
-- `KV_REST_API_URL` y `KV_REST_API_TOKEN`: la base Upstash (se puede conectar la misma del Radar; todo va con el prefijo `tok:`).
+- `KV_REST_API_URL` y `KV_REST_API_TOKEN`: la memoria (ver abajo).
 
-Después de publicar, abrir una vez `/api/telegram?setup=1` para conectar el bot.
+Al instalar el servidor o cambiar de dirección, abrir una vez `https://tokens.157-151-157-152.sslip.io/api/telegram?setup=1` para conectar el bot.
 
-## Memoria (Upstash)
+## Memoria
+
+Redis: la base Upstash o, después de correr `servidor/memoria.sh`, un Redis en la propia máquina. Es la misma que usa el Radar bursátil; todo lo de tokens va con el prefijo `tok:`.
 
 `tok:mine` (tus tokens), `tok:levels` (avisos de precio), `tok:resumen:<fecha>` (resumen enviado), `tok:ghosts` (estrategias en paralelo), `tok:learn` (aprendizaje), `tok:ch:<dirección>:<período>` (gráfico, 1 minuto), `tok:feed` (tokens seguidos), `tok:alerts` (avisos y su resultado, 45 días), `tok:settings` (avisos, silencio, controles), `tok:scan` (última revisión), `tok:outbox` (avisos por reenviar), `tok:demo`, `tok:demo:inbox`, `tok:an:<dirección>` (análisis, 1 minuto).
