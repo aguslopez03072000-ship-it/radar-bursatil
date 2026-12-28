@@ -1716,6 +1716,28 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=MA"
         }
       ]
+    },
+    {
+      "id": "2026-12-28-1440-1",
+      "at": "2026-12-28T14:40:32-03:00",
+      "action": "adjust",
+      "position": "2026-12-17-1441-4",
+      "stop": 159.4,
+      "why": "Qué cambió: el petróleo de EE.UU. (WTI) tocó US$82 a la madrugada por el ataque a Cuba, se dio vuelta y al mediodía caía 1,8%, a US$79,50, pero Exxon todavía sube cerca de 0,5% y su perpetuo vale unos US$161,10. El largo gana cerca de 20% sobre el margen, unos US$25. Al objetivo de US$163 le falta 1,2% y hasta el stop de US$158,50 había 1,6%: arriesgaba más de lo que buscaba, justo cuando el petróleo afloja. Subo el stop a US$159,40, apenas debajo de lo más bajo que vi operar a la acción el jueves (US$159,55). Riesgo: si lo toca salgo con unos US$21 a favor en vez de US$19, salvo un salto brusco; desde el precio de hoy arriesgo unos US$4 para buscar US$4,50. Por qué sigo adentro: el domingo atacaron otro petrolero cerca de Omán e Irán dijo hoy que no negocia si no se cumplen sus condiciones, así que la razón de la compra sigue en pie. En contra: el stop queda a 0,9 días típicos y una mecha de madrugada con poco volumen me puede sacar, como pasó hoy con los bonos; lo acepto porque ya casi no queda ganancia por buscar. Plan: mantengo el objetivo en US$163, cerca del máximo del 9/12, y a las 17:37 miro cómo cerró el petróleo.",
+      "sources": [
+        {
+          "name": "TheStreet Pro, el mercado minuto a minuto (28/12)",
+          "url": "https://pro.thestreet.com/stock-market-today/2026-12-28"
+        },
+        {
+          "name": "The Private Banker, el petróleo tras el ataque a Cuba (28/12)",
+          "url": "https://leprivatebanker.com/2026/12/28/oil-shrugs-off-u-s-strike-on-cuba-as-brent-holds-near-91-and-hormuz-tanker-attacks-keep-the-market-anchored/"
+        },
+        {
+          "name": "Radar, precio de XOM",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=XOM"
+        }
+      ]
     }
   ]
 }
