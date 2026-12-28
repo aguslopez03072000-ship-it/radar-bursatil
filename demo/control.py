@@ -21,6 +21,9 @@ MAX_DIA_MALO = 6.0   # % de la cartera de prueba que se perdería en un día mal
 MAX_REAL = 3.0       # lo mismo, para la parte que se copia en la cuenta real de Agus
 MAX_PARTE = 35.0     # % de la cartera en una posición
 MAX_BALANCE = 5.5    # % de la cartera en margen para las de tipo "balance" (aprobado por Agus el 24/12/2026; ver demo/ESTRATEGIA.md)
+PAUSA_HASTA = "2027-01-15"  # hasta ese día inclusive rigen las dos reglas de abajo (aprobadas por Agus el 28/12/2026)
+MAX_PAUSA = 5.5      # % de la cartera en margen para cualquier apertura (la mitad del 11% habitual)
+                     # y ninguna apertura detrás de un salto del día (YA_CORRIO): solo con orden a un precio mejor
 TIPOS = ("balance", "noticia", "tendencia", "rebote", "cobertura")
 MAX_SECTOR = 2       # posiciones en la misma dirección y el mismo sector sin explicación extra
 SECTORES = {"NVDA": "chips e IA", "AVGO": "chips e IA", "ORCL": "chips e IA", "JBL": "chips e IA", "MU": "chips e IA",
@@ -186,6 +189,13 @@ def main():
         if o.get("tipo") == "balance" and usd > tope + 0.5:
             errores.append("las de tipo balance van con hasta 5,5%% de la cartera en margen: US$%.0f como máximo, no US$%.0f." % (tope, usd))
 
+        pausa = o["at"][:10] <= PAUSA_HASTA
+        tope = demo["equity"] * MAX_PAUSA / 100
+        if pausa and usd > tope + 0.5:
+            errores.append("hasta el 15/1/2027 toda apertura va con hasta 5,5%% de la cartera en margen: US$%.0f como máximo, no US$%.0f. No lo compenses con más apalancamiento." % (tope, usd))
+        if pausa and corrio >= YA_CORRIO and not (espera and o.get("trigger") == "baja" and signo == 1) and not (espera and o.get("trigger") == "sube" and signo == -1):
+            errores.append("ya corrió %.1f%% hoy a favor: hasta el 15/1/2027 no se entra detrás de un salto del día. Dejá una orden a un precio mejor o buscá otra idea." % corrio)
+
         corte = MAX_MARGEN / lev
         dist = corte
         if o.get("stop"):
@@ -209,7 +219,7 @@ def main():
                                % (gana, dist, MIN_RELACION))
         elif not o.get("target"):
             avisos.append("sin objetivo: decí en el why cuánto esperás ganar contra lo que arriesgás.")
-        if not espera and corrio >= YA_CORRIO:
+        if not pausa and not espera and corrio >= YA_CORRIO:
             avisos.append("ya corrió %.1f%% hoy a favor de la orden. No está prohibido (varias de las mejores fueron así), "
                           "pero el why tiene que decir qué noticia lo sostiene y por qué puede seguir." % corrio)
         fund = (t.get("perp") or {}).get("fundRatePct")

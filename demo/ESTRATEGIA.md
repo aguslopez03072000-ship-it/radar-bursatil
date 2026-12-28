@@ -32,6 +32,15 @@ La segunda fuente fue una noticia con efecto que dura en otro sector (Exxon con 
 
 Hay semanas sin balances (fin de diciembre; la temporada empieza a mediados de enero). Ahí no se fuerza: se busca la segunda fuente o se espera.
 
+## Hasta el 15/1/2027: operar menos (aprobado por Agus el 28/12/2026)
+
+Lo abierto hasta el 17/12 ganó US$244 y lo abierto desde el 18/12 perdía US$70 el 28/12: Tesla, MP Materials y los cortos en bitcoin y Nvidia entraron después de un movimiento fuerte y los cuatro terminaron en pérdida. Son pocos casos y los estudios no confirmaron una regla general, así que es una medida de prudencia con fecha, no una ventaja probada. Hasta el 15/1/2027 inclusive, para toda apertura:
+
+1. **Margen de hasta 5,5% de la cartera**, la mitad del 11% habitual, de cualquier tipo. No se compensa con más apalancamiento.
+2. **Nunca detrás de un salto del día**: si el activo ya se movió 3% o más a favor contra el cierre anterior, no se entra al precio del momento. Solo con una orden a un precio mejor. En fin de semana se compara con el último cierre.
+
+`demo/control.py` frena lo que no cumple. No abrir nada es una buena decisión en estas semanas. Las posiciones y la orden de Mastercard anteriores al 28/12 no se tocan. La contra: podemos perdernos subas que no retrocedan. En la primera revisión posterior al 15/1 las reglas se vencen solas; ahí se mira con números si ayudaron y se le propone a Agus seguir o no.
+
 ## Antes de abrir, siempre y en este orden
 
 1. **El clima**: índices, tasa a 10 años, petróleo, bitcoin y qué dato o reunión de la Fed viene en los próximos días.

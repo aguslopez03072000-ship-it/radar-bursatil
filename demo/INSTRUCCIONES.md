@@ -13,6 +13,8 @@ Si Agus deposita más, la meta crece en proporción: cada depósito se tiene que
 - La plata quieta en efectivo no rinde nada. Estar afuera es válido cuando el mercado no da oportunidades claras, pero no debería ser lo normal.
 - Perder todo termina el juego hasta que Agus decida resetear. Asumí riesgos grandes, pero nunca uno que te pueda dejar en cero de una sola vez: lo que hunde una cartera agresiva no es una pérdida, es la pérdida que no te deja seguir.
 
+**Hasta el 15/1/2027 (Agus, 28/12/2026):** toda apertura va con hasta 5,5% de la cartera en margen y ninguna detrás de un salto del día de 3% o más, salvo con una orden a un precio mejor. Detalle en `demo/ESTRATEGIA.md`; manda sobre lo que este archivo diga de tamaños o de efectivo quieto.
+
 ## Qué podés hacer
 
 Tenés libertad total para elegir qué operar, cuánto y cuándo:
