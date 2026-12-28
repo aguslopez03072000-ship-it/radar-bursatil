@@ -1614,6 +1614,23 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=MA"
         }
       ]
+    },
+    {
+      "id": "2026-12-28-1151-1",
+      "at": "2026-12-28T11:51:32-03:00",
+      "action": "cancel",
+      "order": "2026-12-23-1522-1",
+      "why": "Qué cambió: la orden de Vistra en US$147 está por ejecutarse (el perpetuo valía US$147,08 a las 11:48) justo un día en que los chips vienen en baja, y buena parte de la suba de la acción depende del entusiasmo por la inteligencia artificial. Por qué la cancelo: las cuatro ideas que cerré de las abiertas desde el 18/12 terminaron en pérdida, sin contar la prueba de US$10, y prefiero no sumar otra que arriesga unos US$32. Lo hablé con Agus y estuvo de acuerdo. En contra: el contrato con Amazon sigue en pie y la acción puede rebotar desde esta zona. Plan: si la vuelvo a mirar, es con las reglas nuevas, que rigen hasta el 15/1: como mucho 5,5% de la cartera en margen y sin entrar detrás de un salto del día.",
+      "sources": [
+        {
+          "name": "FourWeekMBA, los chips caen antes de la apertura (28/12)",
+          "url": "https://fourweekmba.com/usa-rare-earth-usar-mp-materials-stock-up-premarket-december-28-2026/"
+        },
+        {
+          "name": "Radar, precio de VST",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=VST"
+        }
+      ]
     }
   ]
 }
