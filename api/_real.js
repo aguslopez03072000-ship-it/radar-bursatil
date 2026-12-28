@@ -7,6 +7,7 @@
 //   - le pone en BingX un STOP de verdad (orden en el exchange, no depende de este servidor): el stop de la página o, si
 //     queda más lejos o no tiene, el que pierde el 30% del margen de esa posición (regla de Agus del 21/12; primero fue 15%);
 //   - cierre total o parcial en la página → cierra lo mismo en BingX real y cancela el stop si ya no hace falta.
+// Cada orden de mercado se anota antes de mandarla y no se repite si no se sabe si entró (ver _ordenes.js).
 //
 // Las operaciones con "solo_prueba" NO se copian acá. Las de riesgo "alto" se copian solo si la orden lleva "real": true
 // (criterio de Claude en cada caso; pedido de Agus del 26/12/2026, antes no se copiaba ninguna), y con cuidado: a la MITAD
@@ -24,6 +25,7 @@ const crypto = require("crypto");
 const store = require("./_store");
 const stops = require("./_stops");
 const candado = require("./_candado");
+const ordenes = require("./_ordenes");
 
 const HOST = "https://open-api.bingx.com";
 const PERM_PATH = "/openApi/v1/account/apiPermissions";
@@ -44,7 +46,7 @@ const MAX_SCALE = 0.5;               // nunca más de la mitad del tamaño de la
 const PROTECT_LOSS = 0.30;           // regla de Agus (21/12): cerrar si se pierde el 30% del margen o más
 const RULE = "loss30";                // si cambia la regla, se vuelven a poner los stops de lo abierto
 const DEFAULT_FLOOR = 100;           // USDT
-const CLOSED = /clos|cerrad|trading hours|trading time|not open|suspend|halt|rest time|non-trading/i;
+const GIVE_UP = 86400000;            // cuánto se sigue preguntando por una apertura sin confirmar
 
 // ---------- clave (cifrada, igual que la de la demo pero con otra llave) ----------
 let credCache = { at: 0, c: null };
@@ -82,7 +84,7 @@ async function call(method, path, params, signed, creds) {
   const j = parseBig(await r.text());
   // La consulta de permisos contesta el objeto pelado ({ apiKey, permissions, ipAddresses, note }), sin "code" ni "data".
   if (r.ok && path === PERM_PATH && j && j.code === undefined && j.data === undefined && !j.msg) return j;
-  if (!r.ok || (j && j.code !== 0)) { const e = new Error((j && j.msg) || ("HTTP " + r.status)); e.code = j && j.code; throw e; }
+  if (!r.ok || (j && j.code !== 0)) { const e = new Error((j && j.msg) || ("HTTP " + r.status)); e.code = j && j.code; e.bingx = true; throw e; }
   return j.data;
 }
 
@@ -148,14 +150,18 @@ async function dualMode() {
   catch (e) { return true; }
 }
 function ps(side, dual) { return dual ? (side === "short" ? "SHORT" : "LONG") : "BOTH"; }
-async function openOn(sym, side, lev, qty, dual) {
+// Deja el contrato listo (no compra nada).
+async function prepare(sym, side, lev, dual) {
   try { await call("POST", "/openApi/swap/v2/trade/marginType", { symbol: sym, marginType: "ISOLATED" }, true); } catch (e) { /* ya estaba en aislado */ }
   await call("POST", "/openApi/swap/v2/trade/leverage", { symbol: sym, side: ps(side, dual), leverage: lev }, true);
-  return call("POST", "/openApi/swap/v2/trade/order", { symbol: sym, side: side === "short" ? "SELL" : "BUY", positionSide: ps(side, dual), type: "MARKET", quantity: qty }, true);
 }
-async function closeOn(sym, side, qty, dual) {
+function openOn(sym, side, qty, dual, id) {
+  return call("POST", "/openApi/swap/v2/trade/order", { symbol: sym, side: side === "short" ? "SELL" : "BUY", positionSide: ps(side, dual), type: "MARKET", quantity: qty, clientOrderId: id }, true);
+}
+async function closeOn(sym, side, qty, dual, id) {
   const o = { symbol: sym, side: side === "short" ? "BUY" : "SELL", positionSide: ps(side, dual), type: "MARKET", quantity: qty };
   if (!dual) o.reduceOnly = "true";
+  if (id) o.clientOrderId = id;
   return call("POST", "/openApi/swap/v2/trade/order", o, true);
 }
 // Stop en el exchange: cierra toda la posición si el precio de marca toca stopPrice.
@@ -168,7 +174,17 @@ async function placeStop(sym, side, stopPrice, dual, qty) {
   const o = d && (d.order || d);
   return o && (o.orderId || o.orderID) ? String(o.orderId || o.orderID) : null;
 }
-async function cancelOrder(sym, orderId) { if (orderId) await call("DELETE", "/openApi/swap/v2/trade/order", { symbol: sym, orderId: orderId }, true).catch(function () {}); }
+// Si no se puede cancelar un stop, se anota en E.cancel y se vuelve a probar: un stop colgado puede cerrar otra posición.
+async function cancelOrder(sym, orderId, E) {
+  if (!orderId) return;
+  try { await call("DELETE", "/openApi/swap/v2/trade/order", { symbol: sym, orderId: orderId }, true); }
+  catch (e) { if (E && !ordenes.noPosition(e)) E.cancel = (E.cancel || []).concat([{ symbol: sym, id: orderId, tries: 0 }]).slice(-20); }
+}
+// Pone el stop salvo que ya esté puesto uno igual (porque se perdió la respuesta o no se llegó a guardar).
+async function ensureStop(E, m, price, dual) {
+  const used = Object.keys(E.pos).map(function (k) { return E.pos[k].stopId; }).concat((E.cancel || []).map(function (c) { return c.id; }));
+  return (await ordenes.findStop(call, m.symbol, m.side, ps(m.side, dual), price, m.qty, used)) || placeStop(m.symbol, m.side, price, dual, m.qty);
+}
 // Cuándo reintentar un stop que falló: 2, 4, 8… minutos (hasta 30), o lo que diga BingX si avisa que frenó los pedidos.
 function retryAt(err, tries, nowMs) {
   const m = /retry after time:\s*(\d{13})/i.exec(String(err && err.message || err));
@@ -181,6 +197,50 @@ function stopFor(p, entry) {
   const cap = p.side === "short" ? entry * (1 + k) : entry * (1 - k);
   if (p.stop > 0 && (p.side === "short" ? p.stop <= cap : p.stop >= cap)) return { price: p.stop, page: true };
   return { price: cap, page: false, pageWider: p.stop > 0 };
+}
+
+// ---------- estado de cada orden ----------
+// La apertura quedó confirmada: se la sigue como posición.
+function register(E, id, it, qty, price, nowMs) {
+  const m = E.pos[id] = { symbol: it.symbol, side: it.side, lev: it.lev, qty: qty, qty0: qty, page0: it.page0 * qty / it.qty, minQty: it.minQty, prec: it.prec, pricePrec: it.pricePrec, at: nowMs, price: price || it.entry, margin: it.margin * qty / it.qty, risky: it.risky, stopId: null, stopPrice: null, pageStop: it.stop, rule: RULE, stopQty: null };
+  delete E.intent[id]; delete E.failed[id];
+  E.log = (E.log || []).concat([{ posId: id, at: nowMs, open: true, price: m.price, qty: qty, symbol: m.symbol, side: m.side, lev: m.lev, margin: m.margin, stopPrice: null }]).slice(-150);
+  return m;
+}
+function openedMessage(m, it, stopErr) {
+  const st = stopFor(it, m.price);
+  return { title: "Abrí " + (m.side === "short" ? "corto" : "largo") + " x" + m.lev + " en " + it.name, text: "En tu BingX REAL: " + n(m.qty, Math.min(m.prec, 6)) + " de " + m.symbol + " a " + px(m.price) + ", con " + usdt(m.margin) + " de margen (" + n(m.qty / m.page0 * 100, 1) + "% del tamaño de la página). " + (m.risky ? "Es de riesgo alto: la copié a la mitad del tamaño. " : "") + (it.shrunk ? "La achiqué para no pasar el " + MAX_TOTAL_SHARE * 100 + "% de margen en total. " : "") + (m.stopId ? "Stop puesto en BingX en " + px(m.stopPrice) + (st.page ? " (el de la página, más cerca que el límite del " + PROTECT_LOSS * 100 + "%)." : " (ahí se pierde el " + PROTECT_LOSS * 100 + "% del margen" + (st.pageWider ? "; el stop de la página está más lejos" : "") + ").") : "⚠️ No pude poner el stop en BingX (" + stopErr + "): vuelvo a intentar en el próximo minuto.") };
+}
+// Cierre confirmado: se descuenta de lo que se sigue.
+async function closed(E, id, price, qty, part, why, nowMs, messages) {
+  const m = E.pos[id];
+  E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: price, qty: qty, part: part, entry: m.price || null, symbol: m.symbol, side: m.side, lev: m.lev, openAt: m.at, margin: m.margin * qty / (m.qty0 || qty) }]).slice(-150);
+  if (part) { m.qty = roundQty(m.qty - qty, m.prec); m.closes = (m.closes || 0) + 1; delete m.close; m.waitClose = false; }
+  else { await cancelOrder(m.symbol, m.stopId, E); delete E.pos[id]; }
+  if (why === "loss") {
+    E.failed[id] = { tries: 0, final: true, stopped: true, why: "la cerré porque perdía más del " + PROTECT_LOSS * 100 + "% del margen" };
+    messages.push({ title: "Cerré " + nice(m.symbol) + " en BingX real: perdía más del " + PROTECT_LOSS * 100 + "%", text: "La posición real ya perdía más del " + PROTECT_LOSS * 100 + "% del margen, así que la cerré" + (price ? " a " + px(price) : "") + (m.price ? " (entré a " + px(m.price) + ")" : "") + ". En la Cartera de Claude puede seguir abierta; acá no la vuelvo a abrir." });
+    return;
+  }
+  const pnl = price && m.price ? (m.side === "short" ? m.price - price : price - m.price) * qty : null;
+  messages.push({ title: (part ? "Cerré una parte de " : "Cerré ") + nice(m.symbol) + " en BingX real", text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + (price ? " a " + px(price) : "") + (m.price ? " (entré a " + px(m.price) + ")" : "") + (pnl != null ? ". Resultado aproximado, antes de comisiones: " + (pnl >= 0 ? "+" : "−") + usdt(Math.abs(pnl)) : "") + "." });
+}
+// Manda un cierre una sola vez: primero lo anota y, si no se sabe si entró, queda en m.close hasta confirmarlo.
+async function sendClose(E, id, qty, part, why, dual, nowMs, messages, save) {
+  const m = E.pos[id];
+  const c = m.close = { cid: ordenes.clientId("c", ["real", id, m.at, m.closes || 0]), qty: qty, part: part, why: why, at: nowMs };
+  try { await save(); } catch (e) { delete m.close; throw e; } // sin anotarlo no se manda
+  try {
+    const d = await closeOn(m.symbol, m.side, qty, dual, c.cid);
+    await closed(E, id, fillPrice(d), qty, part, why, nowMs, messages);
+    return null;
+  } catch (e) {
+    if (ordenes.noPosition(e) || ordenes.notEntered(e)) { delete m.close; m.closes = (m.closes || 0) + 1; return e; }
+    const r = await ordenes.lookup(call, m.symbol, c.cid);
+    if (r.state === "in") await closed(E, id, r.price, r.qty, part, why, nowMs, messages);
+    else messages.push({ title: "No sé si se cerró " + nice(m.symbol) + " en BingX real", text: "Mandé el cierre y no recibí la respuesta (" + (e && e.message || e) + "). No lo vuelvo a mandar para no cerrar de más: sigo consultando. Revisá la posición en BingX." });
+    return null;
+  }
 }
 
 function onlyTest(p) { return !!p && (p.soloPrueba === true || (p.risk === "alto" && p.real !== true)); }
@@ -228,24 +288,62 @@ async function step(positions, pageEquity, nowMs) {
   if (!(await enabled())) return out;
   let E = await store.getJSON(KEY);
   if (!E) { E = { since: nowMs, pos: {}, failed: {} }; await store.setJSON(KEY, E); }
-  E.pos = E.pos || {}; E.failed = E.failed || {};
+  E.pos = E.pos || {}; E.failed = E.failed || {}; E.intent = E.intent || {};
+  const save = function () { return store.setJSON(KEY, E); };
   const S = await settings();
   const futs = (positions || []).filter(function (p) { return p.market === "futuros" && p.perp; });
   const byId = {}; futs.forEach(function (p) { byId[p.id] = p; });
-  const want = futs.filter(function (p) { return !onlyTest(p) && p.openedAt >= E.since && !E.pos[p.id] && !(E.failed[p.id] && E.failed[p.id].final); });
-  const toFix = Object.keys(E.pos).filter(function (id) {
+  const want = futs.filter(function (p) { return !onlyTest(p) && p.openedAt >= E.since && !E.pos[p.id] && !E.intent[p.id] && !(E.failed[p.id] && E.failed[p.id].final); });
+  const toFixNow = function () { return Object.keys(E.pos).filter(function (id) {
     const m = E.pos[id], p = byId[id];
     if (!p) return true;
     const target = m.qty0 * (p.qty / m.page0);
     return m.qty - target > Math.max(m.minQty || 0, m.qty0 * 0.02);
-  });
+  }); };
+  const unsure = Object.keys(E.intent).length || (E.cancel || []).length || Object.keys(E.pos).some(function (id) { return E.pos[id].close; });
   const restop = Object.keys(E.pos).filter(function (id) { const p = byId[id], m = E.pos[id]; return p && m && ((p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9) || m.rule !== RULE || !m.stopId || (m.stopQty != null && Math.abs(m.stopQty - m.qty) > 1e-12)); });
   const checkGone = Object.keys(E.pos).length && nowMs - (E.checkedAt || 0) > 5 * 60000;
-  if (!want.length && !toFix.length && !restop.length && !checkGone) return out;
+  if (!want.length && !toFixNow().length && !restop.length && !checkGone && !unsure) return out;
   let changed = false;
   try {
     const cmap = await contracts();
     const dual = E.dual != null && nowMs - (E.dualAt || 0) < 6 * 3600000 ? E.dual : (E.dual = await dualMode(), E.dualAt = nowMs, E.dual);
+
+    // 0) Lo que quedó sin confirmar: se pregunta por su identificador, nunca se manda de nuevo.
+    for (const id of Object.keys(E.intent)) {
+      const it = E.intent[id];
+      if (it.nextAt && nowMs < it.nextAt) continue;
+      const r = await ordenes.lookup(call, it.symbol, it.cid);
+      changed = true;
+      if (r.state === "in") {
+        const m = register(E, id, it, r.qty, r.price, nowMs);
+        await save().catch(function () {});
+        let stopErr = null;
+        const price = roundPx(stopFor(it, m.price).price, it.pricePrec);
+        try { m.stopId = await ensureStop(E, m, price, dual); m.stopPrice = m.stopId ? price : null; m.stopQty = m.stopId ? m.qty : null; } catch (e) { stopErr = String(e && e.message || e); }
+        out.messages.push(openedMessage(m, it, stopErr));
+      } else if (r.state === "out" || nowMs - it.at > GIVE_UP) {
+        delete E.intent[id];
+        E.failed[id] = { tries: 1, final: true, why: r.state === "out" ? "BingX canceló la orden" : "no pude confirmar si la orden entró" };
+        out.messages.push({ title: "No copié " + it.name + " en BingX real", text: r.state === "out" ? "BingX canceló la orden sin ejecutarla. No la vuelvo a mandar." : "Pasó un día y no pude confirmar si la orden entró. Dejo de consultar: mirá en BingX si hay una posición en " + it.symbol + " sin stop." });
+      } else if (nowMs - it.at > 10 * 60000) it.nextAt = nowMs + 10 * 60000;
+    }
+    for (const id of Object.keys(E.pos)) {
+      const m = E.pos[id], c = m.close;
+      if (!c) continue;
+      const r = await ordenes.lookup(call, m.symbol, c.cid);
+      if (r.state === "in") { await closed(E, id, r.price, r.qty, c.part, c.why, nowMs, out.messages); changed = true; }
+      else if (r.state === "out") { delete m.close; m.closes = (m.closes || 0) + 1; changed = true; }
+      else if (!c.told && nowMs - c.at > 5 * 60000) { c.told = true; changed = true; out.messages.push({ title: "Sigo sin confirmar un cierre de " + nice(m.symbol), text: "Pasaron 5 minutos y no sé si el cierre entró. No mando otro: cerrala vos en BingX si sigue abierta." }); }
+    }
+    if ((E.cancel || []).length) {
+      const pending = E.cancel; E.cancel = []; changed = true;
+      for (const c of pending) {
+        try { await call("DELETE", "/openApi/swap/v2/trade/order", { symbol: c.symbol, orderId: c.id }, true); }
+        catch (e) { if (!ordenes.noPosition(e) && ++c.tries < 30) E.cancel.push(c); }
+      }
+    }
+    const toFix = toFixNow().filter(function (id) { return !E.pos[id].close; });
 
     // 1) ¿Alguna se cerró sola en BingX (tocó el stop del exchange o la liquidaron)?
     if (checkGone) {
@@ -261,7 +359,7 @@ async function step(positions, pageEquity, nowMs) {
         let exitPx = null, byStop = false;
         if (m.stopId) {
           try { const o = await call("GET", "/openApi/swap/v2/trade/order", { symbol: m.symbol, orderId: m.stopId }, true); const x = o && (o.order || o); if (+(x && x.avgPrice) > 0 && /FILLED/i.test(String(x.status || "FILLED"))) { exitPx = +x.avgPrice; byStop = true; } } catch (e) { /* sin dato */ }
-          if (!byStop) await cancelOrder(m.symbol, m.stopId);
+          if (!byStop) await cancelOrder(m.symbol, m.stopId, E);
         }
         delete E.pos[id]; m.gone = true;
         E.failed[id] = { tries: 0, final: true, stopped: true, why: byStop ? "BingX la cerró por el stop en " + px(exitPx) : "la cerraste en BingX" }; // no se vuelve a abrir
@@ -311,12 +409,13 @@ async function step(positions, pageEquity, nowMs) {
       let qty = roundQty(p.qty * scale, c.prec);
       let notional = qty * p.entry, margin = notional / p.lev;
       if (!(qty > 0) || qty < c.minQty || notional < Math.max(c.minUsd, 2)) { fail("a tu escala (" + n(scale * 100, 1) + "% de la página) quedaría por debajo del mínimo de BingX", true); continue; }
-      const openMargin = Object.keys(E.pos).reduce(function (s, k) { return s + (E.pos[k].margin || 0) * (E.pos[k].qty / E.pos[k].qty0); }, 0);
+      // Las que no se sabe si entraron cuentan como abiertas.
+      const openMargin = Object.keys(E.pos).reduce(function (s, k) { return s + (E.pos[k].margin || 0) * (E.pos[k].qty / E.pos[k].qty0); }, 0) + Object.keys(E.intent).reduce(function (s, k) { return s + E.intent[k].margin; }, 0);
       const day = new Date(nowMs - 3 * 3600000).toISOString().slice(0, 10);
       if (E.day !== day) { E.day = day; E.opens = 0; }
       if (margin > bal.equity * MAX_POS_SHARE) { fail("usaría " + usdt(margin) + " de margen, más del " + MAX_POS_SHARE * 100 + "% de la cuenta", true); continue; }
       if (risky(p)) {
-        const riskyMargin = Object.keys(E.pos).reduce(function (s, k) { const m = E.pos[k]; return s + (m.risky ? (m.margin || 0) * (m.qty / m.qty0) : 0); }, 0);
+        const riskyMargin = Object.keys(E.pos).reduce(function (s, k) { const m = E.pos[k]; return s + (m.risky ? (m.margin || 0) * (m.qty / m.qty0) : 0); }, 0) + Object.keys(E.intent).reduce(function (s, k) { return s + (E.intent[k].risky ? E.intent[k].margin : 0); }, 0);
         if (riskyMargin + margin > bal.equity * MAX_RISKY_SHARE) { fail("con esta, las de riesgo alto pasarían el " + MAX_RISKY_SHARE * 100 + "% de la cuenta en margen", true); continue; }
       }
       // Tope total: si no entra completa, se achica al lugar que queda.
@@ -328,30 +427,49 @@ async function step(positions, pageEquity, nowMs) {
         qty = q2; notional = qty * p.entry; margin = notional / p.lev; shrunk = true;
       }
       if (E.opens >= MAX_OPENS_DAY) { fail("ya abrí " + MAX_OPENS_DAY + " posiciones hoy en la cuenta real", true); continue; }
-      try {
-        const d = await openOn(p.perp, p.side, p.lev, qty, dual);
-        const fp = fillPrice(d) || p.entry;
-        const st = stopFor(p, fp), stopPrice = roundPx(st.price, c.pricePrec);
-        let stopId = null, stopErr = null;
-        try { stopId = await placeStop(p.perp, p.side, stopPrice, dual, qty); } catch (e) { stopErr = String(e && e.message || e); }
-        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, at: nowMs, price: fp, margin: margin, risky: risky(p), stopId: stopId, stopPrice: stopId ? stopPrice : null, pageStop: p.stop || 0, rule: RULE, stopQty: stopId ? qty : null };
-        E.opens = (E.opens || 0) + 1;
-        delete E.failed[p.id]; changed = true;
-        E.log = (E.log || []).concat([{ posId: p.id, at: nowMs, open: true, price: fp, qty: qty, symbol: p.perp, side: p.side, lev: p.lev, margin: margin, stopPrice: stopId ? stopPrice : null }]).slice(-150);
-        out.messages.push({ title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "En tu BingX REAL: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + " a " + px(fp) + ", con " + usdt(margin) + " de margen (" + n(qty / p.qty * 100, 1) + "% del tamaño de la página). " + (risky(p) ? "Es de riesgo alto: la copié a la mitad del tamaño. " : "") + (shrunk ? "La achiqué para no pasar el " + MAX_TOTAL_SHARE * 100 + "% de margen en total. " : "") + (stopId ? "Stop puesto en BingX en " + px(stopPrice) + (st.page ? " (el de la página, más cerca que el límite del " + PROTECT_LOSS * 100 + "%)." : " (ahí se pierde el " + PROTECT_LOSS * 100 + "% del margen" + (st.pageWider ? "; el stop de la página está más lejos" : "") + ").") : "⚠️ No pude poner el stop en BingX (" + stopErr + "): vuelvo a intentar en el próximo minuto.") });
-      } catch (e) {
+      // No se abrió: si es porque el mercado está cerrado, se espera; si no, cuenta como intento.
+      const rejected = function (e) {
         const msg = String(e && e.message || e);
-        if (CLOSED.test(msg) && nowMs - p.openedAt < 3 * 86400000) {
+        if (ordenes.marketClosed(e) && nowMs - p.openedAt < 3 * 86400000) {
           const f = E.failed[p.id] = E.failed[p.id] || { tries: 0 };
           if (!f.waiting) { f.waiting = true; changed = true; out.messages.push({ title: "Espero la apertura para copiar " + p.symbol, text: "BingX no deja operar " + p.perp + " ahora (" + msg + "). La copio en tu cuenta real apenas abra; el precio puede ser otro." }); }
         } else fail(msg);
+      };
+      try { await prepare(p.perp, p.side, p.lev, dual); } catch (e) { rejected(e); continue; }
+      const it = { cid: ordenes.clientId("o", ["real", p.id]), symbol: p.perp, name: p.symbol, side: p.side, lev: p.lev, qty: qty, page0: p.qty, entry: p.entry, stop: p.stop || 0, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, margin: margin, risky: risky(p), shrunk: shrunk, at: nowMs };
+      // Primero se anota la intención. Si no se puede guardar, no se abre.
+      E.intent[p.id] = it; E.opens = (E.opens || 0) + 1;
+      try { await save(); } catch (e) { delete E.intent[p.id]; E.opens--; out.error = "BingX real: no pude guardar antes de abrir " + p.symbol + ", no la abro (" + (e && e.message || e) + ")"; break; }
+      let filled = null;
+      try {
+        const d = await openOn(p.perp, p.side, qty, dual, it.cid);
+        filled = { qty: qty, price: fillPrice(d) };
+      } catch (e) {
+        if (ordenes.notEntered(e)) { delete E.intent[p.id]; E.opens--; changed = true; rejected(e); continue; }
+        const r = await ordenes.lookup(call, p.perp, it.cid);
+        if (r.state === "in") filled = r;
+        else {
+          E.failed[p.id] = { tries: 1, why: "no sé si la orden entró" }; changed = true;
+          out.messages.push({ title: "No sé si se abrió " + p.symbol + " en BingX real", text: "Mandé la orden y no recibí la respuesta (" + (e && e.message || e) + "). No la vuelvo a mandar: sigo consultando y, si entró, le pongo el stop. Mientras tanto revisá en BingX si hay una posición en " + p.perp + "." });
+          continue;
+        }
       }
+      const m = register(E, p.id, it, filled.qty, filled.price, nowMs);
+      changed = true;
+      // Se guarda antes del stop y después. Si falla, la intención ya guardada permite recuperarla.
+      await save().catch(function (e) { out.error = "BingX real, guardar " + p.symbol + ": " + (e && e.message || e); });
+      const stopPrice = roundPx(stopFor(p, m.price).price, c.pricePrec);
+      let stopErr = null;
+      try { m.stopId = await placeStop(p.perp, p.side, stopPrice, dual, m.qty); } catch (e) { stopErr = String(e && e.message || e); }
+      if (m.stopId) { m.stopPrice = stopPrice; m.stopQty = m.qty; E.log[E.log.length - 1].stopPrice = stopPrice; }
+      await save().catch(function (e) { out.error = "BingX real, guardar " + p.symbol + ": " + (e && e.message || e); });
+      out.messages.push(openedMessage(m, it, stopErr));
     }
 
     // 3) Stops: poner el que faltó o moverlo si en la página cambió
     for (const id of Object.keys(E.pos)) {
       const m = E.pos[id], p = byId[id];
-      if (!p) continue;
+      if (!p || m.close) continue;
       const pageChanged = p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9;
       const qtyChanged = m.stopQty != null && Math.abs(m.stopQty - m.qty) > 1e-12;
       if (m.stopTryAt && nowMs < m.stopTryAt) continue; // BingX limita los pedidos con error: se espera antes de reintentar
@@ -361,17 +479,15 @@ async function step(positions, pageEquity, nowMs) {
       // Ya pierde el 30% o más: se cierra ahora a mercado.
       if (!st.page && p.last > 0 && (m.side === "short" ? p.last >= stopPrice : p.last <= stopPrice)) {
         try {
-          const d = await closeOn(m.symbol, m.side, m.qty, dual), fp = fillPrice(d);
-          await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; changed = true;
-          E.failed[id] = { tries: 0, final: true, stopped: true, why: "la cerré porque perdía más del " + PROTECT_LOSS * 100 + "% del margen" };
-          E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: fp, qty: m.qty, part: false, entry: m.price || null, symbol: m.symbol, side: m.side, lev: m.lev, openAt: m.at, margin: m.margin * m.qty / (m.qty0 || m.qty) }]).slice(-150);
-          out.messages.push({ title: "Cerré " + p.symbol + " en BingX real: perdía más del " + PROTECT_LOSS * 100 + "%", text: "La posición real ya perdía más del " + PROTECT_LOSS * 100 + "% del margen, así que la cerré" + (fp ? " a " + px(fp) : "") + (m.price ? " (entré a " + px(m.price) + ")" : "") + ". En la Cartera de Claude puede seguir abierta; acá no la vuelvo a abrir." });
+          const e = await sendClose(E, id, m.qty, false, "loss", dual, nowMs, out.messages, save);
+          changed = true;
+          if (e) out.error = "BingX real, cierre por pérdida de " + p.symbol + ": " + (e && e.message || e);
         } catch (e) { out.error = "BingX real, cierre por pérdida de " + p.symbol + ": " + (e && e.message || e); }
         continue;
       }
       try {
-        const newId = await placeStop(m.symbol, m.side, stopPrice, dual, m.qty);
-        if (m.stopId) await cancelOrder(m.symbol, m.stopId);
+        const newId = await ensureStop(E, m, stopPrice, dual);
+        if (m.stopId && m.stopId !== newId) await cancelOrder(m.symbol, m.stopId, E);
         const moved = !!m.stopId;
         const samePx = Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12 && moved;
         m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; m.stopQty = m.qty; m.stopErr = 0; m.stopTryAt = 0; changed = true;
@@ -385,21 +501,13 @@ async function step(positions, pageEquity, nowMs) {
       const p = byId[id];
       const target = p ? roundQty(m.qty0 * (p.qty / m.page0), m.prec) : 0;
       const qty = p ? roundQty(m.qty - target, m.prec) : m.qty;
-      try {
-        const d = await closeOn(m.symbol, m.side, qty, dual);
-        const fp = fillPrice(d);
-        if (p) { m.qty = roundQty(m.qty - qty, m.prec); m.waitClose = false; }
-        else { await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; }
-        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: fp, qty: qty, part: !!p, entry: m.price || null, symbol: m.symbol, side: m.side, lev: m.lev, openAt: m.at, margin: m.margin * qty / (m.qty0 || qty) }]).slice(-150);
-        changed = true;
-        const pnl = fp && m.price ? (m.side === "short" ? m.price - fp : fp - m.price) * qty : null;
-        out.messages.push({ title: (p ? "Cerré una parte de " : "Cerré ") + nice(m.symbol) + " en BingX real", text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + (fp ? " a " + px(fp) : "") + (m.price ? " (entré a " + px(m.price) + ")" : "") + (pnl != null ? ". Resultado aproximado, antes de comisiones: " + (pnl >= 0 ? "+" : "−") + usdt(Math.abs(pnl)) : "") + "." });
-      } catch (e) {
-        const msg = String(e && e.message || e);
-        if (/position|posición|not exist|no position|insufficient/i.test(msg)) { await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; changed = true; out.messages.push({ title: "Dejé de seguir " + nice(m.symbol), text: "BingX real ya no tenía esa posición (" + msg + "): probablemente la cerró el stop del exchange." }); }
-        else if (CLOSED.test(msg)) { if (!m.waitClose) { m.waitClose = true; changed = true; out.messages.push({ title: "Espero la apertura para cerrar " + nice(m.symbol), text: "En la página ya la cerré, pero BingX no deja operar " + m.symbol + " ahora (" + msg + "). La cierro en tu cuenta real apenas abra; mientras tanto sigue con su stop en BingX." }); } }
-        else { m.errors = (m.errors || 0) + 1; changed = true; out.error = "BingX real: " + msg; }
-      }
+      const e = await sendClose(E, id, qty, !!p, "page", dual, nowMs, out.messages, save);
+      changed = true;
+      if (!e) continue;
+      const msg = String(e && e.message || e);
+      if (ordenes.noPosition(e)) { await cancelOrder(m.symbol, m.stopId, E); delete E.pos[id]; out.messages.push({ title: "Dejé de seguir " + nice(m.symbol), text: "BingX real ya no tenía esa posición (" + msg + "): probablemente la cerró el stop del exchange." }); }
+      else if (ordenes.marketClosed(e)) { if (!m.waitClose) { m.waitClose = true; out.messages.push({ title: "Espero la apertura para cerrar " + nice(m.symbol), text: "En la página ya la cerré, pero BingX no deja operar " + m.symbol + " ahora (" + msg + "). La cierro en tu cuenta real apenas abra; mientras tanto sigue con su stop en BingX." }); } }
+      else { m.errors = (m.errors || 0) + 1; out.error = "BingX real: " + msg; }
     }
   } catch (e) { out.error = "BingX real: " + String(e && e.message || e); }
   if (changed) await store.setJSON(KEY, E);
@@ -429,6 +537,7 @@ async function closeAll() {
     try { await closeOn(m.symbol, m.side, m.qty, dual); await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; closed++; }
     catch (e) { errors.push(nice(m.symbol) + ": " + (e && e.message || e)); }
   }
+  Object.keys(E.intent || {}).forEach(function (id) { errors.push(nice(E.intent[id].symbol) + ": no sé si la apertura entró, revisalo en BingX"); });
   await store.setJSON(KEY, E);
   await setSettings({ paused: true, pausedWhy: "cerraste todo a mano" });
   return { closed: closed, errors: errors };

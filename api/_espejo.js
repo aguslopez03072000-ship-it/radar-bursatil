@@ -19,11 +19,12 @@
 const crypto = require("crypto");
 const store = require("./_store");
 const stops = require("./_stops");
+const ordenes = require("./_ordenes");
 
 const VST_HOSTS = ["https://open-api-vst.bingx.com", "https://open-api-vst.bingx.pro"];
 const KEY = "radar:espejo";
 const MAX_TRIES = 4;
-const CLOSED = /clos|cerrad|trading hours|trading time|not open|suspend|halt|rest time|non-trading/i;
+const GIVE_UP = 86400000;     // cuánto se sigue preguntando por una apertura sin confirmar
 // Topes duros, por si algo saliera mal en la página: la cartera de Claude es de US$1.000 y opera hasta x5.
 const MAX_NOTIONAL = 5000;   // tamaño máximo de una posición (margen × apalancamiento), en USDT
 const MAX_MARGIN = 1500;     // margen total abierto en la demo, en USDT
@@ -130,7 +131,7 @@ async function call(method, path, params, signed, creds) {
       r = await fetch(host + url, { method: method, headers: Object.assign({ "X-SOURCE-KEY": "BX-AI-SKILL" }, signed ? { "X-BX-APIKEY": c.key } : {}), redirect: "error", signal: AbortSignal.timeout(8000) });
     } catch (e) { lastErr = e; if (method !== "GET") break; continue; } // una orden no se repite en el otro dominio
     const j = parseBig(await r.text());
-    if (!r.ok || (j && j.code !== 0)) { const e = new Error((j && j.msg) || ("HTTP " + r.status)); e.code = j && j.code; throw e; }
+    if (!r.ok || (j && j.code !== 0)) { const e = new Error((j && j.msg) || ("HTTP " + r.status)); e.code = j && j.code; e.bingx = true; throw e; }
     return j.data;
   }
   throw lastErr || new Error("BingX demo no respondió");
@@ -153,15 +154,17 @@ async function dualMode() {
   catch (e) { return true; } // por defecto BingX usa largos y cortos separados
 }
 
-async function openOn(sym, side, lev, qty, dual) {
-  const ps = side === "short" ? "SHORT" : "LONG";
+// Deja el contrato listo (no compra nada).
+async function prepare(sym, side, lev, dual) {
   try { await call("POST", "/openApi/swap/v2/trade/marginType", { symbol: sym, marginType: "ISOLATED" }, true); } catch (e) { /* ya estaba en aislado o tiene posición */ }
-  await call("POST", "/openApi/swap/v2/trade/leverage", { symbol: sym, side: dual ? ps : "BOTH", leverage: lev }, true);
-  const o = { symbol: sym, side: side === "short" ? "SELL" : "BUY", positionSide: dual ? ps : "BOTH", type: "MARKET", quantity: qty };
-  return call("POST", "/openApi/swap/v2/trade/order", o, true);
+  await call("POST", "/openApi/swap/v2/trade/leverage", { symbol: sym, side: ps(side, dual), leverage: lev }, true);
 }
-async function closeOn(sym, side, qty, dual) {
-  const o = { symbol: sym, side: side === "short" ? "BUY" : "SELL", positionSide: dual ? (side === "short" ? "SHORT" : "LONG") : "BOTH", type: "MARKET", quantity: qty };
+function ps(side, dual) { return dual ? (side === "short" ? "SHORT" : "LONG") : "BOTH"; }
+function openOn(sym, side, qty, dual, id) {
+  return call("POST", "/openApi/swap/v2/trade/order", { symbol: sym, side: side === "short" ? "SELL" : "BUY", positionSide: ps(side, dual), type: "MARKET", quantity: qty, clientOrderId: id }, true);
+}
+async function closeOn(sym, side, qty, dual, id) {
+  const o = { symbol: sym, side: side === "short" ? "BUY" : "SELL", positionSide: ps(side, dual), type: "MARKET", quantity: qty, clientOrderId: id };
   if (!dual) o.reduceOnly = "true";
   return call("POST", "/openApi/swap/v2/trade/order", o, true);
 }
@@ -175,7 +178,17 @@ async function placeStop(sym, side, stopPrice, dual, qty) {
   if (!id) throw new Error("BingX no devolvió el número de la orden de stop");
   return String(id);
 }
-async function cancelOrder(sym, orderId) { if (orderId) await call("DELETE", "/openApi/swap/v2/trade/order", { symbol: sym, orderId: orderId }, true).catch(function () {}); }
+// Si no se puede cancelar un stop, se anota en E.cancel y se vuelve a probar: un stop colgado puede cerrar otra posición.
+async function cancelOrder(sym, orderId, E) {
+  if (!orderId) return;
+  try { await call("DELETE", "/openApi/swap/v2/trade/order", { symbol: sym, orderId: orderId }, true); }
+  catch (e) { if (E && !ordenes.noPosition(e)) E.cancel = (E.cancel || []).concat([{ symbol: sym, id: orderId, tries: 0 }]).slice(-20); }
+}
+// Pone el stop salvo que ya esté puesto uno igual (porque se perdió la respuesta o no se llegó a guardar).
+async function ensureStop(E, m, price, dual) {
+  const used = Object.keys(E.pos).map(function (k) { return E.pos[k].stopId; }).concat((E.cancel || []).map(function (c) { return c.id; }));
+  return (await ordenes.findStop(call, m.symbol, m.side, ps(m.side, dual), price, m.qty, used)) || placeStop(m.symbol, m.side, price, dual, m.qty);
+}
 // El de la página si está más cerca; si no (o si no tiene), donde se pierde el 30% del margen.
 function stopFor(p, entry) {
   const k = MAX_LOSS / p.lev;
@@ -190,6 +203,49 @@ function retryAt(err, tries, nowMs) {
 }
 function fillPrice(d) { const o = d && (d.order || d); const p = +(o && (o.avgPrice || o.price)); return p > 0 ? p : null; }
 
+function short(sym) { return String(sym).replace(/^NCSK|2USD-USDT$|-USDT$/g, ""); }
+// La apertura quedó confirmada: se la sigue, y la página toma el precio de la demo.
+function register(E, id, it, qty, price, nowMs, out) {
+  E.pos[id] = { symbol: it.symbol, side: it.side, lev: it.lev, qty: qty, qty0: qty, page0: it.page0 * qty / it.qty, minQty: it.minQty, prec: it.prec, pricePrec: it.pricePrec, at: nowMs, price: price, margin: it.margin * qty / it.qty };
+  delete E.intent[id]; delete E.failed[id];
+  if (price) out.fills.push({ id: id, kind: "open", price: price, qty: qty, at: nowMs });
+  out.messages.push({ fill: id, title: "Abrí " + (it.side === "short" ? "corto" : "largo") + " x" + it.lev + " en " + it.name, text: "Copié en tu cuenta demo la posición de la página: " + n(qty, Math.min(it.prec, 6)) + " de " + it.symbol + (price ? " a " + px(price) : "") + " (en la página entró a " + px(it.entry) + "), margen aislado. Le pongo un stop en BingX donde se pierde el " + MAX_LOSS * 100 + "% del margen, o el de la página si está más cerca." });
+}
+// Cierre confirmado: se descuenta de lo que se sigue.
+async function closed(E, id, price, qty, part, why, nowMs, out) {
+  const m = E.pos[id], loss = why === "loss";
+  if (part) { m.qty = roundQty(m.qty - qty, m.prec); m.closes = (m.closes || 0) + 1; delete m.close; m.waitClose = false; }
+  else { await cancelOrder(m.symbol, m.stopId, E); delete E.pos[id]; }
+  // Registro de cierres en la demo, para mostrar en la página a qué precio se cerró allá.
+  E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: price, qty: qty, part: part, entry: m.price || null, stop: loss || undefined }]).slice(-150);
+  if (loss) {
+    E.failed[id] = { tries: 0, final: true, stopped: true, why: "la cerré porque perdía más del " + MAX_LOSS * 100 + "% del margen" };
+    if (price || m.pageLast) out.fills.push({ id: id, kind: "exit", price: price || m.pageLast, qty: qty, at: nowMs, why: "Ya perdía más del " + MAX_LOSS * 100 + "% del margen en tu BingX demo y la cerré ahí; la cierro también acá para que la cartera sea idéntica a la demo." });
+    out.messages.push({ fill: id, title: "Cerré " + short(m.symbol) + " en la demo: perdía más del " + MAX_LOSS * 100 + "%", text: "En tu cuenta demo la posición ya perdía más del " + MAX_LOSS * 100 + "% del margen, así que la cerré" + (price ? " a " + px(price) : "") + (m.price ? " (había entrado a " + px(m.price) + ")" : "") + "." });
+    return;
+  }
+  if (price) out.fills.push({ id: id, kind: "close", price: price, qty: qty, at: nowMs });
+  out.messages.push({ fill: id, title: (part ? "Cerré una parte de " : "Cerré ") + short(m.symbol), text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + " en tu cuenta demo" + (price ? " a " + px(price) : "") + (m.price && price ? " (había entrado a " + px(m.price) + ")" : "") + "." });
+}
+// Manda un cierre una sola vez: primero lo anota y, si no se sabe si entró, queda en m.close hasta confirmarlo.
+async function sendClose(E, id, qty, part, why, dual, nowMs, out, save) {
+  const m = E.pos[id];
+  const c = m.close = { cid: ordenes.clientId("c", ["demo", id, m.at, m.closes || 0]), qty: qty, part: part, why: why, at: nowMs };
+  try { await save(); } catch (e) { delete m.close; throw e; } // sin anotarlo no se manda
+  try {
+    const d = await closeOn(m.symbol, m.side, qty, dual, c.cid);
+    await closed(E, id, fillPrice(d), qty, part, why, nowMs, out);
+    return null;
+  } catch (e) {
+    // Con la demo cerrada no se ejecuta nada: un error que contestó BingX es seguro.
+    if (ordenes.noPosition(e) || ordenes.notEntered(e) || (e.bingx && !(await demoOpen(m.symbol, nowMs)))) { delete m.close; m.closes = (m.closes || 0) + 1; return e; }
+    const r = await ordenes.lookup(call, m.symbol, c.cid);
+    if (r.state === "in") await closed(E, id, r.price, r.qty, part, why, nowMs, out);
+    else out.messages.push({ title: "No sé si se cerró " + short(m.symbol) + " en la demo", text: "Mandé el cierre y no recibí la respuesta (" + (e && e.message || e) + "). No lo vuelvo a mandar: sigo consultando. Revisá la posición en tu BingX demo." });
+    return null;
+  }
+}
+
 function n(x, d) { return Number(x).toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }); }
 function px(x) { return "US$" + (x >= 1 ? n(x, 2) : Number(x).toPrecision(4).replace(".", ",")); }
 
@@ -199,23 +255,53 @@ async function step(positions, nowMs) {
   if (!(await enabled())) return out;
   let E = await store.getJSON(KEY);
   if (!E) { E = { since: nowMs, pos: {}, failed: {} }; await store.setJSON(KEY, E); } // desde acá se copian las nuevas
-  E.pos = E.pos || {}; E.failed = E.failed || {};
+  E.pos = E.pos || {}; E.failed = E.failed || {}; E.intent = E.intent || {};
+  const save = function () { return store.setJSON(KEY, E); };
   const futs = (positions || []).filter(function (p) { return p.market === "futuros" && p.perp; });
-  const want = futs.filter(function (p) { return p.openedAt >= E.since && !E.pos[p.id] && !(E.failed[p.id] && E.failed[p.id].final); });
+  const want = futs.filter(function (p) { return p.openedAt >= E.since && !E.pos[p.id] && !E.intent[p.id] && !(E.failed[p.id] && E.failed[p.id].final); });
   const byId = {}; futs.forEach(function (p) { byId[p.id] = p; });
-  const toFix = Object.keys(E.pos).filter(function (id) {
+  const toFixNow = function () { return Object.keys(E.pos).filter(function (id) {
     const m = E.pos[id], p = byId[id];
     if (!p) return true;
     const target = m.qty0 * (p.qty / m.page0);
     return m.qty - target > Math.max(m.minQty || 0, m.qty0 * 0.02);
-  });
+  }); };
+  const unsure = Object.keys(E.intent).length || (E.cancel || []).length || Object.keys(E.pos).some(function (id) { return E.pos[id].close; });
   const restop = Object.keys(E.pos).filter(function (id) { const p = byId[id], m = E.pos[id]; return p && m && (!m.stopId || m.rule !== RULE || (p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9) || (m.stopQty != null && Math.abs(m.stopQty - m.qty) > 1e-12)); });
   const checkGone = Object.keys(E.pos).some(function (id) { return E.pos[id].stopId; }) && nowMs - (E.checkedAt || 0) > 5 * 60000;
-  if (!want.length && !toFix.length && !restop.length && !checkGone) return out;
+  if (!want.length && !toFixNow().length && !restop.length && !checkGone && !unsure) return out;
   let changed = false;
   try {
     const cmap = await contracts();
     const dual = E.dual != null && nowMs - (E.dualAt || 0) < 6 * 3600000 ? E.dual : (E.dual = await dualMode(), E.dualAt = nowMs, E.dual);
+    // Lo que quedó sin confirmar: se pregunta por su identificador, nunca se manda de nuevo.
+    for (const id of Object.keys(E.intent)) {
+      const it = E.intent[id];
+      if (it.nextAt && nowMs < it.nextAt) continue;
+      const r = await ordenes.lookup(call, it.symbol, it.cid);
+      changed = true;
+      if (r.state === "in") register(E, id, it, r.qty, r.price, nowMs, out); // el stop se pone más abajo
+      else if (r.state === "out" || nowMs - it.at > GIVE_UP) {
+        delete E.intent[id];
+        E.failed[id] = { tries: 1, final: true, why: r.state === "out" ? "BingX canceló la orden" : "no pude confirmar si la orden entró" };
+        out.messages.push({ title: "No pude copiar " + it.name, text: r.state === "out" ? "BingX demo canceló la orden sin ejecutarla." : "Pasó un día y no pude confirmar si la orden entró: mirá en tu BingX demo si hay una posición en " + it.symbol + "." });
+      } else if (nowMs - it.at > 10 * 60000) it.nextAt = nowMs + 10 * 60000;
+    }
+    for (const id of Object.keys(E.pos)) {
+      const m = E.pos[id], c = m.close;
+      if (!c) continue;
+      const r = await ordenes.lookup(call, m.symbol, c.cid);
+      if (r.state === "in") { await closed(E, id, r.price, r.qty, c.part, c.why, nowMs, out); changed = true; }
+      else if (r.state === "out") { delete m.close; m.closes = (m.closes || 0) + 1; changed = true; }
+    }
+    if ((E.cancel || []).length) {
+      const pending = E.cancel; E.cancel = []; changed = true;
+      for (const c of pending) {
+        try { await call("DELETE", "/openApi/swap/v2/trade/order", { symbol: c.symbol, orderId: c.id }, true); }
+        catch (e) { if (!ordenes.noPosition(e) && ++c.tries < 30) E.cancel.push(c); }
+      }
+    }
+    const toFix = toFixNow().filter(function (id) { return !E.pos[id].close; });
     // ¿BingX cerró alguna por el stop del 30%? Se deja de seguir (la página sigue igual).
     if (checkGone) {
       E.checkedAt = nowMs; changed = true;
@@ -228,7 +314,7 @@ async function step(positions, nowMs) {
         // ¿La cerró el stop (orden ejecutada) o la cerraste a mano en BingX demo?
         let exitPx = null, byStop = false;
         try { const o = await call("GET", "/openApi/swap/v2/trade/order", { symbol: m.symbol, orderId: m.stopId }, true); const x = o && (o.order || o); if (+(x && x.avgPrice) > 0 && /FILLED/i.test(String(x.status || "FILLED"))) { exitPx = +x.avgPrice; byStop = true; } } catch (e) { exitPx = null; }
-        if (!byStop) { await cancelOrder(m.symbol, m.stopId); const pg = byId[id]; exitPx = pg && pg.last > 0 ? pg.last : null; }
+        if (!byStop) { await cancelOrder(m.symbol, m.stopId, E); const pg = byId[id]; exitPx = pg && pg.last > 0 ? pg.last : null; }
         exitPx = exitPx || m.stopPrice || null;
         delete E.pos[id];
         if (exitPx) out.fills.push({ id: id, kind: "exit", reason: byStop ? "stop" : "orden", price: exitPx, qty: m.qty, at: nowMs, why: byStop
@@ -259,33 +345,48 @@ async function step(positions, nowMs) {
       const qty = roundQty(p.qty, c.prec);
       if (!(qty > 0) || qty < c.minQty) { fail("la cantidad (" + p.qty + ") es menor que el mínimo de BingX (" + c.minQty + ")", true); continue; }
       const notional = qty * p.entry, margin = notional / p.lev;
-      const openMargin = Object.keys(E.pos).reduce(function (s, k) { return s + (E.pos[k].margin || 0) * (E.pos[k].qty / E.pos[k].qty0); }, 0);
+      const openMargin = Object.keys(E.pos).reduce(function (s, k) { return s + (E.pos[k].margin || 0) * (E.pos[k].qty / E.pos[k].qty0); }, 0) + Object.keys(E.intent).reduce(function (s, k) { return s + E.intent[k].margin; }, 0);
       const day = new Date(nowMs - 3 * 3600000).toISOString().slice(0, 10);
       if (E.day !== day) { E.day = day; E.opens = 0; }
       if (!(notional <= MAX_NOTIONAL)) { fail("la posición sería de " + Math.round(notional) + " USDT y el tope es " + MAX_NOTIONAL, true); continue; }
       if (openMargin + margin > MAX_MARGIN) { fail("con esta pasaría de " + MAX_MARGIN + " USDT de margen abierto en la demo", true); continue; }
       if (E.opens >= MAX_OPENS_DAY) { fail("ya abrí " + MAX_OPENS_DAY + " posiciones hoy en la demo", true); continue; }
-      try {
-        const d = await openOn(p.perp, p.side, p.lev, qty, dual);
-        const fp = fillPrice(d);
-        E.pos[p.id] = { symbol: p.perp, side: p.side, lev: p.lev, qty: qty, qty0: qty, page0: p.qty, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, at: nowMs, price: fp, margin: margin };
-        E.opens = (E.opens || 0) + 1;
-        if (fp) out.fills.push({ id: p.id, kind: "open", price: fp, qty: qty, at: nowMs });
-        delete E.failed[p.id]; changed = true;
-        out.messages.push({ fill: p.id, title: "Abrí " + (p.side === "short" ? "corto" : "largo") + " x" + p.lev + " en " + p.symbol, text: "Copié en tu cuenta demo la posición de la página: " + n(qty, Math.min(c.prec, 6)) + " de " + p.perp + (fp ? " a " + px(fp) : "") + " (en la página entró a " + px(p.entry) + "), margen aislado. Le pongo un stop en BingX donde se pierde el " + MAX_LOSS * 100 + "% del margen, o el de la página si está más cerca." });
-      } catch (e) {
-        // Mercado cerrado o contrato suspendido (los perpetuos de la mayoría de las acciones siguen el horario de Wall
-        // Street): no cuenta como intento; se vuelve a probar cada minuto hasta que abra, por hasta 5 días.
-        const msg = String(e && e.message || e);
-        if (CLOSED.test(msg)) await store.setJSON("radar:espejo:cerrado:" + p.perp, { at: nowMs, msg: msg.slice(0, 120) }, 7 * 86400000).catch(function () {});
-        if (CLOSED.test(msg) && nowMs - p.openedAt < WAIT_MAX) wait(msg);
+      // No se abrió. Mercado cerrado o contrato suspendido (los perpetuos de la mayoría de las acciones siguen el horario
+      // de Wall Street): no cuenta como intento; se vuelve a probar cada minuto hasta que abra, por hasta 5 días.
+      const rejected = async function (e) {
+        const msg = String(e && e.message || e), shut = ordenes.marketClosed(e);
+        if (shut) await store.setJSON("radar:espejo:cerrado:" + p.perp, { at: nowMs, msg: msg.slice(0, 120) }, 7 * 86400000).catch(function () {});
+        if (shut && nowMs - p.openedAt < WAIT_MAX) wait(msg);
         else fail(msg);
+      };
+      try { await prepare(p.perp, p.side, p.lev, dual); } catch (e) { await rejected(e); continue; }
+      const it = { cid: ordenes.clientId("o", ["demo", p.id]), symbol: p.perp, name: p.symbol, side: p.side, lev: p.lev, qty: qty, page0: p.qty, entry: p.entry, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, margin: margin, at: nowMs };
+      // Primero se anota la intención. Si no se puede guardar, no se abre.
+      E.intent[p.id] = it; E.opens = (E.opens || 0) + 1;
+      try { await save(); } catch (e) { delete E.intent[p.id]; E.opens--; out.error = "BingX demo: no pude guardar antes de abrir " + p.symbol + ", no la abro (" + (e && e.message || e) + ")"; break; }
+      let filled = null;
+      try {
+        const d = await openOn(p.perp, p.side, qty, dual, it.cid);
+        filled = { qty: qty, price: fillPrice(d) };
+      } catch (e) {
+        if (ordenes.notEntered(e)) { delete E.intent[p.id]; E.opens--; changed = true; await rejected(e); continue; }
+        const r = await ordenes.lookup(call, p.perp, it.cid);
+        if (r.state === "in") filled = r;
+        else {
+          E.failed[p.id] = { tries: 1, why: "no sé si la orden entró" }; changed = true;
+          out.messages.push({ title: "No sé si se abrió " + p.symbol + " en la demo", text: "Mandé la orden y no recibí la respuesta (" + (e && e.message || e) + "). No la vuelvo a mandar: sigo consultando." });
+          continue;
+        }
       }
+      register(E, p.id, it, filled.qty, filled.price, nowMs, out);
+      changed = true;
+      // Se guarda antes del stop; el último guardado, al final, deja anotado el stop.
+      await save().catch(function (e) { out.error = "BingX demo, guardar " + p.symbol + ": " + (e && e.message || e); });
     }
     // Stops: el que falta, el de la regla nueva o el que movió la página.
     for (const id of Object.keys(E.pos)) {
       const m = E.pos[id], p = byId[id];
-      if (!p || toFix.indexOf(id) >= 0) continue;
+      if (!p || m.close || toFix.indexOf(id) >= 0) continue;
       const pageChanged = p.stop > 0 && Math.abs((m.pageStop || 0) - p.stop) > 1e-9;
       const qtyChanged = m.stopQty != null && Math.abs(m.stopQty - m.qty) > 1e-12;
       if (m.stopTryAt && nowMs < m.stopTryAt) continue; // BingX limita los pedidos con error: se espera antes de reintentar
@@ -295,18 +396,16 @@ async function step(positions, nowMs) {
       // Ya pierde el 30% o más (por ejemplo, una que estaba abierta antes de la regla): se cierra ahora.
       if (!st.page && p.last > 0 && (m.side === "short" ? p.last >= stopPrice : p.last <= stopPrice)) {
         try {
-          const d = await closeOn(m.symbol, m.side, m.qty, dual), fp = fillPrice(d);
-          await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; changed = true;
-          E.failed[id] = { tries: 0, final: true, stopped: true, why: "la cerré porque perdía más del " + MAX_LOSS * 100 + "% del margen" };
-          E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: fp, qty: m.qty, part: false, entry: m.price || null, stop: true }]).slice(-150);
-          out.fills.push({ id: id, kind: "exit", price: fp || p.last, qty: m.qty, at: nowMs, why: "Ya perdía más del " + MAX_LOSS * 100 + "% del margen en tu BingX demo y la cerré ahí; la cierro también acá para que la cartera sea idéntica a la demo." });
-          out.messages.push({ fill: id, title: "Cerré " + p.symbol + " en la demo: perdía más del " + MAX_LOSS * 100 + "%", text: "En tu cuenta demo la posición ya perdía más del " + MAX_LOSS * 100 + "% del margen, así que la cerré" + (fp ? " a " + px(fp) : "") + (m.price ? " (había entrado a " + px(m.price) + ")" : "") + "." });
-        } catch (e) { if (!m.lossErr) out.error = "BingX demo, cierre por pérdida de " + p.symbol + ": " + (e && e.message || e); m.lossErr = (m.lossErr || 0) + 1; changed = true; }
+          m.pageLast = p.last;
+          const e = await sendClose(E, id, m.qty, false, "loss", dual, nowMs, out, save);
+          changed = true;
+          if (e) { if (!m.lossErr) out.error = "BingX demo, cierre por pérdida de " + p.symbol + ": " + (e && e.message || e); m.lossErr = (m.lossErr || 0) + 1; }
+        } catch (e) { out.error = "BingX demo, cierre por pérdida de " + p.symbol + ": " + (e && e.message || e); }
         continue;
       }
       try {
-        const newId = await placeStop(m.symbol, m.side, stopPrice, dual, m.qty);
-        if (m.stopId) await cancelOrder(m.symbol, m.stopId);
+        const newId = await ensureStop(E, m, stopPrice, dual);
+        if (m.stopId && m.stopId !== newId) await cancelOrder(m.symbol, m.stopId, E);
         const moved = !!m.stopId;
         const samePx = moved && Math.abs((m.stopPrice || 0) - stopPrice) < 1e-12;
         m.stopId = newId; m.stopPrice = stopPrice; m.pageStop = p.stop || 0; m.rule = RULE; m.stopQty = m.qty; m.stopErrMsg = null; m.stopErr = 0; m.stopTryAt = 0; changed = true;
@@ -321,26 +420,18 @@ async function step(positions, nowMs) {
       const m = E.pos[id], p = byId[id];
       const target = p ? roundQty(m.qty0 * (p.qty / m.page0), m.prec) : 0;
       const qty = p ? roundQty(m.qty - target, m.prec) : m.qty;
-      try {
-        const d = await closeOn(m.symbol, m.side, qty, dual);
-        const fp = fillPrice(d);
-        if (p) { m.qty = roundQty(m.qty - qty, m.prec); m.waitClose = false; E.pos[id] = m; } else { await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; }
-        if (fp) out.fills.push({ id: id, kind: "close", price: fp, qty: qty, at: nowMs });
-        // Registro de cierres en la demo, para mostrar en la página a qué precio se cerró allá.
-        E.log = (E.log || []).concat([{ posId: id, at: nowMs, price: fp, qty: qty, part: !!p, entry: m.price || null }]).slice(-150);
-        changed = true;
-        out.messages.push({ fill: id, title: (p ? "Cerré una parte de " : "Cerré ") + m.symbol.replace(/^NCSK|2USD-USDT$|-USDT$/g, ""), text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + " en tu cuenta demo" + (fp ? " a " + px(fp) : "") + (m.price && fp ? " (había entrado a " + px(m.price) + ")" : "") + "." });
-      } catch (e) {
-        // Con la demo cerrada, cualquier error es de horario: se espera a que abra y se vuelve a probar cada minuto.
-        const demoClosed = !(await demoOpen(m.symbol, nowMs));
-        // Si BingX dice que no hay posición (por ejemplo, la liquidó antes), se deja de seguir.
-        if (!demoClosed && /position|posición|not exist|no position|insufficient/i.test(String(e && e.message))) { await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; changed = true; out.messages.push({ title: "Dejé de seguir " + m.symbol, text: "BingX demo ya no tenía esa posición (" + e.message + "); puede que la haya liquidado antes que la página." }); }
-        else if (demoClosed || CLOSED.test(String(e && e.message))) {
-          await store.setJSON("radar:espejo:cerrado:" + m.symbol, { at: nowMs, msg: String(e.message).slice(0, 120) }, 7 * 86400000).catch(function () {});
-          if (!m.waitClose) { m.waitClose = true; changed = true; out.messages.push({ title: "Espero la apertura para cerrar " + m.symbol, text: "En la página ya la cerré, pero la cuenta demo de BingX no deja operar " + m.symbol + " ahora (" + e.message + "). La cierro en tu cuenta demo apenas abra el mercado." }); }
-        }
-        else { m.errors = (m.errors || 0) + 1; changed = true; out.error = "BingX demo: " + (e && e.message || e); }
+      const e = await sendClose(E, id, qty, !!p, "page", dual, nowMs, out, save);
+      changed = true;
+      if (!e) continue;
+      // Con la demo cerrada, cualquier error es de horario: se espera a que abra y se vuelve a probar cada minuto.
+      const demoClosed = !(await demoOpen(m.symbol, nowMs));
+      // Si BingX dice que no hay posición (por ejemplo, la liquidó antes), se deja de seguir.
+      if (!demoClosed && ordenes.noPosition(e)) { await cancelOrder(m.symbol, m.stopId, E); delete E.pos[id]; out.messages.push({ title: "Dejé de seguir " + m.symbol, text: "BingX demo ya no tenía esa posición (" + e.message + "); puede que la haya liquidado antes que la página." }); }
+      else if (demoClosed || ordenes.marketClosed(e)) {
+        await store.setJSON("radar:espejo:cerrado:" + m.symbol, { at: nowMs, msg: String(e.message).slice(0, 120) }, 7 * 86400000).catch(function () {});
+        if (!m.waitClose) { m.waitClose = true; out.messages.push({ title: "Espero la apertura para cerrar " + m.symbol, text: "En la página ya la cerré, pero la cuenta demo de BingX no deja operar " + m.symbol + " ahora (" + e.message + "). La cierro en tu cuenta demo apenas abra el mercado." }); }
       }
+      else { m.errors = (m.errors || 0) + 1; out.error = "BingX demo: " + (e && e.message || e); }
     }
   } catch (e) { out.error = "BingX demo: " + String(e && e.message || e); }
   if (changed) await store.setJSON(KEY, E);
