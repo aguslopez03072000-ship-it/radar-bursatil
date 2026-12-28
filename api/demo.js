@@ -44,7 +44,7 @@ module.exports = async function handler(req, res) {
             await real.setSettings({ floor: v }); return res.status(200).json({ ok: true, info: await real.info() });
           }
           if (body.action === "bingxreal-cartera") return res.status(200).json(Object.assign({ ok: true }, await real.cartera()));
-          if (body.action === "bingxreal-cerrar") { if (body.confirm !== "si") return res.status(400).json({ ok: false, error: "Falta confirmar." }); const r = await real.closeAll(); return res.status(200).json({ ok: true, closed: r.closed, errors: r.errors, info: await real.info() }); }
+          if (body.action === "bingxreal-cerrar") { if (body.confirm !== "si") return res.status(400).json({ ok: false, error: "Falta confirmar." }); const r = await real.closeAll(); return res.status(200).json({ ok: true, closed: r.closed, names: r.names, errors: r.errors, warnings: r.warnings, paused: r.paused, info: await real.info() }); }
           if (body.action === "bingxreal-estado") return res.status(200).json({ ok: true, info: await real.info() });
           if (body.action === "bingxreal-borrar") { await real.disconnect(); return res.status(200).json({ ok: true, info: await real.info() }); }
           if (body.action === "bingxreal-frenar") { await real.setSettings({ paused: true, pausedWhy: "lo frenaste desde la página" }); return res.status(200).json({ ok: true, info: await real.info() }); }

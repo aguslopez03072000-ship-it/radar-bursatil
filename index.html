@@ -2294,7 +2294,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       all.addEventListener("click", function () {
         if (!(BR.arm && Date.now() - BR.arm < 8000)) { BR.arm = Date.now(); renderBr("¿Seguro? Cierra a mercado todas las posiciones copiadas y frena la copia. Tocá de nuevo en los próximos 8 segundos."); return; }
         BR.arm = 0;
-        brAct("bingxreal-cerrar", function (j) { return "Cerré " + j.closed + (j.closed === 1 ? " posición" : " posiciones") + " y frené la copia." + (j.errors && j.errors.length ? " No pude con: " + j.errors.join("; ") + "." : ""); }, { confirm: "si" });
+        brAct("bingxreal-cerrar", function (j) { return "Cerré " + j.closed + (j.closed === 1 ? " posición" : " posiciones") + (j.names && j.names.length ? " (" + j.names.join(", ") + ")" : "") + (j.paused === false ? "." : " y frené la copia.") + (j.errors && j.errors.length ? " No pude con: " + j.errors.join("; ") + "." : "") + (j.warnings && j.warnings.length ? " ⚠️ " + j.warnings.join("; ") + "." : ""); }, { confirm: "si" });
       });
       var fr = el("button", null, "Freno: " + nf(0).format(I.floor) + " USDT"); fr.type = "button";
       fr.addEventListener("click", function () { var v = window.prompt("Si la cuenta baja de este monto (en USDT), no abro nada más:", String(I.floor)); if (v == null) return; brAct("bingxreal-freno", function (j) { return "Freno en " + nf(0).format(j.info.floor) + " USDT." + (j.info.floor === 0 ? " Ojo: con 0 no frena nunca." : ""); }, { floor: v }); });

@@ -324,7 +324,7 @@ async function command(text, site) {
   if (cmd === "cerrarreal") {
     if (!/^(si|sí)$/i.test(args[0] || "")) return { text: "Esto cierra YA, a precio de mercado, todas las posiciones que copié en tu BingX real, y frena la copia. Si estás seguro, mandá: /cerrarreal si" };
     const r = await real.closeAll();
-    return { text: esc("Cerré " + r.closed + (r.closed === 1 ? " posición" : " posiciones") + " y frené la copia." + (r.errors.length ? "\nNo pude cerrar: " + r.errors.join("; ") + ". Cerralas desde la app de BingX." : "")) };
+    return { text: esc("Cerré " + r.closed + (r.closed === 1 ? " posición" : " posiciones") + (r.names.length ? " (" + r.names.join(", ") + ")" : "") + (r.paused ? " y frené la copia." : ".") + (r.errors.length ? "\nNo pude cerrar: " + r.errors.join("; ") + ". Cerralas desde la app de BingX." : "") + (r.warnings.length ? "\n⚠️ " + r.warnings.join("; ") + "." : "")) };
   }
 
   if (cmd === "bingxdemo") {

@@ -23,6 +23,7 @@
 
 const crypto = require("crypto");
 const store = require("./_store");
+const tg = require("./_telegram");
 const stops = require("./_stops");
 const candado = require("./_candado");
 const ordenes = require("./_ordenes");
@@ -48,6 +49,16 @@ const RULE = "loss30";                // si cambia la regla, se vuelven a poner 
 const DEFAULT_FLOOR = 100;           // USDT
 const GIVE_UP = 86400000;            // cuánto se sigue preguntando por una apertura sin confirmar
 
+// ---------- uno por vez ----------
+// step() y closeAll() corren en el mismo proceso y cambian el mismo estado: nunca a la vez.
+let queue = Promise.resolve();
+function exclusive(fn) { const run = queue.then(fn); queue = run.catch(function () {}); return run; }
+let halted = null;      // "cerrar todo" pidió frenar: vale aunque la memoria no lo haya podido guardar
+let haltSaved = false;  // ese freno ya quedó en la memoria
+let known = null;       // último estado leído, por si la memoria no responde
+let pending = null;     // estado que "cerrar todo" no pudo guardar
+let SLOW_MS = 10000;    // desde cuándo se avisa que "cerrar todo" está esperando
+
 // ---------- clave (cifrada, igual que la de la demo pero con otra llave) ----------
 let credCache = { at: 0, c: null };
 function boxKey() { return crypto.createHash("sha256").update("real|" + (process.env.TELEGRAM_TOKEN || "") + "|" + (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || "")).digest(); }
@@ -65,14 +76,24 @@ async function conf() {
   if (!store.enabled()) return { key: "", secret: "" };
   if (Date.now() - credCache.at > 60000) {
     let c = null;
-    try { const b = await store.getJSON(CRED); c = b ? Object.assign(unseal(b), { at: b.at }) : null; } catch (e) { c = null; }
+    try { const b = await store.getJSON(CRED); c = b ? Object.assign(unseal(b), { at: b.at }) : null; }
+    catch (e) { c = credCache.c; } // si la memoria no responde, sigue la clave ya leída: "cerrar todo" tiene que poder
     credCache = { at: Date.now(), c: c };
   }
   return credCache.c || { key: "", secret: "" };
 }
 async function enabled() { const c = await conf(); return !!(c.key && c.secret) && store.enabled(); }
-async function settings() { const s = (await store.getJSON(CONF).catch(function () { return null; })) || {}; return { paused: !!s.paused, floor: s.floor != null ? +s.floor : DEFAULT_FLOOR, pausedWhy: s.pausedWhy || null }; }
-async function setSettings(patch) { const s = (await store.getJSON(CONF).catch(function () { return null; })) || {}; await store.setJSON(CONF, Object.assign(s, patch)); return settings(); }
+async function settings() {
+  const s = (await store.getJSON(CONF).catch(function () { return null; })) || {};
+  return { paused: !!s.paused || !!halted, floor: s.floor != null ? +s.floor : DEFAULT_FLOOR, pausedWhy: s.pausedWhy || halted };
+}
+// Si no se puede leer, no se escribe: pisaría el freno en USDT con el de fábrica.
+async function setSettings(patch) {
+  const s = (await store.getJSON(CONF)) || {};
+  await store.setJSON(CONF, Object.assign(s, patch));
+  if (patch.paused === false) halted = null;
+  return settings();
+}
 
 function parseBig(text) { return JSON.parse(String(text).replace(/([:\[,]\s*)(\d{16,})(?=\s*[,\}\]])/g, '$1"$2"')); }
 async function call(method, path, params, signed, creds) {
@@ -284,12 +305,20 @@ async function dayBrake(E, equity, nowMs, messages) {
 
 // ---------- cada minuto ----------
 // positions: posiciones abiertas de la página; pageEquity: valor de la cartera de la página.
-async function step(positions, pageEquity, nowMs) {
+function step(positions, pageEquity, nowMs) { return exclusive(function () { return stepNow(positions, pageEquity, nowMs); }); }
+async function stepNow(positions, pageEquity, nowMs) {
   const out = { messages: [], error: null };
   if (!(await enabled())) return out;
+  // Lo que "cerrar todo" no pudo guardar va primero; hasta que entre no se hace nada.
+  if (pending) {
+    try { await store.setJSON(KEY, pending); pending = null; }
+    catch (e) { out.error = "BingX real, no pude guardar lo que cerraste: " + (e && e.message || e); return out; }
+  }
+  if (halted && !haltSaved) await setSettings({ paused: true, pausedWhy: halted }).then(function () { haltSaved = true; }, function () {});
   let E = await store.getJSON(KEY);
   if (!E) { E = { since: nowMs, pos: {}, failed: {} }; await store.setJSON(KEY, E); }
   E.pos = E.pos || {}; E.failed = E.failed || {}; E.intent = E.intent || {};
+  known = E;
   const save = function () { return store.setJSON(KEY, E); };
   const S = await settings();
   const futs = (positions || []).filter(function (p) { return p.market === "futuros" && p.perp; });
@@ -442,6 +471,12 @@ async function step(positions, pageEquity, nowMs) {
       // Primero se anota la intención. Si no se puede guardar, no se abre.
       E.intent[p.id] = it; E.opens = (E.opens || 0) + 1;
       try { await save(); } catch (e) { delete E.intent[p.id]; E.opens--; out.error = "BingX real: no pude guardar antes de abrir " + p.symbol + ", no la abro (" + (e && e.message || e) + ")"; break; }
+      // El freno se mira otra vez justo antes de mandar: pueden haber frenado mientras tanto.
+      if ((await settings()).paused) {
+        delete E.intent[p.id]; E.opens--; S.paused = true;
+        want.filter(function (q) { return !E.pos[q.id] && !(E.failed[q.id] && E.failed[q.id].final); }).forEach(function (q) { E.failed[q.id] = { tries: 0, final: true, why: q.symbol + " se abrió en la página mientras la copia estaba frenada" }; });
+        break;
+      }
       let filled = null;
       try {
         const d = await openOn(p.perp, p.side, qty, dual, it.cid);
@@ -535,34 +570,58 @@ async function status() {
 }
 // /cerrarreal: cierra todas las posiciones que copió y cancela sus stops (no toca otras posiciones de la cuenta).
 async function closeAll() {
-  if (!(await enabled())) return { closed: 0, errors: ["no hay clave real conectada"] };
-  const E = (await store.getJSON(KEY)) || { pos: {} };
-  E.pos = E.pos || {}; E.failed = E.failed || {};
+  if (!(await enabled())) return { closed: 0, names: [], errors: ["no hay clave real conectada, o no pude leerla"], warnings: [], paused: false };
+  const why = "cerraste todo a mano";
+  halted = why; haltSaved = false; // antes de cualquier espera: la revisión en curso no abre nada más
+  const pause = function () { return setSettings({ paused: true, pausedWhy: why }).then(function () { return haltSaved = true; }, function () { return false; }); };
+  await pause();
+  let notice = null;
+  const timer = setTimeout(function () {
+    const cfg = tg.config();
+    if (cfg.token && cfg.chat) notice = tg.send(cfg.token, cfg.chat, "real", "Cerrar todo está esperando", "Hay una revisión en curso y la espero para no pisarnos. La copia ya no abre nada: cierro apenas termine. Si es urgente, cerrá desde la app de BingX.", null).catch(function () {});
+  }, SLOW_MS);
+  const result = await exclusive(function () { clearTimeout(timer); return closeNow(); });
+  await notice;
+  // La memoria pudo haber vuelto mientras se cerraba.
+  if (!haltSaved) await pause();
+  if (!haltSaved) result.warnings.push("no pude frenar la copia en la memoria. No abro nada más mientras el radar siga prendido; si se reinicia, frenala de nuevo");
+  result.paused = haltSaved;
+  return result;
+}
+async function closeNow() {
+  const names = [], errors = [], warnings = [];
+  const out = function () { return { closed: names.length, names: names, errors: errors, warnings: warnings }; };
+  // Se lee de nuevo: la revisión que se esperó pudo haber abierto algo.
+  let E = pending, unsaved = false;
+  if (!E) {
+    try { E = (await store.getJSON(KEY)) || { pos: {} }; }
+    catch (e) { E = known; warnings.push(E ? "la memoria no responde: cierro lo último que tenía anotado, revisá en BingX que no quede nada" : "la memoria no responde y no sé qué posiciones sigo: cerralas desde la app de BingX"); }
+  }
+  if (!E) return out();
+  E.pos = E.pos || {}; E.failed = E.failed || {}; known = E;
   const dual = E.dual != null ? E.dual : await dualMode();
-  let count = 0, unsaved = false; const errors = [];
   // Es el botón de emergencia: si no se puede guardar, el cierre se manda igual. El identificador no cambia, así que
   // BingX no lo ejecuta dos veces.
-  const save = function () { return store.setJSON(KEY, E).catch(function () { unsaved = true; }); };
+  const save = function () { return store.setJSON(KEY, E).then(function () { pending = null; unsaved = false; }, function () { pending = E; unsaved = true; }); };
   for (const id of Object.keys(E.pos)) {
     const m = E.pos[id], name = nice(m.symbol);
     try {
       // Si ya había un cierre sin confirmar, primero se averigua qué pasó con ese.
       if (m.close) {
         const c = m.close, r = await ordenes.lookup(call, m.symbol, c.cid);
-        if (r.state === "in") { await closed(E, id, r.price, r.qty, c.part, c.why, Date.now(), []); if (!E.pos[id]) { count++; continue; } }
+        if (r.state === "in") { await closed(E, id, r.price, r.qty, c.part, c.why, Date.now(), []); if (!E.pos[id]) { names.push(name); continue; } }
         else if (r.state === "out") { delete m.close; m.closes = (m.closes || 0) + 1; }
         else { errors.push(name + ": hay un cierre sin confirmar y no mando otro. Revisalo en BingX"); continue; }
       }
       const e = await sendClose(E, id, m.qty, false, "all", dual, Date.now(), [], save);
-      if (!E.pos[id]) count++;
+      if (!E.pos[id]) names.push(name);
       else errors.push(name + ": " + (e ? e.message || e : "no sé si se cerró y no mando otro. Sigo consultando: revisalo en BingX"));
     } catch (e) { errors.push(name + ": " + (e && e.message || e)); }
   }
   Object.keys(E.intent || {}).forEach(function (id) { errors.push(nice(E.intent[id].symbol) + ": no sé si la apertura entró, revisalo en BingX"); });
   await save();
-  if (unsaved) errors.push("no pude guardar el estado: revisá las posiciones en BingX");
-  await setSettings({ paused: true, pausedWhy: "cerraste todo a mano" });
-  return { closed: count, errors: errors };
+  if (unsaved) warnings.push("no pude guardar el estado: revisá las posiciones en BingX");
+  return out();
 }
 // Saldo cada 30 minutos, para el gráfico de la pestaña Real.
 const HIST = "radar:real:hist";
@@ -774,3 +833,5 @@ function pc(x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + n(Math.abs(x), 1) +
 function sg(x) { return (x > 0 ? "+" : x < 0 ? "−" : "") + usdt(Math.abs(x)); }
 
 module.exports = { dayLossOf: dayLossOf, audit: audit, daily: daily, enabled: enabled, step: step, status: status, connect: connect, disconnect: disconnect, closeAll: closeAll, settings: settings, setSettings: setSettings, viewInfo: viewInfo, info: info, cartera: cartera, bench: bench, benchView: benchView, snapshot: snapshot, permIssues: permIssues, DEFAULT_FLOOR: DEFAULT_FLOOR };
+// Solo para las pruebas.
+module.exports._test = { slowMs: function (ms) { SLOW_MS = ms; }, reset: function () { halted = null; haltSaved = false; known = null; pending = null; SLOW_MS = 10000; queue = Promise.resolve(); credCache = { at: 0, c: null }; } };

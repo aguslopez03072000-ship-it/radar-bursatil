@@ -10,6 +10,7 @@ net.Socket.prototype.connect = function () { throw new Error("Las pruebas no pue
 process.env.KV_REST_API_URL = "https://memoria.prueba";
 process.env.KV_REST_API_TOKEN = "token-de-prueba";
 process.env.TELEGRAM_TOKEN = "bot-de-prueba";
+process.env.TELEGRAM_CHAT_ID = "1";
 process.env.BINGX_DEMO_KEY = "clave-simulada-demo-000";
 process.env.BINGX_DEMO_SECRET = "secreto-simulado-demo-000";
 
@@ -17,9 +18,10 @@ let ahora = Date.parse("2027-01-04T15:00:00Z");
 Date.now = function () { return ahora; };
 
 // ---------- memoria simulada ----------
-let db = new Map(), noGuarda = null; // noGuarda(clave) -> true: falla ese guardado
+let db = new Map(), caida = false, telegram = [], pausa = null, noGuarda = null; // noGuarda(clave) -> true: falla ese guardado
 function redis(c) {
   const [op, key, ...a] = c;
+  if (caida) throw new Error("memoria caída");
   if (op === "GET") return db.has(key) ? db.get(key) : null;
   if (op === "SET") { if (noGuarda && noGuarda(key)) throw new Error("memoria caída"); if (a.includes("NX") && db.has(key)) return null; db.set(key, a[0]); return "OK"; }
   if (op === "DEL") return db.delete(key) ? 1 : 0;
@@ -72,9 +74,12 @@ function contestar(method, path, q) {
   return ok({ order: { orderId: orderId, avgPrice: q.type === "MARKET" ? "100" : "0" } });
 }
 
+// pausa(camino, pedido) -> promesa: deja un pedido a BingX en espera hasta que se suelte.
 global.fetch = async function (url, opts) {
   const u = new URL(url);
   let body;
+  if (u.host === "api.telegram.org") { telegram.push(JSON.parse(opts.body).text); return { ok: true, status: 200, json: async function () { return { ok: true, result: {} }; }, text: async function () { return "{}"; } }; }
+  if (pausa) await pausa(u.pathname, opts.method, Object.fromEntries(u.searchParams));
   if (u.host === "memoria.prueba") body = { result: redis(JSON.parse(opts.body)) };
   else if (/^open-api(-vst)?\.bingx\.(com|pro)$/.test(u.host)) body = contestar(opts.method || "GET", u.pathname, Object.fromEntries(u.searchParams));
   else throw new Error("Las pruebas no pueden salir a la red: " + u.host);
@@ -93,7 +98,7 @@ const cuentas = [
 cuentas.forEach(function (c) {
   let mensajes;
   async function empezar() {
-    db = new Map(); noGuarda = null; b = nuevoBingx(); mensajes = [];
+    db = new Map(); noGuarda = null; caida = false; pausa = null; telegram = []; real._test.reset(); b = nuevoBingx(); mensajes = [];
     ahora += 3600000 * 30; // cada prueba en otro día
     await c.preparar();
     ahora += 60000;
@@ -269,7 +274,7 @@ cuentas.forEach(function (c) {
   caso("cerrar todo: manda un identificador y deja la posición cerrada, sin reabrirla", async function () {
     const p = await abierta();
     const r = await real.closeAll();
-    assert.deepEqual(r, { closed: 1, errors: [] });
+    assert.deepEqual(r, { closed: 1, names: ["AAA"], errors: [], warnings: [], paused: true });
     assert.match(b.cierres[0].clientOrderId, /^[a-z0-9]{1,40}$/);
     await real.setSettings({ paused: false, pausedWhy: null });
     await minutos([p], 3);
@@ -279,7 +284,7 @@ cuentas.forEach(function (c) {
   caso("cerrar todo con la respuesta perdida: consulta y lo da por cerrado", async function () {
     await abierta(); b.falla = venta("perdida");
     const r = await real.closeAll();
-    assert.deepEqual(r, { closed: 1, errors: [] });
+    assert.deepEqual(r, { closed: 1, names: ["AAA"], errors: [], warnings: [], paused: true });
     assert.equal(b.cierres.length, 1);
     assert.equal(b.stops.length, 0);
   });
@@ -303,6 +308,94 @@ cuentas.forEach(function (c) {
     const r = await real.closeAll();
     assert.equal(b.cierres.length, 1);
     assert.equal(r.closed, 1);
-    assert.match(r.errors.join(), /no pude guardar/);
+    assert.match(r.warnings.join(), /no pude guardar/);
+  });
+
+  // ---------- cerrar todo mientras corre la revisión ----------
+  // Deja en espera el primer pedido que cumpla "cuando". frenado se cumple al llegar ahí; soltar() lo deja seguir.
+  function trabar(cuando) {
+    let soltar, llegar, usado = false;
+    const frenado = new Promise(function (r) { llegar = r; }), libre = new Promise(function (r) { soltar = r; });
+    pausa = function (path, method, q) { if (!usado && cuando(path, method, q)) { usado = true; llegar(); return libre; } };
+    return { frenado: frenado, soltar: soltar };
+  }
+  const compra = function (path, method, q) { return method === "POST" && q.type === "MARKET" && q.side === "BUY"; };
+  const antesDeComprar = function (path) { return path === "/openApi/swap/v2/trade/leverage"; };
+  const otra = function (p) { return Object.assign({}, p, { id: "p2", openedAt: ahora }); };
+  const despacio = function () { return new Promise(function (r) { setTimeout(r, 40); }); };
+  function nadaAbierto(compras) {
+    assert.equal(b.compras.length, compras, "compras");
+    assert.equal(b.cierres.length, compras, "cierres");
+    assert.deepEqual(b.stops, []);
+    assert.deepEqual(estado().pos, {});
+  }
+
+  caso("cerrar todo mientras se está abriendo: espera, cierra también la nueva y avisa que espera", async function () {
+    const p = await abierta(), t = trabar(compra); real._test.slowMs(5);
+    const revision = real.step([p, otra(p)], 2000, ahora);
+    await t.frenado;
+    const cierre = real.closeAll();
+    await despacio();
+    assert.equal(b.cierres.length, 0); // todavía está esperando
+    assert.match(telegram.join(), /está esperando/);
+    t.soltar();
+    await revision;
+    const r = await cierre;
+    assert.equal(r.closed, 2);
+    assert.equal(r.paused, true);
+    nadaAbierto(2);
+    await minutos([p, otra(p)], 3);
+    assert.equal(b.compras.length, 2);
+  });
+
+  caso("cerrar todo justo antes de la compra: la revisión ya no abre", async function () {
+    const p = await abierta(), t = trabar(antesDeComprar);
+    const revision = real.step([p, otra(p)], 2000, ahora);
+    await t.frenado;
+    const cierre = real.closeAll();
+    await despacio();
+    t.soltar();
+    await revision;
+    assert.equal((await cierre).closed, 1);
+    nadaAbierto(1);
+    assert.deepEqual(estado().intent, {});
+  });
+
+  caso("frenar mientras corre la revisión: no abre", async function () {
+    const p = await abierta(), t = trabar(antesDeComprar);
+    const revision = real.step([p, otra(p)], 2000, ahora);
+    await t.frenado;
+    await real.setSettings({ paused: true, pausedWhy: "lo frenaste con /frenar" });
+    t.soltar();
+    await revision;
+    assert.equal(b.compras.length, 1);
+    assert.equal(estado().failed.p2.final, true);
+  });
+
+  caso("memoria que no guarda: dice qué cerró, avisa que no frenó, no abre y frena cuando vuelve", async function () {
+    const p = await abierta(); noGuarda = function () { return true; };
+    const r = await real.closeAll();
+    assert.deepEqual(r.names, ["AAA"]);
+    assert.equal(r.paused, false);
+    assert.match(r.warnings.join(), /no pude frenar/);
+    await minutos([p, otra(p)], 3);
+    assert.equal(b.compras.length, 1);
+    noGuarda = null;
+    await minutos([p, otra(p)], 3);
+    assert.equal(JSON.parse(db.get("radar:real:conf")).paused, true);
+    nadaAbierto(1);
+  });
+
+  caso("memoria caída del todo: cierra lo último anotado y después no abre ni reabre", async function () {
+    const p = await abierta(); ahora += 120000; caida = true; // la clave guardada en el proceso ya venció
+    const r = await real.closeAll();
+    assert.deepEqual(r.names, ["AAA"]);
+    assert.equal(r.paused, false);
+    assert.match(r.warnings.join(), /no pude frenar/);
+    await minutos([p, otra(p)], 3);
+    caida = false;
+    await minutos([p, otra(p)], 3);
+    nadaAbierto(1);
+    assert.equal(JSON.parse(db.get("radar:real:conf")).paused, true);
   });
 });
