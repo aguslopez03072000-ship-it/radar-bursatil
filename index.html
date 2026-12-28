@@ -3114,7 +3114,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     var day = todayAR().toISOString().slice(0, 10);
     var mvKeys = (state.movers && state.movers.ok ? state.movers.items : []).filter(function (m) { return onBingx(m.futures); }).map(function (m) { return "L|" + m.symbol + "|" + day; })
       .concat(((state.ext && state.ext.alerts) || []).filter(function (x) { return onBingx(x.futures); }).map(function (x) { return "E|" + x.symbol + "|" + day; }));
-    var sgKeys = breaks.map(function (b) { return "B|" + b.ticker + "|" + b.dir + "|" + day; });
+    // En Señales suman solo las rupturas con volumen fuerte (1,5 veces el promedio o más); las demás quedan en la lista.
+    var sgKeys = breaks.filter(function (b) { return b.relVol != null && b.relVol >= 1.5; }).map(function (b) { return "B|" + b.ticker + "|" + b.dir + "|" + day; });
     BADGE.movimientos = mvKeys; BADGE.senales = sgKeys;
     var cur = currentView();
     if (cur === "movimientos" || cur === "senales") markSeen(cur);
