@@ -32,6 +32,13 @@ function meta(html, names) {
   return null;
 }
 
+// Algunas notas (por ejemplo las de agencias en Infobae) no tienen foto y comparten el logo del diario o una imagen de
+// relleno. Eso cuenta como "sin foto", así la tarjeta grande queda para una nota con foto de verdad.
+const RELLENO = /(^|[\/_.-])(logos?|logotipo|fallback|placeholder|no-?image|sin-?(imagen|foto)|default-?(image|img|share|og|social)|(og|share|social)-?default)(?=[\/_.-]|\d|$)/i;
+function esRelleno(url) {
+  try { return RELLENO.test(decodeURIComponent(new URL(url).pathname)); } catch (e) { return false; }
+}
+
 async function preview(link) {
   try {
     const r = await fetch(link.url, { headers: { "User-Agent": UA, Accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(6000) });
@@ -40,6 +47,7 @@ async function preview(link) {
     let image = meta(html, ["og:image:secure_url", "og:image", "twitter:image", "twitter:image:src"]);
     if (image) { try { image = new URL(image, r.url || link.url).href; } catch (e) { image = null; } }
     if (image && !/^https:\/\//.test(image)) image = null; // la página es https: no se mezclan fotos http
+    if (image && esRelleno(image)) image = null;
     const title = meta(html, ["og:title", "twitter:title"]) || decode((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html) || [])[1]) || link.title;
     // Si el diario pone su dirección como nombre (www.diario.com.ar), se usa el nombre que trae la revisión.
     let site = meta(html, ["og:site_name"]);
@@ -77,4 +85,4 @@ module.exports = async function handler(req, res) {
   res.status(200).json({ updated: d.updated || null, items: items });
 };
 
-module.exports._test = { meta: meta, decode: decode };
+module.exports._test = { meta: meta, decode: decode, esRelleno: esRelleno };
