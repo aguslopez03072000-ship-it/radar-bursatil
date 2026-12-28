@@ -43,6 +43,8 @@ else
   runuser -u radar -- git -C "$DIR" fetch -q --depth 1 origin main
   runuser -u radar -- git -C "$DIR" reset -q --hard FETCH_HEAD
 fi
+# Lo que se instala a mano es el punto de partida de la prueba de código.
+runuser -u radar -- git -C "$DIR" update-ref refs/radar/codigo-ok HEAD
 
 echo "== Dirección =="
 install -d -m 700 "$CONF"
@@ -135,6 +137,7 @@ WantedBy=multi-user.target
 U
 
 # Cada minuto baja los cambios de GitHub (antes Vercel publicaba solo). Reinicia un radar solo si cambió su código.
+# El código nuevo se prueba antes (servidor/revisar.js). Si falla, se sigue con el anterior y los datos se actualizan igual.
 cat > /usr/local/bin/radar-actualizar <<'U'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -144,8 +147,38 @@ antes="$(g rev-parse HEAD)"
 g fetch -q --depth 1 origin main
 ahora="$(g rev-parse FETCH_HEAD)"
 [ "$antes" != "$ahora" ] || exit 0
-cambios="$(g diff --name-only "$antes" "$ahora")"
+# Último commit cuyo código pasó la prueba: es el que está en uso.
+bueno="$(g rev-parse -q --verify refs/radar/codigo-ok || echo "$antes")"
+cambios="$(g diff --name-only "$bueno" "$ahora" -- api tokens/api servidor)"
+
+if [ -n "$cambios" ] && [ -f servidor/revisar.js ]; then
+  prueba="$(mktemp -d)"; trap 'rm -rf "$prueba"' EXIT
+  chown radar "$prueba"
+  g archive "$ahora" | runuser -u radar -- tar -x -C "$prueba"
+  if ! falla="$(runuser -u radar -- timeout 150 node servidor/revisar.js "$prueba" 2>&1)"; then
+    # Se actualiza todo menos el código: las órdenes y los datos no tienen que esperar.
+    g update-ref refs/radar/codigo-ok "$bueno"
+    g reset -q "$ahora"
+    g checkout -q --no-overlay "$ahora" -- . ':(exclude)api' ':(exclude)tokens/api' ':(exclude)servidor'
+    echo "Código rechazado en ${ahora:0:7}, sigue el de ${bueno:0:7}: $falla"
+    # Un solo aviso por cada versión del código.
+    version="$(g ls-tree "$ahora" api tokens/api servidor | sha256sum | cut -c1-16)"
+    if [ "$version" != "$(cat /etc/radar/rechazado 2>/dev/null || true)" ]; then
+      valor() { sed -n "s/^$1=\"\(.*\)\"\$/\1/p" /etc/radar/bursatil.env | head -n1; }
+      texto="⚠️ RADAR: el código nuevo (${ahora:0:7}) falla y no lo puse. Sigue andando la versión anterior. Pasale esto a Claude:
+${falla:0:600}"
+      if printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$(valor TELEGRAM_TOKEN)" |
+        curl -fsS -m 20 -o /dev/null -K - --data-urlencode "chat_id=$(valor TELEGRAM_CHAT_ID)" --data-urlencode "text=$texto"; then
+        echo "$version" > /etc/radar/rechazado
+      fi
+    fi
+    exit 0
+  fi
+fi
+
 g reset -q --hard "$ahora"
+g update-ref refs/radar/codigo-ok "$ahora"
+rm -f /etc/radar/rechazado
 echo "Actualizado a ${ahora:0:7}"
 if grep -qE '^(api/|servidor/servidor\.js)' <<< "$cambios"; then systemctl restart radar@bursatil; fi
 if grep -qE '^(tokens/api/|servidor/servidor\.js)' <<< "$cambios"; then systemctl restart radar@tokens; fi

@@ -3,6 +3,7 @@
 Reemplaza a Vercel: una máquina chica con Ubuntu atiende las dos páginas, las funciones de `/api` y la revisión de cada minuto. El código de los radares es el mismo, así que se puede volver a Vercel cuando se quiera.
 
 - `servidor.js`: atiende un radar (`bursatil` o `tokens`). Corre un proceso por radar, cada uno con su bot y sus claves.
+- `revisar.js`: prueba el código nuevo antes de que el servidor lo use (ver "Uso diario").
 - `instalar.sh`: deja todo funcionando en Ubuntu. Se puede volver a correr para cambiar claves.
 - `memoria.js` y `memoria.sh`: pasan la memoria de Upstash a la propia máquina (ver abajo).
 
@@ -52,6 +53,7 @@ Instala Redis (solo accesible desde la máquina), frena los radares un momento, 
 ## Uso diario
 
 - Los cambios de `main` se bajan solos cada minuto; un radar se reinicia solo si cambió su código.
+- Antes de usar código nuevo se prueba (`revisar.js`): que cargue y que los dos radares arranquen. Si falla, sigue la versión anterior, los datos y las órdenes se actualizan igual y llega un aviso por Telegram. No detecta errores de cálculo. Se ve con `journalctl -u radar-actualizar -n 50`.
 - Estado: `systemctl status radar@tokens radar@bursatil`
 - Registro: `journalctl -u radar@tokens -n 50`
 - Si cambia `instalar.sh`, hay que volver a correrlo a mano.
