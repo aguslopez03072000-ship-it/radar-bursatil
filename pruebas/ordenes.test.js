@@ -31,7 +31,7 @@ function redis(c) {
 // falla(orden) -> "perdida" (la ejecuta y no contesta), "sin-llegar" (ni la ejecuta ni contesta), "sin-red" (no salió),
 // "rechazo" (BingX la rechaza) o nada.
 let b;
-function nuevoBingx() { return { compras: [], cierres: [], stops: [], pedidosStop: 0, porId: {}, falla: function () {}, sinConsulta: false }; }
+function nuevoBingx() { return { compras: [], cierres: [], stops: [], pedidosStop: 0, porId: {}, enviados: [], falla: function () {}, sinConsulta: false }; }
 function corte() { return new DOMException("The operation was aborted due to timeout", "TimeoutError"); }
 function contestar(method, path, q) {
   const ok = function (data) { return { code: 0, data: data }; };
@@ -55,7 +55,9 @@ function contestar(method, path, q) {
   if (q.type === "STOP_MARKET") b.pedidosStop++;
   if (f === "sin-red") throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ENOTFOUND" } });
   if (f === "sin-llegar") throw new TypeError("fetch failed: other side closed");
+  if (q.type === "MARKET") b.enviados.push(q.clientOrderId);
   if (f === "rechazo") return { code: 101204, msg: "Insufficient margin" };
+  if (f === "cerrado") return { code: 109400, msg: "Market is closed outside trading hours" };
   const orderId = "o" + (b.compras.length + b.cierres.length + b.pedidosStop);
   if (q.type === "STOP_MARKET") {
     assert.equal(q.clientOrderId, undefined); // BingX no lo admite en los stops
@@ -227,5 +229,80 @@ cuentas.forEach(function (c) {
     await minutos([], 2);
     assert.equal(b.cierres.length, 1);
     assert.deepEqual(estado().pos, {});
+  });
+
+  ["rechazo", "cerrado"].forEach(function (como) {
+    caso("apertura rechazada (" + como + "): el próximo intento usa otro identificador", async function () {
+      const p = await empezar(); b.falla = apertura(como);
+      await minutos([p], 2);
+      b.falla = function () {};
+      await minutos([p], 3);
+      assert.equal(b.enviados.length, 3);
+      assert.equal(new Set(b.enviados).size, 3);
+      unaCompraConUnStop();
+    });
+  });
+
+  caso("si la orden no llegó a salir, repite el mismo identificador", async function () {
+    const p = await empezar(); const usados = [];
+    b.falla = function (q) { if (q.side === "BUY") { usados.push(q.clientOrderId); return "sin-red"; } };
+    await minutos([p], 2);
+    assert.equal(usados.length, 2);
+    assert.equal(usados[0], usados[1]);
+  });
+
+  caso("apertura sin confirmar: conserva el identificador", async function () {
+    const p = await empezar(); b.falla = apertura("sin-llegar");
+    await minutos([p], 1);
+    const id = estado().intent.p1.cid;
+    await minutos([p], 5);
+    assert.equal(estado().intent.p1.cid, id);
+    assert.equal(b.compras.length, 0);
+  });
+
+  if (c.nombre !== "real") return;
+
+  // ---------- cerrar todo (/cerrarreal) ----------
+  async function abierta() { const p = await empezar(); await minutos([p], 1); return p; }
+  const venta = function (como, cuenta) { return function (q) { if (q.type === "MARKET" && q.side === "SELL") { if (cuenta) cuenta.n++; return como; } }; };
+
+  caso("cerrar todo: manda un identificador y deja la posición cerrada, sin reabrirla", async function () {
+    const p = await abierta();
+    const r = await real.closeAll();
+    assert.deepEqual(r, { closed: 1, errors: [] });
+    assert.match(b.cierres[0].clientOrderId, /^[a-z0-9]{1,40}$/);
+    await real.setSettings({ paused: false, pausedWhy: null });
+    await minutos([p], 3);
+    assert.equal(b.compras.length, 1);
+  });
+
+  caso("cerrar todo con la respuesta perdida: consulta y lo da por cerrado", async function () {
+    await abierta(); b.falla = venta("perdida");
+    const r = await real.closeAll();
+    assert.deepEqual(r, { closed: 1, errors: [] });
+    assert.equal(b.cierres.length, 1);
+    assert.equal(b.stops.length, 0);
+  });
+
+  caso("cerrar todo sin poder confirmar: no manda otro, aunque se toque de nuevo", async function () {
+    await abierta(); const veces = { n: 0 }; b.falla = venta("perdida", veces); b.sinConsulta = true;
+    const r1 = await real.closeAll(), r2 = await real.closeAll();
+    assert.equal(veces.n, 1);
+    assert.equal(r1.closed + r2.closed, 0);
+    assert.match(r1.errors[0], /no sé si se cerró/);
+    assert.match(r2.errors[0], /sin confirmar/);
+    b.sinConsulta = false;
+    await minutos([], 2);
+    assert.equal(b.cierres.length, 1);
+    assert.deepEqual(estado().pos, {});
+    assert.equal(avisos(/Cerré AAA/), 1);
+  });
+
+  caso("cerrar todo con la memoria que no guarda: cierra igual y avisa", async function () {
+    await abierta(); noGuarda = function (k) { return k === c.clave; };
+    const r = await real.closeAll();
+    assert.equal(b.cierres.length, 1);
+    assert.equal(r.closed, 1);
+    assert.match(r.errors.join(), /no pude guardar/);
   });
 });

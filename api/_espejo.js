@@ -360,7 +360,8 @@ async function step(positions, nowMs) {
         else fail(msg);
       };
       try { await prepare(p.perp, p.side, p.lev, dual); } catch (e) { await rejected(e); continue; }
-      const it = { cid: ordenes.clientId("o", ["demo", p.id]), symbol: p.perp, name: p.symbol, side: p.side, lev: p.lev, qty: qty, page0: p.qty, entry: p.entry, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, margin: margin, at: nowMs };
+      const attempt = E.failed[p.id] && E.failed[p.id].attempt || 0;
+      const it = { cid: ordenes.clientId("o", ["demo", p.id, attempt]), symbol: p.perp, name: p.symbol, side: p.side, lev: p.lev, qty: qty, page0: p.qty, entry: p.entry, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, margin: margin, at: nowMs };
       // Primero se anota la intención. Si no se puede guardar, no se abre.
       E.intent[p.id] = it; E.opens = (E.opens || 0) + 1;
       try { await save(); } catch (e) { delete E.intent[p.id]; E.opens--; out.error = "BingX demo: no pude guardar antes de abrir " + p.symbol + ", no la abro (" + (e && e.message || e) + ")"; break; }
@@ -369,7 +370,12 @@ async function step(positions, nowMs) {
         const d = await openOn(p.perp, p.side, qty, dual, it.cid);
         filled = { qty: qty, price: fillPrice(d) };
       } catch (e) {
-        if (ordenes.notEntered(e)) { delete E.intent[p.id]; E.opens--; changed = true; await rejected(e); continue; }
+        if (ordenes.notEntered(e)) {
+          delete E.intent[p.id]; E.opens--; changed = true; await rejected(e);
+          // Rechazada por BingX: la próxima va con otro identificador. Si no llegó a salir, puede repetir el mismo.
+          if (e.bingx) (E.failed[p.id] = E.failed[p.id] || { tries: 0 }).attempt = attempt + 1;
+          continue;
+        }
         const r = await ordenes.lookup(call, p.perp, it.cid);
         if (r.state === "in") filled = r;
         else {

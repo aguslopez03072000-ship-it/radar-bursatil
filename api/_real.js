@@ -222,8 +222,9 @@ async function closed(E, id, price, qty, part, why, nowMs, messages) {
     messages.push({ title: "Cerré " + nice(m.symbol) + " en BingX real: perdía más del " + PROTECT_LOSS * 100 + "%", text: "La posición real ya perdía más del " + PROTECT_LOSS * 100 + "% del margen, así que la cerré" + (price ? " a " + px(price) : "") + (m.price ? " (entré a " + px(m.price) + ")" : "") + ". En la Cartera de Claude puede seguir abierta; acá no la vuelvo a abrir." });
     return;
   }
+  if (why === "all") E.failed[id] = { tries: 0, final: true, stopped: true, why: "la cerraste con \"cerrar todo\"" }; // no se vuelve a abrir
   const pnl = price && m.price ? (m.side === "short" ? m.price - price : price - m.price) * qty : null;
-  messages.push({ title: (part ? "Cerré una parte de " : "Cerré ") + nice(m.symbol) + " en BingX real", text: "Como en la página, cerré " + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + (price ? " a " + px(price) : "") + (m.price ? " (entré a " + px(m.price) + ")" : "") + (pnl != null ? ". Resultado aproximado, antes de comisiones: " + (pnl >= 0 ? "+" : "−") + usdt(Math.abs(pnl)) : "") + "." });
+  messages.push({ title: (part ? "Cerré una parte de " : "Cerré ") + nice(m.symbol) + " en BingX real", text: (why === "all" ? "Confirmé el cierre que pediste con \"cerrar todo\": cerré " : "Como en la página, cerré ") + n(qty, Math.min(m.prec, 6)) + " de " + m.symbol + (price ? " a " + px(price) : "") + (m.price ? " (entré a " + px(m.price) + ")" : "") + (pnl != null ? ". Resultado aproximado, antes de comisiones: " + (pnl >= 0 ? "+" : "−") + usdt(Math.abs(pnl)) : "") + "." });
 }
 // Manda un cierre una sola vez: primero lo anota y, si no se sabe si entró, queda en m.close hasta confirmarlo.
 async function sendClose(E, id, qty, part, why, dual, nowMs, messages, save) {
@@ -436,7 +437,8 @@ async function step(positions, pageEquity, nowMs) {
         } else fail(msg);
       };
       try { await prepare(p.perp, p.side, p.lev, dual); } catch (e) { rejected(e); continue; }
-      const it = { cid: ordenes.clientId("o", ["real", p.id]), symbol: p.perp, name: p.symbol, side: p.side, lev: p.lev, qty: qty, page0: p.qty, entry: p.entry, stop: p.stop || 0, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, margin: margin, risky: risky(p), shrunk: shrunk, at: nowMs };
+      const attempt = E.failed[p.id] && E.failed[p.id].attempt || 0;
+      const it = { cid: ordenes.clientId("o", ["real", p.id, attempt]), symbol: p.perp, name: p.symbol, side: p.side, lev: p.lev, qty: qty, page0: p.qty, entry: p.entry, stop: p.stop || 0, minQty: c.minQty, prec: c.prec, pricePrec: c.pricePrec, margin: margin, risky: risky(p), shrunk: shrunk, at: nowMs };
       // Primero se anota la intención. Si no se puede guardar, no se abre.
       E.intent[p.id] = it; E.opens = (E.opens || 0) + 1;
       try { await save(); } catch (e) { delete E.intent[p.id]; E.opens--; out.error = "BingX real: no pude guardar antes de abrir " + p.symbol + ", no la abro (" + (e && e.message || e) + ")"; break; }
@@ -445,7 +447,12 @@ async function step(positions, pageEquity, nowMs) {
         const d = await openOn(p.perp, p.side, qty, dual, it.cid);
         filled = { qty: qty, price: fillPrice(d) };
       } catch (e) {
-        if (ordenes.notEntered(e)) { delete E.intent[p.id]; E.opens--; changed = true; rejected(e); continue; }
+        if (ordenes.notEntered(e)) {
+          delete E.intent[p.id]; E.opens--; changed = true; rejected(e);
+          // Rechazada por BingX: la próxima va con otro identificador. Si no llegó a salir, puede repetir el mismo.
+          if (e.bingx) (E.failed[p.id] = E.failed[p.id] || { tries: 0 }).attempt = attempt + 1;
+          continue;
+        }
         const r = await ordenes.lookup(call, p.perp, it.cid);
         if (r.state === "in") filled = r;
         else {
@@ -530,17 +537,32 @@ async function status() {
 async function closeAll() {
   if (!(await enabled())) return { closed: 0, errors: ["no hay clave real conectada"] };
   const E = (await store.getJSON(KEY)) || { pos: {} };
+  E.pos = E.pos || {}; E.failed = E.failed || {};
   const dual = E.dual != null ? E.dual : await dualMode();
-  let closed = 0; const errors = [];
-  for (const id of Object.keys(E.pos || {})) {
-    const m = E.pos[id];
-    try { await closeOn(m.symbol, m.side, m.qty, dual); await cancelOrder(m.symbol, m.stopId); delete E.pos[id]; closed++; }
-    catch (e) { errors.push(nice(m.symbol) + ": " + (e && e.message || e)); }
+  let count = 0, unsaved = false; const errors = [];
+  // Es el botón de emergencia: si no se puede guardar, el cierre se manda igual. El identificador no cambia, así que
+  // BingX no lo ejecuta dos veces.
+  const save = function () { return store.setJSON(KEY, E).catch(function () { unsaved = true; }); };
+  for (const id of Object.keys(E.pos)) {
+    const m = E.pos[id], name = nice(m.symbol);
+    try {
+      // Si ya había un cierre sin confirmar, primero se averigua qué pasó con ese.
+      if (m.close) {
+        const c = m.close, r = await ordenes.lookup(call, m.symbol, c.cid);
+        if (r.state === "in") { await closed(E, id, r.price, r.qty, c.part, c.why, Date.now(), []); if (!E.pos[id]) { count++; continue; } }
+        else if (r.state === "out") { delete m.close; m.closes = (m.closes || 0) + 1; }
+        else { errors.push(name + ": hay un cierre sin confirmar y no mando otro. Revisalo en BingX"); continue; }
+      }
+      const e = await sendClose(E, id, m.qty, false, "all", dual, Date.now(), [], save);
+      if (!E.pos[id]) count++;
+      else errors.push(name + ": " + (e ? e.message || e : "no sé si se cerró y no mando otro. Sigo consultando: revisalo en BingX"));
+    } catch (e) { errors.push(name + ": " + (e && e.message || e)); }
   }
   Object.keys(E.intent || {}).forEach(function (id) { errors.push(nice(E.intent[id].symbol) + ": no sé si la apertura entró, revisalo en BingX"); });
-  await store.setJSON(KEY, E);
+  await save();
+  if (unsaved) errors.push("no pude guardar el estado: revisá las posiciones en BingX");
   await setSettings({ paused: true, pausedWhy: "cerraste todo a mano" });
-  return { closed: closed, errors: errors };
+  return { closed: count, errors: errors };
 }
 // Saldo cada 30 minutos, para el gráfico de la pestaña Real.
 const HIST = "radar:real:hist";
