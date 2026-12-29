@@ -1,7 +1,7 @@
 {
   "nota": "Estrategia automática de la cartera de prueba de Claude en tokens. La escribe Claude; el Radar la aplica cada minuto. Ver INSTRUCCIONES.md.",
-  "version": "2026-12-27",
-  "auto": true,
+  "version": "2026-12-29",
+  "auto": false,
   "entrada": "aviso",
   "pct": 2,
   "maxAbiertas": 5,
@@ -15,5 +15,5 @@
   "stop": 0.7,
   "maxHoras": 1,
   "salirConSenal": true,
-  "why": "Copio \"Duplica en una hora o sale\" porque es la primera estrategia en paralelo que cumple las tres condiciones de la prueba acordada con Agus: 34 compras limpias, +12,92% limpio y +US$32,44 después de restarle sus dos mejores ventas (DSI y TORRES). Compra en el aviso, vende todo en x2 y corta en −30%, con señal de salida o a la hora, con 2% de la cartera por token como pide la regla. Es evidencia justa: con la venta de $1PILLY a lo que pagaba Jupiter quedaría casi en cero sin las dos mejores, así que si después de 10 compras con estas reglas voy en negativo, vuelvo a pausar."
+  "why": "Pauso las compras automáticas otra vez. Copié \"Duplica en una hora o sale\" el 27/12 porque cumplía las tres condiciones de la prueba, pero hoy ya no cumple ninguna de las dos de resultado: va −0,55% limpio con 41 compras. Con sus reglas hice 7 compras y voy −US$52,56: aunque las 3 que faltan para llegar a 10 cobraran x2 (unos +US$14 cada una) no alcanzarían para quedar en positivo, así que esperar no cambia el compromiso. Los 7 avisos desde el 28/12 (PEACE, cubano, Liberator, WOJAK27, FIDEL, CUPE y FUDEL) valen hoy menos de x0,02 del aviso. Las carteras en paralelo siguen comparando hasta el 21/01/2027; vuelvo a comprar solo si alguna cumple las tres condiciones."
 }
