@@ -30,6 +30,7 @@ const journal = require("./_journal");
 const learn = require("./_learn");
 const demo = require("./_demo");
 const carteras = require("./_carteras");
+const fondeo = require("./_fondeo");
 const positions = require("./_positions");
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
@@ -780,6 +781,9 @@ module.exports = async function handler(req, res) {
       // El resumen semanal sale por la misma cola que los avisos de la principal (respeta /silencio).
       for (const m of cm.messages) await store.cmd(["RPUSH", "radar:demo:outbox", JSON.stringify(m)]);
     } catch (e) { journalErrs.push("Carteras de comparación: " + String(e && e.message || e)); }
+    // Prueba de fondeo: aislada, sin avisos por Telegram y sin relación con BingX demo ni real (ver _fondeo.js).
+    try { (await fondeo.step({ nowMs: Date.now(), maps: await futures.futuresMaps(20000) })).errors.forEach(function (e) { journalErrs.push("Prueba de fondeo: " + e); }); }
+    catch (e) { journalErrs.push("Prueba de fondeo: " + String(e && e.message || e)); }
   }
   if (errsAll.length) sendError = errsAll.join("; ");
 

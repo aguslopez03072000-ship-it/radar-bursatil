@@ -452,8 +452,11 @@ details.more-info > div { display: grid; gap: 10px; }
   .cards, .wl { grid-template-columns: 1fr; }
 }
 /* ---------- Cartera de Claude ---------- */
-.tabs-in.six { grid-template-columns: repeat(6, 1fr); }
-.tabs-in.six.seven { grid-template-columns: repeat(7, 1fr); }
+/* Siete pestañas para todos y ocho en los dispositivos de Agus (se suma "Real"). */
+.tabs-in.six { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.tabs-in.six.seven { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.tab .ts { display: none; }
+@media (max-width: 899px) { .tab .tl { display: none; } .tab .ts { display: inline; } .tabs-in.six { gap: 0; } }
 @media (max-width: 899px) { .tabs-in.six.seven .tab { font-size: 0.6rem; letter-spacing: -0.02em; padding-left: 0; padding-right: 0; } }
 .rl-hero { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
 .rl-badge { background: var(--warn-soft); color: var(--warn); }
@@ -645,6 +648,82 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 /* Números de los recuadros, más grandes */
 .dm-stats .v { font-size: 1.4rem; letter-spacing: -0.02em; line-height: 1.15; }
 @media (min-width: 900px) { .dm-stats .v { font-size: 2rem; } .dm-stats .lb { font-size: 0.84rem; } .dm-stats .s { font-size: 0.82rem; } }
+/* ---------- Prueba de fondeo ---------- */
+.fo-wrap, .fo-sec { display: grid; gap: 16px; min-width: 0; }
+.fo-hero { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 20px 18px; display: grid; gap: 20px; }
+.fo-top { display: flex; justify-content: space-between; align-items: end; gap: 14px; flex-wrap: wrap; }
+.fo-top .k { font-size: 0.84rem; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+.fo-eq { font-size: 2.5rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+.fo-top .side { text-align: right; font-size: 0.86rem; color: var(--muted); display: grid; gap: 4px; justify-items: end; }
+.fo-top .side b { font-size: 1.05rem; }
+@media (max-width: 520px) { .fo-top .side { justify-items: start; text-align: left; } }
+.fo-tag { font-size: 0.8rem; font-weight: 800; padding: 5px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.fo-tag.ok { background: var(--up-soft); color: var(--up); } .fo-tag.no { background: var(--down-soft); color: var(--down); }
+.fo-say { margin: 0; font-size: 0.95rem; line-height: 1.5; max-width: 72ch; }
+/* El riel: de la eliminación a la meta, con el punto donde está la cuenta. */
+.fo-rail { position: relative; height: 82px; margin: 0 6px; }
+.fo-rail .bar { position: absolute; left: 0; right: 0; top: 34px; height: 14px; border-radius: 999px; overflow: hidden; background: var(--up-soft); }
+.fo-rail .bar i { position: absolute; top: 0; bottom: 0; left: 0; background: var(--down-soft); }
+.fo-rail .bar em { position: absolute; top: 0; bottom: 0; }
+.fo-rail .me { position: absolute; top: 29px; width: 24px; height: 24px; margin-left: -12px; border-radius: 50%; background: var(--c); border: 4px solid var(--surface); box-shadow: 0 0 0 2px var(--c); transition: left .5s cubic-bezier(.2,.8,.2,1); }
+.fo-rail .me span { position: absolute; bottom: 27px; left: 50%; transform: translateX(var(--tx, -50%)); font-size: 0.78rem; font-weight: 800; white-space: nowrap; }
+.fo-rail .day { position: absolute; top: 30px; width: 2px; height: 22px; background: var(--warn); }
+.fo-rail .mk { position: absolute; top: 56px; font-size: 0.76rem; line-height: 1.3; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.fo-rail .mk b { display: block; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fo-rail .mk.mid { transform: translateX(-50%); text-align: center; } .fo-rail .mk.end { right: 0; text-align: right; }
+.fo-steps { display: grid; grid-template-columns: repeat(3, 1fr); }
+.fo-step { position: relative; display: grid; gap: 3px; justify-items: center; text-align: center; padding: 0 6px; font-size: 0.8rem; color: var(--muted); align-content: start; }
+.fo-step::before { content: ""; position: absolute; top: 14px; left: -50%; width: 100%; height: 3px; background: var(--line); }
+.fo-step:first-child::before { display: none; }
+.fo-step .n { position: relative; z-index: 1; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: var(--surface-2); border: 2px solid var(--line); color: var(--muted); }
+.fo-step b { color: var(--ink); font-size: 0.9rem; }
+.fo-step.done::before, .fo-step.now::before { background: var(--up); }
+.fo-step.done .n { background: var(--up); border-color: var(--up); color: var(--surface); }
+.fo-step.now .n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.fo-step.lost .n { background: var(--down); border-color: var(--down); color: var(--surface); }
+.fo-seg { display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+.fo-seg button { font: inherit; font-size: 0.88rem; font-weight: 700; min-height: 40px; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; padding: 6px 4px; }
+.fo-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.fo-lims { display: grid; gap: 12px; }
+.fo-lim { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 15px 16px; display: grid; gap: 8px; align-content: start; }
+.fo-lim .h { display: flex; justify-content: space-between; gap: 8px; font-size: 0.86rem; font-weight: 700; color: var(--muted); }
+.fo-lim .v { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.fo-lim .m { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.fo-lim .m i { display: block; height: 100%; border-radius: 999px; background: var(--c); transition: width .5s ease; }
+.fo-lim p { margin: 0; font-size: 0.82rem; line-height: 1.45; color: var(--muted); }
+.fo-chart svg { width: 100%; height: auto; display: block; cursor: crosshair; touch-action: pan-y; }
+.fo-chart .ax { font-size: 11px; fill: var(--muted); font-family: var(--font); }
+.fo-op { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-item); }
+.fo-op summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 1fr auto 16px; gap: 2px 12px; align-items: center; padding: 12px 14px; }
+.fo-op summary::-webkit-details-marker { display: none; }
+.fo-op summary::after { content: ""; grid-column: 3; grid-row: 1 / 3; width: 8px; height: 8px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg); transition: transform .15s ease; }
+.fo-op[open] summary::after { transform: rotate(-135deg); }
+.fo-op .t { font-weight: 800; } .fo-op .a { font-weight: 800; text-align: right; grid-column: 2; }
+.fo-op .d { font-size: 0.8rem; color: var(--muted); grid-column: 1; } .fo-op .p { font-size: 0.8rem; font-weight: 700; text-align: right; grid-column: 2; }
+.fo-op .in { padding: 2px 14px 14px; display: grid; gap: 12px; }
+.fo-op dl { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 12px; margin: 0; }
+.fo-op dt { font-size: 0.74rem; color: var(--muted); font-weight: 600; } .fo-op dd { margin: 0; font-size: 0.9rem; font-weight: 600; }
+.fo-log { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 6px 16px; }
+.fo-ev { display: grid; grid-template-columns: 14px 1fr; gap: 2px 12px; padding: 12px 0; position: relative; }
+.fo-ev::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--c); margin-top: 5px; z-index: 1; }
+.fo-ev::after { content: ""; position: absolute; left: 5px; top: 24px; bottom: -10px; width: 2px; background: var(--line); }
+.fo-ev:last-child::after { display: none; }
+.fo-ev div { min-width: 0; } .fo-ev b { font-size: 0.94rem; } .fo-ev time { font-size: 0.78rem; color: var(--muted); display: block; }
+.fo-ev p { margin: 3px 0 0; font-size: 0.87rem; line-height: 1.5; color: var(--muted); }
+.fo-text { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px; display: grid; gap: 8px; }
+.fo-text h3 { font-size: 1.05rem; } .fo-text p { margin: 0; font-size: 0.93rem; line-height: 1.6; max-width: 72ch; }
+.fo-sim input { width: 100%; accent-color: var(--accent); height: 32px; }
+.fo-sim .big { font-size: 1.5rem; font-weight: 800; }
+.fo-sim .out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.fo-sim .out div { background: var(--surface-2); border-radius: var(--r-item); padding: 10px 12px; font-size: 0.78rem; line-height: 1.35; color: var(--muted); }
+.fo-sim .out b { display: block; font-size: 1.5rem; color: var(--ink); line-height: 1.2; }
+@media (min-width: 900px) {
+  .fo-hero { padding: 26px 28px; } .fo-eq { font-size: 3.1rem; }
+  .fo-lims { grid-template-columns: repeat(3, 1fr); }
+  .fo-op dl { grid-template-columns: repeat(4, 1fr); }
+  .fo-seg { max-width: 560px; } .fo-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+}
+@media (prefers-reduced-motion: reduce) { .fo-rail .me, .fo-lim .m i { transition: none; } }
 </style>
 <script>
   // Modo claro u oscuro elegido a mano: se aplica antes de pintar la página, para que no parpadee.
@@ -660,8 +739,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 <nav class="tabs" aria-label="Secciones"><div class="tabs-in six" role="tablist">
   <button type="button" class="tab" role="tab" id="tab-hoy" data-view="hoy" aria-controls="view-hoy" aria-selected="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>Hoy</button>
-  <button type="button" class="tab" role="tab" id="tab-movimientos" data-view="movimientos" aria-controls="view-movimientos" aria-selected="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8"/><path d="M15 6h3v3"/><path d="M3 21h18"/></svg>Movimientos<span class="dot" id="dot-movimientos"></span></button>
+  <button type="button" class="tab" role="tab" id="tab-movimientos" aria-label="Movimientos" data-view="movimientos" aria-controls="view-movimientos" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8"/><path d="M15 6h3v3"/><path d="M3 21h18"/></svg><span class="tl">Movimientos</span><span class="ts" aria-hidden="true">Mov.</span><span class="dot" id="dot-movimientos"></span></button>
   <button type="button" class="tab" role="tab" id="tab-senales" data-view="senales" aria-controls="view-senales" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-4"/></svg>Señales<span class="dot" id="dot-senales"></span></button>
   <button type="button" class="tab" role="tab" id="tab-ideas" data-view="ideas" aria-controls="view-ideas" aria-selected="false">
@@ -672,6 +751,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M9.3 20V5M14.6 20v-8M20 20V8"/><path d="M3 20.5h18"/></svg>Claude</button>
   <button type="button" class="tab" role="tab" id="tab-real" data-view="real" aria-controls="view-real" aria-selected="false" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><path d="M16 14.5h2"/><path d="M6 6l9-3 1.2 3"/></svg>Real</button>
+  <button type="button" class="tab" role="tab" id="tab-fondeo" data-view="fondeo" aria-controls="view-fondeo" aria-selected="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5c4-2.4 7 2.2 14 0v9c-7 2.2-10-2.4-14 0"/></svg>Fondeo</button>
 </div></nav>
 
 <main class="wrap" id="app">
@@ -812,6 +893,12 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   <section class="view" id="view-real" role="tabpanel" aria-labelledby="tab-real" hidden>
     <div class="view-head"><h2>Cartera real</h2><p>Tu cuenta de futuros de BingX con plata de verdad. Opero con las mismas ideas de la Cartera de Claude, a un tamaño que sale de tu saldo, y cada posición lleva un stop en BingX que la cierra si pierde el 30% del margen.</p></div>
     <div id="rl-root"><p class="empty">Cargando tu cuenta…</p></div>
+  </section>
+
+  <!-- ===================== PRUEBA DE FONDEO (dinero ficticio, aislada) ===================== -->
+  <section class="view" id="view-fondeo" role="tabpanel" aria-labelledby="tab-fondeo" hidden>
+    <div class="view-head"><h2>Prueba de fondeo</h2><p>Un examen como el de una empresa de fondeo, rendido con US$5.000 ficticios. Es una prueba aparte: no toca la Cartera de Claude ni BingX, y no manda avisos.</p></div>
+    <div id="fo-root"><p class="empty">Cargando la prueba…</p></div>
   </section>
 
   <div class="sheet-back" id="sheet-back" hidden></div>
@@ -2769,10 +2856,208 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     paint();
   })();
 
+  // ---------- Pestaña Fondeo: examen simulado, aislado de las otras carteras (ver api/_fondeo.js) ----------
+  var FO = { data: null, err: false, loading: false, at: 0, tab: "resumen", filter: "todas", range: "todo", phase: null, open: {}, risk: 0.5, month: null };
+  function loadFondeo(force) {
+    if (FO.loading || (!force && FO.data && Date.now() - FO.at < 20000)) { if (FO.data) renderFondeo(); return; }
+    FO.loading = true;
+    fetch("/api/fondeo?t=" + Math.floor(Date.now() / 30000)).then(function (r) { return r.json(); })
+      .then(function (d) { if (!d.ok) throw new Error(d.error || ""); FO.data = d; FO.err = false; FO.at = Date.now(); })
+      .catch(function () { FO.err = true; })
+      .then(function () { FO.loading = false; if (!FO.hover) renderFondeo(); });
+  }
+  setInterval(function () { var v = document.getElementById("view-fondeo"); if (v && !v.hidden && !document.hidden && FO.tab !== "reglas") loadFondeo(true); }, 60000);
+  function foDays(a, b) { var n = Math.max(0, Math.floor((b - a) / 86400000)); return n === 0 ? "menos de un día" : n + (n === 1 ? " día" : " días"); }
+  function foRail(D) {
+    var lo = D.exam.floor, funded = D.stage === "fondeada" || D.lostIn === "fondeada", hi = funded ? D.exam.size * (1 + D.rules.payout) : D.exam.goal;
+    var at = function (v) { return Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)); };
+    var r = el("div", "fo-rail"), bar = el("div", "bar"), red = el("i"), fill = el("em"), up = D.equity >= D.exam.size, col = up ? "var(--up)" : "var(--down)";
+    red.style.width = at(D.exam.size) + "%";
+    fill.style.background = col; fill.style.left = Math.min(at(D.exam.size), at(D.equity)) + "%"; fill.style.width = Math.abs(at(D.equity) - at(D.exam.size)) + "%";
+    bar.appendChild(red); bar.appendChild(fill); r.appendChild(bar);
+    if (!D.finished) { var dy = el("div", "day"); dy.style.left = at(D.dayFloor) + "%"; dy.title = "Límite de hoy: " + dmUsd(D.dayFloor); r.appendChild(dy); }
+    var me = el("div", "me"), p = at(D.equity), lab = el("span", null, dmUsd(D.equity)); me.style.left = p + "%"; me.style.setProperty("--c", Math.abs(D.equity - D.exam.size) < 0.01 ? "var(--accent)" : col);
+    if (p < 12) lab.style.setProperty("--tx", "-20%"); if (p > 88) lab.style.setProperty("--tx", "-80%");
+    me.appendChild(lab); r.appendChild(me);
+    [[lo, "Eliminada", ""], [D.exam.size, "Inicio", "mid"], [hi, funded ? "Cobro" : "Aprobada", "end"]].forEach(function (t) {
+      var k = el("div", "mk " + t[2]); k.appendChild(el("b", null, "US$" + nf(0).format(t[0]))); k.appendChild(document.createTextNode(t[1]));
+      if (t[2] === "mid") k.style.left = at(t[0]) + "%"; r.appendChild(k);
+    });
+    r.setAttribute("role", "img"); r.setAttribute("aria-label", "La cuenta vale " + dmUsd(D.equity) + ", entre " + dmUsd(lo) + " (eliminada) y " + dmUsd(hi) + (funded ? " (cobro)." : " (aprobada)."));
+    return r;
+  }
+  function foSteps(D) {
+    var box = el("div", "fo-steps"), passed = !!D.passedAt, paid = D.payouts.length;
+    var S = [
+      { t: "Examen", s: passed ? "aprobado el " + dmDate(D.passedAt) : D.finished ? "no aprobado" : "en curso", c: passed ? "done" : D.finished ? "lost" : "now" },
+      { t: "Cuenta fondeada", s: !passed ? "si aprueba el examen" : D.finished ? "eliminada" : "en curso", c: !passed ? "" : D.finished ? "lost" : paid ? "done" : "now" },
+      { t: "Cobros", s: paid ? paid + (paid === 1 ? " cobro" : " cobros") + ", " + dmUsd(D.payouts.reduce(function (a, x) { return a + x.usd; }, 0)) : "ninguno todavía", c: paid ? "done" : "" }
+    ];
+    S.forEach(function (x, i) { var d = el("div", "fo-step " + x.c); d.appendChild(el("span", "n", x.c === "done" ? "✓" : x.c === "lost" ? "✕" : String(i + 1))); d.appendChild(el("b", null, x.t)); d.appendChild(el("span", null, x.s)); if (x.c === "now") d.setAttribute("aria-current", "step"); box.appendChild(d); });
+    return box;
+  }
+  function foHero(D) {
+    var h = el("div", "fo-hero"), top = el("div", "fo-top"), l = el("div"), s = el("div", "side"), dif = D.equity - D.exam.size;
+    l.appendChild(el("div", "k", D.finished ? "La cuenta terminó en" : "La cuenta vale ahora")); l.appendChild(el("div", "fo-eq", dmUsd(D.equity)));
+    s.appendChild(el("span", "fo-tag" + (D.finished ? " no" : D.stage === "fondeada" ? " ok" : ""), D.finished ? "Eliminada" : D.stage === "fondeada" ? "Etapa 2: cuenta fondeada" : "Etapa 1: examen"));
+    var b = el("b", dmCls(dif), dmUsd(dif, true) + " (" + dmPctFix(dif / D.exam.size * 100) + ")"); s.appendChild(b);
+    top.appendChild(l); top.appendChild(s); h.appendChild(top);
+    var say;
+    if (D.finished) say = D.breach.text + " Fue el " + dmDate(D.breach.at) + ", después de " + foDays(D.created, D.breach.at) + ". La prueba quedó congelada y abajo está todo el recorrido.";
+    else if (D.stage === "fondeada") say = "Aprobó el examen en " + foDays(D.created, D.passedAt) + ". Ahora corren los mismos límites y, cuando la ganancia llegue a 4%, cobra el 80%.";
+    else say = "Faltan " + dmUsd(Math.max(0, D.exam.goal - D.equity)) + " para aprobar y hay " + dmUsd(Math.max(0, D.equity - D.exam.floor)) + " de aire antes de quedar eliminada. Lleva " + foDays(D.created, Date.now()) + "; el examen no tiene plazo.";
+    h.appendChild(el("p", "fo-say", say)); h.appendChild(foRail(D)); h.appendChild(foSteps(D));
+    return h;
+  }
+  function foLim(title, val, pct, text, danger) {
+    var c = el("div", "fo-lim"), hd = el("div", "h"), m = el("div", "m"), i = el("i"); pct = Math.max(0, Math.min(100, pct));
+    c.style.setProperty("--c", danger ? (pct >= 75 ? "var(--down)" : pct >= 40 ? "var(--warn)" : "var(--accent)") : "var(--up)");
+    hd.appendChild(el("span", null, title)); hd.appendChild(el("span", null, nf(0).format(pct) + "%")); c.appendChild(hd);
+    c.appendChild(el("div", "v", val)); i.style.width = pct + "%"; m.appendChild(i); c.appendChild(m); c.appendChild(el("p", null, text)); return c;
+  }
+  function foLimits(D) {
+    var g = el("div", "fo-lims"), funded = D.stage === "fondeada", start = D.exam.size, hi = funded ? start * (1 + D.rules.payout) : D.exam.goal, dayMax = D.dayBal - D.dayFloor, dayUsed = Math.max(0, D.dayBal - D.equity), tot = start - D.exam.floor, used = Math.max(0, start - D.equity);
+    g.appendChild(foLim(funded ? "Camino al cobro" : "Camino a la meta", dmUsd(Math.max(0, D.equity - start)) + " de " + nf(0).format(hi - start), (D.equity - start) / (hi - start) * 100, funded ? "Con US$" + nf(0).format(hi - start) + " de ganancia se cierra todo y se cobra el 80%." : "El examen se aprueba con 10% de ganancia, contando lo que está abierto."));
+    g.appendChild(foLim("Límite de hoy, usado", dmUsd(dayUsed) + " de " + nf(0).format(dayMax), dayUsed / dayMax * 100, D.braked ? "El freno propio de 2% ya saltó: no se abre nada hasta las 21." : "Si la cuenta toca " + dmUsd(D.dayFloor) + " hoy, queda eliminada. Se renueva todos los días a las 21.", true));
+    g.appendChild(foLim("Límite total, usado", dmUsd(used) + " de " + nf(0).format(tot), used / tot * 100, "Es fijo: si alguna vez toca US$" + nf(0).format(D.exam.floor) + ", se termina, aunque antes haya ganado mucho.", true));
+    return g;
+  }
+  function foChart(D) {
+    var box = el("div", "dm-panel fo-chart"), row = el("div", "dm-row"); row.appendChild(el("div", "subhead", "El recorrido")); box.appendChild(row);
+    var ph = FO.phase == null || FO.phase >= D.phases.length ? D.phases.length - 1 : FO.phase;
+    if (D.phases.length > 1) { var sg = el("div", "seg"); D.phases.forEach(function (p, i) { var b = el("button", null, p.kind === "examen" ? "Examen" : "Fondeada"); b.type = "button"; b.setAttribute("aria-pressed", i === ph ? "true" : "false"); b.addEventListener("click", function () { FO.phase = i; renderFondeo(); }); sg.appendChild(b); }); row.appendChild(sg); }
+    var pts = D.hist.filter(function (p) { return p.ph === ph; });
+    var rg = el("div", "dm-range"); [["7", "7 días"], ["30", "30 días"], ["todo", "Todo"]].forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("aria-pressed", FO.range === x[0] ? "true" : "false"); b.addEventListener("click", function () { FO.range = x[0]; renderFondeo(); }); rg.appendChild(b); }); box.appendChild(rg);
+    if (FO.range !== "todo" && pts.length) { var from = pts[pts.length - 1].t - (+FO.range) * 86400000; pts = pts.filter(function (p) { return p.t >= from; }); }
+    if (pts.length < 2) { box.appendChild(el("p", "empty", "El gráfico se arma solo: anoto el valor de la cuenta cada media hora y en cada cierre.")); return box; }
+    var wide = window.matchMedia("(min-width: 900px)").matches, W = wide ? 1150 : 380, H = wide ? 300 : 260, L = 40, R = 12, T = 14, B = 24;
+    var hi0 = D.phases[ph].kind === "examen" ? D.exam.goal : D.exam.size * (1 + D.rules.payout), vals = pts.map(function (p) { return p.eq; });
+    var lo = Math.min.apply(null, vals.concat(D.exam.floor)) - 30, hi = Math.max.apply(null, vals.concat(hi0)) + 30, t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+    var x = function (t) { return L + (t1 > t0 ? (t - t0) / (t1 - t0) : 0.5) * (W - L - R); }, y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
+    var svg = dmSvg(W, H), z = y(D.exam.floor);
+    svg.appendChild(dmNode("rect", { x: L, y: z, width: W - L - R, height: H - B - z, fill: "var(--down)", opacity: 0.12 }));
+    [[D.exam.floor, "var(--down)", "Eliminada"], [D.exam.size, "var(--line)", ""], [hi0, "var(--up)", D.phases[ph].kind === "examen" ? "Meta: aprobada" : "Cobro"]].forEach(function (k) {
+      svg.appendChild(dmNode("line", { x1: L, x2: W - R, y1: y(k[0]), y2: y(k[0]), stroke: k[1], "stroke-width": 1.4, "stroke-dasharray": k[2] ? "6 5" : "0" }));
+      svg.appendChild(dmNode("text", { x: L - 6, y: y(k[0]) + 4, "text-anchor": "end", class: "ax" }, nf(0).format(k[0])));
+      if (k[2]) svg.appendChild(dmNode("text", { x: L + 6, y: y(k[0]) - 6, class: "ax", style: "fill:" + k[1] + ";font-weight:700" }, k[2]));
+    });
+    svg.appendChild(dmNode("polyline", { points: pts.map(function (p) { return x(p.t).toFixed(1) + "," + y(p.eq).toFixed(1); }).join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    var near = function (t) { return pts.reduce(function (a, p) { return Math.abs(p.t - t) < Math.abs(a.t - t) ? p : a; }, pts[0]); };
+    var ops = D.closed.filter(function (c) { return c.closedAt >= t0 && c.closedAt <= t1; });
+    ops.forEach(function (c) { svg.appendChild(dmNode("circle", { cx: x(c.closedAt), cy: y(near(c.closedAt).eq), r: 4.5, fill: c.pnl >= 0 ? "var(--up)" : "var(--down)", stroke: "var(--surface)", "stroke-width": 1.5 })); });
+    svg.appendChild(dmNode("text", { x: L, y: H - 6, class: "ax" }, dmDate(t0, true))); svg.appendChild(dmNode("text", { x: W - R, y: H - 6, "text-anchor": "end", class: "ax" }, dmDate(t1, true)));
+    svg.setAttribute("aria-label", "Valor de la cuenta: de " + dmUsd(vals[0]) + " a " + dmUsd(vals[vals.length - 1]) + ". Usá las flechas para recorrerlo."); svg.setAttribute("tabindex", "0");
+    var cur = dmNode("g", { visibility: "hidden", "pointer-events": "none" }), ln = dmNode("line", { y1: T, y2: H - B, stroke: "var(--muted)", "stroke-dasharray": "3 3" }), dt = dmNode("circle", { r: 5, fill: "var(--accent)", stroke: "var(--surface)", "stroke-width": 2 }); cur.appendChild(ln); cur.appendChild(dt); svg.appendChild(cur);
+    var plot = el("div", "dm-plot"), tip = el("div", "dm-tip"), idx = -1, timer = null; tip.hidden = true; plot.appendChild(svg); plot.appendChild(tip); box.appendChild(plot);
+    function show(i) {
+      idx = i; FO.hover = true; if (timer) { clearTimeout(timer); timer = null; } var p = pts[i], px = x(p.t); cur.setAttribute("visibility", "visible"); ln.setAttribute("x1", px); ln.setAttribute("x2", px); dt.setAttribute("cx", px); dt.setAttribute("cy", y(p.eq));
+      tip.textContent = ""; tip.appendChild(el("b", "d", dmDate(p.t, true)));
+      var rowf = function (a, b, c) { var r = el("div"); r.appendChild(el("span", "k", a)); r.appendChild(el("span", "n " + (c || ""), b)); tip.appendChild(r); };
+      rowf("Cuenta", dmUsd(p.eq)); rowf("Desde el inicio", dmUsd(p.eq - D.exam.size, true), dmCls(p.eq - D.exam.size));
+      ops.filter(function (c) { return near(c.closedAt) === p; }).slice(0, 5).forEach(function (c) { rowf("Cerró " + c.symbol, dmUsd(c.pnl, true), dmCls(c.pnl)); });
+      tip.hidden = false; var w = plot.clientWidth, q = px / W * w, tw = tip.offsetWidth; tip.style.left = Math.max(0, Math.min(w - tw, q + 14 + tw <= w ? q + 14 : q - 14 - tw)) + "px";
+    }
+    function hide() { idx = -1; FO.hover = false; tip.hidden = true; cur.setAttribute("visibility", "hidden"); }
+    function at(e) { var b = svg.getBoundingClientRect(), px = (e.clientX - b.left) / b.width * W, k = 0; pts.forEach(function (p, i) { if (Math.abs(x(p.t) - px) < Math.abs(x(pts[k].t) - px)) k = i; }); show(k); }
+    svg.addEventListener("pointermove", at); svg.addEventListener("pointerdown", at);
+    svg.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse") hide(); else timer = setTimeout(hide, 3000); });
+    svg.addEventListener("keydown", function (e) { var n = pts.length - 1, k = { ArrowLeft: idx < 0 ? n : Math.max(0, idx - 1), ArrowRight: idx < 0 ? n : Math.min(n, idx + 1), Home: 0, End: n }[e.key]; if (k != null) { e.preventDefault(); show(k); } else if (e.key === "Escape") hide(); });
+    svg.addEventListener("blur", hide);
+    box.appendChild(el("p", "dm-note", "Cada punto es una operación cerrada: verde si ganó, rojo si perdió. Pasá el dedo o el mouse para ver cada momento."));
+    return box;
+  }
+  function foOp(key, title, det, amt, sub, rows, whys) {
+    var d = document.createElement("details"), s = document.createElement("summary"), b = el("div", "in"), dl = el("dl"); d.className = "fo-op"; d.open = !!FO.open[key];
+    d.addEventListener("toggle", function () { FO.open[key] = d.open; });
+    s.appendChild(el("span", "t", title)); s.appendChild(el("span", "a " + dmCls(amt), dmUsd(amt, true))); s.appendChild(el("span", "d", det)); s.appendChild(el("span", "p " + dmCls(amt), sub)); d.appendChild(s);
+    rows.forEach(function (r) { var x = el("div"); x.appendChild(el("dt", null, r[0])); x.appendChild(el("dd", null, r[1])); dl.appendChild(x); }); b.appendChild(dl);
+    whys.forEach(function (w) { dmWhyBox(b, w); }); d.appendChild(b); return d;
+  }
+  function foOpen(D, p) {
+    var parts = dmParts(p.why), isOut = function (x) { return /^Qué me haría salir/.test(x.t || ""); };
+    return foOp("a:" + p.id, p.symbol + ", largo x" + p.lev, "Abierta el " + dmDate(p.openedAt, true), p.pnl, dmPctFix(p.pnl / D.exam.size * 100) + " de la cuenta",
+      [["Entrada", dmPx(p.entry)], ["Precio ahora", dmPx(p.price)], ["Stop", dmPx(p.stop) + " (a " + nf(1).format(Math.abs(p.stop / p.price - 1) * 100) + "%)"], ["Si toca el stop pierde", "unos " + dmUsd(p.risk)], ["Tamaño", dmUsd(p.notional)], ["Margen", dmUsd(p.margin)], ["Financiamiento", p.funding ? dmUsd(-p.funding, true) : "Nada"], ["Grupo", p.group]],
+      [{ title: "Por qué entró", parts: parts.filter(function (x) { return !isOut(x); }), key: "fo:" + p.id }, { out: true, title: "Cuándo saldría", parts: parts.filter(isOut).map(function (x) { return { s: x.s }; }), key: "fos:" + p.id }]);
+  }
+  function foClosed(D, c) {
+    var why = { stop: "Tocó el stop", orden: "Cerrada por la regla", "liquidación": "Liquidada" }[c.reason] || c.reason, parts = dmParts(c.why).filter(function (x) { return !/^Qué me haría salir/.test(x.t || ""); });
+    return foOp("c:" + c.id, c.symbol + ", largo x" + c.lev, why + " · " + dmDate(c.closedAt, true), c.pnl, dmPctFix(c.pnl / D.exam.size * 100) + " de la cuenta",
+      [["Entrada", dmPx(c.entry)], ["Salida", dmPx(c.exit)], ["Se movió", dmPctFix((c.exit / c.entry - 1) * 100)], ["Duró", foDays(c.openedAt, c.closedAt)], ["Tamaño", dmUsd(c.qty * c.entry)], ["Comisiones", dmUsd(c.fees)], ["Financiamiento", c.funding ? dmUsd(-c.funding, true) : "Nada"], ["Etapa", D.phases[c.phase] && D.phases[c.phase].kind === "fondeada" ? "Cuenta fondeada" : "Examen"]],
+      [{ title: "Por qué entró", when: dmDate(c.openedAt, true), parts: parts, key: "foc:" + c.id }, { out: true, title: "Por qué salió", when: dmDate(c.closedAt, true), lead: c.whyClose || (c.reason === "stop" ? "El precio bajó hasta el stop que estaba puesto desde la entrada." : why + "."), key: "foo:" + c.id }]);
+  }
+  function foOps(D) {
+    var s = el("div", "fo-sec"), cl = D.closed, w = cl.filter(function (c) { return c.pnl > 0; }), lo = cl.filter(function (c) { return c.pnl < 0; }), sum = function (a) { return a.reduce(function (t, c) { return t + c.pnl; }, 0); };
+    var st = el("div", "dm-stats"), cell = function (a, b, c, k) { var d = el("div"); d.appendChild(el("span", "lb", a)); d.appendChild(el("span", "v " + (k || ""), b)); d.appendChild(el("span", "s", c)); st.appendChild(d); };
+    cell("Cerradas", String(cl.length), cl.length ? w.length + " ganadas y " + lo.length + " perdidas" : "ninguna todavía");
+    cell("Resultado cerrado", dmUsd(sum(cl), true), "con comisiones y financiamiento", dmCls(sum(cl)));
+    cell("Ganancia media", w.length ? dmUsd(sum(w) / w.length, true) : "—", "cuando gana", w.length ? "good" : ""); cell("Pérdida media", lo.length ? dmUsd(sum(lo) / lo.length, true) : "—", "cuando pierde", lo.length ? "bad" : ""); s.appendChild(st);
+    s.appendChild(el("div", "subhead", "Abiertas ahora (" + D.positions.length + ")"));
+    if (!D.positions.length) s.appendChild(el("p", "empty", D.finished ? "No queda nada abierto: la prueba terminó." : "Nada abierto. Se decide una vez por día hábil, en la última media hora de Wall Street (desde las 17:30)."));
+    D.positions.forEach(function (p) { s.appendChild(foOpen(D, p)); });
+    var r = el("div", "dm-row"), sg = el("div", "seg"); r.appendChild(el("div", "subhead", "Cerradas"));
+    [["todas", "Todas"], ["g", "Ganadas"], ["p", "Perdidas"]].forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("aria-pressed", FO.filter === x[0] ? "true" : "false"); b.addEventListener("click", function () { FO.filter = x[0]; renderFondeo(); }); sg.appendChild(b); }); r.appendChild(sg); s.appendChild(r);
+    var list = FO.filter === "g" ? w : FO.filter === "p" ? lo : cl; if (!list.length) s.appendChild(el("p", "empty", cl.length ? "No hay operaciones de ese tipo." : "Cuando se cierre la primera operación aparece acá, con el motivo de entrada y de salida."));
+    var max = FO.more || 30; list.slice(0, max).forEach(function (c) { s.appendChild(foClosed(D, c)); });
+    if (list.length > max) { var m = el("button", "btn", "Ver más operaciones"); m.type = "button"; m.addEventListener("click", function () { FO.more = max + 50; renderFondeo(); }); s.appendChild(m); }
+    return s;
+  }
+  function foReview(r) {
+    if (r.noData) return "No hubo datos suficientes para decidir.";
+    var t = "Miró " + r.seen + " activos: " + r.up + " vienen en suba y " + (r.hits === 1 ? "1 tenía" : r.hits + " tenían") + " una bajada para comprar.";
+    if (r.closed.length) t += " Cerró " + r.closed.join(", ") + ".";
+    if (r.braked) return t + " No abrió nada porque el freno del día estaba puesto.";
+    t += r.opened.length ? " Abrió " + r.opened.join(", ") + "." : " No abrió nada.";
+    return t + (r.left.length ? " Quedaron afuera por los topes o por falta de precio: " + r.left.join(", ") + "." : "");
+  }
+  function foLog(D) {
+    var s = el("div", "fo-sec"), box = el("div", "fo-log"), C = { inicio: "var(--accent)", aprobado: "var(--up)", cobro: "var(--up)", freno: "var(--warn)", eliminada: "var(--down)" };
+    s.appendChild(el("div", "subhead", "Bitácora, de lo más nuevo a lo más viejo"));
+    D.events.map(function (e) { return { at: e.at, t: e.title, x: e.text, c: C[e.type] }; }).concat(D.reviews.map(function (r) { return { at: r.at, t: r.opened.length || r.closed.length ? "Revisión del día, con operaciones" : "Revisión del día", x: foReview(r), c: "var(--line)" }; }))
+      .sort(function (a, b) { return b.at - a.at; }).forEach(function (e) { var d = el("div", "fo-ev"), i = el("div"); d.style.setProperty("--c", e.c); i.appendChild(el("b", null, e.t)); i.appendChild(el("time", null, dmDate(e.at, true))); i.appendChild(el("p", null, e.x)); d.appendChild(i); box.appendChild(d); });
+    s.appendChild(box);
+    var cal = el("div", "dm-panel"); cal.appendChild(el("div", "subhead", "Calendario"));
+    cal.appendChild(dmCalendar(D.days, new Date(D.finished ? D.breach.at : Date.now()).toISOString().slice(0, 10), { st: FO, redraw: renderFondeo, foot: function (m) { return "Resultado del mes: " + m + ". Para la empresa, cada día empieza a las 21 del día anterior."; } }));
+    s.appendChild(cal); return s;
+  }
+  function foRules(D) {
+    var s = el("div", "fo-sec"), tx = function (t, ps) { var b = el("div", "fo-text"); b.appendChild(el("h3", null, t)); ps.forEach(function (p) { b.appendChild(el("p", null, p)); }); return b; };
+    var two = el("div", "fo-two fo-sec");
+    two.appendChild(tx("Qué es esto", ["Una empresa de fondeo te cobra una entrada, US$60 en este caso, por rendir un examen con una cuenta simulada. Si llegás a la meta sin romper los límites, te da una cuenta y te quedás con el 80% de lo que ganes.", "Acá se rinde ese examen gratis. Las reglas son las del examen Classic de una etapa de Propr para US$5.000, leídas el 28 de diciembre de 2026. Los precios son los de los perpetuos de BingX, no los de Propr, así que el resultado sería parecido pero no idéntico."]));
+    two.appendChild(tx("Cómo se aprueba y cómo se pierde", ["Se aprueba al llegar a US$5.500. No hay plazo ni cantidad mínima de días.", "Se pierde de dos maneras. Una es perder en un día el 3% del saldo con el que ese día empezó. La otra es tocar US$4.700 en cualquier momento. Cuenta también lo que está abierto, aunque no lo hayas cerrado.", "Si se pierde, la prueba queda congelada y esta pestaña sigue mostrando todo."]));
+    two.appendChild(tx("Cómo opera", ["Mira 24 activos entre acciones, fondos y cripto. Compra los que vienen en suba, arriba de su promedio de 50 ruedas, el día que marcan su precio más bajo en cinco cierres. Solo compra: nunca apuesta a la baja.", "Vende cuando el precio recupera su promedio de cinco ruedas, cuando pasan diez ruedas o si toca el stop. Decide una vez por día hábil, desde las 17:30, y controla los stops y los límites cada minuto.", "Son reglas fijas que corre el servidor. No las decide Claude operación por operación, y por eso no gastan nada de tu plan."]));
+    two.appendChild(tx("Cómo cuida los límites", ["Arriesga 0,5% de la cuenta en cada operación, unos US$25, y menos todavía si está cerca de quedar eliminada. Tiene hasta cinco posiciones a la vez y dos por grupo.", "Además tiene un freno propio: si en el día pierde 2%, cierra todo antes de llegar al 3% que elimina."]));
+    s.appendChild(two);
+    var sim = el("div", "fo-text fo-sim"), big = el("div", "big"), inp = document.createElement("input"), out = el("div", "out"), note = el("p");
+    sim.appendChild(el("h3", null, "Probá: ¿cuánto aguanta la cuenta?")); sim.appendChild(el("p", null, "Mové el control para cambiar cuánto se arriesga en cada operación.")); sim.appendChild(big);
+    inp.type = "range"; inp.min = 0.25; inp.max = 6; inp.step = 0.25; inp.value = FO.risk; inp.setAttribute("aria-label", "Riesgo por operación, en porcentaje de la cuenta"); sim.appendChild(inp); sim.appendChild(out); sim.appendChild(note);
+    var paint = function () {
+      var r = FO.risk = +inp.value, up = function (x) { return Math.ceil(x / r - 1e-9); }; big.textContent = nf(2).format(r) + "% por operación (" + dmUsd(D.exam.size * r / 100) + ")"; out.textContent = "";
+      [[up(3), up(3) === 1 ? "pérdida en un día y afuera" : "pérdidas en un día y afuera"], [up(6), up(6) === 1 ? "pérdida en total y afuera" : "pérdidas seguidas y afuera"], [up(10), "ganadas del mismo tamaño para aprobar"]].forEach(function (k) { var d = el("div"); d.appendChild(el("b", null, String(k[0]))); d.appendChild(document.createTextNode(k[1])); out.appendChild(d); });
+      note.textContent = r <= 0.5 ? "Aguanta rachas malas largas, pero avanza despacio." : r < 1.5 ? "Avanza más rápido, y una mala semana ya puede dejarla afuera." : r < 3 ? "Con dos o tres pérdidas el mismo día se termina." : "Una sola operación mala alcanza para quedar eliminada.";
+    }; inp.addEventListener("input", paint); paint(); s.appendChild(sim);
+    s.appendChild(tx("Qué esperar", ["Antes de arrancar probé esta forma de operar con los precios del último año, empezando en 137 días distintos. En ninguno quedó eliminada, pero tampoco llegó a aprobar: en promedio terminó apenas arriba de US$5.000. Elegí esta forma entre tres porque fue la única que dio parecido en las dos mitades del año.", "Es una cuenta aproximada, con cierres diarios y un solo año, así que no garantiza nada. Lo más probable es una prueba larga, y si no llega a la meta en varios meses, esa también es una respuesta: no valdría la pena pagar un examen con esta estrategia."]));
+    return s;
+  }
+  function renderFondeo() {
+    var root = document.getElementById("fo-root"), D = FO.data; if (!root) return;
+    if (!D || !D.started) { root.textContent = ""; root.appendChild(el("p", "empty", D ? "La prueba arranca sola en la próxima revisión del servidor, en menos de un minuto." : FO.err ? "No pude cargar la prueba. Probá de nuevo en un rato." : "Cargando la prueba…")); return; }
+    var foc = document.activeElement && root.contains(document.activeElement) && document.activeElement.getAttribute("data-k");
+    FO.hover = false; root.textContent = "";
+    var w = el("div", "fo-wrap"); root.appendChild(w); w.appendChild(foHero(D));
+    var sg = el("div", "fo-seg"); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", "Qué ver de la prueba");
+    [["resumen", "Resumen"], ["ops", "Operaciones"], ["log", "Bitácora"], ["reglas", "Reglas"]].forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("data-k", x[0]); b.setAttribute("aria-pressed", FO.tab === x[0] ? "true" : "false"); b.addEventListener("click", function () { FO.tab = x[0]; renderFondeo(); }); sg.appendChild(b); });
+    w.appendChild(sg);
+    if (FO.tab === "ops") w.appendChild(foOps(D)); else if (FO.tab === "log") w.appendChild(foLog(D)); else if (FO.tab === "reglas") w.appendChild(foRules(D));
+    else { if (!D.finished) w.appendChild(foLimits(D)); w.appendChild(foChart(D)); }
+    if (FO.err) w.appendChild(el("p", "dm-note", "No pude actualizar recién: esto es lo último que leí."));
+    else w.appendChild(el("p", "dm-note", "Dinero ficticio. " + (D.finished ? "Prueba terminada el " : "Actualizado el ") + dmDate(D.updated, true)));
+    if (foc) { var f = root.querySelector('[data-k="' + foc + '"]'); if (f) f.focus(); }
+  }
+
   // ---------- Pestañas ----------
-  var VIEWS = ["hoy", "movimientos", "senales", "ideas", "calc", "claude", "real"];
+  var VIEWS = ["hoy", "movimientos", "senales", "ideas", "calc", "claude", "real", "fondeo"];
   var HASH_VIEW = { top: "hoy", hoy: "hoy", termometro: "hoy", "agenda-sec": "hoy", historial: "hoy", movimientos: "movimientos", senales: "senales",
-    ideas: "ideas", oportunidades: "ideas", reportes: "ideas", calc: "calc", calculadora: "calc", claude: "claude", cartera: "claude", real: "real", bingx: "real" };
+    ideas: "ideas", oportunidades: "ideas", reportes: "ideas", calc: "calc", calculadora: "calc", claude: "claude", cartera: "claude", real: "real", bingx: "real", fondeo: "fondeo" };
   function showIdeas(which) {
     var rep = which === "rep";
     document.getElementById("seg-op").setAttribute("aria-pressed", rep ? "false" : "true");
@@ -2793,6 +3078,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (name === "hoy") requestAnimationFrame(checkSummary);
     if (name === "claude" && typeof loadDemo === "function") { loadDemo(); loadAsk(); }
     if (name === "real" && typeof loadReal === "function") { loadReal(); if (!DM.main) loadMain(); }
+    if (name === "fondeo" && typeof loadFondeo === "function") loadFondeo();
     try { localStorage.setItem("radar-view", name); } catch (e) {}
     if (!fromHash) { try { history.replaceState(null, "", "#" + (name === "hoy" ? "hoy" : name)); } catch (e) {} }
     window.scrollTo(0, 0);
