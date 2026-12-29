@@ -1,0 +1,224 @@
+// Competencia de estrategias de fondeo (dinero ficticio, pedido de Agus del 29/12/2026): cuatro formas de operar rinden, cada
+// una, el examen de Propr y el de FTMO. Cuando una aprueba o queda eliminada, se anota y empieza otro examen, pagando otra
+// entrada (ficticia). Así se ve cuál aprueba más veces y cuánto gasta. Empieza con "_": no es ruta.
+//
+// Usa el motor de _fondeo.js (límites, etapas, freno, cuentas) y sus mismas reglas de aislamiento: no lee ni toca la Cartera de
+// Claude, BingX demo ni real, ni los dos exámenes de la pestaña; no manda nada a Telegram. Memoria propia: radar:fondeo:liga:*.
+//
+// Para no sumar pedidos a BingX (lo usa la cuenta real desde el mismo servidor) valúa con el listado de precios que ya se baja
+// cada minuto. Por eso el stop se mira contra ese precio y no contra la mecha, y el financiamiento es el estimado del estudio.
+//
+// Por qué estas: salieron adelante en el estudio del 29/12/2026 (10 estrategias y 2 controles, 1993-2022). "azar" es el control:
+// si una no le gana, no sirve. Las reglas no se retocan a mitad de camino: si se cambia una, hay que arrancar la competencia de nuevo.
+const store = require("./_store");
+const demo = require("./_demo");
+const S = require("./_signals");
+const calc = require("./_calc");
+const B = require("./_fondeo").base;
+const C = demo.core;
+
+const STRATS = {
+  tendencia: { name: "Tendencia", stop: 4, trail: true, hold: 0 },
+  fuertes: { name: "Las 5 más fuertes", stop: 4, trail: false, hold: 0 },
+  ruptura: { name: "Ruptura de 20 ruedas", stop: 2.5, trail: true, hold: 0 },
+  azar: { name: "Compra al azar", stop: 2.5, trail: false, hold: 10 }
+};
+const IDS = Object.keys(STRATS), EXAMS = Object.keys(B.EXAMS);
+const KEY = "radar:fondeo:liga", FUND_DAY = 0.0002, BUY_ODDS = 0.07, SELL_ODDS = 0.25;
+const SAVE_EVERY = 5 * 60000, HIST_EVERY = 2 * 3600000, HIST_MAX = 1500, SHOW = 25;
+
+function r2(x) { return Math.round(x * 100) / 100; }
+function n1(x) { return Math.abs(x).toFixed(1).replace(".", ","); }
+function avg(a) { return a.reduce(function (s, x) { return s + x; }, 0) / a.length; }
+// Sorteo repetible: el mismo día y el mismo activo dan siempre el mismo número, para poder revisarlo después.
+function dice(text) { return require("crypto").createHash("sha256").update(text).digest().readUInt32BE(0) / 4294967296; }
+
+// ---------- Señales ----------
+function facts(b, today) {
+  const n = b.length;
+  if (n < 201 || b[n - 1].d !== today) return null;
+  const c = b.map(function (x) { return x.c; }), tr = [];
+  for (let i = n - 14; i < n; i++) tr.push((Math.max(b[i].h, c[i - 1]) - Math.min(b[i].l, c[i - 1])) / c[i]);
+  const mom = function (k) { return c[n - 1] / c[n - 1 - k] - 1; };
+  return { price: c[n - 1], ma50: avg(c.slice(-50)), ma200: avg(c.slice(-200)), hi20: Math.max.apply(null, c.slice(-21, -1)), mom20: mom(20), mom50: mom(50), mom63: mom(63), atr: Math.max(0.004, avg(tr)) };
+}
+// Qué compraría hoy (de más a menos fuerte) y si hay que vender lo que se tiene. F: datos de los activos de ese examen.
+function signals(id, F, today, rebalance) {
+  const T = Object.keys(F), out = { buy: [], sell: {} }, by = function (k) { return function (a, b) { return F[b][k] - F[a][k]; }; };
+  const stopOf = function (t) { return Math.min(B.RULES.maxStop, Math.max(B.RULES.minStop, F[t].atr * STRATS[id].stop)); };
+  const add = function (t, why) { out.buy.push({ t: t, stop: stopOf(t), why: why }); };
+  if (id === "tendencia") {
+    T.forEach(function (t) { if (F[t].ma50 < F[t].ma200) out.sell[t] = "Su promedio de 50 ruedas quedó abajo del de 200: se terminó la suba."; });
+    T.filter(function (t) { return F[t].ma50 > F[t].ma200 && F[t].price > F[t].ma50; }).sort(by("mom50")).forEach(function (t) {
+      add(t, "Qué vi: su promedio de 50 ruedas está arriba del de 200 y el precio está " + n1((F[t].price / F[t].ma50 - 1) * 100) + "% arriba del de 50. Me subo a la tendencia.\nQué me haría salir: que el promedio de 50 caiga debajo del de 200, o que baje " + n1(stopOf(t) * 100) + "% desde su mejor cierre."); });
+  } else if (id === "fuertes") {
+    if (!rebalance) return out;
+    const top = T.slice().sort(by("mom63")).slice(0, 5).filter(function (t) { return F[t].mom63 > 0; });
+    T.forEach(function (t) { if (top.indexOf(t) < 0) out.sell[t] = "Empezó un mes nuevo y ya no está entre las cinco más fuertes."; });
+    top.forEach(function (t) { add(t, "Qué vi: es una de las cinco que más subieron en tres meses (" + n1(F[t].mom63 * 100) + "%).\nQué me haría salir: que al empezar otro mes ya no esté entre las cinco, o que baje " + n1(stopOf(t) * 100) + "% desde la entrada."); });
+  } else if (id === "ruptura") {
+    T.filter(function (t) { return F[t].price > F[t].hi20; }).sort(by("mom20")).forEach(function (t) {
+      add(t, "Qué vi: superó su cierre más alto de las últimas 20 ruedas.\nQué me haría salir: que baje " + n1(stopOf(t) * 100) + "% desde su mejor cierre."); });
+  } else {
+    T.forEach(function (t) { if (dice("venta|" + today + "|" + t) < SELL_ODDS) out.sell[t] = "Salió en el sorteo de ventas del día."; });
+    T.map(function (t) { return { t: t, x: dice("compra|" + today + "|" + t) }; }).filter(function (x) { return x.x < BUY_ODDS; }).sort(function (a, b) { return b.x - a.x; }).forEach(function (x) {
+      add(x.t, "Qué vi: nada, salió en el sorteo del día. Es el control: muestra cuánto se consigue sin saber elegir.\nQué me haría salir: otro sorteo, que pasen 10 ruedas o que baje " + n1(stopOf(x.t) * 100) + "% desde la entrada."); });
+  }
+  out.buy = out.buy.filter(function (x) { return !out.sell[x.t]; });
+  return out;
+}
+let last = null;
+async function gather(today, nowMs) {
+  if (last && last.date === today && nowMs - last.at < 5 * 60000) return last.F;
+  const F = {}; let k = 0;
+  await Promise.all(Array.from({ length: 6 }, async function () {
+    while (k < B.LIST.length) {
+      const t = B.LIST[k++], cr = !!B.CRYPTO[t];
+      try { const f = facts(B.bars(await S.yahooChart(cr ? t + "-USD" : t, "2y", "1d"), cr), today); if (f) F[t] = f; } catch (e) { /* sin ese activo por hoy */ }
+    }
+  }));
+  if (Object.keys(F).length < B.LIST.length / 2) return null;
+  last = { date: today, at: nowMs, F: F };
+  return F;
+}
+
+// ---------- Una cuenta ----------
+function fresh(nowMs, strat, exam) { return { v: 1, strat: strat, exam: exam, created: nowMs, fees: 1, base: 0, tries: [], hist: [], month: null, decided: null, savedAt: 0, st: B.fresh(nowMs, exam, true) }; }
+function keyOf(strat, exam) { return KEY + ":" + strat + ":" + exam; }
+// Ganancia sumada de todos los exámenes, en % de la cuenta: cada etapa arranca de nuevo, y acá se encadenan.
+function phasesPct(st, size) { return st.phases.reduce(function (a, p) { return a + (p.end != null ? (p.end - size) / size * 100 : 0); }, 0); }
+function total(A) { const size = B.EXAMS[A.exam].size; return A.base + phasesPct(A.st, size) + (A.st.finished ? 0 : (C.equity(A.st) - size) / size * 100); }
+function mark(A, nowMs, force) {
+  const h = A.hist, l = h[h.length - 1];
+  if (!force && l && nowMs - l.t < HIST_EVERY) return;
+  h.push({ t: nowMs, v: r2(total(A)) });
+  if (h.length > HIST_MAX) A.hist = h.filter(function (x, i) { return i > h.length / 2 || i % 2 === 0; });
+}
+function value(st, nowMs, maps) {
+  const at = maps.bingxAt || nowMs, old = nowMs - at > 5 * 60000;
+  st.positions.slice().forEach(function (p) {
+    const m = maps.bingx[p.perpKey];
+    const pay = p.qty * (p.last || p.entry) * FUND_DAY * Math.max(0, nowMs - (p.fundT || p.openedAt)) / 86400000;
+    p.margin -= pay; p.funding = (p.funding || 0) + pay; p.fundT = nowMs;
+    if (!m || !(m.price > 0) || old) return;
+    p.last = m.price; p.lastAt = at;
+    if (p.margin <= 0 || p.last <= p.liq) C.closePos(st, p, 1, p.liq, nowMs, "liquidación", "");
+    else if (p.last <= p.stop) C.closePos(st, p, 1, p.last, nowMs, "stop", "");
+  });
+}
+function open(st, x, pf, nowMs, cfg) {
+  const E = B.EXAMS[st.exam || "propr"], eq = C.equity(st), gross = st.positions.reduce(function (a, p) { return a + p.qty * (p.last || p.entry); }, 0);
+  const risk = B.riskUsd(st), notional = Math.min(risk / x.stop, eq * E.lev * 0.98 - gross), margin = notional / E.lev, fee = notional * C.FEE.futuros;
+  if (!(notional > eq * 0.005) || margin + fee > st.cash) return false;
+  st.cash -= margin + fee;
+  st.positions.push({
+    id: "f" + (++st.seq) + "-" + x.t, market: "futuros", side: "long", symbol: x.t, name: pf.name, asset: B.CRYPTO[x.t] ? "cripto" : "accion", perp: pf.symbol, perpKey: pf.key, lev: E.lev,
+    qty: notional / pf.price, entry: pf.price, entryFee: fee, openedAt: nowMs, last: pf.price, lastAt: nowMs, stop: pf.price * (1 - x.stop), target: null, why: x.why, sources: [], dist: x.stop, best: pf.price,
+    risk: null, tipo: cfg.name, sector: B.GROUP[x.t], margin: margin, margin0: margin, funding: 0, fundT: nowMs, liq: calc.liqPrice(pf.price, E.lev, true), riskUsd: r2(notional * x.stop)
+  });
+  const ph = st.phases[st.phases.length - 1], d = B.dayOf(E, nowMs);
+  if (E.minDays) { ph.openDays = ph.openDays || []; if (ph.openDays.indexOf(d) < 0) ph.openDays.push(d); }
+  return true;
+}
+async function decide(A, all, today, nowMs, perp) {
+  const st = A.st, cfg = STRATS[A.strat], E = B.EXAMS[A.exam], F = {}, month = today.slice(0, 7);
+  Object.keys(all).forEach(function (t) { if (E.without.indexOf(t) < 0) F[t] = all[t]; });
+  const sg = signals(A.strat, F, today, A.month != null && A.month !== month);
+  A.month = month;
+  st.positions.slice().forEach(function (p) {
+    const why = sg.sell[p.symbol] || (cfg.hold && B.sessionsSince(S.ny(p.openedAt).date, today) >= cfg.hold ? "Pasaron " + cfg.hold + " ruedas." : null);
+    if (why) { B.closeOne(st, p, nowMs, why); return; }
+    if (cfg.trail && F[p.symbol]) { p.best = Math.max(p.best, p.last || p.entry); p.stop = Math.max(p.stop, p.best * (1 - p.dist)); }
+  });
+  if (B.touchDay(st, nowMs).braked) return;
+  const out = {}; st.closed.forEach(function (c) { if (S.ny(c.closedAt).date === today) out[c.symbol] = 1; });
+  for (const x of sg.buy) {
+    if (st.positions.length >= B.RULES.maxPos) break;
+    if (out[x.t] || st.positions.some(function (p) { return p.symbol === x.t; }) || st.positions.filter(function (p) { return p.sector === B.GROUP[x.t]; }).length >= B.RULES.maxGroup) continue;
+    let pf; try { pf = await perp(x.t); } catch (e) { continue; }
+    open(st, x, pf, nowMs, cfg);
+  }
+}
+// Si el examen terminó (aprobado o eliminado), se archiva y arranca otro con una entrada nueva.
+function roll(A, nowMs, bag) {
+  const st = A.st, won = st.stage === "fondeada";
+  if (!won && !st.finished) return false;
+  const ph = st.phases.filter(function (p) { return p.kind !== "fondeada"; }), cl = bag;
+  A.base += phasesPct(st, B.EXAMS[A.exam].size);
+  A.tries.push({ n: A.tries.length + 1, from: st.created, to: nowMs, result: won ? "aprobado" : "eliminada", stages: ph.filter(function (p) { return p.result === "aprobado"; }).length, end: ph[ph.length - 1].end, trades: st.count || 0, wins: st.wins || 0, why: st.breach ? st.breach.text : null });
+  A.old = cl.concat(A.old || []).slice(0, SHOW);
+  A.fees++; A.st = B.fresh(nowMs, A.exam, true);
+  mark(A, nowMs, true);
+  return true;
+}
+function sign(A) { const s = A.st, d = Object.keys(s.days); return [A.tries.length, s.events.length, s.positions.length, s.count || 0, s.phases.length, A.decided, d.length].join("|"); }
+// closed: lo que se cerró en este paso, para el registro completo. El estado guarda solo las últimas.
+function collect(A) {
+  const st = A.st, nc = st.newClosed || []; delete st.newClosed;
+  const n = A.tries.length + 1;
+  nc.forEach(function (c) { c.id = "e" + n + "-" + c.id; c.exam = n; st.count = (st.count || 0) + 1; if (c.pnl > 0) st.wins = (st.wins || 0) + 1; });
+  return nc;
+}
+async function tick(A, o, get) {
+  const nowMs = o.nowMs, before = sign(A), errors = [];
+  let log = [];
+  const settle = function () { const nc = collect(A); log = log.concat(nc); const had = A.st.closed.slice(0, SHOW); return roll(A, nowMs, had); };
+  B.touchDay(A.st, nowMs); value(A.st, nowMs, o.maps); B.check(A.st, nowMs);
+  if (!settle()) {
+    const now = S.ny(nowMs), left = S.isTradingDay(now.date) ? S.closeMin(now.date) - now.mins : -1;
+    if (A.decided !== now.date && left <= B.WINDOW && left >= B.LAST) {
+      const F = await get(now.date);
+      if (F) { A.decided = now.date; await decide(A, F, now.date, nowMs, o.perp); B.check(A.st, nowMs); settle(); }
+      else if (left <= B.LAST + 1) { A.decided = now.date; errors.push("sin datos para decidir hoy"); }
+    }
+  }
+  B.noteIdle(A.st, nowMs);
+  const day = B.touchDay(A.st, nowMs); day.end = C.equity(A.st); day.pnl = day.end - day.start - day.reset;
+  const changed = sign(A) !== before || log.length > 0;
+  mark(A, nowMs, !A.hist.length || log.length > 0);
+  return { changed: changed, log: log, errors: errors };
+}
+
+// ---------- Cada minuto ----------
+async function step(o) {
+  const errors = [];
+  if (!store.enabled() || !o.maps || !o.maps.bingx) return { errors: errors };
+  const list = []; IDS.forEach(function (s) { EXAMS.forEach(function (e) { list.push([s, e]); }); });
+  const docs = await store.pipeline(list.map(function (x) { return ["GET", keyOf(x[0], x[1])]; }));
+  const perps = {}, ops = [];
+  const perp = function (t) { return perps[t] = perps[t] || C.perpFor(t, B.CRYPTO[t] ? "cripto" : "accion", o.maps); };
+  let data; const get = function (d) { return data = data || gather(d, o.nowMs).catch(function () { return null; }); };
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i][0], e = list[i][1];
+    try {
+      const A = store.parse(docs[i]) || fresh(o.nowMs, s, e), r = await tick(A, { nowMs: o.nowMs, maps: o.maps, perp: perp }, get);
+      r.errors.forEach(function (x) { errors.push(STRATS[s].name + " en " + B.EXAMS[e].name + ": " + x); });
+      if (r.log.length) { const h = ["HSET", keyOf(s, e) + ":closed"]; r.log.forEach(function (c) { h.push(c.id, JSON.stringify(c)); }); ops.push(h); }
+      if (r.changed || o.nowMs - A.savedAt >= SAVE_EVERY) { A.savedAt = o.nowMs; ops.push(["SET", keyOf(s, e), JSON.stringify(A)]); }
+    } catch (x) { errors.push(STRATS[s].name + " en " + B.EXAMS[e].name + ": " + String(x && x.message || x)); }
+  }
+  if (ops.length) await store.pipeline(ops);
+  return { errors: errors };
+}
+
+// ---------- Para la página ----------
+function view(A, nowMs) {
+  const st = A.st, E = B.EXAMS[A.exam], eq = C.equity(st), kind = st.stage, day = st.days[B.dayOf(E, nowMs)];
+  const op = function (c) { return { exam: c.exam, symbol: c.symbol, entry: c.entry, exit: c.exit, pnl: c.pnl, openedAt: c.openedAt, closedAt: c.closedAt, reason: c.reason, why: c.whyClose }; };
+  return {
+    strat: A.strat, name: STRATS[A.strat].name, exam: A.exam, created: A.created, updated: A.savedAt, fees: A.fees, total: r2(total(A)),
+    passed: A.tries.filter(function (t) { return t.result === "aprobado"; }).length, lost: A.tries.filter(function (t) { return t.result === "eliminada"; }).length, tries: A.tries.slice(-40),
+    trades: A.tries.reduce(function (a, t) { return a + t.trades; }, 0) + (st.count || 0), wins: A.tries.reduce(function (a, t) { return a + t.wins; }, 0) + (st.wins || 0),
+    now: { from: st.created, stage: kind, equity: r2(eq), goal: B.goalOf(E, kind), floor: B.floorOf(E), size: E.size, dayPnl: day ? r2(eq - day.start - day.reset) : 0, idle: B.idle(st, nowMs) },
+    positions: st.positions.map(function (p) { const px = p.last || p.entry; return { symbol: p.symbol, name: p.name, entry: p.entry, price: px, stop: p.stop, notional: r2(p.qty * px), pnl: r2(p.qty * (px - p.entry) - p.entryFee - (p.funding || 0)), openedAt: p.openedAt, why: p.why }; }),
+    closed: st.closed.concat(A.old || []).slice(0, SHOW).map(op), hist: A.hist.concat([{ t: A.savedAt || nowMs, v: r2(total(A)) }])
+  };
+}
+async function getView(nowMs) {
+  if (!store.enabled()) return { ok: false, started: false };
+  const list = []; EXAMS.forEach(function (e) { IDS.forEach(function (s) { list.push(keyOf(s, e)); }); });
+  const docs = (await store.pipeline(list.map(function (k) { return ["GET", k]; }))).map(store.parse).filter(Boolean);
+  return { ok: true, started: docs.length === list.length, risk: { propr: B.EXAMS.propr.risk, ftmo: B.EXAMS.ftmo.risk }, accounts: docs.map(function (A) { return view(A, nowMs); }) };
+}
+
+module.exports = { step: step, getView: getView, _test: { STRATS: STRATS, facts: facts, signals: signals, fresh: fresh, tick: tick, decide: decide, value: value, total: total, view: view, roll: roll } };

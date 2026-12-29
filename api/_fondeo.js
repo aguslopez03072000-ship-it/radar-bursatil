@@ -34,8 +34,11 @@ const EXAMS = {
     risk: 0.008, brake: 0.035, lev: 1, without: ["COIN", "MU", "LLY", "CAT"] // no pude confirmar que FTMO los tenga
   }
 };
+// La competencia de estrategias (_liga.js) rinde los mismos exámenes con 1,5 veces el riesgo y hasta 2x: st.liga elige estas.
+const LIGA = {};
+Object.keys(EXAMS).forEach(function (k) { const E = EXAMS[k]; LIGA[k] = Object.assign({}, E, { risk: E.risk * 1.5, room: 0.15, lev: 2 }); });
 const KINDS = ["examen", "verificacion"];
-function ex(st) { return EXAMS[st.exam || "propr"]; }
+function ex(st) { return (st.liga ? LIGA : EXAMS)[st.exam || "propr"]; }
 function floorOf(E) { return Math.round(E.size * (1 - E.total)); }
 function goalOf(E, kind) { return Math.round(E.size * (1 + (kind === "fondeada" ? RULES.payout : E.goals[KINDS.indexOf(kind)]))); }
 function dayFloor(E, bal) { return E.dayOn === "inicial" ? bal - E.size * E.daily : bal * (1 - E.daily); }
@@ -71,13 +74,14 @@ function balance(st) { return st.cash + st.positions.reduce(function (a, p) { re
 function netEquity(st) { return C.equity(st) - st.positions.reduce(function (a, p) { return a + p.qty * (p.last || p.entry) * C.FEE.futuros; }, 0); }
 function event(st, nowMs, type, title, text) { st.events.push({ at: nowMs, type: type, title: title, text: text || "", equity: r2(C.equity(st)) }); }
 
-function fresh(nowMs, id) {
+function fresh(nowMs, id, liga) {
   const E = EXAMS[id || "propr"];
   const st = {
     v: 1, created: nowMs, stage: "examen", finished: false, cash: E.size, positions: [], closed: [], seq: 0, days: {}, hist: [], events: [], reviews: [],
     phases: [{ kind: "examen", from: nowMs, to: null, start: E.size, end: null, result: null }], payouts: [], decided: null, savedAt: 0
   };
   if (E.id !== "propr") st.exam = E.id;
+  if (liga) st.liga = true;
   event(st, nowMs, "inicio", "Arrancó el examen", "Cuenta ficticia de " + demo.usd(E.size) + ". Para aprobar " + (E.goals.length > 1 ? "la primera etapa " : "") + "hay que llegar a " + demo.usd(goalOf(E, "examen")) + " sin perder " + pc(E.daily) + " en un día ni bajar de " + demo.usd(floorOf(E)) + ".");
   return st;
 }
@@ -190,7 +194,7 @@ function noteIdle(st, nowMs) {
 
 // ---------- Datos y señales ----------
 // Cierres diarios hasta hoy. Las cripto se miran solo en días de Wall Street, para comparar parejo con las acciones.
-function facts(ch, today, crypto) {
+function bars(ch, crypto) {
   const b = [];
   for (let i = 0; i < ch.t.length; i++) {
     const d = crypto ? utcDay(ch.t[i] * 1000) : S.ny(ch.t[i] * 1000).date;
@@ -198,6 +202,10 @@ function facts(ch, today, crypto) {
     const x = { d: d, c: ch.c[i], h: ch.h[i], l: ch.l[i] };
     if (b.length && b[b.length - 1].d === d) b[b.length - 1] = x; else b.push(x);
   }
+  return b;
+}
+function facts(ch, today, crypto) {
+  const b = bars(ch, crypto);
   if (b.length < RULES.ma + 5 || b[b.length - 1].d !== today) return null;
   const c = b.map(function (x) { return x.c; }), n = c.length, tr = [];
   for (let i = n - 14; i < n; i++) tr.push(Math.max(b[i].h, c[i - 1]) - Math.min(b[i].l, c[i - 1]));
@@ -226,7 +234,7 @@ function picks(F) {
       return { t: t, stop: d, why: "Qué vi: viene en suba (está " + n1((f.price / f.ma - 1) * 100) + "% arriba de su promedio de 50 ruedas) y hoy tiene el precio más bajo de los últimos cinco cierres. Compro la baja corta dentro de la suba.\nQué me haría salir: que recupere su promedio de cinco ruedas, que pasen " + RULES.hold + " ruedas o que baje " + n1(d * 100) + "% desde la entrada." };
     });
 }
-function riskUsd(st) { const E = ex(st), eq = C.equity(st); return Math.max(0, Math.min(eq * E.risk, (eq - floorOf(E)) * RULES.roomShare)); }
+function riskUsd(st) { const E = ex(st), eq = C.equity(st); return Math.max(0, Math.min(eq * E.risk, (eq - floorOf(E)) * (E.room || RULES.roomShare))); }
 function open(st, x, pf, nowMs) {
   const E = ex(st), risk = riskUsd(st), notional = risk / x.stop, margin = notional / E.lev, fee = notional * C.FEE.futuros;
   if (margin < 5 || margin + fee > st.cash) return false;
@@ -348,4 +356,6 @@ async function getView(nowMs, id) {
 
 // Solo para leer (la copia en FTMO, _ftmo.js): el estado de un examen, los activos y su día.
 function peek(id) { return store.getJSON(EXAMS[id].key); }
-module.exports = { step: step, getView: getView, peek: peek, assets: function () { return LIST.slice(); }, sizeOf: function (id) { return EXAMS[id].size; }, dayOf: function (id, ms) { return dayOf(EXAMS[id], ms); }, _test: { fresh: fresh, check: check, decide: decide, facts: facts, picks: picks, open: open, finishTick: finishTick, idle: idle, noteIdle: noteIdle, view: view, riskUsd: riskUsd, balance: balance, dayOf: dayOf, resetHour: resetHour, EXAMS: EXAMS, RULES: RULES, LIST: LIST } };
+// Piezas para la competencia de estrategias (_liga.js): el mismo motor de límites, etapas y cuentas.
+const base = { EXAMS: LIGA, RULES: RULES, LIST: LIST, GROUP: GROUP, CRYPTO: CRYPTO, WINDOW: WINDOW, LAST: LAST, fresh: fresh, bars: bars, check: check, touchDay: touchDay, closeOne: closeOne, riskUsd: riskUsd, noteIdle: noteIdle, idle: idle, floorOf: floorOf, goalOf: goalOf, dayOf: dayOf, dayFloor: dayFloor, sessionsSince: sessionsSince };
+module.exports = { step: step, base: base, getView: getView, peek: peek, assets: function () { return LIST.slice(); }, sizeOf: function (id) { return EXAMS[id].size; }, dayOf: function (id, ms) { return dayOf(EXAMS[id], ms); }, _test: { fresh: fresh, check: check, decide: decide, facts: facts, picks: picks, open: open, finishTick: finishTick, idle: idle, noteIdle: noteIdle, view: view, riskUsd: riskUsd, balance: balance, dayOf: dayOf, resetHour: resetHour, EXAMS: EXAMS, RULES: RULES, LIST: LIST } };

@@ -725,6 +725,9 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 .fo-card .m { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; } .fo-card .m i { display: block; height: 100%; border-radius: 999px; } .fo-card .go { color: var(--accent); font-weight: 700; font-size: 0.86rem; }
 .fo-tab { width: 100%; border-collapse: collapse; font-size: 0.9rem; } .fo-tab th, .fo-tab td { text-align: left; padding: 10px 8px 10px 0; border-top: 1px solid var(--line); vertical-align: top; } .fo-tab tr:first-child th { border-top: 0; color: var(--ink); } .fo-tab tr th:first-child { color: var(--muted); font-weight: 600; width: 38%; }
 @media (min-width: 900px) { .fo-duo { grid-template-columns: 1fr 1fr; } }
+.lg-list { display: grid; gap: 10px; } .lg .t i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 8px; }
+.fo-op.lg summary::after { grid-row: 1 / 3; } .lg-bar { grid-column: 1 / 4; grid-row: 3; height: 8px; margin-top: 8px; border-radius: 999px; background: var(--surface-2); position: relative; overflow: hidden; } .lg-bar i { position: absolute; top: 0; height: 100%; } .lg-bar::after { content: ""; position: absolute; left: calc(50% - 1px); width: 2px; height: 100%; background: var(--muted); }
+.fo-seg.lg-seg { grid-template-columns: 1fr 1fr; } .lg .in { padding-top: 8px; }
 .fo-sim input { width: 100%; accent-color: var(--accent); height: 32px; }
 .fo-sim .big { font-size: 1.5rem; font-weight: 800; }
 .fo-sim .out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -917,7 +920,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 
   <!-- ===================== PRUEBA DE FONDEO (dinero ficticio, aislada) ===================== -->
   <section class="view" id="view-fondeo" role="tabpanel" aria-labelledby="tab-fondeo" hidden>
-    <div class="view-head"><h2>Prueba de fondeo</h2><p>Dos exámenes de empresas de fondeo, Propr y FTMO, rendidos con dinero ficticio. Son pruebas aparte: no tocan la Cartera de Claude ni BingX, y no mandan avisos.</p></div>
+    <div class="view-head"><h2>Prueba de fondeo</h2><p>Dos exámenes de empresas de fondeo, Propr y FTMO, rendidos con dinero ficticio, y una competencia para ver qué estrategia los aprueba más. Son pruebas aparte: no tocan la Cartera de Claude ni BingX, y no mandan avisos.</p></div>
     <div id="fo-root"><p class="empty">Cargando la prueba…</p></div>
   </section>
 
@@ -2879,12 +2882,12 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   // ---------- Pestaña Fondeo: examen simulado, aislado de las otras carteras (ver api/_fondeo.js) ----------
   // FO.d guarda lo último de cada examen; FO.data es el que se está mirando.
   var FO = { d: {}, data: null, sel: "propr", err: false, loading: false, at: 0, tab: "resumen", filter: "todas", range: "todo", phase: null, open: {}, risk: null, month: null, off: {} };
-  var FO_LIST = [["propr", "Propr 5K"], ["ftmo", "FTMO 10K"], ["comparar", "Comparar"]];
+  var FO_LIST = [["propr", "Propr 5K"], ["ftmo", "FTMO 10K"], ["comparar", "Comparar"], ["liga", "Competencia"]];
   try { var foSaved = localStorage.getItem("radar-fondeo"); if (FO_LIST.some(function (x) { return x[0] === foSaved; })) FO.sel = foSaved; } catch (e) {}
   function loadFondeo(force) {
     if (FO.loading || (!force && FO.d.propr && Date.now() - FO.at < 20000)) { if (FO.d.propr) renderFondeo(); return; }
     FO.loading = true; var t = Math.floor(Date.now() / 30000);
-    Promise.all(["propr", "ftmo"].map(function (id) { return fetch("/api/fondeo?" + (id === "propr" ? "" : "examen=" + id + "&") + "t=" + t).then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw new Error(d.error || ""); FO.d[id] = d; }); }))
+    Promise.all(["propr", "ftmo"].concat(FO.sel === "liga" ? "liga" : []).map(function (id) { return fetch("/api/fondeo?" + (id === "propr" ? "" : "examen=" + id + "&") + "t=" + t).then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw new Error(d.error || ""); FO.d[id] = d; }); }))
       .then(function () { FO.err = false; FO.at = Date.now(); }).catch(function () { FO.err = true; })
       .then(function () { FO.loading = false; if (!FO.hover) renderFondeo(); });
   }
@@ -2897,7 +2900,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   function foPicker() {
     var box = el("div", "dm-pick"); box.setAttribute("role", "group"); box.setAttribute("aria-label", "Elegir examen");
     FO_LIST.forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("data-k", "ex-" + x[0]); b.setAttribute("aria-pressed", FO.sel === x[0] ? "true" : "false");
-      b.addEventListener("click", function () { if (FO.sel === x[0]) return; FO.sel = x[0]; FO.phase = null; FO.month = null; FO.more = 0; FO.risk = null; try { localStorage.setItem("radar-fondeo", x[0]); } catch (e) {} renderFondeo(); }); box.appendChild(b); });
+      b.addEventListener("click", function () { if (FO.sel === x[0]) return; FO.sel = x[0]; if (x[0] === "liga") { FO.at = 0; loadFondeo(); } FO.phase = null; FO.month = null; FO.more = 0; FO.risk = null; try { localStorage.setItem("radar-fondeo", x[0]); } catch (e) {} renderFondeo(); }); box.appendChild(b); });
     return box;
   }
   function foDays(a, b) { var n = Math.max(0, Math.floor((b - a) / 86400000)); return n === 0 ? "menos de un día" : n + (n === 1 ? " día" : " días"); }
@@ -3079,6 +3082,75 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     return s;
   }
   // Resultado acumulado en %, sin los saltos de cuando la cuenta vuelve a su monto inicial (dos anotaciones del mismo instante).
+  // ---------- Competencia de estrategias (api/_liga.js) ----------
+  // Los números son del estudio del 29/12/2026: % de exámenes aprobados y eliminados en un año, con el riesgo que usa cada una acá.
+  var LG = { ex: "propr", open: {} }, LG_INFO = {
+    ruptura: ["var(--warn)", "Compra cuando un activo supera su cierre más alto de 20 ruedas, y el stop lo va siguiendo.", { propr: [38, 2], ftmo: [30, 2] }],
+    fuertes: ["var(--accent)", "Compra las cinco que más subieron en tres meses. Cambia la lista solo al empezar cada mes.", { propr: [33, 5], ftmo: [26, 5] }],
+    tendencia: ["var(--up)", "Compra lo que viene en suba larga y lo deja correr, con un stop que lo va siguiendo.", { propr: [30, 1], ftmo: [27, 1] }],
+    azar: ["var(--muted)", "Compra y vende por sorteo. Es el control: si una estrategia no le gana, no sirve.", { propr: [25, 1], ftmo: [24, 1] }],
+    actual: ["var(--down)", "La de las pestañas Propr 5K y FTMO 10K: compra bajas cortas dentro de una suba, con menos riesgo que las otras.", { propr: [7, 0], ftmo: [8, 0] }] };
+  function lgRows(L) {
+    var D = FO.d[LG.ex], S = foPctSeries(D), wins = function (l) { return l.filter(function (c) { return c.pnl > 0; }).length; };
+    var A = L.accounts.filter(function (a) { return a.exam === LG.ex; }).map(function (a) { return Object.assign({ id: a.strat }, a); }), from = A[0].created;
+    A.push({ id: "actual", name: "La actual", fees: 1, passed: D.passedAt ? 1 : 0, lost: D.finished ? 1 : 0, total: S.length ? S[S.length - 1].v : 0, trades: D.closed.length, wins: wins(D.closed), positions: D.positions, closed: D.closed, hist: S.filter(function (p) { return p.t >= from; }), tries: [],
+      now: { stage: D.lostIn || D.stage, equity: D.equity, goal: D.exam.goal, floor: D.exam.floor, size: D.exam.size, from: D.created, idle: D.idle, done: D.finished } });
+    return A.sort(function (a, b) { return (b.passed - b.lost) - (a.passed - a.lost) || b.total - a.total; });
+  }
+  function lgLine(b, l, r, cls, text) { var x = el("div", "ct-pos"); x.appendChild(el("b", null, l)); x.appendChild(el("b", cls, r)); x.appendChild(el("span", null, text)); b.appendChild(x); }
+  function lgCard(a, D) {
+    var I = LG_INFO[a.id], d = el("details", "fo-op lg"), s = el("summary"), t = el("span", "t"), dot = el("i"), n = a.now, up = n.equity >= n.size, k = LG.ex + a.id;
+    dot.style.background = I[0]; t.appendChild(dot); t.appendChild(document.createTextNode(a.name)); s.appendChild(t);
+    s.appendChild(el("span", "a " + dmCls(Math.abs(a.total) < 0.005 ? 0 : a.total), dmPctFix(a.total)));
+    s.appendChild(el("span", "d", a.passed + (a.passed === 1 ? " aprobado, " : " aprobados, ") + a.lost + (a.lost === 1 ? " eliminado" : " eliminados")));
+    s.appendChild(el("span", "p", a.fees === 1 ? "1 entrada" : a.fees + " entradas"));
+    var bar = el("div", "lg-bar"), f = el("i"), pct = Math.max(0, Math.min(1, up ? (n.equity - n.size) / (n.goal - n.size) : (n.size - n.equity) / (n.size - n.floor))) * 50;
+    f.style.width = pct + "%"; f.style.left = (up ? 50 : 50 - pct) + "%"; f.style.background = up ? "var(--up)" : "var(--down)"; bar.appendChild(f);
+    bar.setAttribute("role", "img"); bar.setAttribute("aria-label", "La cuenta vale " + dmUsd(n.equity) + ", entre " + foU(n.floor) + " (eliminada) y " + foU(n.goal) + " (meta)"); s.appendChild(bar);
+    d.appendChild(s); d.open = !!LG.open[k]; d.addEventListener("toggle", function () { LG.open[k] = d.open; });
+    var b = el("div", "in"), dl = el("dl"), put = function (x, y) { var c = el("div"); c.appendChild(el("dt", null, x)); c.appendChild(el("dd", null, y)); dl.appendChild(c); };
+    b.appendChild(el("p", "ct-p", I[1]));
+    put("Examen en curso", n.done ? "Terminado" : "N.º " + a.fees + (D.exam.goals.length > 1 || a.id === "actual" ? ", " + foKind(D, n.stage).toLowerCase() : "")); put("La cuenta vale", dmUsd(n.equity)); put("Lleva", foDays(n.from, Date.now()));
+    put("Cerradas", a.trades ? a.trades + ", " + nf(0).format(a.wins / a.trades * 100) + "% ganadas" : "Ninguna"); put("Entradas", a.fees + " de " + D.exam.fee); if (n.idle) put("Días sin operar", n.idle.days + " de " + n.idle.max); b.appendChild(dl);
+    b.appendChild(el("div", "subhead", "Abiertas (" + a.positions.length + ")"));
+    if (!a.positions.length) b.appendChild(el("p", "dm-note", a.id === "fuertes" ? "Compra solo en la primera rueda de cada mes." : "Nada abierto ahora."));
+    a.positions.forEach(function (p) { lgLine(b, p.symbol, dmUsd(p.pnl, true), dmCls(p.pnl), "Entró a " + dmPx(p.entry) + " el " + dmDate(p.openedAt, true) + ", ahora " + dmPx(p.price) + ", stop " + dmPx(p.stop) + ". " + ((dmParts(p.why)[0] || {}).s || "")); });
+    if (a.closed.length) b.appendChild(el("div", "subhead", "Últimas cerradas"));
+    a.closed.slice(0, 8).forEach(function (c) { lgLine(b, c.symbol, dmUsd(c.pnl, true), dmCls(c.pnl), "De " + dmPx(c.entry) + " a " + dmPx(c.exit) + ", " + dmDate(c.closedAt, true) + " · " + (c.reason === "stop" ? "Tocó el stop." : a.id === "actual" ? c.whyClose || "" : c.why || "")); });
+    if (a.tries.length) b.appendChild(el("div", "subhead", "Exámenes terminados"));
+    a.tries.slice().reverse().forEach(function (x) { var ok = x.result === "aprobado"; lgLine(b, "N.º " + x.n, ok ? "Aprobado" : "Eliminado", ok ? "good" : "bad", "Del " + dmDate(x.from) + " al " + dmDate(x.to) + ": " + foDays(x.from, x.to) + " y " + x.trades + (x.trades === 1 ? " operación." : " operaciones.") + (x.why ? " " + x.why : "")); });
+    d.appendChild(b); return d;
+  }
+  function lgChart(A) {
+    var box = el("div", "dm-panel fo-chart"), Z = A.filter(function (a) { return a.hist.length > 1; }), all = [], t0 = Infinity, t1 = 0; box.appendChild(el("div", "subhead", "Ganancia sumada de todos sus exámenes, en %"));
+    Z.forEach(function (a) { a.hist.forEach(function (p) { all.push(p.v); t0 = Math.min(t0, p.t); t1 = Math.max(t1, p.t); }); });
+    if (!Z.length || t1 - t0 < 3 * 3600000) { box.appendChild(el("p", "empty", "El gráfico aparece cuando tengan unas horas de recorrido.")); return box; }
+    var wide = window.matchMedia("(min-width: 900px)").matches, W = wide ? 1150 : 380, H = wide ? 280 : 240, L = 40, R = 12, T = 14, B = 24, sc = dmTicks(Math.min.apply(null, all.concat(-0.5)), Math.max.apply(null, all.concat(0.5)), 4), svg = dmSvg(W, H);
+    var x = function (t) { return L + (t - t0) / (t1 - t0) * (W - L - R); }, y = function (v) { return T + (sc.hi - v) / (sc.hi - sc.lo) * (H - T - B); };
+    sc.ticks.forEach(function (v) { svg.appendChild(dmNode("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: Math.abs(v) < 1e-9 ? "var(--muted)" : "var(--line)", "stroke-width": 1 })); svg.appendChild(dmNode("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", class: "ax" }, dmShort(v) + "%")); });
+    Z.forEach(function (a) { svg.appendChild(dmNode("polyline", { points: a.hist.map(function (p) { return x(p.t).toFixed(1) + "," + y(p.v).toFixed(1); }).join(" "), fill: "none", stroke: LG_INFO[a.id][0], "stroke-width": 2.2, "stroke-linejoin": "round", "stroke-dasharray": a.id === "azar" ? "5 4" : "none" })); });
+    svg.appendChild(dmNode("text", { x: L, y: H - 6, class: "ax" }, dmDate(t0))); svg.appendChild(dmNode("text", { x: W - R, y: H - 6, "text-anchor": "end", class: "ax" }, dmDate(t1)));
+    svg.style.cursor = "default"; svg.setAttribute("aria-label", Z.map(function (a) { return a.name + " " + dmPctFix(a.total); }).join(", ")); box.appendChild(svg);
+    var lg = el("div", "dm-legend"); A.forEach(function (a) { var k = el("span"), d = el("i"); d.style.background = LG_INFO[a.id][0]; k.appendChild(d); k.appendChild(document.createTextNode(a.name)); lg.appendChild(k); }); box.appendChild(lg); return box;
+  }
+  function foLiga(L) {
+    var w = el("div", "fo-sec"), D = FO.d[LG.ex], A = lgRows(L), top = el("div", "fo-text"), done = A.reduce(function (n, a) { return n + a.passed + a.lost; }, 0);
+    top.appendChild(el("h3", null, "¿Qué estrategia aprueba más veces?"));
+    top.appendChild(el("p", null, "Cuatro formas de operar rinden el mismo examen al mismo tiempo, con dinero ficticio. Cuando una aprueba o queda eliminada, se anota y empieza otro pagando una entrada nueva, también ficticia. " + (done ? done === 1 ? "Terminó 1 examen." : "Terminaron " + done + " exámenes." : "Todavía no terminó ninguno: puede llevar meses.") + " Hasta que haya muchos terminados, el orden de abajo puede ser suerte.")); w.appendChild(top);
+    var sg = el("div", "fo-seg lg-seg"); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", "Examen");
+    [["propr", "Propr 5K"], ["ftmo", "FTMO 10K"]].forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("data-k", "lg-" + x[0]); b.setAttribute("aria-pressed", LG.ex === x[0] ? "true" : "false"); b.addEventListener("click", function () { LG.ex = x[0]; renderFondeo(); }); sg.appendChild(b); }); w.appendChild(sg);
+    var list = el("div", "lg-list"); A.forEach(function (a) { list.appendChild(lgCard(a, D)); }); w.appendChild(list);
+    w.appendChild(el("p", "dm-note", "La barra es el examen en curso: a la derecha avanza hacia la meta y a la izquierda, hacia la eliminación. El porcentaje es la ganancia sumada de todos sus exámenes. Tocá una para ver sus operaciones."));
+    w.appendChild(lgChart(A));
+    var tb = el("div", "dm-panel"), t = el("table", "fo-tab"), row = function (a, h) { var r = el("tr"); a.forEach(function (v, i) { r.appendChild(el(h || !i ? "th" : "td", null, v)); }); t.appendChild(r); };
+    tb.appendChild(el("div", "subhead", "Qué dio el estudio con precios de 1993 a 2022, en " + D.exam.name)); row(["", "Aprueba en un año", "Eliminada en un año"], true);
+    A.map(function (a) { return [a.name, LG_INFO[a.id][2][LG.ex]]; }).sort(function (a, b) { return b[1][0] - a[1][0]; }).forEach(function (r) { row([r[0], r[1][0] + "%", r[1][1] + "%"]); });
+    tb.appendChild(t); tb.appendChild(el("p", "dm-note", "Es el promedio de varios períodos y cambia mucho según la época. En FTMO la ventaja sobre comprar al azar es de pocos puntos, así que puede no repetirse.")); w.appendChild(tb);
+    var ru = el("div", "fo-text"); ru.appendChild(el("h3", null, "Cómo se compite"));
+    ru.appendChild(el("p", null, "Las cuatro arriesgan hasta " + nf(2).format(L.risk[LG.ex] * 100).replace(/0$/, "") + "% por operación, una vez y media lo que arriesga la actual, y pueden usar hasta el doble de la cuenta. Tienen hasta cinco posiciones y deciden una vez por día hábil, desde las 17:30. La actual figura para comparar, pero no vuelve a empezar: su recorrido queda como está."));
+    ru.appendChild(el("p", null, "Los precios son los de los perpetuos de BingX, mirados una vez por minuto, con sus comisiones. El financiamiento es un estimado de 0,02% por día. No se conecta con tus cuentas ni manda avisos.")); w.appendChild(ru);
+    return w;
+  }
   function foPctSeries(D) { var off = 0, prev = null; return D.hist.map(function (p) { if (prev && p.t === prev.t && prev.eq !== p.eq) off += prev.eq - p.eq; prev = p; return { t: p.t, v: (p.eq + off - D.exam.size) / D.exam.size * 100 }; }); }
   function foCompare() {
     var A = [FO.d.propr, FO.d.ftmo], COL = ["var(--accent)", "var(--warn)"], w = el("div", "fo-sec"), g = el("div", "fo-duo");
@@ -3162,9 +3234,11 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   (function () { var m = /[?&]ctrader=(ok|no)\b/.exec(location.search); if (!m) return; FO.sel = "ftmo"; try { history.replaceState(null, "", location.pathname + "#fondeo"); } catch (e) {} setTimeout(function () { ctNode(); CT.at = Date.now(); ctPost({ action: "estado" }).then(function () { renderCt(m[1] === "ok" ? "Permiso guardado." : "cTrader no completó el permiso. Probá de nuevo.", m[1] !== "ok"); }).catch(function () {}); }, 0); })();
   function renderFondeo() {
     var root = document.getElementById("fo-root"); if (!root) return;
-    var foc = document.activeElement && root.contains(document.activeElement) && document.activeElement.getAttribute("data-k"), cmp = FO.sel === "comparar", D = FO.data = cmp ? null : FO.d[FO.sel];
+    var foc = document.activeElement && root.contains(document.activeElement) && document.activeElement.getAttribute("data-k"), cmp = FO.sel === "comparar", lg = FO.sel === "liga", ready = function (d) { return d && d.started; }, D = FO.data = cmp || lg ? null : FO.d[FO.sel];
     FO.hover = false; root.textContent = ""; var w = el("div", "fo-wrap"); root.appendChild(w); w.appendChild(foPicker());
-    if (cmp ? !(FO.d.propr && FO.d.ftmo) : !D || !D.started) w.appendChild(el("p", "empty", D ? "La prueba arranca sola en la próxima revisión del servidor, en menos de un minuto." : FO.err ? "No pude cargar la prueba. Probá de nuevo en un rato." : "Cargando la prueba…"));
+    if (lg && ready(FO.d.liga) && ready(FO.d.propr) && ready(FO.d.ftmo)) { w.appendChild(foLiga(FO.d.liga)); w.appendChild(el("p", "dm-note", FO.err ? "No pude actualizar recién: esto es lo último que leí." : "Dinero ficticio.")); }
+    else if (lg) w.appendChild(el("p", "empty", FO.d.liga ? "La competencia arranca sola en la próxima revisión del servidor, en menos de un minuto." : FO.err ? "No pude cargar la competencia. Probá de nuevo en un rato." : "Cargando la competencia…"));
+    else if (cmp ? !(FO.d.propr && FO.d.ftmo) : !D || !D.started) w.appendChild(el("p", "empty", D ? "La prueba arranca sola en la próxima revisión del servidor, en menos de un minuto." : FO.err ? "No pude cargar la prueba. Probá de nuevo en un rato." : "Cargando la prueba…"));
     else if (cmp) { w.appendChild(foCompare()); w.appendChild(el("p", "dm-note", FO.err ? "No pude actualizar recién: esto es lo último que leí." : "Dinero ficticio en las dos cuentas.")); }
     else {
       w.appendChild(foHero(D));
