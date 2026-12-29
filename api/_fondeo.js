@@ -25,12 +25,12 @@ const C = demo.core;
 const EXAMS = {
   propr: {
     id: "propr", key: "radar:fondeo", name: "Propr", plan: "Classic, una etapa", size: 5000, fee: "US$60", refund: false,
-    goals: [0.10], daily: 0.03, dayOn: "saldo", total: 0.06, split: 0.80, zone: "UTC", minDays: 0, payDays: 0,
+    goals: [0.10], daily: 0.03, dayOn: "saldo", total: 0.06, split: 0.80, zone: "UTC", minDays: 0, payDays: 0, idleDays: 0,
     risk: 0.005, brake: 0.02, lev: 2, without: []
   },
   ftmo: {
     id: "ftmo", key: "radar:fondeo:ftmo", name: "FTMO", plan: "Swing, dos etapas", size: 10000, fee: "€99", refund: true,
-    goals: [0.10, 0.05], daily: 0.05, dayOn: "inicial", total: 0.10, split: 0.80, zone: "Europe/Prague", minDays: 4, payDays: 14,
+    goals: [0.10, 0.05], daily: 0.05, dayOn: "inicial", total: 0.10, split: 0.80, zone: "Europe/Prague", minDays: 4, payDays: 14, idleDays: 30, // 30 días seguidos sin operar: puede cerrar el examen (ftmo.oanda.com, leído el 29/12/2026)
     risk: 0.008, brake: 0.035, lev: 1, without: ["COIN", "MU", "LLY", "CAT"] // no pude confirmar que FTMO los tenga
   }
 };
@@ -166,6 +166,28 @@ function check(st, nowMs) {
   }
 }
 
+// ---------- Días sin operar ----------
+// Cuenta desde la última compra o venta, o desde que empezó la etapa. Solo avisa en la pestaña: FTMO dice que "puede" cerrar
+// el examen, no que lo cierra siempre, así que la prueba sigue. En la cuenta fondeada no se cuenta: no confirmé que rija ahí.
+const IDLE_WARN = 20;
+function idle(st, nowMs) {
+  const E = ex(st), ph = st.phases[st.phases.length - 1];
+  if (!E.idleDays || KINDS.indexOf(ph.kind) < 0) return null;
+  let from = ph.from;
+  st.positions.forEach(function (p) { from = Math.max(from, p.openedAt); });
+  st.closed.forEach(function (c) { from = Math.max(from, c.openedAt, c.closedAt); });
+  return { from: from, days: Math.max(0, Math.floor(((st.finished ? ph.to : nowMs) - from) / 86400000)), max: E.idleDays, warn: IDLE_WARN };
+}
+function noteIdle(st, nowMs) {
+  const x = st.finished ? null : idle(st, nowMs);
+  if (!x || x.days < x.warn) return;
+  const ph = st.phases[st.phases.length - 1], lvl = x.days >= x.max ? 2 : 1;
+  if (ph.idleNote && ph.idleNote.from === x.from && ph.idleNote.lvl >= lvl) return;
+  ph.idleNote = { from: x.from, lvl: lvl };
+  if (lvl === 2) event(st, nowMs, "quieta", x.max + " días sin operar", "En el examen de verdad, " + ex(st).name + " ya podría haberlo cerrado por falta de actividad. La prueba sigue, para ver cómo termina.");
+  else event(st, nowMs, "quieta", x.days + " días sin operar", "A los " + x.max + " días seguidos sin compras ni ventas, " + ex(st).name + " puede cerrar el examen.");
+}
+
 // ---------- Datos y señales ----------
 // Cierres diarios hasta hoy. Las cripto se miran solo en días de Wall Street, para comparar parejo con las acciones.
 function facts(ch, today, crypto) {
@@ -280,6 +302,7 @@ async function stepOne(E, o) {
       }
     }
   }
+  noteIdle(st, nowMs);
   finishTick(st, nowMs);
   await save(st, nowMs);
   return { errors: errors };
@@ -302,7 +325,7 @@ function view(st, closed, nowMs, id) {
   const day = st.days[key] || { bal: balance(st), start: eq, reset: 0 };
   return Object.assign(base, {
     started: true, created: st.created, updated: st.savedAt, stage: st.stage, lostIn: st.lostIn || null, finished: st.finished, breach: st.breach || null, passedAt: st.passedAt || null,
-    equity: r2(eq), balance: r2(balance(st)), dayFloor: r2(dayFloor(E, day.bal)), dayBal: r2(day.bal), dayPnl: r2(eq - day.start - day.reset), braked: !!day.braked, nextRisk: r2(riskUsd(st)),
+    equity: r2(eq), balance: r2(balance(st)), dayFloor: r2(dayFloor(E, day.bal)), dayBal: r2(day.bal), dayPnl: r2(eq - day.start - day.reset), braked: !!day.braked, nextRisk: r2(riskUsd(st)), idle: idle(st, nowMs),
     phases: st.phases.map(function (p) { return Object.assign({ goal: goalOf(E, p.kind) }, p); }), payouts: st.payouts, events: st.events, reviews: st.reviews, hist: st.hist,
     days: keys.map(function (d) { const x = st.days[d]; return { date: d, end: r2(x.end), min: r2(x.min), pnl: r2(x.pnl) }; }),
     positions: st.positions.map(function (p) {
@@ -325,4 +348,4 @@ async function getView(nowMs, id) {
 
 // Solo para leer (la copia en FTMO, _ftmo.js): el estado de un examen, los activos y su día.
 function peek(id) { return store.getJSON(EXAMS[id].key); }
-module.exports = { step: step, getView: getView, peek: peek, assets: function () { return LIST.slice(); }, sizeOf: function (id) { return EXAMS[id].size; }, dayOf: function (id, ms) { return dayOf(EXAMS[id], ms); }, _test: { fresh: fresh, check: check, decide: decide, facts: facts, picks: picks, open: open, finishTick: finishTick, view: view, riskUsd: riskUsd, balance: balance, dayOf: dayOf, resetHour: resetHour, EXAMS: EXAMS, RULES: RULES, LIST: LIST } };
+module.exports = { step: step, getView: getView, peek: peek, assets: function () { return LIST.slice(); }, sizeOf: function (id) { return EXAMS[id].size; }, dayOf: function (id, ms) { return dayOf(EXAMS[id], ms); }, _test: { fresh: fresh, check: check, decide: decide, facts: facts, picks: picks, open: open, finishTick: finishTick, idle: idle, noteIdle: noteIdle, view: view, riskUsd: riskUsd, balance: balance, dayOf: dayOf, resetHour: resetHour, EXAMS: EXAMS, RULES: RULES, LIST: LIST } };

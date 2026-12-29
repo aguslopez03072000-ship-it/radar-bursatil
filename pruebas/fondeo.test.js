@@ -108,3 +108,15 @@ test("está aislada: ni Telegram, ni BingX demo ni real, ni la Cartera de Claude
   assert.ok(!/_telegram|_espejo|_real|_candado|orders\.json|outbox|radar:demo|demo\.(KEY|step|enqueue|INBOX)/.test(s));
   ["_real.js", "_espejo.js", "_demo.js", "_carteras.js"].forEach(function (f) { assert.ok(!/_fondeo|radar:fondeo/.test(fs.readFileSync(path.join(__dirname, "../api", f), "utf8")), f); });
 });
+test("FTMO: cuenta los días sin operar, avisa una vez a los 20 y a los 30, y no elimina", function () {
+  const D = 86400000, st = F.fresh(T0, "ftmo"), n = function () { return st.events.filter(function (e) { return e.type === "quieta"; }).length; };
+  assert.equal(F.idle(st, T0 + 5 * D).days, 5);
+  F.noteIdle(st, T0 + 19 * D); assert.equal(n(), 0);
+  F.noteIdle(st, T0 + 20 * D); F.noteIdle(st, T0 + 21 * D); assert.equal(n(), 1);
+  F.noteIdle(st, T0 + 30 * D); F.noteIdle(st, T0 + 31 * D); assert.equal(n(), 2); assert.equal(st.finished, false);
+  st.positions.push({ openedAt: T0 + 32 * D }); assert.equal(F.idle(st, T0 + 33 * D).days, 1);
+  st.positions = []; st.closed.push({ openedAt: T0 + 32 * D, closedAt: T0 + 40 * D }); assert.equal(F.idle(st, T0 + 41 * D).days, 1);
+  F.noteIdle(st, T0 + 60 * D); assert.equal(n(), 3);
+  st.phases.push({ kind: "fondeada", from: T0 + 61 * D }); assert.equal(F.idle(st, T0 + 99 * D), null);
+  assert.equal(F.idle(F.fresh(T0), T0 + 99 * D), null);
+});
