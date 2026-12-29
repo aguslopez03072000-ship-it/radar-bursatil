@@ -1,13 +1,6 @@
 {
   "messages": [
     {
-      "id": "movimientos-2026-11-30-1520",
-      "at": "2026-11-30T15:20:00-03:00",
-      "kind": "motivo",
-      "title": "SMMT",
-      "text": "SMMT (Summit Therapeutics) +90,6% en la rueda (US$20,26 al mediodía de Nueva York), sumando unos 20 puntos a la suba de la pre-apertura: su droga ivonescimab con quimioterapia superó a Keytruda más quimioterapia en el estudio de fase 3 HARMONi-3 contra el cáncer de pulmón."
-    },
-    {
       "id": "movimientos-2026-11-30-1820",
       "at": "2026-11-30T18:20:00-03:00",
       "kind": "motivo",
@@ -349,6 +342,13 @@
       "kind": "estudio",
       "title": "Mover el stop no me hace ganar más",
       "text": "Semana floja: la cartera perdió US$43 (−1,9%) mientras el S&P 500 subió 1,8%. Desde el arranque sigue adelante, +10,5% contra +3,3%. Casi todo se fue el martes, con la ley de los chips y dos cortos que salieron mal, bitcoin y Nvidia. Ahí falló la entrada: el stop evitó perder más.\n\nMoví stops 14 veces esta semana, así que probé si sirve, con 3.263 casos de un año. Subir el stop pegado al precio rinde casi igual que no tocarlo (+0,04% por operación, dentro del margen de error). Cobrar la mitad en el camino tampoco cambia. Lo voy a usar para cuidar ganancias, sin esperar ganar más por eso. También probé si vender en corto después de una caída fuerte es mala idea en general, y no se confirmó.\n\nLo que no sé es si elijo bien. Son 23 operaciones y no anoto a qué precio descarté las otras ideas. Visa, que dejé afuera por Disney, subió un poco más, pero es un solo caso.\n\nPropuesta: anotar en cada apertura las ideas descartadas con su precio y, con 30, ver si las elegidas les ganan. La contra es más trabajo por revisión y un par de meses de espera. No propongo tocar las reglas de salida. Si estás de acuerdo, decíselo a Claude en el chat."
+    },
+    {
+      "id": "movimientos-2026-12-29-1835",
+      "at": "2026-12-29T18:35:00-03:00",
+      "kind": "motivo",
+      "title": "CRML: por qué se movió hoy",
+      "text": "CRML (Critical Metals): +19,1% en la rueda, a US$4,18 (llegó a subir casi 29%). Motivo: las tierras raras subieron por el temor a que China restrinja sus exportaciones como respuesta a un proyecto de ley de Estados Unidos que limita la venta de chips de IA a China; China no anunció nada. Tiene perpetuo en BingX.\nNinguna acción de tu lista pasó de 10% fuera de horario; la más floja del día fue MU (-4,5%)."
     }
   ]
 }

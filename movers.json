@@ -1,9 +1,24 @@
 {
-  "updated": "2026-12-28T18:25:00-03:00",
+  "updated": "2026-12-29T18:35:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Lunes 28/12: no encontré movimientos de 15% o más en la rueda ni de 10% o más fuera de horario en acciones con perpetuo en BingX. La función de la página revisó 53 acciones y futuros de BingX 24/7 sin alertas: lo más fuerte fue ANF +3,6% y DELL -3,3% en la rueda, y MSTR -3,5%; en el horario posterior a las 18:20 nada pasó de 0,7%. No pude leer listados de movimientos del día ni suspensiones por noticia pendiente de hoy (las búsquedas solo devolvieron páginas de días anteriores).",
+  "note": "Martes 29/12: un solo movimiento de 15% o más con perpetuo en BingX: CRML (Critical Metals) +19,1% al cierre, arrastrada por el temor a restricciones chinas a las tierras raras. También subieron SES (+16,4%) y NGL (+12,3%) y cayó ABUS (-18,3%, perdió una apelación de patentes contra Moderna), pero ninguna tiene perpetuo en BingX. Las acciones de tu lista no pasaron de -4,5% (MU) en la rueda y no hubo movimientos de 10% o más después del cierre. No encontré suspensiones por noticia pendiente de hoy.",
   "items": [
+    {
+      "date": "2026-12-29",
+      "label": "Mar 29/12",
+      "ticker": "CRML",
+      "name": "Critical Metals",
+      "change": 19.09,
+      "price": "US$4,18",
+      "session": "cierre",
+      "reason": "Cierra con una suba de 19,1% (cierre anterior de unos US$3,51). Las tierras raras subieron por el temor a que China restrinja sus exportaciones como respuesta a un proyecto de ley de Estados Unidos que limita la venta de chips de IA a China; China no anunció ninguna medida. Durante la rueda llegó a subir casi 29%.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Stock Titan (29/12); cierre de la función de la página, 18:21",
+        "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-29-2026"
+      }
+    },
     {
       "date": "2026-12-22",
       "label": "Mar 22/12",
@@ -377,36 +392,6 @@
       "source": {
         "name": "StoxLine (cierre del 15/12); motivo según Benzinga",
         "url": "https://stoxline.com/quote.php?symbol=SLS"
-      }
-    },
-    {
-      "date": "2026-12-14",
-      "label": "Lun 14/12",
-      "ticker": "SLS",
-      "name": "SELLAS Life Sciences",
-      "change": -16.2,
-      "price": "US$13,88",
-      "session": "intradiario",
-      "reason": "Llegó a caer 16,2% en la rueda (perpetuo de BingX en US$13,88 contra el cierre de US$16,56) tras presentar en el congreso de hematología ASH datos preliminares de fase 2 de su tratamiento SLS009 contra la leucemia con 89% de respuesta; recortó al final y cerró con baja de 14,5%, en US$14,16, apenas debajo del umbral.",
-      "futures": "BingX",
-      "source": {
-        "name": "Raspberry Trades – Stock Market Today, 14/12/2026",
-        "url": "https://raspberrytrades.com/stock-market-today"
-      }
-    },
-    {
-      "date": "2026-12-14",
-      "label": "Lun 14/12",
-      "ticker": "USAR",
-      "name": "USA Rare Earth",
-      "change": -15.2,
-      "price": "US$5,41",
-      "session": "cierre",
-      "reason": "Cerró con baja de 15,2%, en US$5,41 y en mínimos de 52 semanas: colocó unos 55,4 millones de acciones nuevas a US$5,42, 15% debajo del cierre del viernes, para juntar US$300 millones y financiar su plan de inversión de 2027. Después del cierre, su perpetuo de BingX sube 1,3%.",
-      "futures": "Bitget y BingX",
-      "source": {
-        "name": "Raspberry Trades – Stock Market Today, 14/12/2026 (cierre)",
-        "url": "https://raspberrytrades.com/stock-market-today"
       }
     },
     {
