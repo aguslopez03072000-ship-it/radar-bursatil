@@ -1738,6 +1738,70 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=XOM"
         }
       ]
+    },
+    {
+      "id": "2026-12-29-1437-1",
+      "at": "2026-12-29T15:04:42-03:00",
+      "action": "open",
+      "entry": 79.9,
+      "trigger": "sube",
+      "expires": "2027-01-05T14:30:00-03:00",
+      "market": "futuros",
+      "side": "short",
+      "symbol": "TLT",
+      "asset": "accion",
+      "sector": "bonos",
+      "tipo": "noticia",
+      "balance": "no tiene",
+      "solo_prueba": true,
+      "lev": 5,
+      "usd": 119,
+      "stop": 81.1,
+      "target": 77.5,
+      "horizon": "1 a 3 semanas",
+      "risk": "medio",
+      "precio_ahora": 79.447,
+      "descartadas": [
+        {
+          "symbol": "MP",
+          "asset": "accion",
+          "side": "long",
+          "precio": 42.63,
+          "tipo": "noticia",
+          "por_que": "La tregua que pausa los límites chinos a las tierras raras ya se extendió hasta julio, así que lo más probable es que la prohibición no llegue, y hoy volvió a frenarse cerca de US$44,70."
+        },
+        {
+          "symbol": "XOM",
+          "asset": "accion",
+          "side": "long",
+          "precio": 163.42,
+          "tipo": "noticia",
+          "por_que": "Acaba de tocar mi objetivo y está justo en la zona donde se frenó el 2/12 y el 9/12, con el petróleo casi quieto."
+        },
+        {
+          "symbol": "AVGO",
+          "asset": "accion",
+          "side": "long",
+          "precio": 401.48,
+          "tipo": "tendencia",
+          "por_que": "Ya subió cerca de 24% en 20 ruedas y la ley que frena la venta de chips a China rige desde el 1/1."
+        }
+      ],
+      "why": "Qué vi: la tasa a 10 años de EE.UU. tocó hoy 5,10%, la más alta desde mediados de noviembre, después de dos ventas de bonos del Tesoro con poca demanda el lunes. El mercado le da 82% a otra suba de la Fed en enero, y los bonos cayeron incluso tras el ataque a Cuba, cuando la gente suele refugiarse ahí. El TLT, el fondo de bonos a 20 años o más, vale US$79,34 (-0,4%) y su perpetuo US$79,45. Por qué así: si las tasas suben, los bonos largos valen menos, y es un sector que no tengo. Espero US$79,90 porque está pegado al piso de noviembre (US$79,38), donde ya rebotó, y ahí cerró entre el 21 y el 23 de diciembre. Corto x5 porque se mueve apenas 0,5% en un día común; US$119 de margen (5,5% de la cartera, US$595 de posición), riesgo medio y sin copia en tu cuenta real. Riesgo: con el stop en US$81,10 pierdo unos US$9 (0,4% de la cartera), y queda a unos 3 días comunes para aguantar las mechas de madrugada. En contra: la suba de enero ya está casi toda en el precio, y probé con un año de cierres vender cuando marca un mínimo de 20 ruedas: ganó 4 de 9 veces y perdió 0,2% en promedio, por eso no entro ahora. Mañana salen las minutas de la Fed y pueden hacerlo rebotar más. Qué me haría salir: una tregua con Irán que hunda el petróleo, datos de inflación o empleo flojos, o que pase US$81,10; si pasa algo de eso antes de entrar, cancelo la orden. Plan: objetivo en US$77,50 (unos US$18 a favor), cerca de los cierres del 1 y 2 de octubre. Vence el martes 5/1 a las 14:30.",
+      "sources": [
+        {
+          "name": "Kalkine, la tasa a 10 años en 5,10% y las ventas de bonos (29/12)",
+          "url": "https://kalkine.com/news/economic-news/why-did-the-10-year-treasury-yield-hit-510-and-pressure-the-ishares-20-year-treasury-bond-etf-nasdaqtlt-after-weak-2-and-5-year-auctions"
+        },
+        {
+          "name": "Stocks Today, los bonos no sirvieron de refugio (29/12)",
+          "url": "https://stockstoday.com/treasuries-fail-the-safe-haven-test-after-the-cuba-strike/"
+        },
+        {
+          "name": "Radar, precio de TLT",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=TLT"
+        }
+      ]
     }
   ]
 }

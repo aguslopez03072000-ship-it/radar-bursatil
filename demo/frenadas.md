@@ -5,3 +5,4 @@ Vale hasta el 15/1/2027. Cuándo y cómo anotar: ver `demo/INSTRUCCIONES.md`. Un
 | Fecha | Símbolo | Dirección | Precio | Stop | Objetivo | Descartada o achicada | Regla que la frenó |
 |---|---|---|---|---|---|---|---|
 | 2026-12-29 12:37 | MP | largo | 44,53 | 41,40 | 49,30 | descartada | no entrar tras un salto del día de 3% o más (+5,3% contra el cierre de US$42,09) |
+| 2026-12-29 14:37 | TLT | corto (orden a un precio) | 79,90 | 81,10 | 77,50 | achicada: US$119 de margen en vez de unos US$200 | margen de hasta 5,5% de la cartera |
