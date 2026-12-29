@@ -712,6 +712,11 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 .fo-ev p { margin: 3px 0 0; font-size: 0.87rem; line-height: 1.5; color: var(--muted); }
 .fo-text { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px; display: grid; gap: 8px; }
 .fo-text h3 { font-size: 1.05rem; } .fo-text p { margin: 0; font-size: 0.93rem; line-height: 1.6; max-width: 72ch; }
+.ct { min-width: 0; } .ct .dm-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ct .dm-stats .v { font-size: 1.15rem; }
+.ct-p { margin: 0; font-size: 0.92rem; line-height: 1.55; max-width: 72ch; } .ct-code { font-size: 0.84rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-small); padding: 9px 11px; overflow-wrap: anywhere; user-select: all; }
+.ct .ask-ex button { font-size: 0.88rem; font-weight: 700; min-height: 40px; padding: 8px 16px; } .ct .ask-ex button:disabled { opacity: .5; cursor: default; }
+.ct .ask-ex button.btn { background: var(--accent); color: var(--accent-ink); }
+.ct-pos { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 0.92rem; } .ct-pos span { grid-column: 1 / -1; font-size: 0.82rem; color: var(--muted); }
 .fo-duo { display: grid; gap: 12px; }
 .fo-card { font: inherit; color: var(--ink); text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px; display: grid; gap: 8px; align-content: start; cursor: pointer; }
 .fo-card:hover { border-color: var(--accent); }
@@ -3098,6 +3103,54 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     tb.appendChild(t); tb.appendChild(el("p", "dm-note", "Los dos compran y venden con las mismas señales. Cambian los límites, el riesgo por operación y algunos activos, así que las operaciones pueden no coincidir siempre.")); w.appendChild(tb);
     return w;
   }
+  // Cuenta de prueba de FTMO en cTrader (ver api/_ftmo.js). Solo en los dispositivos de Agus. El recuadro se crea una vez y se
+  // vuelve a poner en cada render, así no se borra lo que estás escribiendo.
+  var CT = { node: null, info: null, busy: false, accounts: null, at: 0 };
+  function ctPost(body) { return fetch("/api/ctrader", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ owner: OWNER }, body)) }).then(function (r) { return r.json().catch(function () { throw new Error("El servidor no respondió bien. Probá de nuevo en un minuto."); }); }).then(function (j) { if (!j.ok) throw new Error(j.error || "No funcionó."); CT.info = j.info; CT.redirect = j.redirect; if (j.accounts) CT.accounts = j.accounts; return j; }); }
+  function ctNode() {
+    if (!CT.node) { CT.node = el("div", "ask ct"); renderCt(); }
+    if (!CT.busy && Date.now() - CT.at > 25000 && !(CT.node.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) { CT.at = Date.now(); ctPost({ action: "estado" }).then(function () { renderCt(); }).catch(function (e) { if (!CT.info) renderCt(e.message, true); }); }
+    return CT.node;
+  }
+  function ctDo(body, note) { if (CT.busy) return; CT.busy = true; renderCt("Un momento…"); ctPost(body).then(function (j) { CT.busy = false; if (j.url) { location.href = j.url; return; } renderCt(note); }).catch(function (e) { CT.busy = false; renderCt(e.message, true); }); }
+  function renderCt(note, bad) {
+    var box = CT.node, I = CT.info; if (!box) return; box.textContent = "";
+    var btn = function (t, fn, cls) { var b = el("button", cls || "btn", t); b.type = "button"; b.disabled = CT.busy; b.addEventListener("click", fn); return b; }, bar = el("div", "ask-ex"), P = function (t) { box.appendChild(el("p", "ct-p", t)); };
+    var h = el("div", "dm-row"); h.appendChild(el("div", "subhead", "Cuenta de prueba de FTMO, en cTrader")); box.appendChild(h);
+    if (!I) { P(note && bad ? note : "Consultando…"); return; }
+    var C = I.conn, acc = C.account; h.appendChild(el("span", "fo-tag" + (I.on ? " ok" : ""), I.on ? "Copiando" : acc ? "Conectada, apagada" : "Sin conectar"));
+    if (!C.node) P("El servidor tiene una versión de Node vieja y así no puede hablar con cTrader. Hay que actualizarla antes de seguir.");
+    if (!C.app) {
+      P("Paso 1 de 3. En openapi.ctrader.com, con tu usuario de cTrader, creá una aplicación y esperá a que la aprueben (suele tardar uno o dos días). Cuando esté aprobada, agregale esta dirección de vuelta:");
+      box.appendChild(el("code", "ct-code", CT.redirect || ""));
+      P("Después pegá acá las dos claves que te da. Quedan cifradas en tu servidor.");
+      var f = el("form", "ask-form"), a = document.createElement("input"), b = document.createElement("input"); [[a, "Client ID"], [b, "Client Secret"]].forEach(function (x) { x[0].type = "password"; x[0].autocomplete = "off"; x[0].className = "bx-in"; x[0].placeholder = x[1]; x[0].setAttribute("aria-label", x[1]); f.appendChild(x[0]); });
+      var g = el("button", "btn", "Guardar claves"); g.type = "submit"; g.disabled = CT.busy; f.appendChild(g); f.addEventListener("submit", function (e) { e.preventDefault(); ctDo({ action: "app", id: a.value, secret: b.value }, "Claves guardadas."); }); box.appendChild(f);
+    } else if (!C.permiso) { P("Paso 2 de 3. Dale permiso al radar para operar en tu cuenta de prueba. Te lleva a la página de cTrader y vuelve solo."); bar.appendChild(btn("Dar permiso en cTrader", function () { ctDo({ action: "permiso" }); })); }
+    else if (!acc) {
+      P("Paso 3 de 3. Elegí la cuenta de la prueba gratis. Las de plata real no se pueden elegir.");
+      if (!CT.accounts) bar.appendChild(btn("Buscar mis cuentas", function () { ctDo({ action: "cuentas" }); }));
+      else if (!CT.accounts.length) { P("No encontré cuentas. Creá la prueba gratis en FTMO y volvé a buscar."); bar.appendChild(btn("Buscar de nuevo", function () { ctDo({ action: "cuentas" }); })); }
+      else CT.accounts.forEach(function (x) { var k = btn((x.broker || "Cuenta") + " " + x.login + (x.live ? " (plata real, no se puede)" : ""), function () { ctDo({ action: "elegir", account: x.id }, "Cuenta conectada. La copia está apagada."); }); if (x.live) k.disabled = true; bar.appendChild(k); });
+    } else {
+      P((acc.broker ? acc.broker + ", cuenta " : "Cuenta ") + acc.login + ". " + (I.on ? "Copio lo que abra el examen simulado, a la escala de esta cuenta y con stop." : "No abro nada hasta que la prendas."));
+      if (I.why) box.appendChild(el("p", "bx-note warn", I.why));
+      if (I.err) box.appendChild(el("p", "bx-note warn", "Último problema: " + I.err.text + "."));
+      if (I.last) {
+        var st = el("div", "dm-stats"), cell = function (a, b, c, k) { var d = el("div"); d.appendChild(el("span", "lb", a)); d.appendChild(el("span", "v " + (k || ""), b)); d.appendChild(el("span", "s", c)); st.appendChild(d); }, pnl = I.last.equity - I.last.balance;
+        cell("Vale en FTMO", dmUsd(I.last.equity), "leído el " + dmDate(I.last.at, true)); cell("Abierto ahora", dmUsd(pnl, true), I.last.positions.length + (I.last.positions.length === 1 ? " posición" : " posiciones"), dmCls(pnl)); box.appendChild(st);
+        I.last.positions.forEach(function (q) { var r = el("div", "ct-pos"); r.appendChild(el("b", null, q.name + (q.mine ? "" : " (no la abrió el radar)"))); r.appendChild(el("b", dmCls(q.pnl), dmUsd(q.pnl, true))); r.appendChild(el("span", null, "Entró a " + dmPx(q.price) + ", " + (q.stop ? "stop en " + dmPx(q.stop) : "sin stop todavía"))); box.appendChild(r); });
+      }
+      if (I.symbols) P("De los 24 activos que mira el radar, FTMO tiene " + I.symbols.have.length + "." + (I.symbols.miss.length ? " No encontré " + I.symbols.miss.join(", ") + "." : ""));
+      bar.appendChild(btn(I.on ? "Apagar" : "Prender", function () { ctDo({ action: I.on ? "apagar" : "prender" }, I.on ? "Apagada: no abro nada más." : "Prendida: copio lo que se abra desde ahora."); }));
+      if (I.open) bar.appendChild(btn("Cerrar todo", function () { if (window.confirm("¿Cierro todo lo que abrió el radar en la cuenta de prueba de FTMO y apago la copia?")) ctDo({ action: "cerrar", confirm: "si" }, "Mandé a cerrar todo y apagué la copia."); }, "danger"));
+      if (I.log.length) { var de = document.createElement("details"); de.className = "info"; de.open = !!CT.logOpen; de.addEventListener("toggle", function () { CT.logOpen = de.open; }); de.appendChild(el("summary", null, "Qué hizo en la cuenta")); I.log.forEach(function (x) { de.appendChild(el("p", "ct-p", dmDate(x.at, true) + ". " + x.title + ". " + x.text + (x.pnl == null ? "" : " Resultado: " + dmUsd(x.pnl, true) + "."))); }); box.appendChild(de); }
+    }
+    if (C.app && !I.open) bar.appendChild(btn("Borrar la conexión", function () { if (window.confirm("¿Borro las claves y la conexión con cTrader?")) { CT.accounts = null; ctDo({ action: "borrar" }, "Conexión borrada."); } }, "danger"));
+    if (bar.childNodes.length) box.appendChild(bar);
+    if (note) box.appendChild(el("p", "ask-msg" + (bad ? " bad" : " dm-note"), note));
+  }
+  (function () { var m = /[?&]ctrader=(ok|no)\b/.exec(location.search); if (!m) return; FO.sel = "ftmo"; try { history.replaceState(null, "", location.pathname + "#fondeo"); } catch (e) {} setTimeout(function () { ctNode(); CT.at = Date.now(); ctPost({ action: "estado" }).then(function () { renderCt(m[1] === "ok" ? "Permiso guardado." : "cTrader no completó el permiso. Probá de nuevo.", m[1] !== "ok"); }).catch(function () {}); }, 0); })();
   function renderFondeo() {
     var root = document.getElementById("fo-root"); if (!root) return;
     var foc = document.activeElement && root.contains(document.activeElement) && document.activeElement.getAttribute("data-k"), cmp = FO.sel === "comparar", D = FO.data = cmp ? null : FO.d[FO.sel];
@@ -3110,7 +3163,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       [["resumen", "Resumen"], ["ops", "Operaciones"], ["log", "Bitácora"], ["reglas", "Reglas"]].forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("data-k", x[0]); b.setAttribute("aria-pressed", FO.tab === x[0] ? "true" : "false"); b.addEventListener("click", function () { FO.tab = x[0]; renderFondeo(); }); sg.appendChild(b); });
       w.appendChild(sg);
       if (FO.tab === "ops") w.appendChild(foOps(D)); else if (FO.tab === "log") w.appendChild(foLog(D)); else if (FO.tab === "reglas") w.appendChild(foRules(D));
-      else { if (!D.finished) w.appendChild(foLimits(D)); w.appendChild(foChart(D)); }
+      else { if (!D.finished) w.appendChild(foLimits(D)); w.appendChild(foChart(D)); if (OWNER && D.exam.id === "ftmo") w.appendChild(ctNode()); }
       w.appendChild(el("p", "dm-note", FO.err ? "No pude actualizar recién: esto es lo último que leí." : "Dinero ficticio. " + (D.finished ? "Prueba terminada el " : "Actualizado el ") + dmDate(D.updated, true)));
     }
     if (foc) { var f = root.querySelector('[data-k="' + foc + '"]'); if (f) f.focus(); }

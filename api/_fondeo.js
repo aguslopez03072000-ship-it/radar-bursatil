@@ -323,4 +323,6 @@ async function getView(nowMs, id) {
   return view(st, Object.keys(all).map(function (k) { return all[k]; }).sort(function (a, b) { return b.closedAt - a.closedAt; }), nowMs, E.id);
 }
 
-module.exports = { step: step, getView: getView, _test: { fresh: fresh, check: check, decide: decide, facts: facts, picks: picks, open: open, finishTick: finishTick, view: view, riskUsd: riskUsd, balance: balance, dayOf: dayOf, resetHour: resetHour, EXAMS: EXAMS, RULES: RULES, LIST: LIST } };
+// Solo para leer (la copia en FTMO, _ftmo.js): el estado de un examen, los activos y su día.
+function peek(id) { return store.getJSON(EXAMS[id].key); }
+module.exports = { step: step, getView: getView, peek: peek, assets: function () { return LIST.slice(); }, sizeOf: function (id) { return EXAMS[id].size; }, dayOf: function (id, ms) { return dayOf(EXAMS[id], ms); }, _test: { fresh: fresh, check: check, decide: decide, facts: facts, picks: picks, open: open, finishTick: finishTick, view: view, riskUsd: riskUsd, balance: balance, dayOf: dayOf, resetHour: resetHour, EXAMS: EXAMS, RULES: RULES, LIST: LIST } };
