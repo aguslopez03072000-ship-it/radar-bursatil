@@ -781,7 +781,7 @@ async function step(opts) {
   const ap = arParts(nowMs);
   if (ap.wd === "Sun" && ap.hour >= 20 && st.lastWeekly !== arDate(nowMs)) {
     let lessons = "";
-    if (opts.lessonsUrl) { try { const r = await fetch(opts.lessonsUrl, { signal: AbortSignal.timeout(5000) }); if (r.ok) lessons = await r.text(); } catch (e) { lessons = ""; } }
+    if (opts.lessonsFile) { try { lessons = await require("fs").promises.readFile(opts.lessonsFile, "utf8"); } catch (e) { lessons = ""; } }
     out.messages.push(weekly(st, nowMs, lessons));
     st.lastWeekly = arDate(nowMs); out.changed = true;
   }

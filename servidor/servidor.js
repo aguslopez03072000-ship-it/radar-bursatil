@@ -97,12 +97,16 @@ function readBody(req) {
 
 // ---------- Archivos de la página ----------
 // Nunca se publican archivos ocultos (.git, claves), el código de /api ni esta carpeta.
+// En el bursátil se publica solo esta lista: lo que usan la página y los avisos. Las instrucciones, órdenes, respuestas y
+// avisos quedan adentro. Si la página necesita un archivo nuevo, hay que sumarlo acá.
+const PUBLIC = NAME === "bursatil" ? ["index.html", "data.json", "movers.json", "watchlist.json", "levels.json", "btc.json", "manifest.webmanifest", "icon-192.png", "icon-512.png"] : null;
 function staticFile(pathname) {
   let p;
   try { p = decodeURIComponent(pathname); } catch (e) { return null; }
   if (p.indexOf("\0") >= 0) return null;
   const parts = p.split("/").filter(Boolean);
   if (parts.some(function (x) { return x[0] === "."; }) || parts.some(function (x) { return x === "api" || x === "servidor" || x === "node_modules"; })) return null;
+  if (PUBLIC && parts.length && PUBLIC.indexOf(parts.join("/")) < 0) return null;
   let f = path.join.apply(path, [ROOT].concat(parts));
   try {
     if (fs.statSync(f).isDirectory()) f = path.join(f, "index.html");

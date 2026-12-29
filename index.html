@@ -452,7 +452,7 @@ details.more-info > div { display: grid; gap: 10px; }
   .cards, .wl { grid-template-columns: 1fr; }
 }
 /* ---------- Cartera de Claude ---------- */
-/* Siete pestañas para todos y ocho en los dispositivos de Agus (se suma "Real"). */
+/* Cinco pestañas para todos y ocho en los dispositivos de Agus (se suman Claude, Real y Fondeo). */
 .tabs-in.six { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .tabs-in.six.seven { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 .tab .ts { display: none; }
@@ -760,11 +760,11 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg>Ideas</button>
   <button type="button" class="tab" role="tab" id="tab-calc" data-view="calc" aria-controls="view-calc" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>Calcular</button>
-  <button type="button" class="tab" role="tab" id="tab-claude" data-view="claude" aria-controls="view-claude" aria-selected="false">
+  <button type="button" class="tab" role="tab" id="tab-claude" data-view="claude" aria-controls="view-claude" aria-selected="false" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M9.3 20V5M14.6 20v-8M20 20V8"/><path d="M3 20.5h18"/></svg>Claude</button>
   <button type="button" class="tab" role="tab" id="tab-real" data-view="real" aria-controls="view-real" aria-selected="false" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19"/><path d="M16 14.5h2"/><path d="M6 6l9-3 1.2 3"/></svg>Real</button>
-  <button type="button" class="tab" role="tab" id="tab-fondeo" data-view="fondeo" aria-controls="view-fondeo" aria-selected="false">
+  <button type="button" class="tab" role="tab" id="tab-fondeo" data-view="fondeo" aria-controls="view-fondeo" aria-selected="false" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4.5c4-2.4 7 2.2 14 0v9c-7 2.2-10-2.4-14 0"/></svg>Fondeo</button>
 </div></nav>
 
@@ -902,6 +902,12 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     <div id="dm-root"><p class="empty">Cargando la cartera…</p></div>
   </section>
 
+  <!-- ===================== ENTRAR (dispositivos que todavía no están marcados como de Agus) ===================== -->
+  <section class="view" id="view-entrar" aria-label="Entrar" hidden>
+    <div class="view-head"><h2>Entrar</h2><p>Las carteras y las pruebas se ven solo en los dispositivos del dueño del Radar.</p></div>
+    <div id="en-root"></div>
+  </section>
+
   <!-- ===================== CARTERA REAL (BingX, plata de verdad) ===================== -->
   <section class="view" id="view-real" role="tabpanel" aria-labelledby="tab-real" hidden>
     <div class="view-head"><h2>Cartera real</h2><p>Tu cuenta de futuros de BingX con plata de verdad. Opero con las mismas ideas de la Cartera de Claude, a un tamaño que sale de tu saldo, y cada posición lleva un stop en BingX que la cierra si pierde el 30% del margen.</p></div>
@@ -925,7 +931,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     <div id="sh-body"><p class="empty">Cargando…</p></div>
   </section>
 
-  <p class="foot">Radar de oportunidades bursátiles. No es asesoramiento financiero.<br>Logos de <a href="https://financialmodelingprep.com" target="_blank" rel="noopener">Financial Modeling Prep</a> y <a href="https://parqet.com" target="_blank" rel="noopener">Parqet</a>.</p>
+  <p class="foot">Radar de oportunidades bursátiles. No es asesoramiento financiero.<br>Logos de <a href="https://financialmodelingprep.com" target="_blank" rel="noopener">Financial Modeling Prep</a> y <a href="https://parqet.com" target="_blank" rel="noopener">Parqet</a>.<span id="foot-in" hidden><br><a href="#entrar">Entrar</a></span></p>
 </main>
 
 <script>
@@ -2132,7 +2138,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   var DM_ORD = { list: [], at: 0 };
   function dmLoadOrders() {
     if (Date.now() - DM_ORD.at < 5 * 60000) return Promise.resolve();
-    return fetch("/demo/orders.json?t=" + Math.floor(Date.now() / 300000)).then(function (r) { return r.json(); })
+    return bxPost({ action: "ordenes" })
       .then(function (j) { DM_ORD.list = (j && j.orders) || []; DM_ORD.at = Date.now(); }).catch(function () { /* se muestra sin ese detalle */ });
   }
   function dmLastAdjust(posId, field, before) {
@@ -2258,8 +2264,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   function loginNode() {
     if (ASK.login) return ASK.login;
     var box = el("div", "ask"); box.id = "ask-login";
-    box.appendChild(el("div", "subhead", "Preguntale a Claude"));
-    box.appendChild(el("p", "dm-note", "Para preguntar desde este navegador, confirmá que sos vos: te mando un código de 6 números por Telegram y lo escribís acá. Se hace una sola vez por navegador."));
+    box.appendChild(el("div", "subhead", "Marcar este navegador como tuyo"));
+    box.appendChild(el("p", "dm-note", "Confirmá que sos vos: te mando un código de 6 números por Telegram y lo escribís acá. Se hace una sola vez por navegador."));
     var form = el("form", "ask-code");
     var inp = document.createElement("input"); inp.type = "text"; inp.inputMode = "numeric"; inp.autocomplete = "one-time-code"; inp.maxLength = 6; inp.placeholder = "Código"; inp.setAttribute("aria-label", "Código de Telegram"); inp.hidden = true;
     var go = el("button", "btn", "Mandarme el código"); go.type = "submit";
@@ -2274,8 +2280,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       var p = sent && inp.value.trim()
         ? post({ action: "entrar", code: inp.value.trim() }).then(function (j) {
             OWNER = j.owner; try { localStorage.setItem("radar-owner", OWNER); } catch (err) {}
-            ASK.login = null; renderDemo(); loadAsk(); realTab();
-            var t = el("div", "owner-toast", "Listo: este navegador quedó marcado como tuyo. Ya podés preguntarme."); document.body.appendChild(t);
+            ASK.login = null; realTab(); showView(WANT || "claude"); WANT = null;
+            var t = el("div", "owner-toast", "Listo: este navegador quedó marcado como tuyo."); document.body.appendChild(t);
             setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 400); }, 4000);
           })
         : post({ action: "codigo" }).then(function () {
@@ -2429,7 +2435,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   function rlU(x, sign, bare) { if (typeof x !== "number" || !isFinite(x)) return "—"; return (x < 0 ? "−" : sign && x > 0 ? "+" : "") + nf(2).format(Math.abs(x)) + (bare ? "" : " USDT"); }
   function loadReal(force) {
     var root = document.getElementById("rl-root");
-    if (!OWNER) { root.textContent = ""; root.appendChild(el("p", "empty", "Esta pestaña se ve solo en tus dispositivos. Entrá desde la pestaña Claude con el código que te manda el bot.")); return; }
+    if (!OWNER) { root.textContent = ""; root.appendChild(el("p", "empty", "Esta pestaña se ve solo en tus dispositivos. Entrá con el código que te manda el bot, desde el enlace de abajo de todo.")); return; }
     if (RL.loading || (!force && RL.data && Date.now() - RL.at < 15000)) { if (RL.data) renderReal(); return; }
     RL.loading = true;
     bxPost({ action: "bingxreal-cartera" })
@@ -2776,7 +2782,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     wrap.appendChild(g1);
 
     // Preguntas a Claude (solo en tus dispositivos)
-    if (MAIN) wrap.appendChild(OWNER ? askNode() : loginNode());
+    if (MAIN && OWNER) wrap.appendChild(askNode());
     if (MAIN && OWNER) wrap.appendChild(bxNode());
 
     // Historial: todas las operaciones cerradas, siempre a la vista (vacío hasta que cierre la primera).
@@ -3170,9 +3176,11 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   }
 
   // ---------- Pestañas ----------
-  var VIEWS = ["hoy", "movimientos", "senales", "ideas", "calc", "claude", "real", "fondeo"];
+  var VIEWS = ["hoy", "movimientos", "senales", "ideas", "calc", "claude", "real", "fondeo", "entrar"];
+  // Las carteras se muestran solo en los dispositivos de Agus. Al resto, un enlace directo le ofrece entrar (WANT: a dónde iba).
+  var PRIVATE = { claude: 1, real: 1, fondeo: 1 }, WANT = null;
   var HASH_VIEW = { top: "hoy", hoy: "hoy", termometro: "hoy", "agenda-sec": "hoy", historial: "hoy", movimientos: "movimientos", senales: "senales",
-    ideas: "ideas", oportunidades: "ideas", reportes: "ideas", calc: "calc", calculadora: "calc", claude: "claude", cartera: "claude", real: "real", bingx: "real", fondeo: "fondeo" };
+    ideas: "ideas", oportunidades: "ideas", reportes: "ideas", calc: "calc", calculadora: "calc", claude: "claude", cartera: "claude", real: "real", bingx: "real", fondeo: "fondeo", entrar: "entrar" };
   function showIdeas(which) {
     var rep = which === "rep";
     document.getElementById("seg-op").setAttribute("aria-pressed", rep ? "false" : "true");
@@ -3182,9 +3190,11 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   }
   function showView(name, sub, fromHash) {
     if (VIEWS.indexOf(name) === -1) name = "hoy";
+    if (PRIVATE[name] && !OWNER) { WANT = name; name = "entrar"; }
+    if (name === "entrar") { if (OWNER) name = "claude"; else document.getElementById("en-root").appendChild(loginNode()); }
     VIEWS.forEach(function (v) {
       var on = v === name, sec = document.getElementById("view-" + v), tab = document.getElementById("tab-" + v);
-      tab.setAttribute("aria-selected", on ? "true" : "false");
+      if (tab) tab.setAttribute("aria-selected", on ? "true" : "false");
       if (on && sec.hidden) { sec.hidden = false; sec.classList.remove("enter"); void sec.offsetWidth; sec.classList.add("enter"); }
       else if (!on) sec.hidden = true;
     });
@@ -3194,7 +3204,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (name === "claude" && typeof loadDemo === "function") { loadDemo(); loadAsk(); }
     if (name === "real" && typeof loadReal === "function") { loadReal(); if (!DM.main) loadMain(); }
     if (name === "fondeo" && typeof loadFondeo === "function") loadFondeo();
-    try { localStorage.setItem("radar-view", name); } catch (e) {}
+    if (name !== "entrar") try { localStorage.setItem("radar-view", name); } catch (e) {}
     if (!fromHash) { try { history.replaceState(null, "", "#" + (name === "hoy" ? "hoy" : name)); } catch (e) {} }
     window.scrollTo(0, 0);
   }
@@ -3222,15 +3232,16 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (HASH_VIEW[h]) { showView(HASH_VIEW[h], h === "reportes" ? "rep" : h === "oportunidades" ? "op" : null, true); return true; }
     return false;
   }
-  // La pestaña Real (tu plata en BingX) solo aparece en tus dispositivos.
+  // Claude, Real y Fondeo solo aparecen en tus dispositivos.
   function realTab() {
     var on = !!OWNER;
-    document.getElementById("tab-real").hidden = !on;
-    document.querySelector(".tabs-in").classList.toggle("seven", on);
+    Object.keys(PRIVATE).forEach(function (v) { document.getElementById("tab-" + v).hidden = !on; });
+    document.querySelector(".tabs-in").classList.toggle("six", on); document.querySelector(".tabs-in").classList.toggle("seven", on);
+    document.getElementById("foot-in").hidden = on;
   }
   realTab();
   window.addEventListener("hashchange", fromHash);
-  if (!fromHash()) { var last = null; try { last = localStorage.getItem("radar-view"); } catch (e) {} showView(last || "hoy", null, true); }
+  if (!fromHash()) { var last = null; try { last = localStorage.getItem("radar-view"); } catch (e) {} showView(PRIVATE[last] && !OWNER ? "hoy" : last || "hoy", null, true); }
 
   // ---------- Ficha de una acción ----------
   function ySymOf(t) {

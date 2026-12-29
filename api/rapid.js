@@ -355,17 +355,17 @@ async function loadLevels(site, nowMs) {
 }
 
 // Órdenes de la cartera de prueba de Claude (demo/orders.json, ver _demo.js).
-async function loadOrders(site, nowMs) {
+// Se lee del disco y no de la página: estos archivos ya no se publican (pedido de Agus del 29/12/2026).
+const DEMO_DIR = require("path").join(__dirname, "..", "demo");
+async function loadOrders(site) {
   if (!site) return null;
-  const base = site.replace(/#.*$/, "").replace(/\/$/, "");
-  return getJson(base + "/demo/orders.json?t=" + Math.floor(nowMs / 60000));
+  return JSON.parse(await require("fs").promises.readFile(DEMO_DIR + "/orders.json", "utf8"));
 }
 
 // Respuestas de Claude a las preguntas de Agus (demo/respuestas.json, ver _preguntas.js).
-async function loadAnswers(site, nowMs) {
+async function loadAnswers(site) {
   if (!site) return null;
-  const base = site.replace(/#.*$/, "").replace(/\/$/, "");
-  return getJson(base + "/demo/respuestas.json?t=" + Math.floor(nowMs / 60000));
+  return JSON.parse(await require("fs").promises.readFile(DEMO_DIR + "/respuestas.json", "utf8"));
 }
 
 async function loadWatchlist(site, nowMs) {
@@ -695,10 +695,10 @@ module.exports = async function handler(req, res) {
   let dm = null;
   if (!dry && store.enabled()) {
     try {
-      const orders = await loadOrders(site, nowMs).catch(function () { return null; });
+      const orders = await loadOrders(site).catch(function () { return null; });
       // La cartera opera y se valúa con el precio de este momento, no con el listado guardado de hasta 10 minutos.
       const dmMaps = await futures.futuresMaps(5000);
-      dm = await demo.step({ nowMs: nowMs, maps: dmMaps, orders: orders, lessonsUrl: site ? site.replace(/#.*$/, "").replace(/\/$/, "") + "/demo/aprendizaje.md?t=" + Math.floor(nowMs / 60000) : null });
+      dm = await demo.step({ nowMs: nowMs, maps: dmMaps, orders: orders, lessonsFile: DEMO_DIR + "/aprendizaje.md" });
       const demoSite = site ? site.replace(/#.*$/, "") + "#claude" : null;
       // Cada operación tiene que llegar: si Telegram falla, o si los avisos están en silencio (/silencio), el aviso
       // queda en una cola y sale en la próxima revisión que pueda mandarlo (se descarta tras 30 intentos fallidos).
@@ -765,7 +765,7 @@ module.exports = async function handler(req, res) {
     }
     // Respuestas a las preguntas de Agus: llegan aunque los avisos estén en silencio, porque las pidió él.
     try {
-      const doc = await loadAnswers(site, nowMs).catch(function () { return null; });
+      const doc = await loadAnswers(site).catch(function () { return null; });
       const fresh = await preguntas.ingest(doc, nowMs);
       for (const it of fresh) {
         const m = preguntas.message(it);

@@ -60,6 +60,11 @@ module.exports = async function handler(req, res) {
           return res.status(200).json({ ok: true, balance: r.balance, asset: r.asset, info: await espejo.info() });
         }
         if (body.action === "entrar") return res.status(200).json({ ok: true, owner: await preguntas.checkCode(body.code, Date.now()) });
+        // Órdenes de la cartera, para explicar en la página por qué el stop estaba donde estaba. El archivo no se publica.
+        if (body.action === "ordenes") {
+          if (!(await preguntas.ownerOk(body.owner))) return res.status(403).json({ ok: false, error: "Solo desde un dispositivo tuyo." });
+          return res.status(200).json({ ok: true, orders: JSON.parse(await require("fs").promises.readFile(require("path").join(__dirname, "..", "demo", "orders.json"), "utf8")).orders || [] });
+        }
         if (!(await preguntas.ownerOk(body.owner))) return res.status(403).json({ ok: false, error: "Solo se puede preguntar desde un dispositivo tuyo (marcalo con /enlace en el bot)." });
         const item = await preguntas.add(body.q, "pagina", Date.now());
         return res.status(200).json({ ok: true, item: item });
