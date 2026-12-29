@@ -95,6 +95,8 @@ test("FTMO: dos etapas, cuatro días con operaciones, cobro recién a los 14 dí
 test("FTMO: sin apalancar, y sin los activos no confirmados", async function () {
   const ok = { price: 95, ma: 90, exitMa: 97, min: 96, atr: 0.02, mom: 5 }, st = F.fresh(T0, "ftmo"), D = {}; F.LIST.forEach(function (t) { D[t] = ok; });
   await F.decide(st, D, "2027-01-04", T0, async function (t) { return { name: t, symbol: t, key: t, price: 95 }; });
+  assert.equal(st.positions.length, 0); // decide al cierre y compra en la rueda siguiente
+  await F.fill(st, T0 + 19.5 * 3600000, async function (t) { return { name: t, symbol: t, key: t, price: 95 }; }, async function () { return { full: true, near: {} }; });
   assert.ok(st.positions.length > 0 && st.cash >= 0);
   st.positions.forEach(function (p) { assert.equal(p.lev, 1); assert.ok(F.EXAMS.ftmo.without.indexOf(p.symbol) < 0); assert.ok(!(p.liq > 0)); });
   assert.equal(st.reviews[0].seen, 20);
@@ -119,4 +121,22 @@ test("FTMO: cuenta los días sin operar, avisa una vez a los 20 y a los 30, y no
   F.noteIdle(st, T0 + 60 * D); assert.equal(n(), 3);
   st.phases.push({ kind: "fondeada", from: T0 + 61 * D }); assert.equal(F.idle(st, T0 + 99 * D), null);
   assert.equal(F.idle(F.fresh(T0), T0 + 99 * D), null);
+});
+test("FTMO: compra en la rueda siguiente, lejos del cierre, una sola vez y sin balances cerca", async function () {
+  const H = 3600000, at = function (s) { return Date.parse(s + "Z"); }, px = async function (t) { return { name: t, symbol: t, key: t, price: 95 }; };
+  const none = async function () { return { full: true, near: {} }; }, D = { NVDA: { price: 95, ma: 90, exitMa: 97, min: 96, atr: 0.02, mom: 5 }, BTC: { price: 95, ma: 90, exitMa: 97, min: 96, atr: 0.02, mom: 9 } };
+  const make = async function () { const st = F.fresh(T0, "ftmo"); await F.decide(st, D, "2027-01-04", T0, px); return st; };
+  let st = await make(); assert.deepEqual(st.reviews[0].queued, ["BTC", "NVDA"]);
+  assert.equal(await F.fill(st, T0 + 60000, px, none), false); assert.equal(await F.fill(st, at("2027-01-05T14:45:00"), px, none), false); // 9:45 en Nueva York
+  assert.ok(await F.fill(st, at("2027-01-05T15:00:00"), px, none)); assert.equal(st.positions.length, 2); assert.equal(await F.fill(st, at("2027-01-05T15:01:00"), px, none), false);
+  st = await make(); await F.fill(st, at("2027-01-05T19:00:00"), px, none); assert.equal(st.positions.length, 0); assert.ok(st.reviews[1].late); // 14:00: ya es tarde
+  st = await make(); await F.fill(st, at("2027-01-06T16:00:00"), px, none); assert.equal(st.positions.length, 0); // pasó una rueda entera
+  st = await make(); await F.fill(st, at("2027-01-05T16:00:00"), px, async function () { return { full: true, near: { NVDA: true, BTC: true } }; });
+  assert.deepEqual(st.positions.map(function (p) { return p.symbol; }), ["BTC"]); assert.deepEqual(st.reviews[1].earnings, ["NVDA"]);
+  assert.equal(F.allowed(at("2027-01-05T18:59:00")), true); assert.equal(F.allowed(at("2027-01-05T19:00:00")), false); assert.equal(F.allowed(at("2027-01-05T14:00:00")), false); assert.equal(F.allowed(at("2027-01-09T16:00:00")), false);
+});
+test("cambio de regla: la que no operó arranca de nuevo y la que operó sigue; Propr no cambia", function () {
+  let st = F.fresh(T0, "ftmo"); delete st.rev; const n = F.renew(st, F.EXAMS.ftmo, T0 + 5000); assert.equal(n.created, T0 + 5000); assert.equal(n.rev, 2);
+  st = F.fresh(T0, "ftmo"); delete st.rev; st.seq = 3; assert.equal(F.renew(st, F.EXAMS.ftmo, T0 + 5000), st); assert.equal(st.rev, 2); assert.equal(st.created, T0);
+  st = F.fresh(T0); assert.equal(F.renew(st, F.EXAMS.propr, T0 + 5000), st); assert.equal(st.events.length, 1);
 });

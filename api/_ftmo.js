@@ -137,6 +137,7 @@ async function tick(x, nowMs) {
     const p = open[id];
     if (S.map[id] || S.skip[id]) continue;
     if (p.openedAt < S.since) { S.skip[id] = "anterior"; continue; }
+    if (!fondeo.allowed(nowMs)) { skip(S, p, nowMs, "FTMO no deja abrir cerca del cierre, así que no la copié"); continue; }
     if (nowMs - p.openedAt > LATE) { skip(S, p, nowMs, "se abrió hace más de 10 minutos y no la perseguí"); continue; }
     const sy = names[p.symbol]; if (!sy) { skip(S, p, nowMs, "FTMO no tiene ese activo"); continue; }
     let q, sent = false;

@@ -5,7 +5,7 @@ const net = require("net"), fs = require("fs"), path = require("path");
 net.Socket.prototype.connect = function () { throw new Error("Las pruebas no pueden salir a la red"); };
 process.env.KV_REST_API_URL = "https://memoria.prueba"; process.env.KV_REST_API_TOKEN = "token-de-prueba"; process.env.TELEGRAM_TOKEN = "bot-de-prueba";
 
-let ahora = Date.parse("2027-01-04T20:35:00Z"); Date.now = function () { return ahora; };
+let ahora = Date.parse("2027-01-04T16:35:00Z"); Date.now = function () { return ahora; };
 let db = new Map(), pedidos = [];
 global.fetch = async function (u, o) {
   pedidos.push(String(u));

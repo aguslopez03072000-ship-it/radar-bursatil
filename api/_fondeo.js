@@ -18,6 +18,7 @@ const store = require("./_store");
 const demo = require("./_demo");
 const S = require("./_signals");
 const calc = require("./_calc");
+const balances = require("./_balances");
 const C = demo.core;
 
 // goals: ganancia que pide cada etapa del examen. dayOn: el límite del día se calcula sobre el saldo del comienzo del día
@@ -31,6 +32,9 @@ const EXAMS = {
   ftmo: {
     id: "ftmo", key: "radar:fondeo:ftmo", name: "FTMO", plan: "Swing, dos etapas", size: 10000, fee: "€99", refund: true,
     goals: [0.10, 0.05], daily: 0.05, dayOn: "inicial", total: 0.10, split: 0.80, zone: "Europe/Prague", minDays: 4, payDays: 14, idleDays: 30, // 30 días seguidos sin operar: puede cerrar el examen (ftmo.oanda.com, leído el 29/12/2026)
+    // FTMO prohíbe abrir a dos horas o menos de un cierre de mercado de dos horas o más, o con un balance programado
+    // (ftmo.com, "Forbidden Trading Practices", leído el 29/12/2026). Por eso decide al cierre y compra en la rueda siguiente.
+    nextDay: true, rev: 2,
     risk: 0.008, brake: 0.035, lev: 1, without: ["COIN", "MU", "LLY", "CAT"] // no pude confirmar que FTMO los tenga
   }
 };
@@ -57,6 +61,7 @@ const GROUPS = {
 const CRYPTO = { BTC: 1, ETH: 1, SOL: 1 };
 const LIST = [], GROUP = {};
 Object.keys(GROUPS).forEach(function (g) { GROUPS[g].forEach(function (t) { LIST.push(t); GROUP[t] = g; }); });
+const BUY_FROM = 600, BUY_GAP = 135; // compra en la rueda siguiente: desde las 10 de Nueva York y hasta 2 h 15 min antes del cierre
 const WINDOW = 30, LAST = 2, HIST_EVERY = 30 * 60000, HIST_MAX = 3000;
 
 function r2(x) { return Math.round(x * 100) / 100; }
@@ -82,6 +87,7 @@ function fresh(nowMs, id, liga) {
   };
   if (E.id !== "propr") st.exam = E.id;
   if (liga) st.liga = true;
+  if (E.rev) st.rev = E.rev;
   event(st, nowMs, "inicio", "Arrancó el examen", "Cuenta ficticia de " + demo.usd(E.size) + ". Para aprobar " + (E.goals.length > 1 ? "la primera etapa " : "") + "hay que llegar a " + demo.usd(goalOf(E, "examen")) + " sin perder " + pc(E.daily) + " en un día ni bajar de " + demo.usd(floorOf(E)) + ".");
   return st;
 }
@@ -268,6 +274,12 @@ async function decide(st, all, today, nowMs, perp) {
   rev.up = Object.keys(F).filter(function (t) { return F[t].price > F[t].ma; }).length;
   const list = picks(F); rev.hits = list.length;
   rev.braked = !!touchDay(st, nowMs).braked;
+  if (E.nextDay) {
+    const q = list.filter(function (x) { return rev.closed.indexOf(x.t) < 0 && !st.positions.some(function (p) { return p.symbol === x.t; }); });
+    st.queue = q.length ? { date: today, items: q } : null; rev.queued = q.map(function (x) { return x.t; });
+    st.reviews.push(rev); if (st.reviews.length > 250) st.reviews.shift();
+    return;
+  }
   for (const x of rev.braked ? [] : list) {
     if (st.positions.some(function (p) { return p.symbol === x.t; }) || rev.closed.indexOf(x.t) >= 0) continue;
     if (st.positions.length >= RULES.maxPos || st.positions.filter(function (p) { return p.sector === GROUP[x.t]; }).length >= RULES.maxGroup) { rev.left.push(x.t); continue; }
@@ -275,6 +287,42 @@ async function decide(st, all, today, nowMs, perp) {
     if (open(st, x, pf, nowMs)) rev.opened.push(x.t); else rev.left.push(x.t);
   }
   st.reviews.push(rev); if (st.reviews.length > 250) st.reviews.shift();
+}
+
+// ¿Se puede comprar ahora sin romper la regla de FTMO sobre los cierres?
+function buyable(nowMs) { const n = S.ny(nowMs); return S.isTradingDay(n.date) && n.mins >= BUY_FROM && n.mins <= S.closeMin(n.date) - BUY_GAP; }
+// Lo que FTMO permite, sin nuestro margen: rueda abierta y más de dos horas para el cierre. Lo usa la copia en cTrader.
+function allowed(nowMs) { const n = S.ny(nowMs); return S.isTradingDay(n.date) && n.mins >= 570 && n.mins < S.closeMin(n.date) - 120; }
+// Compras decididas en la rueda anterior: se hacen una sola vez, apenas abre la ventana. Si la ventana pasó, se descartan.
+// queue: { date, items }. Devuelve lo que hay que comprar ahora (o null si no toca) y lo que quedó afuera por balance.
+async function due(queue, nowMs, near) {
+  const n = S.ny(nowMs);
+  if (!queue || n.date <= queue.date || !S.isTradingDay(n.date)) return null;
+  if (n.mins < BUY_FROM) return null;
+  if (!buyable(nowMs)) return { late: true, items: [], out: [], full: true };
+  if (sessionsSince(queue.date, n.date) !== 1) return { late: true, items: [], out: [], full: true };
+  const b = await (near || balances.near)(n.date), out = [];
+  return { items: queue.items.filter(function (x) { if (!CRYPTO[x.t] && b.near[x.t]) { out.push(x.t); return false; } return true; }), out: out, full: b.full };
+}
+async function fill(st, nowMs, perp, near) {
+  const d = await due(st.queue, nowMs, near); if (!d) return false;
+  const rev = { at: nowMs, date: S.ny(nowMs).date, fill: true, late: !!d.late, planned: st.queue.items.map(function (x) { return x.t; }), opened: [], closed: [], left: [], earnings: d.out, full: d.full, braked: !!touchDay(st, nowMs).braked };
+  st.queue = null;
+  for (const x of rev.braked ? [] : d.items) {
+    if (st.positions.some(function (p) { return p.symbol === x.t; })) continue;
+    if (st.positions.length >= RULES.maxPos || st.positions.filter(function (p) { return p.sector === GROUP[x.t]; }).length >= RULES.maxGroup) { rev.left.push(x.t); continue; }
+    let pf; try { pf = await perp(x.t); } catch (e) { rev.left.push(x.t); continue; }
+    if (open(st, x, pf, nowMs)) rev.opened.push(x.t); else rev.left.push(x.t);
+  }
+  st.reviews.push(rev); if (st.reviews.length > 250) st.reviews.shift();
+  return true;
+}
+// Cambio de reglas de un examen: si todavía no operó, arranca de nuevo con las reglas nuevas; si ya operó, sigue y queda anotado.
+function renew(st, E, nowMs) {
+  if ((st.rev || 1) === (E.rev || 1) || st.finished) return st;
+  if (!st.seq) { const n = fresh(nowMs, E.id, st.liga); event(n, nowMs, "inicio", "Regla nueva: compra en la rueda siguiente", "FTMO no deja abrir operaciones cerca del cierre. El examen, que todavía no había operado, arrancó de nuevo con esa regla."); return n; }
+  st.rev = E.rev; event(st, nowMs, "inicio", "Regla nueva: compra en la rueda siguiente", "FTMO no deja abrir operaciones cerca del cierre. Desde ahora decide al cierre y compra en la rueda siguiente.");
+  return st;
 }
 
 // ---------- Cada minuto ----------
@@ -290,19 +338,21 @@ async function step(o) {
 }
 async function stepOne(E, o) {
   const nowMs = o.nowMs, maps = o.maps, errors = [];
-  const st = (await store.getJSON(E.key)) || fresh(nowMs, E.id);
+  const st = renew((await store.getJSON(E.key)) || fresh(nowMs, E.id), E, nowMs);
   if (st.finished) return { errors: errors }; // congelada: el recorrido no se toca más
   touchDay(st, nowMs);
   // Los avisos que arma markToMarket (stop, liquidación) se descartan: esta prueba no avisa nada.
   await C.markToMarket(st, nowMs, maps, { messages: [], changed: false });
   check(st, nowMs);
+  const perp = function (t) { return C.perpFor(t, CRYPTO[t] ? "cripto" : "accion", maps); };
+  if (!st.finished && st.queue && await fill(st, nowMs, perp)) check(st, nowMs);
   if (!st.finished) {
     const now = S.ny(nowMs), left = S.isTradingDay(now.date) ? S.closeMin(now.date) - now.mins : -1;
     if (st.decided !== now.date && left <= WINDOW && left >= LAST) {
       const F = await gather(now.date, nowMs).catch(function () { return null; });
       if (F) {
         st.decided = now.date;
-        await decide(st, F, now.date, nowMs, function (t) { return C.perpFor(t, CRYPTO[t] ? "cripto" : "accion", maps); });
+        await decide(st, F, now.date, nowMs, perp);
         check(st, nowMs);
       } else if (left <= LAST + 1) {
         st.decided = now.date; errors.push("sin datos suficientes para decidir hoy");
@@ -327,13 +377,13 @@ function phaseAt(st, ms) { let k = 0; st.phases.forEach(function (p, i) { if (ms
 // ---------- Para la página ----------
 function view(st, closed, nowMs, id) {
   const E = EXAMS[id || (st && st.exam) || "propr"], kind = st ? (st.lostIn || st.stage) : "examen";
-  const base = { ok: true, exam: { id: E.id, name: E.name, plan: E.plan, size: E.size, fee: E.fee, refund: E.refund, goals: E.goals, goal: goalOf(E, kind), floor: floorOf(E), daily: E.daily, dayOn: E.dayOn, total: E.total, split: E.split, minDays: E.minDays, payDays: E.payDays, risk: E.risk, brake: E.brake, lev: E.lev, resetHour: resetHour(E, nowMs), assets: LIST.length - E.without.length, without: E.without }, rules: RULES };
+  const base = { ok: true, exam: { id: E.id, name: E.name, plan: E.plan, size: E.size, fee: E.fee, refund: E.refund, goals: E.goals, goal: goalOf(E, kind), floor: floorOf(E), daily: E.daily, dayOn: E.dayOn, total: E.total, split: E.split, minDays: E.minDays, payDays: E.payDays, risk: E.risk, brake: E.brake, lev: E.lev, nextDay: !!E.nextDay, resetHour: resetHour(E, nowMs), assets: LIST.length - E.without.length, without: E.without }, rules: RULES };
   if (!st) return Object.assign(base, { started: false });
   const eq = C.equity(st), keys = Object.keys(st.days).sort(), key = dayOf(E, nowMs);
   const day = st.days[key] || { bal: balance(st), start: eq, reset: 0 };
   return Object.assign(base, {
     started: true, created: st.created, updated: st.savedAt, stage: st.stage, lostIn: st.lostIn || null, finished: st.finished, breach: st.breach || null, passedAt: st.passedAt || null,
-    equity: r2(eq), balance: r2(balance(st)), dayFloor: r2(dayFloor(E, day.bal)), dayBal: r2(day.bal), dayPnl: r2(eq - day.start - day.reset), braked: !!day.braked, nextRisk: r2(riskUsd(st)), idle: idle(st, nowMs),
+    equity: r2(eq), balance: r2(balance(st)), dayFloor: r2(dayFloor(E, day.bal)), dayBal: r2(day.bal), dayPnl: r2(eq - day.start - day.reset), braked: !!day.braked, nextRisk: r2(riskUsd(st)), idle: idle(st, nowMs), queue: st.queue ? st.queue.items.map(function (x) { return x.t; }) : [],
     phases: st.phases.map(function (p) { return Object.assign({ goal: goalOf(E, p.kind) }, p); }), payouts: st.payouts, events: st.events, reviews: st.reviews, hist: st.hist,
     days: keys.map(function (d) { const x = st.days[d]; return { date: d, end: r2(x.end), min: r2(x.min), pnl: r2(x.pnl) }; }),
     positions: st.positions.map(function (p) {
@@ -357,5 +407,5 @@ async function getView(nowMs, id) {
 // Solo para leer (la copia en FTMO, _ftmo.js): el estado de un examen, los activos y su día.
 function peek(id) { return store.getJSON(EXAMS[id].key); }
 // Piezas para la competencia de estrategias (_liga.js): el mismo motor de límites, etapas y cuentas.
-const base = { EXAMS: LIGA, RULES: RULES, LIST: LIST, GROUP: GROUP, CRYPTO: CRYPTO, WINDOW: WINDOW, LAST: LAST, fresh: fresh, bars: bars, check: check, touchDay: touchDay, closeOne: closeOne, riskUsd: riskUsd, noteIdle: noteIdle, idle: idle, floorOf: floorOf, goalOf: goalOf, dayOf: dayOf, dayFloor: dayFloor, sessionsSince: sessionsSince };
-module.exports = { step: step, base: base, getView: getView, peek: peek, assets: function () { return LIST.slice(); }, sizeOf: function (id) { return EXAMS[id].size; }, dayOf: function (id, ms) { return dayOf(EXAMS[id], ms); }, _test: { fresh: fresh, check: check, decide: decide, facts: facts, picks: picks, open: open, finishTick: finishTick, idle: idle, noteIdle: noteIdle, view: view, riskUsd: riskUsd, balance: balance, dayOf: dayOf, resetHour: resetHour, EXAMS: EXAMS, RULES: RULES, LIST: LIST } };
+const base = { EXAMS: LIGA, RULES: RULES, LIST: LIST, GROUP: GROUP, CRYPTO: CRYPTO, WINDOW: WINDOW, LAST: LAST, fresh: fresh, bars: bars, check: check, touchDay: touchDay, closeOne: closeOne, riskUsd: riskUsd, noteIdle: noteIdle, idle: idle, due: due, renew: renew, floorOf: floorOf, goalOf: goalOf, dayOf: dayOf, dayFloor: dayFloor, sessionsSince: sessionsSince };
+module.exports = { step: step, base: base, allowed: allowed, getView: getView, peek: peek, assets: function () { return LIST.slice(); }, sizeOf: function (id) { return EXAMS[id].size; }, dayOf: function (id, ms) { return dayOf(EXAMS[id], ms); }, _test: { due: due, fill: fill, renew: renew, buyable: buyable, allowed: allowed, fresh: fresh, check: check, decide: decide, facts: facts, picks: picks, open: open, finishTick: finishTick, idle: idle, noteIdle: noteIdle, view: view, riskUsd: riskUsd, balance: balance, dayOf: dayOf, resetHour: resetHour, EXAMS: EXAMS, RULES: RULES, LIST: LIST } };

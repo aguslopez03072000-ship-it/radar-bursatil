@@ -55,3 +55,10 @@ test("aislada: no nombra a Telegram, a la cuenta real ni a la demo, y los exáme
   assert.ok(!/require\("\.\/(_real|_espejo|_telegram|_candado|_ftmo)"\)/.test(s)); assert.ok(!/radar:(real|demo|ftmo)/.test(s));
   const E = F._test.EXAMS; assert.equal(E.propr.risk, 0.005); assert.equal(E.ftmo.risk, 0.008); assert.equal(E.ftmo.lev, 1); assert.equal(E.propr.room, undefined);
 });
+test("en FTMO compra en la rueda siguiente, y la que no operó arranca de nuevo con la regla", async function () {
+  const A = L.fresh(T0, "tendencia", "ftmo"), near = async function () { return { full: true, near: {} }; }, go = function (ms) { return L.tick(A, { nowMs: ms, maps: maps(100, ms), perp: perp, near: near }, async function () { return { NVDA: up() }; }); };
+  await go(T0); assert.equal(A.st.positions.length, 0); assert.deepEqual(L.view(A, T0).queue, ["NVDA"]);
+  await go(Date.parse("2027-01-05T15:30:00Z")); assert.equal(A.st.positions.length, 1); assert.equal(A.queue, null); assert.equal(A.st.phases[0].openDays.length, 1);
+  const O = L.fresh(T0, "tendencia", "ftmo"); delete O.st.rev; assert.equal(L.renew(O, T0 + 9).created, T0 + 9);
+  const P = L.fresh(T0, "tendencia", "propr"); assert.equal(L.renew(P, T0 + 9), P);
+});

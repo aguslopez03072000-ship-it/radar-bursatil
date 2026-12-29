@@ -132,9 +132,15 @@ async function decide(A, all, today, nowMs, perp) {
   });
   if (B.touchDay(st, nowMs).braked) return;
   const out = {}; st.closed.forEach(function (c) { if (S.ny(c.closedAt).date === today) out[c.symbol] = 1; });
-  for (const x of sg.buy) {
+  const buy = sg.buy.filter(function (x) { return !out[x.t]; });
+  if (E.nextDay) { A.queue = buy.length ? { date: today, items: buy } : null; return; } // FTMO: ver _fondeo.js
+  await purchase(A, buy, nowMs, perp);
+}
+async function purchase(A, buy, nowMs, perp) {
+  const st = A.st, cfg = STRATS[A.strat];
+  for (const x of buy) {
     if (st.positions.length >= B.RULES.maxPos) break;
-    if (out[x.t] || st.positions.some(function (p) { return p.symbol === x.t; }) || st.positions.filter(function (p) { return p.sector === B.GROUP[x.t]; }).length >= B.RULES.maxGroup) continue;
+    if (st.positions.some(function (p) { return p.symbol === x.t; }) || st.positions.filter(function (p) { return p.sector === B.GROUP[x.t]; }).length >= B.RULES.maxGroup) continue;
     let pf; try { pf = await perp(x.t); } catch (e) { continue; }
     open(st, x, pf, nowMs, cfg);
   }
@@ -151,7 +157,13 @@ function roll(A, nowMs, bag) {
   mark(A, nowMs, true);
   return true;
 }
-function sign(A) { const s = A.st, d = Object.keys(s.days); return [A.tries.length, s.events.length, s.positions.length, s.count || 0, s.phases.length, A.decided, d.length].join("|"); }
+// Cambio de reglas de FTMO: la que todavía no operó arranca de nuevo; la que ya operó sigue con la regla nueva.
+function renew(A, nowMs) {
+  const E = B.EXAMS[A.exam]; if ((A.st.rev || 1) === (E.rev || 1)) return A;
+  if (!A.tries.length && !A.st.seq) return fresh(nowMs, A.strat, A.exam);
+  A.st = B.renew(A.st, E, nowMs); return A;
+}
+function sign(A) { const s = A.st, d = Object.keys(s.days); return [A.tries.length, s.events.length, s.positions.length, s.count || 0, s.phases.length, A.decided, d.length, A.queue ? A.queue.date : "", A.st.rev].join("|"); }
 // closed: lo que se cerró en este paso, para el registro completo. El estado guarda solo las últimas.
 function collect(A) {
   const st = A.st, nc = st.newClosed || []; delete st.newClosed;
@@ -164,6 +176,10 @@ async function tick(A, o, get) {
   let log = [];
   const settle = function () { const nc = collect(A); log = log.concat(nc); const had = A.st.closed.slice(0, SHOW); return roll(A, nowMs, had); };
   B.touchDay(A.st, nowMs); value(A.st, nowMs, o.maps); B.check(A.st, nowMs);
+  if (A.queue) {
+    const d = await B.due(A.queue, nowMs, o.near);
+    if (d) { A.queue = null; if (!B.touchDay(A.st, nowMs).braked) await purchase(A, d.items, nowMs, o.perp); }
+  }
   if (!settle()) {
     const now = S.ny(nowMs), left = S.isTradingDay(now.date) ? S.closeMin(now.date) - now.mins : -1;
     if (A.decided !== now.date && left <= B.WINDOW && left >= B.LAST) {
@@ -191,7 +207,7 @@ async function step(o) {
   for (let i = 0; i < list.length; i++) {
     const s = list[i][0], e = list[i][1];
     try {
-      const A = store.parse(docs[i]) || fresh(o.nowMs, s, e), r = await tick(A, { nowMs: o.nowMs, maps: o.maps, perp: perp }, get);
+      const A = renew(store.parse(docs[i]) || fresh(o.nowMs, s, e), o.nowMs), r = await tick(A, { nowMs: o.nowMs, maps: o.maps, perp: perp }, get);
       r.errors.forEach(function (x) { errors.push(STRATS[s].name + " en " + B.EXAMS[e].name + ": " + x); });
       if (r.log.length) { const h = ["HSET", keyOf(s, e) + ":closed"]; r.log.forEach(function (c) { h.push(c.id, JSON.stringify(c)); }); ops.push(h); }
       if (r.changed || o.nowMs - A.savedAt >= SAVE_EVERY) { A.savedAt = o.nowMs; ops.push(["SET", keyOf(s, e), JSON.stringify(A)]); }
@@ -211,6 +227,7 @@ function view(A, nowMs) {
     trades: A.tries.reduce(function (a, t) { return a + t.trades; }, 0) + (st.count || 0), wins: A.tries.reduce(function (a, t) { return a + t.wins; }, 0) + (st.wins || 0),
     now: { from: st.created, stage: kind, equity: r2(eq), goal: B.goalOf(E, kind), floor: B.floorOf(E), size: E.size, dayPnl: day ? r2(eq - day.start - day.reset) : 0, idle: B.idle(st, nowMs) },
     positions: st.positions.map(function (p) { const px = p.last || p.entry; return { symbol: p.symbol, name: p.name, entry: p.entry, price: px, stop: p.stop, notional: r2(p.qty * px), pnl: r2(p.qty * (px - p.entry) - p.entryFee - (p.funding || 0)), openedAt: p.openedAt, why: p.why }; }),
+    queue: A.queue ? A.queue.items.map(function (x) { return x.t; }) : [],
     closed: st.closed.concat(A.old || []).slice(0, SHOW).map(op), hist: A.hist.concat([{ t: A.savedAt || nowMs, v: r2(total(A)) }])
   };
 }
@@ -221,4 +238,4 @@ async function getView(nowMs) {
   return { ok: true, started: docs.length === list.length, risk: { propr: B.EXAMS.propr.risk, ftmo: B.EXAMS.ftmo.risk }, accounts: docs.map(function (A) { return view(A, nowMs); }) };
 }
 
-module.exports = { step: step, getView: getView, _test: { STRATS: STRATS, facts: facts, signals: signals, fresh: fresh, tick: tick, decide: decide, value: value, total: total, view: view, roll: roll } };
+module.exports = { step: step, getView: getView, _test: { STRATS: STRATS, facts: facts, signals: signals, fresh: fresh, tick: tick, decide: decide, value: value, total: total, view: view, roll: roll, renew: renew } };
