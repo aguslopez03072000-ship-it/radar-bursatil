@@ -29,7 +29,7 @@ const EXAMS = {
     risk: 0.005, brake: 0.02, lev: 2, without: []
   },
   ftmo: {
-    id: "ftmo", key: "radar:fondeo:ftmo", name: "FTMO", plan: "Swing, dos etapas", size: 10000, fee: "€89", refund: true,
+    id: "ftmo", key: "radar:fondeo:ftmo", name: "FTMO", plan: "Swing, dos etapas", size: 10000, fee: "€99", refund: true,
     goals: [0.10, 0.05], daily: 0.05, dayOn: "inicial", total: 0.10, split: 0.80, zone: "Europe/Prague", minDays: 4, payDays: 14,
     risk: 0.008, brake: 0.035, lev: 1, without: ["COIN", "MU", "LLY", "CAT"] // no pude confirmar que FTMO los tenga
   }
