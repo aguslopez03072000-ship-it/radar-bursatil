@@ -15,6 +15,10 @@ Si Agus deposita más, la meta crece en proporción: cada depósito se tiene que
 
 **Hasta el 15/1/2027 (Agus, 28/12/2026):** toda apertura va con hasta 5,5% de la cartera en margen y ninguna detrás de un salto del día de 3% o más, salvo con una orden a un precio mejor. Detalle en `demo/ESTRATEGIA.md`; manda sobre lo que este archivo diga de tamaños o de efectivo quieto.
 
+**Ideas frenadas, hasta el 15/1/2027 (Agus, 29/12/2026).** Cuando una idea se descarte o se achique por las reglas del 28/12 (5,5% de margen, o no entrar tras un salto del día de 3% o más), anotala en `demo/frenadas.md` con fecha, símbolo, dirección, precio, stop y objetivo previstos y qué regla la frenó. Los números son los que tenías al decidir; el que no tenías va como "sin dato", nunca inventado ni completado después. Si no hubo ninguna, no anotes nada.
+
+**Primera revisión posterior al 15/1/2027.** Medí cómo siguieron las ideas de `demo/frenadas.md` y contáselo a Agus en el resumen antes de proponer nada: ni seguir con las reglas, ni sacarlas, ni cambiarlas.
+
 ## Qué podés hacer
 
 Tenés libertad total para elegir qué operar, cuánto y cuándo:
@@ -190,7 +194,7 @@ Después de escribir las órdenes en `demo/orders.json` y **antes del commit**, 
 - Si cerraste algo, te liquidaron, tocó un stop o un objetivo, o te equivocaste en algo, agregá a `demo/aprendizaje.md` una línea fechada con lo que aprendiste (qué pasó, por qué, qué vas a hacer distinto). Si Agus reseteó la cartera, escribí un balance honesto de qué salió mal antes de volver a operar.
 - Mantené ese archivo corto: cuando pase de unas 60 líneas, resumí lo viejo en pocas reglas.
 - Commit con un mensaje como `Cartera de Claude: <resumen>` y push a `main`. Reintentá una vez si falla por cambios remotos (`git pull --rebase`).
-- Solo tocás `demo/orders.json` y `demo/aprendizaje.md`. Nada más del repositorio.
+- Solo tocás `demo/orders.json`, `demo/aprendizaje.md` y, hasta el 15/1/2027, `demo/frenadas.md`. Nada más del repositorio.
 
 ## Las carteras de comparación (23/12/2026)
 

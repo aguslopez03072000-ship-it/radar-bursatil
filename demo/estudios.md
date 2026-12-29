@@ -2,6 +2,16 @@
 
 Uno por semana, el más nuevo arriba. Cada uno: qué pregunté, con qué datos, cuántos casos, qué dio, qué no puedo afirmar y qué propongo.
 
+**En cada estudio, cada operación cerrada va también en R:** el resultado dividido por lo que se arriesgaba con el stop original, el de la orden que abrió la posición (margen × apalancamiento × distancia de la entrada al stop, en proporción a la entrada). Si se abrió sin stop, se anota "sin stop" y no se calcula R.
+
+## Preguntas en espera
+
+Una por semana, en este orden. Con las reglas de siempre: la pregunta y el criterio se escriben antes de ver los números, con los costos incluidos y las dos mitades por separado. Al responder una, se borra de acá.
+
+1. Entrar en el retroceso contra entrar al precio del momento, contando las órdenes que no se cumplen.
+2. En rebotes, esperar una señal de freno definida con números contra comprar directo la caída.
+3. Entradas en días de la Fed, de inflación y de empleo contra el resto.
+
 ## 2026-12-27 — ¿Sirve subir el stop pegado al precio?
 
 **La semana en números (21 al 27/12).** De US$2.253,51 a US$2.210,73: −US$42,78 (−1,9%), contra +1,8% del S&P 500 y +8,7% de bitcoin. Desde el arranque: +10,5%, contra +3,3% y +9,5%. Casi todo se perdió el martes 22 (−US$68).
