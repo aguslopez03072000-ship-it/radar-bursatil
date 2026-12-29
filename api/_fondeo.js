@@ -1,13 +1,15 @@
 // Prueba de fondeo (dinero ficticio, pedido de Agus del 29/12/2026): simula rendir el examen de una empresa de fondeo con
 // una cuenta de US$5.000 y las reglas del examen Classic de una etapa de Propr (leídas en propr.xyz/rules el 28/12/2026).
+// Desde el 29/12/2026 hay un segundo examen, con las reglas de FTMO (dos etapas, cuenta Swing de 10K). Es otra cuenta, con su
+// propia memoria: usa las mismas señales, pero ninguno de los dos lee ni cambia nada del otro. Ver EXAMS.
 //
 // PRUEBA AISLADA, a propósito:
 //   - No lee ni escribe nada de la Cartera de Claude, de BingX demo ni de BingX real. Usa solo precios públicos y las cuentas de
-//     una posición (demo.core). Su memoria son dos claves propias: radar:fondeo y radar:fondeo:closed.
+//     una posición (demo.core). Su memoria son claves propias: radar:fondeo, radar:fondeo:ftmo y sus :closed.
 //   - No manda NADA a Telegram: step() no devuelve mensajes y sus errores quedan como "Diario" (se ven en /estado, no avisan).
 //   - Cuando se rompe un límite, la cuenta queda eliminada y congelada. No se borra nada: la pestaña muestra todo el recorrido.
 //
-// Etapas: examen → fondeada (cuenta nueva con los mismos límites) → cobros simulados. En cualquiera se puede terminar en "eliminada".
+// Etapas: examen (→ verificacion, en FTMO) → fondeada (cuenta nueva con los mismos límites) → cobros simulados. En cualquiera se puede terminar en "eliminada".
 // Forma de operar (reglas fijas, sin gastar plan): compra bajadas cortas dentro de una suba. Ver RULES.
 // /api/rapid llama a step() cada minuto, después de las carteras de comparación.
 // Las reglas no se retocan a mitad de camino: si se cambia una, hay que arrancar una prueba nueva.
@@ -18,15 +20,30 @@ const S = require("./_signals");
 const calc = require("./_calc");
 const C = demo.core;
 
-const KEY = "radar:fondeo", CLOSED = "radar:fondeo:closed";
-const EXAM = { size: 5000, fee: 60, target: 0.10, daily: 0.03, total: 0.06, split: 0.80 };
-const FLOOR = EXAM.size * (1 - EXAM.total), GOAL = EXAM.size * (1 + EXAM.target);
+// goals: ganancia que pide cada etapa del examen. dayOn: el límite del día se calcula sobre el saldo del comienzo del día
+// ("saldo", Propr) o sobre el capital inicial ("inicial", FTMO). zone: dónde es medianoche cuando empieza un día nuevo.
+const EXAMS = {
+  propr: {
+    id: "propr", key: "radar:fondeo", name: "Propr", plan: "Classic, una etapa", size: 5000, fee: "US$60", refund: false,
+    goals: [0.10], daily: 0.03, dayOn: "saldo", total: 0.06, split: 0.80, zone: "UTC", minDays: 0, payDays: 0,
+    risk: 0.005, brake: 0.02, lev: 2, without: []
+  },
+  ftmo: {
+    id: "ftmo", key: "radar:fondeo:ftmo", name: "FTMO", plan: "Swing, dos etapas", size: 10000, fee: "€89", refund: true,
+    goals: [0.10, 0.05], daily: 0.05, dayOn: "inicial", total: 0.10, split: 0.80, zone: "Europe/Prague", minDays: 4, payDays: 14,
+    risk: 0.008, brake: 0.035, lev: 1, without: ["COIN", "MU", "LLY", "CAT"] // no pude confirmar que FTMO los tenga
+  }
+};
+const KINDS = ["examen", "verificacion"];
+function ex(st) { return EXAMS[st.exam || "propr"]; }
+function floorOf(E) { return Math.round(E.size * (1 - E.total)); }
+function goalOf(E, kind) { return Math.round(E.size * (1 + (kind === "fondeada" ? RULES.payout : E.goals[KINDS.indexOf(kind)]))); }
+function dayFloor(E, bal) { return E.dayOn === "inicial" ? bal - E.size * E.daily : bal * (1 - E.daily); }
 const RULES = {
-  risk: 0.005,      // de la cuenta en cada operación, si toca el stop
-  roomShare: 0.10,  // y nunca más del 10% de lo que falta para el límite total: cerca del límite arriesga menos
-  lev: 2, maxPos: 5, maxGroup: 2,
+  // El riesgo por operación está en EXAMS: 0,5% en Propr y 0,8% en FTMO, que en los dos aguanta unas 12 pérdidas seguidas.
+  roomShare: 0.10,  // nunca más del 10% de lo que falta para el límite total: cerca del límite arriesga menos
+  maxPos: 5, maxGroup: 2,
   dip: 5, ma: 50, exitMa: 5, hold: 10, stopAtr: 2.5, minStop: 0.03, maxStop: 0.15,
-  brake: 0.02,      // freno propio: si en el día pierde 2%, cierra todo antes de llegar al 3% que elimina
   payout: 0.04      // ya fondeada: con 4% de ganancia cierra todo y cobra
 };
 const GROUPS = {
@@ -42,33 +59,40 @@ const WINDOW = 30, LAST = 2, HIST_EVERY = 30 * 60000, HIST_MAX = 3000;
 function r2(x) { return Math.round(x * 100) / 100; }
 function n1(x) { return Math.abs(x).toFixed(1).replace(".", ","); }
 function avg(a) { return a.reduce(function (s, x) { return s + x; }, 0) / a.length; }
-function dayOf(ms) { return new Date(ms).toISOString().slice(0, 10); } // el día de la empresa cambia a las 00:00 UTC (21 de Argentina)
+function utcDay(ms) { return new Date(ms).toISOString().slice(0, 10); }
+const FMT = {};
+// El día de la empresa: Propr cambia a las 00:00 UTC (21 de Argentina); FTMO, a la medianoche de Praga (20, o 19 en el verano europeo).
+function dayOf(E, ms) { if (E.zone === "UTC") return utcDay(ms); const f = FMT[E.zone] = FMT[E.zone] || new Intl.DateTimeFormat("en-CA", { timeZone: E.zone, year: "numeric", month: "2-digit", day: "2-digit" }); return f.format(new Date(ms)); }
+function resetHour(E, ms) { for (let k = 0; k < 24; k++) { const t = Date.parse(utcDay(ms) + "T00:00:00Z") + k * 3600000; if (dayOf(E, t) !== dayOf(E, t - 1)) return (k + 21) % 24; } return 21; }
+function pc(x) { return String(Math.round(x * 1000) / 10).replace(".", ",") + "%"; }
 // Saldo: lo realizado, sin la ganancia o pérdida de lo abierto (el margen puesto sigue siendo tuyo).
 function balance(st) { return st.cash + st.positions.reduce(function (a, p) { return a + p.margin; }, 0); }
 // Lo que quedaría si se cerrara todo ahora, con la comisión de salida.
 function netEquity(st) { return C.equity(st) - st.positions.reduce(function (a, p) { return a + p.qty * (p.last || p.entry) * C.FEE.futuros; }, 0); }
 function event(st, nowMs, type, title, text) { st.events.push({ at: nowMs, type: type, title: title, text: text || "", equity: r2(C.equity(st)) }); }
 
-function fresh(nowMs) {
+function fresh(nowMs, id) {
+  const E = EXAMS[id || "propr"];
   const st = {
-    v: 1, created: nowMs, stage: "examen", finished: false, cash: EXAM.size, positions: [], closed: [], seq: 0, days: {}, hist: [], events: [], reviews: [],
-    phases: [{ kind: "examen", from: nowMs, to: null, start: EXAM.size, end: null, result: null }], payouts: [], decided: null, savedAt: 0
+    v: 1, created: nowMs, stage: "examen", finished: false, cash: E.size, positions: [], closed: [], seq: 0, days: {}, hist: [], events: [], reviews: [],
+    phases: [{ kind: "examen", from: nowMs, to: null, start: E.size, end: null, result: null }], payouts: [], decided: null, savedAt: 0
   };
-  event(st, nowMs, "inicio", "Arrancó el examen", "Cuenta ficticia de US$5.000. Para aprobar hay que llegar a US$5.500 sin perder 3% en un día ni bajar de US$4.700.");
+  if (E.id !== "propr") st.exam = E.id;
+  event(st, nowMs, "inicio", "Arrancó el examen", "Cuenta ficticia de " + demo.usd(E.size) + ". Para aprobar " + (E.goals.length > 1 ? "la primera etapa " : "") + "hay que llegar a " + demo.usd(goalOf(E, "examen")) + " sin perder " + pc(E.daily) + " en un día ni bajar de " + demo.usd(floorOf(E)) + ".");
   return st;
 }
 async function save(st, nowMs) {
   st.savedAt = nowMs;
   const nc = st.newClosed || []; delete st.newClosed;
   const ops = [];
-  if (nc.length) { const h = ["HSET", CLOSED]; nc.forEach(function (c) { h.push(c.id, JSON.stringify(c)); }); ops.push(h); }
-  ops.push(["SET", KEY, JSON.stringify(st)]);
+  if (nc.length) { const h = ["HSET", ex(st).key + ":closed"]; nc.forEach(function (c) { h.push(c.id, JSON.stringify(c)); }); ops.push(h); }
+  ops.push(["SET", ex(st).key, JSON.stringify(st)]);
   await store.pipeline(ops);
 }
 
 // ---------- Días, recorrido y cierres ----------
 function touchDay(st, nowMs) {
-  const d = dayOf(nowMs);
+  const d = dayOf(ex(st), nowMs);
   if (!st.days[d]) {
     const eq = C.equity(st);
     st.days[d] = { start: eq, bal: balance(st), end: eq, min: eq, pnl: 0, reset: 0 };
@@ -79,29 +103,29 @@ function mark(st, nowMs, force) {
   const h = st.hist, last = h[h.length - 1], eq = r2(C.equity(st));
   if (!force && last && nowMs - last.t < HIST_EVERY) return;
   h.push({ t: nowMs, eq: eq, ph: st.phases.length - 1 });
-  // Se afina lo más viejo para que la memoria no crezca: nunca se borra el principio ni el final de una etapa.
-  if (h.length > HIST_MAX) st.hist = h.filter(function (x, i) { return i > h.length / 2 || i % 2 === 0 || !h[i - 1] || !h[i + 1] || h[i - 1].ph !== x.ph || h[i + 1].ph !== x.ph; });
+  // Se afina lo más viejo para que la memoria no crezca: nunca se borra el principio ni el final de una etapa, ni los cobros.
+  if (h.length > HIST_MAX) st.hist = h.filter(function (x, i) { return i > h.length / 2 || i % 2 === 0 || !h[i - 1] || !h[i + 1] || h[i - 1].ph !== x.ph || h[i + 1].ph !== x.ph || h[i - 1].t === x.t || h[i + 1].t === x.t; });
 }
 function closeOne(st, p, nowMs, why) { return C.closePos(st, p, 1, p.last || p.entry, nowMs, "orden", why); }
 function closeAll(st, nowMs, why) { st.positions.slice().forEach(function (p) { closeOne(st, p, nowMs, why); }); }
 function endPhase(st, nowMs, result) { const ph = st.phases[st.phases.length - 1]; ph.to = nowMs; ph.end = r2(C.equity(st)); ph.result = result; }
 // Cuenta nueva o saldo que vuelve al inicial: el resultado del día no cuenta ese salto.
 function resetBalance(st, nowMs) {
-  const day = touchDay(st, nowMs), eq = C.equity(st);
-  day.reset += EXAM.size - eq; st.cash = EXAM.size; day.bal = EXAM.size; day.braked = false;
+  const size = ex(st).size, day = touchDay(st, nowMs), eq = C.equity(st);
+  day.reset += size - eq; st.cash = size; day.bal = size; day.braked = false;
 }
 
 // ---------- Límites ----------
 // Se miran con el valor de la cuenta, contando lo abierto, como hace la empresa. Devuelve el motivo si se rompió alguno.
 function breach(st, day) {
-  const eq = C.equity(st);
-  if (eq <= FLOOR) return { rule: "total", text: "La cuenta bajó a " + demo.usd(eq) + " y tocó el límite total de " + demo.usd(FLOOR) + " (6% de pérdida)." };
-  const lim = day.bal * (1 - EXAM.daily);
-  if (eq <= lim) return { rule: "diario", text: "La cuenta bajó a " + demo.usd(eq) + " y tocó el límite del día, " + demo.usd(lim) + " (3% menos que el saldo con el que arrancó el día)." };
+  const E = ex(st), eq = C.equity(st), floor = floorOf(E);
+  if (eq <= floor) return { rule: "total", text: "La cuenta bajó a " + demo.usd(eq) + " y tocó el límite total de " + demo.usd(floor) + " (" + pc(E.total) + " de pérdida)." };
+  const lim = dayFloor(E, day.bal);
+  if (eq <= lim) return { rule: "diario", text: "La cuenta bajó a " + demo.usd(eq) + " y tocó el límite del día, " + demo.usd(lim) + " (" + (E.dayOn === "inicial" ? demo.usd(E.size * E.daily) + " menos" : pc(E.daily) + " menos") + " que el saldo con el que arrancó el día)." };
   return null;
 }
 function check(st, nowMs) {
-  const day = touchDay(st, nowMs);
+  const E = ex(st), day = touchDay(st, nowMs), ph = st.phases[st.phases.length - 1];
   day.min = Math.min(day.min, C.equity(st));
   const b = breach(st, day);
   if (b) {
@@ -111,31 +135,34 @@ function check(st, nowMs) {
     event(st, nowMs, "eliminada", "Cuenta eliminada", b.text + " Se cerró todo y la prueba terminó. El recorrido queda guardado acá.");
     return;
   }
-  const net = netEquity(st);
-  if (st.stage === "examen" && net >= GOAL) {
-    closeAll(st, nowMs, "Se llegó a la meta del examen.");
+  const net = netEquity(st), goal = goalOf(E, st.stage);
+  if (st.stage !== "fondeada" && net >= goal && (ph.openDays || []).length >= E.minDays) {
+    const next = KINDS[KINDS.indexOf(st.stage) + 1], more = KINDS.indexOf(st.stage) + 1 < E.goals.length, multi = E.goals.length > 1;
+    closeAll(st, nowMs, multi ? "Se llegó a la meta de la etapa." : "Se llegó a la meta del examen.");
     const got = C.equity(st);
     mark(st, nowMs, true); endPhase(st, nowMs, "aprobado");
-    st.stage = "fondeada"; st.passedAt = nowMs;
-    event(st, nowMs, "aprobado", "Examen aprobado", "La cuenta llegó a " + demo.usd(got) + ". Empieza la etapa fondeada: vuelve a US$5.000, con los mismos límites y sin meta.");
+    st.stage = more ? next : "fondeada";
+    if (more) event(st, nowMs, "aprobado", "Primera etapa aprobada", "La cuenta llegó a " + demo.usd(got) + ". Empieza la segunda: vuelve a " + demo.usd(E.size) + ", con los mismos límites, y ahora pide llegar a " + demo.usd(goalOf(E, next)) + ".");
+    else { st.passedAt = nowMs; event(st, nowMs, "aprobado", "Examen aprobado", "La cuenta llegó a " + demo.usd(got) + ". Empieza la etapa fondeada: vuelve a " + demo.usd(E.size) + ", con los mismos límites y sin meta."); }
     resetBalance(st, nowMs);
-    st.phases.push({ kind: "fondeada", from: nowMs, to: null, start: EXAM.size, end: null, result: null });
+    st.phases.push({ kind: st.stage, from: nowMs, to: null, start: E.size, end: null, result: null });
     mark(st, nowMs, true);
     return;
   }
-  if (st.stage === "fondeada" && net >= EXAM.size * (1 + RULES.payout)) {
+  if (st.stage === "fondeada" && net >= goal && (!E.payDays || (ph.firstOpen && nowMs - ph.firstOpen >= E.payDays * 86400000))) {
     closeAll(st, nowMs, "Se cierra todo para poder cobrar.");
-    const gain = C.equity(st) - EXAM.size, usd = r2(gain * EXAM.split);
+    const gain = C.equity(st) - E.size, usd = r2(gain * E.split);
     mark(st, nowMs, true);
+    const first = !st.payouts.length;
     st.payouts.push({ at: nowMs, gain: r2(gain), usd: usd });
-    event(st, nowMs, "cobro", "Cobro simulado de " + demo.usd(usd), "La ganancia era de " + demo.usd(gain) + " y te toca el 80%. La cuenta vuelve a US$5.000 y sigue.");
-    resetBalance(st, nowMs); mark(st, nowMs, true);
+    event(st, nowMs, "cobro", "Cobro simulado de " + demo.usd(usd), "La ganancia era de " + demo.usd(gain) + " y te toca el " + pc(E.split) + "." + (first && E.refund ? " Con este primer cobro también devuelven la entrada de " + E.fee + "." : "") + " La cuenta vuelve a " + demo.usd(E.size) + " y sigue.");
+    resetBalance(st, nowMs); ph.firstOpen = null; mark(st, nowMs, true);
     return;
   }
-  if (!day.braked && st.positions.length && C.equity(st) <= day.bal * (1 - RULES.brake)) {
+  if (!day.braked && st.positions.length && C.equity(st) <= day.bal - (E.dayOn === "inicial" ? E.size : day.bal) * E.brake) {
     day.braked = true;
-    closeAll(st, nowMs, "Freno del día: la cuenta perdía 2% y se cerró todo antes de llegar al 3%.");
-    event(st, nowMs, "freno", "Freno del día", "La cuenta perdía 2% en el día. Se cerró todo para no llegar al 3% que elimina, y no se abre nada hasta el día siguiente (a las 21 de Argentina).");
+    closeAll(st, nowMs, "Freno del día: la cuenta perdía " + pc(E.brake) + " y se cerró todo antes de llegar al " + pc(E.daily) + ".");
+    event(st, nowMs, "freno", "Freno del día", "La cuenta perdía " + pc(E.brake) + " en el día. Se cerró todo para no llegar al " + pc(E.daily) + " que elimina, y no se abre nada hasta el día siguiente (a las " + resetHour(E, nowMs) + " de Argentina).");
   }
 }
 
@@ -144,7 +171,7 @@ function check(st, nowMs) {
 function facts(ch, today, crypto) {
   const b = [];
   for (let i = 0; i < ch.t.length; i++) {
-    const d = crypto ? dayOf(ch.t[i] * 1000) : S.ny(ch.t[i] * 1000).date;
+    const d = crypto ? utcDay(ch.t[i] * 1000) : S.ny(ch.t[i] * 1000).date;
     if (!(ch.c[i] > 0) || !(ch.h[i] > 0) || !(ch.l[i] > 0) || !S.isTradingDay(d)) continue;
     const x = { d: d, c: ch.c[i], h: ch.h[i], l: ch.l[i] };
     if (b.length && b[b.length - 1].d === d) b[b.length - 1] = x; else b.push(x);
@@ -154,7 +181,10 @@ function facts(ch, today, crypto) {
   for (let i = n - 14; i < n; i++) tr.push(Math.max(b[i].h, c[i - 1]) - Math.min(b[i].l, c[i - 1]));
   return { price: c[n - 1], ma: avg(c.slice(-RULES.ma)), exitMa: avg(c.slice(-RULES.exitMa)), min: Math.min.apply(null, c.slice(-RULES.dip - 1, -1)), atr: avg(tr) / c[n - 1], mom: (c[n - 1] / c[n - 1 - RULES.ma] - 1) * 100 };
 }
-async function gather(today) {
+// Los dos exámenes miran los mismos precios del mismo momento: se bajan una sola vez.
+let last = null;
+async function gather(today, nowMs) {
+  if (last && last.date === today && nowMs - last.at < 5 * 60000) return last.F;
   const F = {}; let k = 0, ok = 0;
   await Promise.all(Array.from({ length: 6 }, async function () {
     while (k < LIST.length) {
@@ -162,7 +192,9 @@ async function gather(today) {
       try { const f = facts(await S.yahooChart(CRYPTO[t] ? t + "-USD" : t, "6mo", "1d"), today, !!CRYPTO[t]); if (f) { F[t] = f; ok++; } } catch (e) { /* sin ese activo por hoy */ }
     }
   }));
-  return ok >= LIST.length / 2 ? F : null;
+  if (ok < LIST.length / 2) return null;
+  last = { date: today, at: nowMs, F: F };
+  return F;
 }
 function picks(F) {
   return Object.keys(F).filter(function (t) { return F[t].price > F[t].ma && F[t].price < F[t].min; })
@@ -172,17 +204,20 @@ function picks(F) {
       return { t: t, stop: d, why: "Qué vi: viene en suba (está " + n1((f.price / f.ma - 1) * 100) + "% arriba de su promedio de 50 ruedas) y hoy tiene el precio más bajo de los últimos cinco cierres. Compro la baja corta dentro de la suba.\nQué me haría salir: que recupere su promedio de cinco ruedas, que pasen " + RULES.hold + " ruedas o que baje " + n1(d * 100) + "% desde la entrada." };
     });
 }
-function riskUsd(st) { const eq = C.equity(st); return Math.max(0, Math.min(eq * RULES.risk, (eq - FLOOR) * RULES.roomShare)); }
+function riskUsd(st) { const E = ex(st), eq = C.equity(st); return Math.max(0, Math.min(eq * E.risk, (eq - floorOf(E)) * RULES.roomShare)); }
 function open(st, x, pf, nowMs) {
-  const risk = riskUsd(st), notional = risk / x.stop, margin = notional / RULES.lev, fee = notional * C.FEE.futuros;
+  const E = ex(st), risk = riskUsd(st), notional = risk / x.stop, margin = notional / E.lev, fee = notional * C.FEE.futuros;
   if (margin < 5 || margin + fee > st.cash) return false;
   st.cash -= margin + fee;
   const price = pf.price;
   st.positions.push({
-    id: "f" + (++st.seq) + "-" + x.t, market: "futuros", side: "long", symbol: x.t, name: pf.name, asset: CRYPTO[x.t] ? "cripto" : "accion", perp: pf.symbol, perpKey: pf.key, lev: RULES.lev,
+    id: "f" + (++st.seq) + "-" + x.t, market: "futuros", side: "long", symbol: x.t, name: pf.name, asset: CRYPTO[x.t] ? "cripto" : "accion", perp: pf.symbol, perpKey: pf.key, lev: E.lev,
     qty: notional / price, entry: price, entryFee: fee, openedAt: nowMs, last: price, lastAt: nowMs, checkAt: nowMs, stop: price * (1 - x.stop), target: null, why: x.why, sources: [],
-    risk: null, tipo: "retroceso", sector: GROUP[x.t], margin: margin, margin0: margin, funding: 0, liq: calc.liqPrice(price, RULES.lev, true), riskUsd: r2(risk), phase: st.phases.length - 1
+    risk: null, tipo: "retroceso", sector: GROUP[x.t], margin: margin, margin0: margin, funding: 0, liq: calc.liqPrice(price, E.lev, true), riskUsd: r2(risk), phase: st.phases.length - 1
   });
+  const ph = st.phases[st.phases.length - 1], d = dayOf(E, nowMs);
+  if (E.minDays) { ph.openDays = ph.openDays || []; if (ph.openDays.indexOf(d) < 0) ph.openDays.push(d); }
+  if (E.payDays && !ph.firstOpen) ph.firstOpen = nowMs;
   return true;
 }
 function sessionsSince(from, to) {
@@ -191,7 +226,9 @@ function sessionsSince(from, to) {
   return n;
 }
 // Una vez por rueda, en la última media hora de Wall Street. perp(t) da el contrato y su precio.
-async function decide(st, F, today, nowMs, perp) {
+async function decide(st, all, today, nowMs, perp) {
+  const E = ex(st), F = {};
+  Object.keys(all).forEach(function (t) { if (E.without.indexOf(t) < 0) F[t] = all[t]; });
   const rev = { at: nowMs, date: today, seen: Object.keys(F).length, up: 0, hits: 0, opened: [], closed: [], left: [], braked: false };
   st.positions.slice().forEach(function (p) {
     const f = F[p.symbol], n = sessionsSince(S.ny(p.openedAt).date, today);
@@ -211,10 +248,19 @@ async function decide(st, F, today, nowMs, perp) {
 }
 
 // ---------- Cada minuto ----------
+// Cada examen corre por separado: si uno falla, el otro sigue.
 async function step(o) {
+  const errors = [];
+  if (!store.enabled() || !o.maps || !o.maps.bingx) return { errors: errors };
+  for (const id of Object.keys(EXAMS)) {
+    try { (await stepOne(EXAMS[id], o)).errors.forEach(function (e) { errors.push(EXAMS[id].name + ": " + e); }); }
+    catch (e) { errors.push(EXAMS[id].name + ": " + String(e && e.message || e)); }
+  }
+  return { errors: errors };
+}
+async function stepOne(E, o) {
   const nowMs = o.nowMs, maps = o.maps, errors = [];
-  if (!store.enabled() || !maps || !maps.bingx) return { errors: errors };
-  const st = (await store.getJSON(KEY)) || fresh(nowMs);
+  const st = (await store.getJSON(E.key)) || fresh(nowMs, E.id);
   if (st.finished) return { errors: errors }; // congelada: el recorrido no se toca más
   touchDay(st, nowMs);
   // Los avisos que arma markToMarket (stop, liquidación) se descartan: esta prueba no avisa nada.
@@ -223,7 +269,7 @@ async function step(o) {
   if (!st.finished) {
     const now = S.ny(nowMs), left = S.isTradingDay(now.date) ? S.closeMin(now.date) - now.mins : -1;
     if (st.decided !== now.date && left <= WINDOW && left >= LAST) {
-      const F = await gather(now.date).catch(function () { return null; });
+      const F = await gather(now.date, nowMs).catch(function () { return null; });
       if (F) {
         st.decided = now.date;
         await decide(st, F, now.date, nowMs, function (t) { return C.perpFor(t, CRYPTO[t] ? "cripto" : "accion", maps); });
@@ -248,15 +294,16 @@ function finishTick(st, nowMs) {
 function phaseAt(st, ms) { let k = 0; st.phases.forEach(function (p, i) { if (ms >= p.from) k = i; }); return k; }
 
 // ---------- Para la página ----------
-function view(st, closed, nowMs) {
-  const base = { ok: true, exam: Object.assign({ floor: FLOOR, goal: GOAL }, EXAM), rules: RULES, list: GROUPS };
+function view(st, closed, nowMs, id) {
+  const E = EXAMS[id || (st && st.exam) || "propr"], kind = st ? (st.lostIn || st.stage) : "examen";
+  const base = { ok: true, exam: { id: E.id, name: E.name, plan: E.plan, size: E.size, fee: E.fee, refund: E.refund, goals: E.goals, goal: goalOf(E, kind), floor: floorOf(E), daily: E.daily, dayOn: E.dayOn, total: E.total, split: E.split, minDays: E.minDays, payDays: E.payDays, risk: E.risk, brake: E.brake, lev: E.lev, resetHour: resetHour(E, nowMs), assets: LIST.length - E.without.length, without: E.without }, rules: RULES };
   if (!st) return Object.assign(base, { started: false });
-  const eq = C.equity(st), keys = Object.keys(st.days).sort(), key = dayOf(nowMs);
+  const eq = C.equity(st), keys = Object.keys(st.days).sort(), key = dayOf(E, nowMs);
   const day = st.days[key] || { bal: balance(st), start: eq, reset: 0 };
   return Object.assign(base, {
     started: true, created: st.created, updated: st.savedAt, stage: st.stage, lostIn: st.lostIn || null, finished: st.finished, breach: st.breach || null, passedAt: st.passedAt || null,
-    equity: r2(eq), balance: r2(balance(st)), dayFloor: r2(day.bal * (1 - EXAM.daily)), dayBal: r2(day.bal), dayPnl: r2(eq - day.start - day.reset), braked: !!day.braked, nextRisk: r2(riskUsd(st)),
-    phases: st.phases, payouts: st.payouts, events: st.events, reviews: st.reviews, hist: st.hist,
+    equity: r2(eq), balance: r2(balance(st)), dayFloor: r2(dayFloor(E, day.bal)), dayBal: r2(day.bal), dayPnl: r2(eq - day.start - day.reset), braked: !!day.braked, nextRisk: r2(riskUsd(st)),
+    phases: st.phases.map(function (p) { return Object.assign({ goal: goalOf(E, p.kind) }, p); }), payouts: st.payouts, events: st.events, reviews: st.reviews, hist: st.hist,
     days: keys.map(function (d) { const x = st.days[d]; return { date: d, end: r2(x.end), min: r2(x.min), pnl: r2(x.pnl) }; }),
     positions: st.positions.map(function (p) {
       const price = p.last || p.entry, u = p.qty * (price - p.entry) - p.entryFee - (p.funding || 0);
@@ -265,13 +312,15 @@ function view(st, closed, nowMs) {
     closed: closed
   });
 }
-async function getView(nowMs) {
+async function getView(nowMs, id) {
+  const E = EXAMS[id || "propr"];
+  if (!E) return { ok: false, started: false, error: "no existe ese examen" };
   if (!store.enabled()) return { ok: false, started: false };
-  const [st, h] = await Promise.all([store.getJSON(KEY), store.hgetall(CLOSED)]);
+  const [st, h] = await Promise.all([store.getJSON(E.key), store.hgetall(E.key + ":closed")]);
   const all = {};
   Object.keys(h || {}).forEach(function (k) { const c = store.parse(h[k]); if (c) all[c.id] = c; });
   ((st && st.closed) || []).forEach(function (c) { all[c.id] = c; });
-  return view(st, Object.keys(all).map(function (k) { return all[k]; }).sort(function (a, b) { return b.closedAt - a.closedAt; }), nowMs);
+  return view(st, Object.keys(all).map(function (k) { return all[k]; }).sort(function (a, b) { return b.closedAt - a.closedAt; }), nowMs, E.id);
 }
 
-module.exports = { step: step, getView: getView, _test: { fresh: fresh, check: check, decide: decide, facts: facts, picks: picks, open: open, finishTick: finishTick, view: view, riskUsd: riskUsd, balance: balance, RULES: RULES, LIST: LIST, FLOOR: FLOOR, GOAL: GOAL } };
+module.exports = { step: step, getView: getView, _test: { fresh: fresh, check: check, decide: decide, facts: facts, picks: picks, open: open, finishTick: finishTick, view: view, riskUsd: riskUsd, balance: balance, dayOf: dayOf, resetHour: resetHour, EXAMS: EXAMS, RULES: RULES, LIST: LIST } };

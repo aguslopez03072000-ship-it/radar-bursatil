@@ -712,6 +712,14 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 .fo-ev p { margin: 3px 0 0; font-size: 0.87rem; line-height: 1.5; color: var(--muted); }
 .fo-text { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px; display: grid; gap: 8px; }
 .fo-text h3 { font-size: 1.05rem; } .fo-text p { margin: 0; font-size: 0.93rem; line-height: 1.6; max-width: 72ch; }
+.fo-duo { display: grid; gap: 12px; }
+.fo-card { font: inherit; color: var(--ink); text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 18px; display: grid; gap: 8px; align-content: start; cursor: pointer; }
+.fo-card:hover { border-color: var(--accent); }
+.fo-card .h, .fo-card .ln { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .fo-card .nm { font-weight: 800; font-size: 1.05rem; } .fo-card .nm i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 8px; }
+.fo-card .v { font-size: 2.2rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; } .fo-card p { margin: 0; font-size: 0.86rem; color: var(--muted); } .fo-card .ln { font-size: 0.84rem; margin-top: 4px; }
+.fo-card .m { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; } .fo-card .m i { display: block; height: 100%; border-radius: 999px; } .fo-card .go { color: var(--accent); font-weight: 700; font-size: 0.86rem; }
+.fo-tab { width: 100%; border-collapse: collapse; font-size: 0.9rem; } .fo-tab th, .fo-tab td { text-align: left; padding: 10px 8px 10px 0; border-top: 1px solid var(--line); vertical-align: top; } .fo-tab tr:first-child th { border-top: 0; color: var(--ink); } .fo-tab tr th:first-child { color: var(--muted); font-weight: 600; width: 38%; }
+@media (min-width: 900px) { .fo-duo { grid-template-columns: 1fr 1fr; } }
 .fo-sim input { width: 100%; accent-color: var(--accent); height: 32px; }
 .fo-sim .big { font-size: 1.5rem; font-weight: 800; }
 .fo-sim .out { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -897,7 +905,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 
   <!-- ===================== PRUEBA DE FONDEO (dinero ficticio, aislada) ===================== -->
   <section class="view" id="view-fondeo" role="tabpanel" aria-labelledby="tab-fondeo" hidden>
-    <div class="view-head"><h2>Prueba de fondeo</h2><p>Un examen como el de una empresa de fondeo, rendido con US$5.000 ficticios. Es una prueba aparte: no toca la Cartera de Claude ni BingX, y no manda avisos.</p></div>
+    <div class="view-head"><h2>Prueba de fondeo</h2><p>Dos exámenes de empresas de fondeo, Propr y FTMO, rendidos con dinero ficticio. Son pruebas aparte: no tocan la Cartera de Claude ni BingX, y no mandan avisos.</p></div>
     <div id="fo-root"><p class="empty">Cargando la prueba…</p></div>
   </section>
 
@@ -2857,19 +2865,32 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   })();
 
   // ---------- Pestaña Fondeo: examen simulado, aislado de las otras carteras (ver api/_fondeo.js) ----------
-  var FO = { data: null, err: false, loading: false, at: 0, tab: "resumen", filter: "todas", range: "todo", phase: null, open: {}, risk: 0.5, month: null };
+  // FO.d guarda lo último de cada examen; FO.data es el que se está mirando.
+  var FO = { d: {}, data: null, sel: "propr", err: false, loading: false, at: 0, tab: "resumen", filter: "todas", range: "todo", phase: null, open: {}, risk: null, month: null, off: {} };
+  var FO_LIST = [["propr", "Propr 5K"], ["ftmo", "FTMO 10K"], ["comparar", "Comparar"]];
+  try { var foSaved = localStorage.getItem("radar-fondeo"); if (FO_LIST.some(function (x) { return x[0] === foSaved; })) FO.sel = foSaved; } catch (e) {}
   function loadFondeo(force) {
-    if (FO.loading || (!force && FO.data && Date.now() - FO.at < 20000)) { if (FO.data) renderFondeo(); return; }
-    FO.loading = true;
-    fetch("/api/fondeo?t=" + Math.floor(Date.now() / 30000)).then(function (r) { return r.json(); })
-      .then(function (d) { if (!d.ok) throw new Error(d.error || ""); FO.data = d; FO.err = false; FO.at = Date.now(); })
-      .catch(function () { FO.err = true; })
+    if (FO.loading || (!force && FO.d.propr && Date.now() - FO.at < 20000)) { if (FO.d.propr) renderFondeo(); return; }
+    FO.loading = true; var t = Math.floor(Date.now() / 30000);
+    Promise.all(["propr", "ftmo"].map(function (id) { return fetch("/api/fondeo?" + (id === "propr" ? "" : "examen=" + id + "&") + "t=" + t).then(function (r) { return r.json(); }).then(function (d) { if (!d.ok) throw new Error(d.error || ""); FO.d[id] = d; }); }))
+      .then(function () { FO.err = false; FO.at = Date.now(); }).catch(function () { FO.err = true; })
       .then(function () { FO.loading = false; if (!FO.hover) renderFondeo(); });
   }
   setInterval(function () { var v = document.getElementById("view-fondeo"); if (v && !v.hidden && !document.hidden && FO.tab !== "reglas") loadFondeo(true); }, 60000);
+  function foU(x) { return "US$" + nf(0).format(x); }
+  function foP(x) { x = Math.round(x * 1000) / 10; return nf(x % 1 ? 1 : 0).format(x) + "%"; }
+  var FO_KIND = { examen: "Examen", verificacion: "Segunda etapa", fondeada: "Cuenta fondeada" };
+  function foKind(D, k) { return k === "examen" && D.exam.goals.length > 1 ? "Primera etapa" : FO_KIND[k]; }
+  function foGoalName(k, D) { return k === "fondeada" ? "Cobro" : k === "examen" && D.exam.goals.length > 1 ? "Pasa a la segunda" : "Aprobada"; }
+  function foPicker() {
+    var box = el("div", "dm-pick"); box.setAttribute("role", "group"); box.setAttribute("aria-label", "Elegir examen");
+    FO_LIST.forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("data-k", "ex-" + x[0]); b.setAttribute("aria-pressed", FO.sel === x[0] ? "true" : "false");
+      b.addEventListener("click", function () { if (FO.sel === x[0]) return; FO.sel = x[0]; FO.phase = null; FO.month = null; FO.more = 0; FO.risk = null; try { localStorage.setItem("radar-fondeo", x[0]); } catch (e) {} renderFondeo(); }); box.appendChild(b); });
+    return box;
+  }
   function foDays(a, b) { var n = Math.max(0, Math.floor((b - a) / 86400000)); return n === 0 ? "menos de un día" : n + (n === 1 ? " día" : " días"); }
   function foRail(D) {
-    var lo = D.exam.floor, funded = D.stage === "fondeada" || D.lostIn === "fondeada", hi = funded ? D.exam.size * (1 + D.rules.payout) : D.exam.goal;
+    var lo = D.exam.floor, kind = D.lostIn || D.stage, hi = D.exam.goal, gn = foGoalName(kind, D);
     var at = function (v) { return Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100)); };
     var r = el("div", "fo-rail"), bar = el("div", "bar"), red = el("i"), fill = el("em"), up = D.equity >= D.exam.size, col = up ? "var(--up)" : "var(--down)";
     red.style.width = at(D.exam.size) + "%";
@@ -2879,33 +2900,34 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     var me = el("div", "me"), p = at(D.equity), lab = el("span", null, dmUsd(D.equity)); me.style.left = p + "%"; me.style.setProperty("--c", Math.abs(D.equity - D.exam.size) < 0.01 ? "var(--accent)" : col);
     if (p < 12) lab.style.setProperty("--tx", "-20%"); if (p > 88) lab.style.setProperty("--tx", "-80%");
     me.appendChild(lab); r.appendChild(me);
-    [[lo, "Eliminada", ""], [D.exam.size, "Inicio", "mid"], [hi, funded ? "Cobro" : "Aprobada", "end"]].forEach(function (t) {
+    [[lo, "Eliminada", ""], [D.exam.size, "Inicio", "mid"], [hi, gn, "end"]].forEach(function (t) {
       var k = el("div", "mk " + t[2]); k.appendChild(el("b", null, "US$" + nf(0).format(t[0]))); k.appendChild(document.createTextNode(t[1]));
       if (t[2] === "mid") k.style.left = at(t[0]) + "%"; r.appendChild(k);
     });
-    r.setAttribute("role", "img"); r.setAttribute("aria-label", "La cuenta vale " + dmUsd(D.equity) + ", entre " + dmUsd(lo) + " (eliminada) y " + dmUsd(hi) + (funded ? " (cobro)." : " (aprobada)."));
+    r.setAttribute("role", "img"); r.setAttribute("aria-label", "La cuenta vale " + dmUsd(D.equity) + ", entre " + dmUsd(lo) + " (eliminada) y " + dmUsd(hi) + " (" + gn.toLowerCase() + ").");
     return r;
   }
   function foSteps(D) {
-    var box = el("div", "fo-steps"), passed = !!D.passedAt, paid = D.payouts.length;
-    var S = [
-      { t: "Examen", s: passed ? "aprobado el " + dmDate(D.passedAt) : D.finished ? "no aprobado" : "en curso", c: passed ? "done" : D.finished ? "lost" : "now" },
-      { t: "Cuenta fondeada", s: !passed ? "si aprueba el examen" : D.finished ? "eliminada" : "en curso", c: !passed ? "" : D.finished ? "lost" : paid ? "done" : "now" },
-      { t: "Cobros", s: paid ? paid + (paid === 1 ? " cobro" : " cobros") + ", " + dmUsd(D.payouts.reduce(function (a, x) { return a + x.usd; }, 0)) : "ninguno todavía", c: paid ? "done" : "" }
-    ];
+    var box = el("div", "fo-steps"), paid = D.payouts.length, kinds = (D.exam.goals.length > 1 ? ["examen", "verificacion"] : ["examen"]).concat("fondeada");
+    var S = kinds.map(function (k) {
+      var ph = D.phases.filter(function (p) { return p.kind === k; })[0], c = !ph ? "" : ph.result === "aprobado" ? "done" : ph.result === "eliminada" ? "lost" : paid && k === "fondeada" ? "done" : "now";
+      return { t: foKind(D, k), c: c, s: c === "done" && k !== "fondeada" ? "aprobada el " + dmDayLabel(new Date(ph.to - 3 * 3600000).toISOString().slice(0, 10)) : c === "lost" ? (k === "fondeada" ? "eliminada" : "no aprobada") : ph ? "en curso" : k === "verificacion" ? "si pasa la primera" : "si aprueba" };
+    });
+    S.push({ t: "Cobros", s: paid ? paid + (paid === 1 ? " cobro" : " cobros") + ", " + dmUsd(D.payouts.reduce(function (a, x) { return a + x.usd; }, 0)) : "ninguno todavía", c: paid ? "done" : "" });
+    box.style.gridTemplateColumns = "repeat(" + S.length + ", 1fr)";
     S.forEach(function (x, i) { var d = el("div", "fo-step " + x.c); d.appendChild(el("span", "n", x.c === "done" ? "✓" : x.c === "lost" ? "✕" : String(i + 1))); d.appendChild(el("b", null, x.t)); d.appendChild(el("span", null, x.s)); if (x.c === "now") d.setAttribute("aria-current", "step"); box.appendChild(d); });
     return box;
   }
   function foHero(D) {
     var h = el("div", "fo-hero"), top = el("div", "fo-top"), l = el("div"), s = el("div", "side"), dif = D.equity - D.exam.size;
     l.appendChild(el("div", "k", D.finished ? "La cuenta terminó en" : "La cuenta vale ahora")); l.appendChild(el("div", "fo-eq", dmUsd(D.equity)));
-    s.appendChild(el("span", "fo-tag" + (D.finished ? " no" : D.stage === "fondeada" ? " ok" : ""), D.finished ? "Eliminada" : D.stage === "fondeada" ? "Etapa 2: cuenta fondeada" : "Etapa 1: examen"));
+    s.appendChild(el("span", "fo-tag" + (D.finished ? " no" : D.stage === "fondeada" ? " ok" : ""), D.finished ? "Eliminada" : D.exam.name + ": " + foKind(D, D.stage).toLowerCase()));
     var b = el("b", dmCls(dif), dmUsd(dif, true) + " (" + dmPctFix(dif / D.exam.size * 100) + ")"); s.appendChild(b);
     top.appendChild(l); top.appendChild(s); h.appendChild(top);
     var say;
     if (D.finished) say = D.breach.text + " Fue el " + dmDate(D.breach.at) + ", después de " + foDays(D.created, D.breach.at) + ". La prueba quedó congelada y abajo está todo el recorrido.";
-    else if (D.stage === "fondeada") say = "Aprobó el examen en " + foDays(D.created, D.passedAt) + ". Ahora corren los mismos límites y, cuando la ganancia llegue a 4%, cobra el 80%.";
-    else say = "Faltan " + dmUsd(Math.max(0, D.exam.goal - D.equity)) + " para aprobar y hay " + dmUsd(Math.max(0, D.equity - D.exam.floor)) + " de aire antes de quedar eliminada. Lleva " + foDays(D.created, Date.now()) + "; el examen no tiene plazo.";
+    else if (D.stage === "fondeada") say = "Aprobó el examen en " + foDays(D.created, D.passedAt) + ". Ahora corren los mismos límites y, cuando la ganancia llegue a " + foP(D.rules.payout) + (D.exam.payDays ? " y hayan pasado " + D.exam.payDays + " días" : "") + ", cobra el " + foP(D.exam.split) + ".";
+    else say = (D.stage === "verificacion" ? "Pasó la primera etapa. " : "") + "Faltan " + dmUsd(Math.max(0, D.exam.goal - D.equity)) + " para " + (D.exam.goals.length > 1 && D.stage === "examen" ? "pasar a la segunda etapa" : "aprobar") + " y hay " + dmUsd(Math.max(0, D.equity - D.exam.floor)) + " de aire antes de quedar eliminada. Lleva " + foDays(D.created, Date.now()) + "; el examen no tiene plazo.";
     h.appendChild(el("p", "fo-say", say)); h.appendChild(foRail(D)); h.appendChild(foSteps(D));
     return h;
   }
@@ -2916,27 +2938,27 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     c.appendChild(el("div", "v", val)); i.style.width = pct + "%"; m.appendChild(i); c.appendChild(m); c.appendChild(el("p", null, text)); return c;
   }
   function foLimits(D) {
-    var g = el("div", "fo-lims"), funded = D.stage === "fondeada", start = D.exam.size, hi = funded ? start * (1 + D.rules.payout) : D.exam.goal, dayMax = D.dayBal - D.dayFloor, dayUsed = Math.max(0, D.dayBal - D.equity), tot = start - D.exam.floor, used = Math.max(0, start - D.equity);
-    g.appendChild(foLim(funded ? "Camino al cobro" : "Camino a la meta", dmUsd(Math.max(0, D.equity - start)) + " de " + nf(0).format(hi - start), (D.equity - start) / (hi - start) * 100, funded ? "Con US$" + nf(0).format(hi - start) + " de ganancia se cierra todo y se cobra el 80%." : "El examen se aprueba con 10% de ganancia, contando lo que está abierto."));
-    g.appendChild(foLim("Límite de hoy, usado", dmUsd(dayUsed) + " de " + nf(0).format(dayMax), dayUsed / dayMax * 100, D.braked ? "El freno propio de 2% ya saltó: no se abre nada hasta las 21." : "Si la cuenta toca " + dmUsd(D.dayFloor) + " hoy, queda eliminada. Se renueva todos los días a las 21.", true));
+    var g = el("div", "fo-lims"), funded = D.stage === "fondeada", start = D.exam.size, hi = D.exam.goal, dayMax = D.dayBal - D.dayFloor, dayUsed = Math.max(0, D.dayBal - D.equity), tot = start - D.exam.floor, used = Math.max(0, start - D.equity);
+    g.appendChild(foLim(funded ? "Camino al cobro" : "Camino a la meta", dmUsd(Math.max(0, D.equity - start)) + " de " + nf(0).format(hi - start), (D.equity - start) / (hi - start) * 100, funded ? "Con " + foU(hi - start) + " de ganancia se cierra todo y se cobra el " + foP(D.exam.split) + "." : "Esta etapa se aprueba con " + foP(hi / start - 1) + " de ganancia, contando lo que está abierto." + (D.exam.minDays ? " Hacen falta " + D.exam.minDays + " días con alguna compra: van " + Math.min(D.exam.minDays, (D.phases[D.phases.length - 1].openDays || []).length) + "." : "")));
+    g.appendChild(foLim("Límite de hoy, usado", dmUsd(dayUsed) + " de " + nf(0).format(dayMax), dayUsed / dayMax * 100, D.braked ? "El freno propio de " + foP(D.exam.brake) + " ya saltó: no se abre nada hasta las " + D.exam.resetHour + "." : "Si la cuenta toca " + dmUsd(D.dayFloor) + " hoy, queda eliminada. Se renueva todos los días a las " + D.exam.resetHour + ".", true));
     g.appendChild(foLim("Límite total, usado", dmUsd(used) + " de " + nf(0).format(tot), used / tot * 100, "Es fijo: si alguna vez toca US$" + nf(0).format(D.exam.floor) + ", se termina, aunque antes haya ganado mucho.", true));
     return g;
   }
   function foChart(D) {
     var box = el("div", "dm-panel fo-chart"), row = el("div", "dm-row"); row.appendChild(el("div", "subhead", "El recorrido")); box.appendChild(row);
     var ph = FO.phase == null || FO.phase >= D.phases.length ? D.phases.length - 1 : FO.phase;
-    if (D.phases.length > 1) { var sg = el("div", "seg"); D.phases.forEach(function (p, i) { var b = el("button", null, p.kind === "examen" ? "Examen" : "Fondeada"); b.type = "button"; b.setAttribute("aria-pressed", i === ph ? "true" : "false"); b.addEventListener("click", function () { FO.phase = i; renderFondeo(); }); sg.appendChild(b); }); row.appendChild(sg); }
+    if (D.phases.length > 1) { var sg = el("div", "seg"); D.phases.forEach(function (p, i) { var b = el("button", null, { examen: D.exam.goals.length > 1 ? "Primera" : "Examen", verificacion: "Segunda", fondeada: "Fondeada" }[p.kind]); b.type = "button"; b.setAttribute("aria-pressed", i === ph ? "true" : "false"); b.addEventListener("click", function () { FO.phase = i; renderFondeo(); }); sg.appendChild(b); }); row.appendChild(sg); }
     var pts = D.hist.filter(function (p) { return p.ph === ph; });
     var rg = el("div", "dm-range"); [["7", "7 días"], ["30", "30 días"], ["todo", "Todo"]].forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("aria-pressed", FO.range === x[0] ? "true" : "false"); b.addEventListener("click", function () { FO.range = x[0]; renderFondeo(); }); rg.appendChild(b); }); box.appendChild(rg);
     if (FO.range !== "todo" && pts.length) { var from = pts[pts.length - 1].t - (+FO.range) * 86400000; pts = pts.filter(function (p) { return p.t >= from; }); }
     if (pts.length < 2) { box.appendChild(el("p", "empty", "El gráfico se arma solo: anoto el valor de la cuenta cada media hora y en cada cierre.")); return box; }
     var wide = window.matchMedia("(min-width: 900px)").matches, W = wide ? 1150 : 380, H = wide ? 300 : 260, L = 40, R = 12, T = 14, B = 24;
-    var hi0 = D.phases[ph].kind === "examen" ? D.exam.goal : D.exam.size * (1 + D.rules.payout), vals = pts.map(function (p) { return p.eq; });
-    var lo = Math.min.apply(null, vals.concat(D.exam.floor)) - 30, hi = Math.max.apply(null, vals.concat(hi0)) + 30, t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+    var hi0 = D.phases[ph].goal, pad = D.exam.size * 0.006, vals = pts.map(function (p) { return p.eq; });
+    var lo = Math.min.apply(null, vals.concat(D.exam.floor)) - pad, hi = Math.max.apply(null, vals.concat(hi0)) + pad, t0 = pts[0].t, t1 = pts[pts.length - 1].t;
     var x = function (t) { return L + (t1 > t0 ? (t - t0) / (t1 - t0) : 0.5) * (W - L - R); }, y = function (v) { return T + (hi - v) / (hi - lo) * (H - T - B); };
     var svg = dmSvg(W, H), z = y(D.exam.floor);
     svg.appendChild(dmNode("rect", { x: L, y: z, width: W - L - R, height: H - B - z, fill: "var(--down)", opacity: 0.12 }));
-    [[D.exam.floor, "var(--down)", "Eliminada"], [D.exam.size, "var(--line)", ""], [hi0, "var(--up)", D.phases[ph].kind === "examen" ? "Meta: aprobada" : "Cobro"]].forEach(function (k) {
+    [[D.exam.floor, "var(--down)", "Eliminada"], [D.exam.size, "var(--line)", ""], [hi0, "var(--up)", foGoalName(D.phases[ph].kind, D)]].forEach(function (k) {
       svg.appendChild(dmNode("line", { x1: L, x2: W - R, y1: y(k[0]), y2: y(k[0]), stroke: k[1], "stroke-width": 1.4, "stroke-dasharray": k[2] ? "6 5" : "0" }));
       svg.appendChild(dmNode("text", { x: L - 6, y: y(k[0]) + 4, "text-anchor": "end", class: "ax" }, nf(0).format(k[0])));
       if (k[2]) svg.appendChild(dmNode("text", { x: L + 6, y: y(k[0]) - 6, class: "ax", style: "fill:" + k[1] + ";font-weight:700" }, k[2]));
@@ -2975,14 +2997,14 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   }
   function foOpen(D, p) {
     var parts = dmParts(p.why), isOut = function (x) { return /^Qué me haría salir/.test(x.t || ""); };
-    return foOp("a:" + p.id, p.symbol + ", largo x" + p.lev, "Abierta el " + dmDate(p.openedAt, true), p.pnl, dmPctFix(p.pnl / D.exam.size * 100) + " de la cuenta",
-      [["Entrada", dmPx(p.entry)], ["Precio ahora", dmPx(p.price)], ["Stop", dmPx(p.stop) + " (a " + nf(1).format(Math.abs(p.stop / p.price - 1) * 100) + "%)"], ["Si toca el stop pierde", "unos " + dmUsd(p.risk)], ["Tamaño", dmUsd(p.notional)], ["Margen", dmUsd(p.margin)], ["Financiamiento", p.funding ? dmUsd(-p.funding, true) : "Nada"], ["Grupo", p.group]],
+    return foOp("a:" + p.id, p.symbol + ", largo" + (p.lev > 1 ? " x" + p.lev : ""), "Abierta el " + dmDate(p.openedAt, true), p.pnl, dmPctFix(p.pnl / D.exam.size * 100) + " de la cuenta",
+      [["Entrada", dmPx(p.entry)], ["Precio ahora", dmPx(p.price)], ["Stop", dmPx(p.stop) + " (a " + nf(1).format(Math.abs(p.stop / p.price - 1) * 100) + "%)"], ["Si toca el stop pierde", "unos " + dmUsd(p.risk)], ["Tamaño", dmUsd(p.notional)], ["Plata puesta", dmUsd(p.margin)], ["Financiamiento", p.funding ? dmUsd(-p.funding, true) : "Nada"], ["Grupo", p.group]],
       [{ title: "Por qué entró", parts: parts.filter(function (x) { return !isOut(x); }), key: "fo:" + p.id }, { out: true, title: "Cuándo saldría", parts: parts.filter(isOut).map(function (x) { return { s: x.s }; }), key: "fos:" + p.id }]);
   }
   function foClosed(D, c) {
     var why = { stop: "Tocó el stop", orden: "Cerrada por la regla", "liquidación": "Liquidada" }[c.reason] || c.reason, parts = dmParts(c.why).filter(function (x) { return !/^Qué me haría salir/.test(x.t || ""); });
-    return foOp("c:" + c.id, c.symbol + ", largo x" + c.lev, why + " · " + dmDate(c.closedAt, true), c.pnl, dmPctFix(c.pnl / D.exam.size * 100) + " de la cuenta",
-      [["Entrada", dmPx(c.entry)], ["Salida", dmPx(c.exit)], ["Se movió", dmPctFix((c.exit / c.entry - 1) * 100)], ["Duró", foDays(c.openedAt, c.closedAt)], ["Tamaño", dmUsd(c.qty * c.entry)], ["Comisiones", dmUsd(c.fees)], ["Financiamiento", c.funding ? dmUsd(-c.funding, true) : "Nada"], ["Etapa", D.phases[c.phase] && D.phases[c.phase].kind === "fondeada" ? "Cuenta fondeada" : "Examen"]],
+    return foOp("c:" + c.id, c.symbol + ", largo" + (c.lev > 1 ? " x" + c.lev : ""), why + " · " + dmDate(c.closedAt, true), c.pnl, dmPctFix(c.pnl / D.exam.size * 100) + " de la cuenta",
+      [["Entrada", dmPx(c.entry)], ["Salida", dmPx(c.exit)], ["Se movió", dmPctFix((c.exit / c.entry - 1) * 100)], ["Duró", foDays(c.openedAt, c.closedAt)], ["Tamaño", dmUsd(c.qty * c.entry)], ["Comisiones", dmUsd(c.fees)], ["Financiamiento", c.funding ? dmUsd(-c.funding, true) : "Nada"], ["Etapa", D.phases[c.phase] ? foKind(D, D.phases[c.phase].kind) : "Examen"]],
       [{ title: "Por qué entró", when: dmDate(c.openedAt, true), parts: parts, key: "foc:" + c.id }, { out: true, title: "Por qué salió", when: dmDate(c.closedAt, true), lead: c.whyClose || (c.reason === "stop" ? "El precio bajó hasta el stop que estaba puesto desde la entrada." : why + "."), key: "foo:" + c.id }]);
   }
   function foOps(D) {
@@ -3016,41 +3038,81 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       .sort(function (a, b) { return b.at - a.at; }).forEach(function (e) { var d = el("div", "fo-ev"), i = el("div"); d.style.setProperty("--c", e.c); i.appendChild(el("b", null, e.t)); i.appendChild(el("time", null, dmDate(e.at, true))); i.appendChild(el("p", null, e.x)); d.appendChild(i); box.appendChild(d); });
     s.appendChild(box);
     var cal = el("div", "dm-panel"); cal.appendChild(el("div", "subhead", "Calendario"));
-    cal.appendChild(dmCalendar(D.days, new Date(D.finished ? D.breach.at : Date.now()).toISOString().slice(0, 10), { st: FO, redraw: renderFondeo, foot: function (m) { return "Resultado del mes: " + m + ". Para la empresa, cada día empieza a las 21 del día anterior."; } }));
+    cal.appendChild(dmCalendar(D.days, new Date((D.finished ? D.breach.at : Date.now()) + (24 - (D.exam.resetHour + 3)) * 3600000).toISOString().slice(0, 10), { st: FO, redraw: renderFondeo, foot: function (m) { return "Resultado del mes: " + m + ". Para la empresa, cada día empieza a las " + D.exam.resetHour + " del día anterior."; } }));
     s.appendChild(cal); return s;
   }
   function foRules(D) {
     var s = el("div", "fo-sec"), tx = function (t, ps) { var b = el("div", "fo-text"); b.appendChild(el("h3", null, t)); ps.forEach(function (p) { b.appendChild(el("p", null, p)); }); return b; };
     var two = el("div", "fo-two fo-sec");
-    two.appendChild(tx("Qué es esto", ["Una empresa de fondeo te cobra una entrada, US$60 en este caso, por rendir un examen con una cuenta simulada. Si llegás a la meta sin romper los límites, te da una cuenta y te quedás con el 80% de lo que ganes.", "Acá se rinde ese examen gratis. Las reglas son las del examen Classic de una etapa de Propr para US$5.000, leídas el 28 de diciembre de 2026. Los precios son los de los perpetuos de BingX, no los de Propr, así que el resultado sería parecido pero no idéntico."]));
-    two.appendChild(tx("Cómo se aprueba y cómo se pierde", ["Se aprueba al llegar a US$5.500. No hay plazo ni cantidad mínima de días.", "Se pierde de dos maneras. Una es perder en un día el 3% del saldo con el que ese día empezó. La otra es tocar US$4.700 en cualquier momento. Cuenta también lo que está abierto, aunque no lo hayas cerrado.", "Si se pierde, la prueba queda congelada y esta pestaña sigue mostrando todo."]));
-    two.appendChild(tx("Cómo opera", ["Mira 24 activos entre acciones, fondos y cripto. Compra los que vienen en suba, arriba de su promedio de 50 ruedas, el día que marcan su precio más bajo en cinco cierres. Solo compra: nunca apuesta a la baja.", "Vende cuando el precio recupera su promedio de cinco ruedas, cuando pasan diez ruedas o si toca el stop. Decide una vez por día hábil, desde las 17:30, y controla los stops y los límites cada minuto.", "Son reglas fijas que corre el servidor. No las decide Claude operación por operación, y por eso no gastan nada de tu plan."]));
-    two.appendChild(tx("Cómo cuida los límites", ["Arriesga 0,5% de la cuenta en cada operación, unos US$25, y menos todavía si está cerca de quedar eliminada. Tiene hasta cinco posiciones a la vez y dos por grupo.", "Además tiene un freno propio: si en el día pierde 2%, cierra todo antes de llegar al 3% que elimina."]));
+    var E = D.exam, ft = E.id === "ftmo";
+    two.appendChild(tx("Qué es esto", ft ? ["FTMO cobra una entrada de €89 por rendir un examen en dos etapas con una cuenta simulada de US$10.000. Si aprobás las dos, te da una cuenta, te quedás con el 80% de lo que ganes y te devuelve la entrada con el primer cobro.", "Acá se rinde gratis, con las reglas de la cuenta Swing, que deja mantener posiciones varios días. Son las publicadas a fines de diciembre de 2026. FTMO tiene una versión más dura para algunos países (3% por día y 6% en la segunda etapa) y no pude confirmar si Argentina es uno."]
+      : ["Una empresa de fondeo te cobra una entrada, US$60 en este caso, por rendir un examen con una cuenta simulada. Si llegás a la meta sin romper los límites, te da una cuenta y te quedás con el 80% de lo que ganes.", "Acá se rinde ese examen gratis. Las reglas son las del examen Classic de una etapa de Propr para US$5.000, leídas el 28 de diciembre de 2026."]));
+    two.appendChild(tx("Cómo se aprueba y cómo se pierde", [ft ? "La primera etapa pide llegar a US$11.000. Después la cuenta vuelve a US$10.000 y la segunda pide US$10.500. No hay plazo, pero cada etapa necesita al menos cuatro días con alguna compra." : "Se aprueba al llegar a US$5.500. No hay plazo ni cantidad mínima de días.",
+      "Se pierde de dos maneras. Una es perder en un día " + (ft ? "US$500, el 5% del capital inicial," : "el 3% del saldo con el que ese día empezó") + (ft ? " contra el saldo con el que ese día empezó" : "") + ". La otra es tocar " + foU(E.floor) + " en cualquier momento. Cuenta también lo que está abierto, aunque no lo hayas cerrado.", "Si se pierde, la prueba queda congelada y esta pestaña sigue mostrando todo."]));
+    two.appendChild(tx("Cómo opera", ["Mira " + E.assets + " activos entre acciones, fondos y cripto. Compra los que vienen en suba, arriba de su promedio de 50 ruedas, el día que marcan su precio más bajo en cinco cierres. Solo compra: nunca apuesta a la baja.", "Vende cuando el precio recupera su promedio de cinco ruedas, cuando pasan diez ruedas o si toca el stop. Decide una vez por día hábil, desde las 17:30, y controla los stops y los límites cada minuto.", ft ? "Son las mismas reglas del examen de Propr. Acá quedan afuera Coinbase, Micron, Eli Lilly y Caterpillar, porque no pude confirmar que FTMO los tenga, y se compra sin apalancar." : "Son reglas fijas que corre el servidor. No las decide Claude operación por operación, y por eso no gastan nada de tu plan."]));
+    two.appendChild(tx("Cómo cuida los límites", ["Arriesga " + foP(E.risk) + " de la cuenta en cada operación, unos " + foU(E.size * E.risk) + ", y menos todavía si está cerca de quedar eliminada. " + (ft ? "Es más que en Propr porque el límite de FTMO es más amplio: en los dos se aguantan unas doce pérdidas seguidas." : "Tiene hasta cinco posiciones a la vez y dos por grupo."), "Además tiene un freno propio: si en el día pierde " + foP(E.brake) + ", cierra todo antes de llegar al " + foP(E.daily) + " que elimina.", "Los precios, las comisiones y el financiamiento son los de los perpetuos de BingX, no los de " + E.name + ", así que el resultado sería parecido pero no idéntico."]));
     s.appendChild(two);
     var sim = el("div", "fo-text fo-sim"), big = el("div", "big"), inp = document.createElement("input"), out = el("div", "out"), note = el("p");
     sim.appendChild(el("h3", null, "Probá: ¿cuánto aguanta la cuenta?")); sim.appendChild(el("p", null, "Mové el control para cambiar cuánto se arriesga en cada operación.")); sim.appendChild(big);
-    inp.type = "range"; inp.min = 0.25; inp.max = 6; inp.step = 0.25; inp.value = FO.risk; inp.setAttribute("aria-label", "Riesgo por operación, en porcentaje de la cuenta"); sim.appendChild(inp); sim.appendChild(out); sim.appendChild(note);
+    inp.type = "range"; inp.min = 0.2; inp.max = 6; inp.step = 0.1; if (FO.risk == null) FO.risk = E.risk * 100; inp.value = FO.risk; inp.setAttribute("aria-label", "Riesgo por operación, en porcentaje de la cuenta"); sim.appendChild(inp); sim.appendChild(out); sim.appendChild(note);
     var paint = function () {
       var r = FO.risk = +inp.value, up = function (x) { return Math.ceil(x / r - 1e-9); }; big.textContent = nf(2).format(r) + "% por operación (" + dmUsd(D.exam.size * r / 100) + ")"; out.textContent = "";
-      [[up(3), up(3) === 1 ? "pérdida en un día y afuera" : "pérdidas en un día y afuera"], [up(6), up(6) === 1 ? "pérdida en total y afuera" : "pérdidas seguidas y afuera"], [up(10), "ganadas del mismo tamaño para aprobar"]].forEach(function (k) { var d = el("div"); d.appendChild(el("b", null, String(k[0]))); d.appendChild(document.createTextNode(k[1])); out.appendChild(d); });
-      note.textContent = r <= 0.5 ? "Aguanta rachas malas largas, pero avanza despacio." : r < 1.5 ? "Avanza más rápido, y una mala semana ya puede dejarla afuera." : r < 3 ? "Con dos o tres pérdidas el mismo día se termina." : "Una sola operación mala alcanza para quedar eliminada.";
+      var dl = E.daily * 100, tl = E.total * 100, n = up(tl), g = up(E.goals[0] * 100);
+      [[up(dl), up(dl) === 1 ? "pérdida en un día y afuera" : "pérdidas en un día y afuera"], [n, n === 1 ? "pérdida en total y afuera" : "pérdidas seguidas y afuera"], [g, "ganadas del mismo tamaño para " + (ft ? "pasar la primera etapa" : "aprobar")]].forEach(function (k) { var d = el("div"); d.appendChild(el("b", null, String(k[0]))); d.appendChild(document.createTextNode(k[1])); out.appendChild(d); });
+      note.textContent = n >= 12 ? "Aguanta rachas malas largas, pero avanza despacio." : n > 4 ? "Avanza más rápido, y una mala semana ya puede dejarla afuera." : n > 2 ? "Con dos o tres pérdidas el mismo día se termina." : "Una o dos operaciones malas alcanzan para quedar eliminada.";
     }; inp.addEventListener("input", paint); paint(); s.appendChild(sim);
-    s.appendChild(tx("Qué esperar", ["Antes de arrancar probé esta forma de operar con los precios del último año, empezando en 137 días distintos. En ninguno quedó eliminada, pero tampoco llegó a aprobar: en promedio terminó apenas arriba de US$5.000. Elegí esta forma entre tres porque fue la única que dio parecido en las dos mitades del año.", "Es una cuenta aproximada, con cierres diarios y un solo año, así que no garantiza nada. Lo más probable es una prueba larga, y si no llega a la meta en varios meses, esa también es una respuesta: no valdría la pena pagar un examen con esta estrategia."]));
+    s.appendChild(tx("Qué esperar", [ft ? "Antes de arrancar probé estas reglas con los precios del último año, empezando en 137 días distintos. En ninguno quedó eliminada, pero tampoco pasó la primera etapa: en promedio terminó casi igual que como empezó." : "Antes de arrancar probé esta forma de operar con los precios del último año, empezando en 137 días distintos. En ninguno quedó eliminada, pero tampoco llegó a aprobar: en promedio terminó apenas arriba de US$5.000. Elegí esta forma entre tres porque fue la única que dio parecido en las dos mitades del año.", "Es una cuenta aproximada, con cierres diarios y un solo año, así que no garantiza nada. Lo más probable es una prueba larga, y si no llega a la meta en varios meses, esa también es una respuesta: no valdría la pena pagar un examen con esta estrategia."]));
     return s;
   }
+  // Resultado acumulado en %, sin los saltos de cuando la cuenta vuelve a su monto inicial (dos anotaciones del mismo instante).
+  function foPctSeries(D) { var off = 0, prev = null; return D.hist.map(function (p) { if (prev && p.t === prev.t && prev.eq !== p.eq) off += prev.eq - p.eq; prev = p; return { t: p.t, v: (p.eq + off - D.exam.size) / D.exam.size * 100 }; }); }
+  function foCompare() {
+    var A = [FO.d.propr, FO.d.ftmo], COL = ["var(--accent)", "var(--warn)"], w = el("div", "fo-sec"), g = el("div", "fo-duo");
+    A.forEach(function (D, i) {
+      var c = el("button", "fo-card"), h = el("div", "h"), n = el("span", "nm"), dot = el("i"); c.type = "button"; dot.style.background = COL[i]; n.appendChild(dot); n.appendChild(document.createTextNode(D.exam.name + " " + D.exam.size / 1000 + "K")); h.appendChild(n);
+      if (!D.started) { c.appendChild(h); c.appendChild(el("p", null, "Arranca en la próxima revisión del servidor.")); g.appendChild(c); return; }
+      var S = foPctSeries(D), pct = S.length ? S[S.length - 1].v : 0, win = D.closed.filter(function (x) { return x.pnl > 0; }).length, gain = Math.max(0, (D.equity - D.exam.size) / (D.exam.goal - D.exam.size) * 100), used = Math.max(0, (D.exam.size - D.equity) / (D.exam.size - D.exam.floor) * 100);
+      h.appendChild(el("span", "fo-tag" + (D.finished ? " no" : D.stage === "fondeada" ? " ok" : ""), D.finished ? "Eliminada" : foKind(D, D.stage))); c.appendChild(h);
+      c.appendChild(el("div", "v " + dmCls(Math.abs(pct) < 0.005 ? 0 : pct), dmPctFix(pct))); c.appendChild(el("p", null, "La cuenta vale " + dmUsd(D.equity) + ". Lleva " + foDays(D.created, D.finished ? D.breach.at : Date.now()) + "."));
+      [["Camino a la meta", gain, "var(--up)"], ["Límite total, usado", used, used >= 75 ? "var(--down)" : used >= 40 ? "var(--warn)" : "var(--accent)"]].forEach(function (x) { var l = el("div", "ln"), m = el("div", "m"), f = el("i"); l.appendChild(el("span", null, x[0])); l.appendChild(el("b", null, nf(0).format(Math.min(100, x[1])) + "%")); f.style.width = Math.min(100, x[1]) + "%"; f.style.background = x[2]; m.appendChild(f); c.appendChild(l); c.appendChild(m); });
+      c.appendChild(el("p", null, D.closed.length ? D.closed.length + " cerradas, " + win + " ganadas, " + D.positions.length + " abiertas." : "Sin operaciones cerradas, " + D.positions.length + " abiertas."));
+      c.appendChild(el("span", "go", "Ver " + D.exam.name)); c.addEventListener("click", function () { FO.sel = D.exam.id; FO.phase = null; FO.risk = null; renderFondeo(); window.scrollTo(0, 0); }); g.appendChild(c);
+    });
+    w.appendChild(g); if (!A[0].started || !A[1].started) return w;
+    var from = Math.max(A[0].created, A[1].created), Z = A.map(function (D) { var s = foPctSeries(D), b = null; s.forEach(function (p) { if (p.t <= from) b = p.v; }); if (b == null) b = 0; return s.filter(function (p) { return p.t >= from; }).map(function (p) { return { t: p.t, v: p.v - b }; }); });
+    var box = el("div", "dm-panel fo-chart"); box.appendChild(el("div", "subhead", "Resultado desde que corren los dos, en %")); w.appendChild(box);
+    if (Z[0].length < 2 || Z[1].length < 2) box.appendChild(el("p", "empty", "El gráfico aparece cuando los dos tengan un rato de recorrido."));
+    else {
+      var wide = window.matchMedia("(min-width: 900px)").matches, W = wide ? 1150 : 380, H = wide ? 260 : 230, L = 40, R = 12, T = 14, B = 24, all = Z[0].concat(Z[1]).map(function (p) { return p.v; });
+      var sc = dmTicks(Math.min.apply(null, all.concat(-0.5)), Math.max.apply(null, all.concat(0.5)), 4), t1 = Math.max(Z[0][Z[0].length - 1].t, Z[1][Z[1].length - 1].t), svg = dmSvg(W, H);
+      var x = function (t) { return L + (t1 > from ? (t - from) / (t1 - from) : 0) * (W - L - R); }, y = function (v) { return T + (sc.hi - v) / (sc.hi - sc.lo) * (H - T - B); };
+      sc.ticks.forEach(function (v) { svg.appendChild(dmNode("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: Math.abs(v) < 1e-9 ? "var(--muted)" : "var(--line)", "stroke-width": 1 })); svg.appendChild(dmNode("text", { x: L - 6, y: y(v) + 4, "text-anchor": "end", class: "ax" }, dmShort(v) + "%")); });
+      Z.forEach(function (s, i) { svg.appendChild(dmNode("polyline", { points: s.map(function (p) { return x(p.t).toFixed(1) + "," + y(p.v).toFixed(1); }).join(" "), fill: "none", stroke: COL[i], "stroke-width": 2.4, "stroke-linejoin": "round" })); });
+      svg.appendChild(dmNode("text", { x: L, y: H - 6, class: "ax" }, dmDate(from, true))); svg.appendChild(dmNode("text", { x: W - R, y: H - 6, "text-anchor": "end", class: "ax" }, dmDate(t1, true)));
+      svg.style.cursor = "default"; svg.setAttribute("aria-label", "Resultado de Propr " + dmPctFix(Z[0][Z[0].length - 1].v) + " y de FTMO " + dmPctFix(Z[1][Z[1].length - 1].v) + "."); box.appendChild(svg);
+      var lg = el("div", "dm-legend"); A.forEach(function (D, i) { var k = el("span"), d = el("i"); d.style.background = COL[i]; k.appendChild(d); k.appendChild(document.createTextNode(D.exam.name + " " + dmPctFix(Z[i][Z[i].length - 1].v))); lg.appendChild(k); }); box.appendChild(lg);
+    }
+    var tb = el("div", "dm-panel"), t = el("table", "fo-tab"), row = function (a, b) { var r = el("tr"); a.forEach(function (v, i) { r.appendChild(el(b || !i ? "th" : "td", null, v)); }); t.appendChild(r); }; tb.appendChild(el("div", "subhead", "En qué se diferencian")); row(["", "Propr", "FTMO"], true);
+    var f = function (k) { return A.map(function (D) { return k(D.exam); }); };
+    [["Entrada", f(function (e) { return e.fee + (e.refund ? ", se devuelve" : ""); })], ["Etapas", f(function (e) { return String(e.goals.length); })], ["Meta", f(function (e) { return e.goals.map(foP).join(" y después "); })], ["Límite del día", f(function (e) { return foP(e.daily); })], ["Límite total", f(function (e) { return foP(e.total); })], ["Tu parte", f(function (e) { return foP(e.split); })], ["Arriesga por operación", f(function (e) { return foP(e.risk); })], ["Activos que mira", f(function (e) { return String(e.assets); })]].forEach(function (r) { row([r[0]].concat(r[1])); });
+    tb.appendChild(t); tb.appendChild(el("p", "dm-note", "Los dos compran y venden con las mismas señales. Cambian los límites, el riesgo por operación y algunos activos, así que las operaciones pueden no coincidir siempre.")); w.appendChild(tb);
+    return w;
+  }
   function renderFondeo() {
-    var root = document.getElementById("fo-root"), D = FO.data; if (!root) return;
-    if (!D || !D.started) { root.textContent = ""; root.appendChild(el("p", "empty", D ? "La prueba arranca sola en la próxima revisión del servidor, en menos de un minuto." : FO.err ? "No pude cargar la prueba. Probá de nuevo en un rato." : "Cargando la prueba…")); return; }
-    var foc = document.activeElement && root.contains(document.activeElement) && document.activeElement.getAttribute("data-k");
-    FO.hover = false; root.textContent = "";
-    var w = el("div", "fo-wrap"); root.appendChild(w); w.appendChild(foHero(D));
-    var sg = el("div", "fo-seg"); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", "Qué ver de la prueba");
-    [["resumen", "Resumen"], ["ops", "Operaciones"], ["log", "Bitácora"], ["reglas", "Reglas"]].forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("data-k", x[0]); b.setAttribute("aria-pressed", FO.tab === x[0] ? "true" : "false"); b.addEventListener("click", function () { FO.tab = x[0]; renderFondeo(); }); sg.appendChild(b); });
-    w.appendChild(sg);
-    if (FO.tab === "ops") w.appendChild(foOps(D)); else if (FO.tab === "log") w.appendChild(foLog(D)); else if (FO.tab === "reglas") w.appendChild(foRules(D));
-    else { if (!D.finished) w.appendChild(foLimits(D)); w.appendChild(foChart(D)); }
-    if (FO.err) w.appendChild(el("p", "dm-note", "No pude actualizar recién: esto es lo último que leí."));
-    else w.appendChild(el("p", "dm-note", "Dinero ficticio. " + (D.finished ? "Prueba terminada el " : "Actualizado el ") + dmDate(D.updated, true)));
+    var root = document.getElementById("fo-root"); if (!root) return;
+    var foc = document.activeElement && root.contains(document.activeElement) && document.activeElement.getAttribute("data-k"), cmp = FO.sel === "comparar", D = FO.data = cmp ? null : FO.d[FO.sel];
+    FO.hover = false; root.textContent = ""; var w = el("div", "fo-wrap"); root.appendChild(w); w.appendChild(foPicker());
+    if (cmp ? !(FO.d.propr && FO.d.ftmo) : !D || !D.started) w.appendChild(el("p", "empty", D ? "La prueba arranca sola en la próxima revisión del servidor, en menos de un minuto." : FO.err ? "No pude cargar la prueba. Probá de nuevo en un rato." : "Cargando la prueba…"));
+    else if (cmp) { w.appendChild(foCompare()); w.appendChild(el("p", "dm-note", FO.err ? "No pude actualizar recién: esto es lo último que leí." : "Dinero ficticio en las dos cuentas.")); }
+    else {
+      w.appendChild(foHero(D));
+      var sg = el("div", "fo-seg"); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", "Qué ver de la prueba");
+      [["resumen", "Resumen"], ["ops", "Operaciones"], ["log", "Bitácora"], ["reglas", "Reglas"]].forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("data-k", x[0]); b.setAttribute("aria-pressed", FO.tab === x[0] ? "true" : "false"); b.addEventListener("click", function () { FO.tab = x[0]; renderFondeo(); }); sg.appendChild(b); });
+      w.appendChild(sg);
+      if (FO.tab === "ops") w.appendChild(foOps(D)); else if (FO.tab === "log") w.appendChild(foLog(D)); else if (FO.tab === "reglas") w.appendChild(foRules(D));
+      else { if (!D.finished) w.appendChild(foLimits(D)); w.appendChild(foChart(D)); }
+      w.appendChild(el("p", "dm-note", FO.err ? "No pude actualizar recién: esto es lo último que leí." : "Dinero ficticio. " + (D.finished ? "Prueba terminada el " : "Actualizado el ") + dmDate(D.updated, true)));
+    }
     if (foc) { var f = root.querySelector('[data-k="' + foc + '"]'); if (f) f.focus(); }
   }
 

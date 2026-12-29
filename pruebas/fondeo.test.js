@@ -66,6 +66,43 @@ test("cripto: sin fines de semana y con la vela de hoy", function () {
   for (let d = Date.parse("2026-09-01T00:00:00Z"); d <= Date.parse("2027-01-04T00:00:00Z"); d += 86400000) { ch.t.push(d / 1000); ch.c.push(100); ch.h.push(101); ch.l.push(99); }
   assert.equal(F.facts(ch, "2027-01-04", true).ma, 100); assert.equal(F.facts(ch, "2027-01-05", true), null);
 });
+// ---------- Segundo examen: reglas de FTMO ----------
+test("FTMO: los días cambian a la medianoche de Praga, 20 de Argentina (19 en verano)", function () {
+  const E = F.EXAMS.ftmo;
+  assert.equal(F.dayOf(E, Date.parse("2027-01-04T22:59:00Z")), "2027-01-04"); assert.equal(F.dayOf(E, Date.parse("2027-01-04T23:00:00Z")), "2027-01-05");
+  assert.equal(F.resetHour(E, T0), 20); assert.equal(F.resetHour(E, Date.parse("2027-07-01T12:00:00Z")), 19); assert.equal(F.resetHour(F.EXAMS.propr, T0), 21);
+});
+test("FTMO: límite del día de 5% del capital inicial y total de 10%", function () {
+  const st = F.fresh(T0, "ftmo"); st.cash = 10800; tick(st, T0 + 86400000);
+  st.cash = 10301; tick(st, T0 + 86460000); assert.equal(st.stage, "examen");
+  st.cash = 10300; tick(st, T0 + 86520000); assert.equal(st.breach.rule, "diario");
+  const s2 = F.fresh(T0, "ftmo"); s2.cash = 9001; s2.days = { "2027-01-04": { start: 9400, bal: 9400, end: 9400, min: 9400, pnl: 0, reset: 0 } };
+  tick(s2, T0); assert.equal(s2.stage, "examen"); s2.cash = 9000; tick(s2, T0 + 60000); assert.equal(s2.breach.rule, "total");
+});
+test("FTMO: dos etapas, cuatro días con operaciones, cobro recién a los 14 días", function () {
+  const st = F.fresh(T0, "ftmo"), D = 86400000; let t = T0;
+  const go = function (cash) { st.positions = []; st.cash = cash; F.check(st, t); F.finishTick(st, t); };
+  const trade = function () { assert.ok(F.open(st, { t: "NVDA", stop: 0.05, why: "x" }, { name: "N", symbol: "N", key: "N", price: 100 }, t)); };
+  for (let i = 0; i < 3; i++) { trade(); go(10000); t += D; }
+  go(11050); assert.equal(st.stage, "examen", "con tres días no aprueba");
+  trade(); go(11050); assert.equal(st.stage, "verificacion"); assert.equal(st.cash, 10000); assert.ok(!st.passedAt);
+  go(10550); assert.equal(st.stage, "verificacion");
+  for (let i = 0; i < 4; i++) { t += D; trade(); go(10000); }
+  go(10550); assert.equal(st.stage, "fondeada"); assert.ok(st.passedAt);
+  trade(); go(10450); assert.equal(st.payouts.length, 0); t += 14 * D; go(10450); assert.equal(st.payouts[0].usd, 360); assert.equal(st.cash, 10000);
+  assert.deepEqual(st.phases.map(function (p) { return p.result; }), ["aprobado", "aprobado", null]);
+});
+test("FTMO: sin apalancar, y sin los activos no confirmados", async function () {
+  const ok = { price: 95, ma: 90, exitMa: 97, min: 96, atr: 0.02, mom: 5 }, st = F.fresh(T0, "ftmo"), D = {}; F.LIST.forEach(function (t) { D[t] = ok; });
+  await F.decide(st, D, "2027-01-04", T0, async function (t) { return { name: t, symbol: t, key: t, price: 95 }; });
+  assert.ok(st.positions.length > 0 && st.cash >= 0);
+  st.positions.forEach(function (p) { assert.equal(p.lev, 1); assert.ok(F.EXAMS.ftmo.without.indexOf(p.symbol) < 0); assert.ok(!(p.liq > 0)); });
+  assert.equal(st.reviews[0].seen, 20);
+});
+test("el examen de Propr que ya está corriendo se lee igual que antes", function () {
+  const st = F.fresh(T0); assert.equal(st.exam, undefined); assert.equal(F.EXAMS.propr.key, "radar:fondeo"); assert.notEqual(F.EXAMS.ftmo.key, F.EXAMS.propr.key);
+  const v = F.view(st, [], T0); assert.equal(v.exam.id, "propr"); assert.equal(v.exam.goal, 5500); assert.equal(v.exam.floor, 4700); assert.equal(v.dayFloor, 4850);
+});
 test("está aislada: ni Telegram, ni BingX demo ni real, ni la Cartera de Claude", function () {
   const s = fs.readFileSync(path.join(__dirname, "../api/_fondeo.js"), "utf8").replace(/^\s*\/\/.*$/gm, "");
   assert.ok(!/_telegram|_espejo|_real|_candado|orders\.json|outbox|radar:demo|demo\.(KEY|step|enqueue|INBOX)/.test(s));
