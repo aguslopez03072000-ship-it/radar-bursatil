@@ -4,3 +4,4 @@ Vale hasta el 15/1/2027. Cuándo y cómo anotar: ver `demo/INSTRUCCIONES.md`. Un
 
 | Fecha | Símbolo | Dirección | Precio | Stop | Objetivo | Descartada o achicada | Regla que la frenó |
 |---|---|---|---|---|---|---|---|
+| 2026-12-29 12:37 | MP | largo | 44,53 | 41,40 | 49,30 | descartada | no entrar tras un salto del día de 3% o más (+5,3% contra el cierre de US$42,09) |
