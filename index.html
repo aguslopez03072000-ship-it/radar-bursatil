@@ -14,8 +14,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* Radar bursátil, rediseño de diciembre de 2026.
-   Idea: una app de bolsillo para mirar el mercado en el celular. Cinco pantallas con pestañas abajo (Hoy, Movimientos,
-   Señales, Ideas y Calcular) en vez de una página larga. Azul noche con celeste como único color de acento;
+   Idea: una app de bolsillo para mirar el mercado en el celular. Cuatro pantallas con pestañas abajo (Hoy, Movimientos,
+   Señales e Ideas) en vez de una página larga. Azul noche con celeste como único color de acento;
    verde, coral y ámbar solo para datos (sube, baja, ojo). Una sola tipografía, Schibsted Grotesk, con cifras tabulares. */
 :root {
   --bg: #edf2f8; --surface: #ffffff; --surface-2: #f4f7fb; --ink: #0d1726; --muted: #5a6b82; --line: #d9e2ec;
@@ -79,7 +79,7 @@ body { padding-top: calc(var(--bar-h) + env(safe-area-inset-top)); padding-botto
 
 /* ---------- Pestañas ---------- */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; background: color-mix(in srgb, var(--surface) 94%, transparent); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-top: 1px solid var(--line); padding: 6px max(8px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
-.tabs-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; }
+.tabs-in { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
 .tab { position: relative; font: inherit; border: 0; background: none; color: var(--muted); display: grid; justify-items: center; gap: 2px; padding: 6px 2px 4px; border-radius: 12px; cursor: pointer; font-size: 0.7rem; font-weight: 600; }
 .tab svg { width: 24px; height: 24px; transition: transform .18s ease; }
 .tab[aria-selected="true"] { color: var(--accent); }
@@ -302,7 +302,6 @@ tr:last-child td { border-bottom: 0; }
 .mv .src2 { font-size: 0.78rem; color: var(--muted); line-height: 1.35; }
 .mv .tag { font-size: 0.8rem; line-height: 1.35; }
 .mv .hist { font-size: 0.8rem; line-height: 1.4; background: var(--surface-2); border-radius: var(--r-small); padding: 7px 9px; margin-top: 6px; overflow: visible; }
-.mv .use { justify-self: start; margin-top: 8px; }
 .mv .odds { display: flex; gap: 6px; margin-top: 6px; }
 .mv .odds span { flex: 1; text-align: center; font-size: 0.84rem; font-weight: 700; padding: 5px 6px; border-radius: var(--r-small); background: var(--surface-2); color: var(--muted); }
 .mv .odds span.up { background: var(--up-soft); color: var(--up); }
@@ -380,21 +379,6 @@ details.more-info > div { display: grid; gap: 10px; }
 .trend.down { background: var(--down-soft); color: var(--down); }
 .trend.flat { background: var(--warn-soft); color: var(--warn); }
 
-/* ---------- Calculadora ---------- */
-.calc { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 16px; display: grid; gap: 16px; }
-.calc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-.calc label { display: grid; gap: 5px; font-size: 0.82rem; color: var(--muted); font-weight: 600; align-content: end; }
-.calc input { font: inherit; font-size: 17px; font-weight: 700; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-small); background: var(--surface-2); color: var(--ink); width: 100%; }
-.calc input:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
-.calc-out { display: grid; gap: 0; }
-.calc-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 0.92rem; border-bottom: 1px solid var(--line); padding: 9px 0; }
-.calc-row span:first-child { color: var(--muted); }
-.calc-row span:last-child { text-align: right; font-weight: 700; }
-.calc-row.big span:last-child { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.01em; }
-.calc-msg { font-size: 0.88rem; border-radius: var(--r-small); padding: 10px 12px; background: var(--warn-soft); margin: 10px 0 0; }
-.calc-msg.bad { background: var(--down-soft); }
-.calc-msg.ok { background: var(--up-soft); }
-
 .foot { color: var(--muted); font-size: 0.8rem; text-align: center; padding: 8px 0 0; }
 .foot a { color: inherit; }
 
@@ -443,7 +427,6 @@ details.more-info > div { display: grid; gap: 10px; }
   .digest { grid-template-columns: repeat(4, 1fr); }
   .tiles { grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); overflow: visible; margin: 0; padding: 0; }
   #termometro .group-head .sub { display: none; }
-  .calc-grid { grid-template-columns: repeat(3, 1fr); }
 }
 @media (max-width: 380px) {
   .digest { gap: 8px; }
@@ -453,8 +436,8 @@ details.more-info > div { display: grid; gap: 10px; }
 }
 /* ---------- Cartera de Claude ---------- */
 /* Cinco pestañas para todos y ocho en los dispositivos de Agus (se suman Claude, Real y Fondeo). */
-.tabs-in.six { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.tabs-in.six.seven { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.tabs-in.six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tabs-in.six.seven { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .tab .ts { display: none; }
 @media (max-width: 899px) { .tab .tl { display: none; } .tab .ts { display: inline; } .tabs-in.six { gap: 0; } }
 @media (max-width: 899px) { .tabs-in.six.seven .tab { font-size: 0.6rem; letter-spacing: -0.02em; padding-left: 0; padding-right: 0; } }
@@ -770,8 +753,6 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12l6-4"/></svg>Señales<span class="dot" id="dot-senales"></span></button>
   <button type="button" class="tab" role="tab" id="tab-ideas" data-view="ideas" aria-controls="view-ideas" aria-selected="false">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3z"/></svg>Ideas</button>
-  <button type="button" class="tab" role="tab" id="tab-calc" data-view="calc" aria-controls="view-calc" aria-selected="false">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M8.5 6.5h7"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>Calcular</button>
   <button type="button" class="tab" role="tab" id="tab-claude" data-view="claude" aria-controls="view-claude" aria-selected="false" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M9.3 20V5M14.6 20v-8M20 20V8"/><path d="M3 20.5h18"/></svg>Claude</button>
   <button type="button" class="tab" role="tab" id="tab-real" data-view="real" aria-controls="view-real" aria-selected="false" hidden>
@@ -885,26 +866,6 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
 
     <div class="group" id="reportes" hidden>
       <div class="wl" id="wl"></div>
-    </div>
-  </section>
-
-  <!-- ===================== CALCULADORA ===================== -->
-  <section class="view" id="view-calc" role="tabpanel" aria-labelledby="tab-calc" hidden>
-    <div class="view-head" id="calculadora"><h2>Calculadora</h2><p>Margen aislado, sin stop loss: cuánto queda la posición y dónde te liquida.</p></div>
-    <div class="calc">
-      <div class="seg" role="group" aria-label="Dirección">
-        <button type="button" class="lg" id="c-long" aria-pressed="true">Largo</button>
-        <button type="button" class="sh" id="c-short" aria-pressed="false">Corto</button>
-      </div>
-      <div class="calc-grid">
-        <label>Capital en BingX (USDT)<input id="c-cap" inputmode="decimal" autocomplete="off" placeholder="1000"></label>
-        <label>Margen por operación (%)<input id="c-margin" inputmode="decimal" autocomplete="off" value="10"></label>
-        <label>Entrada (US$)<input id="c-entry" inputmode="decimal" autocomplete="off" placeholder="364,18"></label>
-        <label>Apalancamiento (x)<input id="c-lev" inputmode="decimal" autocomplete="off" value="5"></label>
-        <label>Comisión por lado (%)<input id="c-fee" inputmode="decimal" autocomplete="off" value="0,05"></label>
-      </div>
-      <div class="calc-out" id="c-out" aria-live="polite"><p class="empty">Completá capital y entrada. Desde una ruptura podés tocar "Usar en la calculadora".</p></div>
-      <details class="info"><summary>¿De dónde sale la liquidación?</summary><p>Se calcula como en BingX, con un margen de mantenimiento de 0,4%. El financiamiento la puede mover un poco. La comisión depende de tu cuenta: con /comision auto el bot la trae de BingX.</p></details>
     </div>
   </section>
 
@@ -1554,9 +1515,6 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       }
       if (isBest(b)) c.appendChild(el("span", "tag good", "✅ Cumple todo: volumen fuerte, historial a favor y con x" + levP + " no te habría liquidado"));
       if (mine[b.ticker]) c.appendChild(el("span", "mine", "En tu lista"));
-      var use = el("button", "btn ghost use", "Usar en la calculadora"); use.type = "button";
-      use.addEventListener("click", function () { calcFill({ dir: b.dir, entry: b.price }); });
-      c.appendChild(use);
       orbBox.appendChild(c);
     });
     }
@@ -1687,61 +1645,6 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       lvlBox.appendChild(c);
     });
   }
-  // ---------- Calculadora de posición (adaptada de trader-budget y trader-risk) ----------
-  var CALC_KEY = "radar-calc";
-  var calcDir = "largo";
-  function cv(id) { var v = (document.getElementById(id).value || "").trim().replace(/\s/g, ""); if (!v) return null; if (v.indexOf(",") !== -1) v = v.replace(/\./g, "").replace(",", "."); var n = parseFloat(v); return isFinite(n) ? n : NaN; }
-  function cset(id, x) { document.getElementById(id).value = x == null ? "" : nf(2).format(x).replace(/\./g, ""); }
-  function calcRow(box, k, v, big) { var r = el("div", "calc-row" + (big ? " big" : "")); r.appendChild(el("span", null, k)); r.appendChild(el("span", null, v)); box.appendChild(r); }
-  function usd(x) { return "US$" + nf(2).format(x); }
-  function calcSave() { try { localStorage.setItem(CALC_KEY, JSON.stringify({ cap: document.getElementById("c-cap").value, margin: document.getElementById("c-margin").value, lev: document.getElementById("c-lev").value, fee: document.getElementById("c-fee").value })); } catch (e) {} }
-  function calcLoad() { try { var s = JSON.parse(localStorage.getItem(CALC_KEY) || "null"); if (s) ["cap", "margin", "lev", "fee"].forEach(function (k) { if (s[k]) document.getElementById("c-" + k).value = s[k]; }); } catch (e) {} }
-  function calcSetDir(d) {
-    calcDir = d;
-    document.getElementById("c-long").setAttribute("aria-pressed", d === "largo" ? "true" : "false");
-    document.getElementById("c-short").setAttribute("aria-pressed", d === "corto" ? "true" : "false");
-  }
-  function calcFill(p) {
-    calcSetDir(p.dir); cset("c-entry", p.entry);
-    calc();
-    showView("calc");
-  }
-  function calc() {
-    var box = document.getElementById("c-out"); box.textContent = "";
-    var cap = cv("c-cap"), mp = cv("c-margin"), e = cv("c-entry"), lev = cv("c-lev"), fee = cv("c-fee");
-    var long = calcDir === "largo";
-    function msg(cls, text) { box.appendChild(el("p", "calc-msg " + cls, text)); }
-    if (!cap || !e) { box.appendChild(el("p", "empty", "Completá capital y entrada.")); return; }
-    if ([cap, mp, e, lev, fee].some(function (x) { return x !== null && (isNaN(x) || x < 0); })) { msg("bad", "Hay un número que no entiendo. Usá coma o punto para los decimales."); return; }
-    if (!mp) { msg("bad", "Poné qué porcentaje de tu capital usás como margen en cada operación."); return; }
-    lev = Math.max(1, lev || 1); fee = (fee || 0) / 100;
-    var margin = cap * mp / 100, notional = margin * lev, units = Math.floor(notional / e * 1000) / 1000;
-    // Margen de mantenimiento 0,4%: así coincide con la calculadora de BingX.
-    var MMR = 0.004, liq = long ? e * (1 - 1 / lev) / (1 - MMR) : e * (1 + 1 / lev) / (1 + MMR), liqPct = Math.abs(liq / e - 1) * 100;
-    function mv(p) { return notional * p / 100; }
-    calcRow(box, "Margen (aislado)", usd(margin), true);
-    calcRow(box, "Posición con x" + nf(0).format(lev), usd(notional) + " · " + nf(3).format(units) + " acciones");
-    calcRow(box, "Liquidación aproximada", lev > 1 ? usd(liq) + " (" + nf(1).format(liqPct) + "% en contra)" : "sin liquidación con x1");
-    calcRow(box, "Si llega a la liquidación perdés", lev > 1 ? usd(margin) + " (" + nf(1).format(mp) + "% de tu capital)" : "-");
-    calcRow(box, "Si va 5% en contra", 5 >= liqPct ? "te liquida" : "−" + usd(mv(5)) + " (" + nf(0).format(5 * lev) + "% del margen)");
-    calcRow(box, "Si va 10% en contra", 10 >= liqPct ? "te liquida" : "−" + usd(mv(10)) + " (" + nf(0).format(10 * lev) + "% del margen)");
-    calcRow(box, "Si va 5% a favor", "+" + usd(mv(5)) + " (" + nf(0).format(5 * lev) + "% del margen)");
-    calcRow(box, "Comisiones (entrada y salida)", usd(notional * fee * 2));
-    if (mp >= 50) msg("bad", "Estás poniendo el " + nf(0).format(mp) + "% de tu capital como margen: el margen aislado no te protege mucho, porque si te liquida perdés casi todo lo que tenés en BingX.");
-    if (lev >= 20) msg("bad", "Con x" + nf(0).format(lev) + " un movimiento de " + nf(1).format(liqPct) + "% en contra te liquida. En acciones eso pasa seguido, sobre todo con noticias o reportes.");
-    else if (lev >= 10) msg("", "Con x" + nf(0).format(lev) + " la liquidación está a " + nf(1).format(liqPct) + "%. Mirá en el historial de cada señal cuánto suele ir en contra la acción antes de entrar.");
-    else if (mp < 50) msg("ok", "Con margen aislado, lo máximo que podés perder en esta operación es el margen: " + usd(margin) + ".");
-  }
-  (function () {
-    calcLoad();
-    document.getElementById("c-long").addEventListener("click", function () { calcSetDir("largo"); calc(); });
-    document.getElementById("c-short").addEventListener("click", function () { calcSetDir("corto"); calc(); });
-    ["c-cap", "c-margin", "c-entry", "c-lev", "c-fee"].forEach(function (id) {
-      document.getElementById(id).addEventListener("input", function () { calc(); if (/cap|margin|lev|fee/.test(id)) calcSave(); });
-    });
-    calc();
-  })();
-
   function loadSignals() {
     fetch("/api/signals", { cache: "no-store" })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
@@ -3331,11 +3234,11 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   }
 
   // ---------- Pestañas ----------
-  var VIEWS = ["hoy", "movimientos", "senales", "ideas", "calc", "claude", "real", "fondeo", "entrar"];
+  var VIEWS = ["hoy", "movimientos", "senales", "ideas", "claude", "real", "fondeo", "entrar"];
   // Las carteras se muestran solo en los dispositivos de Agus. Al resto, un enlace directo le ofrece entrar (WANT: a dónde iba).
   var PRIVATE = { claude: 1, real: 1, fondeo: 1 }, WANT = null;
   var HASH_VIEW = { top: "hoy", hoy: "hoy", termometro: "hoy", "agenda-sec": "hoy", historial: "hoy", movimientos: "movimientos", senales: "senales",
-    ideas: "ideas", oportunidades: "ideas", reportes: "ideas", calc: "calc", calculadora: "calc", claude: "claude", cartera: "claude", real: "real", bingx: "real", fondeo: "fondeo", entrar: "entrar" };
+    ideas: "ideas", oportunidades: "ideas", reportes: "ideas", claude: "claude", cartera: "claude", real: "real", bingx: "real", fondeo: "fondeo", entrar: "entrar" };
   function showIdeas(which) {
     var rep = which === "rep";
     document.getElementById("seg-op").setAttribute("aria-pressed", rep ? "false" : "true");
@@ -3518,11 +3421,6 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       hs.appendChild(grid); body.appendChild(hs);
     }
     var act = el("div", "sh-actions");
-    var bc = el("button", "btn", "Calcular un largo"); bc.type = "button";
-    bc.addEventListener("click", function () { closeSheet(function () { calcFill({ dir: "largo", entry: D.perp ? D.perp.price : D.price }); }); });
-    var bs = el("button", "btn ghost", "Calcular un corto"); bs.type = "button";
-    bs.addEventListener("click", function () { closeSheet(function () { calcFill({ dir: "corto", entry: D.perp ? D.perp.price : D.price }); }); });
-    act.appendChild(bc); act.appendChild(bs);
     if (D.bot) {
       var cmd = "/nivel " + sym + " ";
       var ba = el("a", "btn ghost", "Crear aviso en Telegram"); ba.href = "https://t.me/" + D.bot; ba.target = "_blank"; ba.rel = "noopener";
@@ -3567,11 +3465,9 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     sheetT = null;
   }
   // Cerrar la ficha vuelve un paso atrás en el historial (así el botón "atrás" del celular también la cierra).
-  // Si al cerrarla hay que hacer algo más (ir a la calculadora), se hace cuando el "atrás" terminó.
-  var afterClose = null;
-  function closeSheet(then) {
-    if (history.state && history.state.sheet) { afterClose = typeof then === "function" ? then : null; history.back(); }
-    else { hideSheet(); if (typeof then === "function") then(); }
+  function closeSheet() {
+    if (history.state && history.state.sheet) history.back();
+    else hideSheet();
   }
   // Deslizar la ficha hacia abajo la cierra (en el celular): baja con el dedo y, si se suelta pasados 90 px
   // o con un movimiento rápido, se cierra; si no, vuelve a su lugar. Solo cuando la ficha está arriba de todo.
@@ -3609,14 +3505,13 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   })();
   window.addEventListener("popstate", function () {
     hideSheet();
-    if (afterClose) { var f = afterClose; afterClose = null; setTimeout(f, 30); }
   });
   document.getElementById("sh-close").addEventListener("click", function () { closeSheet(); });
   document.getElementById("sheet-back").addEventListener("click", function () { closeSheet(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sheetT) closeSheet(); });
   // Tocar una acción (tarjeta, fila o ticker) abre su ficha. Los botones y links de adentro siguen funcionando.
   document.getElementById("app").addEventListener("click", function (e) {
-    if (e.target.closest("a, button, summary, input, label, .sheet, .calc, .clampable")) return;
+    if (e.target.closest("a, button, summary, input, label, .sheet, .clampable")) return;
     var tk = e.target.closest("[data-ticker]");
     if (!tk) { var host = e.target.closest(".mv, .card, .wcard, .mvlist tbody tr, .mvw-item"); if (host) tk = host.querySelector("[data-ticker]"); }
     if (!tk) return;

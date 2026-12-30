@@ -10,7 +10,7 @@ En un servidor propio (Oracle Cloud), no en Vercel. Detalle, instalación y uso 
 - **Despliegue:** el servidor baja `main` cada minuto. El código nuevo se prueba antes y, si el radar no arranca o no responde, sigue la versión anterior. Los datos y las órdenes se actualizan igual.
 - **Claves:** en el servidor, en `/etc/radar/bursatil.env` (y `tokens.env`), nunca en el repositorio. Las carga `servidor/instalar.sh`; una agregada a mano se toma al reiniciar (`sudo systemctl restart radar@bursatil`). Las de BingX demo y real también se pueden conectar desde la página.
 
-- `index.html`: la página, armada como una app con cinco pestañas (abajo en el celular, arriba en la computadora): Hoy (resumen del día, lo importante ahora, termómetro, agenda e historial plegados), Movimientos, Señales, Ideas (oportunidades y reportes) y Calcular. Los links viejos (#movimientos, #senales, #calculadora...) abren la pestaña que corresponde.
+- `index.html`: la página, armada como una app con cuatro pestañas para todos (abajo en el celular, arriba en la computadora): Hoy (resumen del día, lo importante ahora, termómetro, agenda e historial plegados), Movimientos, Señales e Ideas (oportunidades y reportes). Los links viejos (#movimientos, #senales...) abren la pestaña que corresponde.
 - `data.json`: la revisión del día. La actualiza Claude cada día hábil a las 8:40 (hora de Argentina) con un commit a `main`; el servidor lo baja solo.
 - `api/quotes.js`: función de `/api` que trae cotizaciones en vivo de Yahoo Finance, DolarApi y ArgentinaDatos.
 - `manifest.webmanifest` e íconos: permiten instalar la página como app desde Chrome.
@@ -23,7 +23,6 @@ No es asesoramiento financiero.
   - 🔔 Niveles de precio de `levels.json`: avisa cuando el precio cruza el nivel (perpetuo de BingX las 24 horas; si la acción no tiene perpetuo, Yahoo Finance). Para no repetir, el mismo nivel no vuelve a avisar en 6 horas.
   - 🏛️ Presentaciones 8-K ante la SEC de tus acciones con un punto importante (resultados, cambio de ejecutivos, quiebra, deslistado, balances que dejan de ser confiables...). Conviene poner en el servidor `SEC_USER_AGENT` con "Nombre Apellido tu@email.com", como pide la SEC. `SEC_OFF=1` lo apaga.
 - `api/signals.js`: lo mismo para la sección "Señales técnicas" de la página, sin mandar avisos.
-- Calculadora de posición en la página (adaptada de trader-budget y trader-risk): con el capital, el % a arriesgar, la entrada, el stop, el apalancamiento y la comisión, dice cuántas acciones abrir en el perpetuo, la pérdida si salta el stop, la ganancia al objetivo y si la liquidación queda antes del stop. Guarda capital, riesgo, apalancamiento y comisión en el navegador. Cada ruptura tiene un botón para cargarla.
 - `levels.json`: los niveles a vigilar. Ejemplo: `{"ticker": "TSLA", "above": 400, "below": 350, "note": "máximo y soporte", "until": "2026-12-31"}`.
 
 Las señales dicen que un gráfico cumplió una regla; no son recomendaciones de compra o venta.
@@ -53,7 +52,7 @@ Las señales dicen que un gráfico cumplió una regla; no son recomendaciones de
 - `api/telegram.js`: recibe los comandos y los botones del bot (solo del chat de `TELEGRAM_CHAT_ID`, con una clave secreta derivada del token). Al instalar el servidor o cambiar de dirección, abrir una vez `https://bursatil.157-151-157-152.sslip.io/api/telegram?setup=1` para conectar el webhook y cargar la lista de comandos.
 - Comandos: /nivel TSLA 400 (o >400, <350, con nota), /niveles, /borrar, /calc TSLA entrada stop objetivo, /capital, /riesgo, /apalancamiento, /comision, /filtro, /silencio 2h, /diario, /aprendizaje, /demo, /pregunta, /preguntas, /bingxdemo, /enlace, /estado, /ayuda. Los niveles y ajustes se guardan en la memoria fija.
 - Las rupturas traen botones: 🧮 Calcular (tamaño de posición con tu capital y riesgo guardados) y 🔔 Avisar en el objetivo.
-- `api/_calc.js`: la cuenta del tamaño de posición, la misma que la calculadora de la página.
+- `api/_calc.js`: la cuenta del tamaño de posición, que usan /calc, el botón 🧮 y las carteras.
 
 ## Tus posiciones en BingX (solo lectura)
 - `api/_positions.js`: con `BINGX_API_KEY` y `BINGX_API_SECRET` en el servidor (una clave de API de BingX con permiso de SOLO LECTURA), revisa cada minuto tus posiciones abiertas en los perpetuos y avisa (📌): liquidación a menos de 5%, 3% o 1,5%; posición sin stop después de 5 minutos; financiamiento de 0,1% o más por período que pagás vos; y si la empresa reporta hoy. Las rupturas y las presentaciones ante la SEC de acciones donde tenés posición se marcan con 📌.
@@ -64,7 +63,7 @@ Las señales dicen que un gráfico cumplió una regla; no son recomendaciones de
 Agus opera los perpetuos sin stop loss ni take profit y con margen aislado, así que el Radar no propone stops ni objetivos:
 - Las rupturas traen el historial de la misma señal en 60 días: cuántas terminaron la rueda a favor, el promedio al cierre y cuánto llegaron a ir en contra (promedio y peor caso), comparado con la liquidación de tu apalancamiento.
 - El diario mide cada señal al cierre de la rueda (en %) y cuánto fue en contra y a favor en el camino.
-- La calculadora (página, /calc y el botón 🧮) va por margen: % del capital como margen y apalancamiento → posición, liquidación aproximada, pérdida si va 5% o 10% en contra y cuánto se mueve la acción en un día normal. En el bot: /capital, /margen, /apalancamiento, /comision.
+- La calculadora (solo en el bot: /calc y el botón 🧮) va por margen: % del capital como margen y apalancamiento → posición, liquidación aproximada, pérdida si va 5% o 10% en contra y cuánto se mueve la acción en un día normal. En el bot: /capital, /margen, /apalancamiento, /comision.
 - Avisos de posiciones: liquidación a menos de 10%, 5%, 3% y 1,5%; ya no avisa por posiciones sin stop.
 
 ## Noticias del día con foto (computadora)
