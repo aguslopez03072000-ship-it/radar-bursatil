@@ -40,7 +40,7 @@ const COND_MAX_AGE = 7 * 86400000;        // una orden a un precio dura como muc
 const COND_SLIP = 0.015;                  // si el precio pasó de largo más de 1,5%, no se persigue: se espera a que vuelva
 const MAX_SHARE = 0.35, MAX_SAME = 2;     // topes que se vuelven a mirar cuando se cumple el precio
 const TIPOS = ["balance", "noticia", "tendencia", "rebote", "cobertura"];
-const GOAL_X = 3;               // meta que puso Agus: multiplicar el capital por 3 en un año
+const GOAL_X = 2.25;            // meta que puso Agus el 29/12/2026: US$4.500 con los US$2.000 depositados, en un año (antes era x3)
 const KEEP_CLOSED = 50;          // las últimas en el estado; el registro completo va aparte, en radar:demo:closed
 
 function sg() { return require("./_signals"); }
@@ -664,9 +664,9 @@ function benchValues(st) {
   return { spy: r2(b.spyUnits * b.spyPx), btc: r2(b.btcUnits * b.btcPx), spyPx: b.spyPx, btcPx: b.btcPx };
 }
 
-// ---------- Meta: x3 en un año ----------
-// Cada peso que pone Agus se tiene que triplicar en el año siguiente a que llega: si deposita más, la meta crece en
-// proporción (x3 de lo depositado) y ese depósito tiene su propio año. Un reseteo arranca la meta de cero con el
+// ---------- Meta: x2,25 en un año ----------
+// Cada peso que pone Agus se tiene que multiplicar por 2,25 en el año siguiente a que llega: si deposita más, la meta crece en
+// proporción (x2,25 de lo depositado) y ese depósito tiene su propio año. Un reseteo arranca la meta de cero con el
 // monto nuevo.
 const YEAR = 365 * 86400000;
 function tranches(st) {
@@ -754,7 +754,7 @@ function weekly(st, nowMs, lessons) {
   }
   L.push("Caída más grande desde un máximo: " + n2(drawdown(all), 1) + "% desde el comienzo; " + n2(drawdown(wk), 1) + "% esta semana." + (st.fundingTotal ? " Financiamiento neto pagado desde el comienzo: " + usd(st.fundingTotal) + "." : ""));
   const g = goalOf(st, nowMs);
-  if (g) L.push("Meta x" + GOAL_X + " (" + usd(g.target) + " al " + new Date(g.end).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" }) + "): a esta altura tendría que valer " + usd(g.expected) + "; voy " + (g.vsPct >= 0 ? n2(g.vsPct, 1) + "% adelante" : n2(-g.vsPct, 1) + "% atrás") + ". Para llegar necesito " + n2(g.needMonthly, 1) + "% por mes desde ahora.");
+  if (g) L.push("Meta: " + usd(g.target) + " (al " + new Date(g.end).toLocaleDateString("es-AR", { timeZone: "America/Argentina/Buenos_Aires" }) + "): a esta altura tendría que valer " + usd(g.expected) + "; voy " + (g.vsPct >= 0 ? n2(g.vsPct, 1) + "% adelante" : n2(-g.vsPct, 1) + "% atrás") + ". Para llegar necesito " + n2(g.needMonthly, 1) + "% por mes desde ahora.");
   const lines = String(lessons || "").split("\n").filter(function (x) { const m = /^\s*-\s*(\d{4}-\d{2}-\d{2})/.exec(x); return m && m[1] >= from && m[1] <= today; }).map(function (x) { return x.replace(/^\s*-\s*/, "• "); });
   if (lines.length) L.push("Lo que aprendí:\n" + lines.slice(-6).join("\n"));
   return { kind: "demo", title: "Mi semana: " + sgnUsd(pnl) + (base > 0 ? " (" + pct(pnl / base * 100) + ")" : ""), text: L.join("\n\n") };

@@ -1971,7 +1971,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   // Valor de la cartera contra la misma plata en el S&P 500 y en bitcoin.
   function dmCompare(days, o) {
     o = o || {}; var fmt = o.fmt || dmUsd, off = o.off || "";
-    var series = (o.series || [{ key: "end", label: "Mi cartera", color: "var(--accent)", w: 2.6 }, { key: "goal", label: "Meta x3", color: "var(--up)", w: 1.4, dash: "8 5" }, { key: "spy", label: "S&P 500", color: "var(--muted)", w: 1.8, dash: "5 4" }, { key: "btc", label: "Bitcoin", color: "var(--warn)", w: 1.8, dash: "2 4" }])
+    var series = (o.series || [{ key: "end", label: "Mi cartera", color: "var(--accent)", w: 2.6 }, { key: "goal", label: "Meta", color: "var(--up)", w: 1.4, dash: "8 5" }, { key: "spy", label: "S&P 500", color: "var(--muted)", w: 1.8, dash: "5 4" }, { key: "btc", label: "Bitcoin", color: "var(--warn)", w: 1.8, dash: "2 4" }])
       .filter(function (s) { return days.some(function (d) { return typeof d[s.key] === "number"; }); });
     if (series.length < 2) return dmChart(days, "end", "line", "Valor de la cartera", "En US$, al cierre de cada día");
     var all = series; series = all.filter(function (s) { return !DM.off[off + s.key]; });
@@ -2728,8 +2728,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (D.goal) {
       var G = D.goal, gl = el("div", "dm-goal");
       var gh = el("div", "gh");
-      gh.appendChild(el("b", null, "Meta: x" + G.multiple + " de lo que pusiste"));
-      gh.appendChild(el("span", null, dmUsd(G.target) + " al " + new Date(G.end).toLocaleDateString("es-AR", { day: "numeric", month: "numeric", year: "numeric" })));
+      gh.appendChild(el("b", null, "Meta: " + dmUsd(G.target)));
+      gh.appendChild(el("span", null, "x" + nf(2).format(G.multiple) + " de lo que pusiste, al " + new Date(G.end).toLocaleDateString("es-AR", { day: "numeric", month: "numeric", year: "numeric" })));
       gl.appendChild(gh);
       var bar = el("div", "bar"), fill = el("i"), mark = el("em");
       var span = G.target - G.base;
@@ -2738,7 +2738,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       mark.title = "Dónde tendría que estar hoy";
       bar.appendChild(fill); bar.appendChild(mark); gl.appendChild(bar);
       var behind = G.vsPct < -0.05, ahead = G.vsPct > 0.05;
-      if (G.deposits && G.deposits.length > 1) gl.appendChild(el("span", "gt", "Cada depósito se tiene que triplicar en el año siguiente a que llegó: " + G.deposits.map(function (x) { return dmUsd(x.usd) + " → " + dmUsd(x.usd * G.multiple) + " al " + new Date(x.by).toLocaleDateString("es-AR", { day: "numeric", month: "numeric", year: "2-digit" }); }).join(" · ") + "."));
+      if (G.deposits && G.deposits.length > 1) gl.appendChild(el("span", "gt", "Cada depósito se tiene que multiplicar por " + nf(2).format(G.multiple) + " en el año siguiente a que llegó: " + G.deposits.map(function (x) { return dmUsd(x.usd) + " → " + dmUsd(x.usd * G.multiple) + " al " + new Date(x.by).toLocaleDateString("es-AR", { day: "numeric", month: "numeric", year: "2-digit" }); }).join(" · ") + "."));
       gl.appendChild(el("span", "gt", "Hoy tendría que valer " + dmUsd(G.expected) + ": voy " + (ahead ? nf(1).format(G.vsPct) + "% adelante" : behind ? nf(1).format(-G.vsPct) + "% atrás" : "en camino") + ". Para llegar necesito " + nf(1).format(G.needMonthly) + "% por mes."));
       hero.appendChild(gl);
     }

@@ -293,7 +293,7 @@ async function getView(id, nowMs) {
   v.closed = await closedOf(PRE + id + ":closed", st);
   const sum = function (k) { return r2(v.closed.reduce(function (a, c) { return a + (c[k] || 0); }, 0)); };
   v.trades = { closed: v.closed.length, wins: v.closed.filter(function (c) { return c.pnl > 0; }).length, losses: v.closed.filter(function (c) { return c.pnl < 0; }).length, realized: sum("pnl"), fees: sum("fees") };
-  v.goal = null; v.days.forEach(function (d) { d.goal = null; }); // la meta x3 es solo de la principal
+  v.goal = null; v.days.forEach(function (d) { d.goal = null; }); // la meta es solo de la principal
   v.cartera = { id: x.id, name: x.name, desc: x.desc, decided: st.decided || null, review: st.review || null };
   return v;
 }
