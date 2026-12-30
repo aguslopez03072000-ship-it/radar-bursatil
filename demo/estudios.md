@@ -11,6 +11,12 @@ Una por semana, en este orden. Con las reglas de siempre: la pregunta y el crite
 1. Entrar en el retroceso contra entrar al precio del momento, contando las órdenes que no se cumplen.
 2. En rebotes, esperar una señal de freno definida con números contra comprar directo la caída.
 3. Entradas en días de la Fed, de inflación y de empleo contra el resto.
+4. Comprar fuerza después de un salto de pre-apertura (idea de un video que trajo Agus el 30/12/2026; aprobó sumarla ese día).
+   - **Entrada:** la acción viene de pre-apertura 5% o más arriba del cierre anterior, vale más de US$3, y el cierre anterior está arriba de su promedio de 200 ruedas. Desde las 10:00 de Nueva York, se entra en la primera vela de 5 minutos que cierra arriba del máximo de pre-apertura, del máximo de ayer y del máximo del día hasta ese momento. Una entrada por acción y por día. El video pide también 50.000 acciones operadas en pre-apertura: usarlo solo si la fuente trae ese volumen, y si no, anotar que falta.
+   - **Salida:** el video no la explica. La principal es el cierre de la rueda; a 5 ruedas va aparte, como dato secundario.
+   - **Contra qué:** el S&P 500 en el mismo plazo, y compras al azar en las mismas acciones a la misma hora, en días sin salto. Con 0,1% de costo.
+   - **Criterio:** interesa solo si hay 30 casos o más, le gana a las dos comparaciones con un margen de error que no toca el cero (agrupando por día) y da positivo en las dos mitades. Si no, se descarta. Con menos de 30 casos no se concluye nada.
+   - **Cuidado:** incluir todas las acciones vigiladas que saltaron, no una lista elegida por haber subido. Los datos de 5 minutos gratis cubren pocas semanas: decir cuántas. Aunque dé bien, no cambia la Cartera de Claude ni la cuenta real sin que Agus lo apruebe.
 
 ## 2026-12-27 — ¿Sirve subir el stop pegado al precio?
 
