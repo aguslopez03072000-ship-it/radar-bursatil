@@ -1,9 +1,24 @@
 {
-  "updated": "2026-12-29T18:35:00-03:00",
+  "updated": "2026-12-30T18:35:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Martes 29/12: un solo movimiento de 15% o más con perpetuo en BingX: CRML (Critical Metals) +19,1% al cierre, arrastrada por el temor a restricciones chinas a las tierras raras. También subieron SES (+16,4%) y NGL (+12,3%) y cayó ABUS (-18,3%, perdió una apelación de patentes contra Moderna), pero ninguna tiene perpetuo en BingX. Las acciones de tu lista no pasaron de -4,5% (MU) en la rueda y no hubo movimientos de 10% o más después del cierre. No encontré suspensiones por noticia pendiente de hoy.",
+  "note": "Miércoles 30/12: ningún movimiento de 15% o más en la rueda de una acción con perpetuo en BingX. Fermi (FRMI) cayó 16,4% al cierre (US$1,74) tras firmar un subalquiler con una nube grande que podría caerse si no acuerdan más términos antes del 31/3/2027, pero no tiene perpetuo en BingX. Fuera de horario, SHAZ (SharonAI, con perpetuo en BingX) subió 10,5% antes de la apertura por un contrato de GPU de unos US$920 millones y una venta de acciones, y cerró -7,0%. Las acciones de tu lista no pasaron de -7,2% (HUT) en la rueda y no hubo movimientos de 10% o más después del cierre. No encontré suspensiones por noticia pendiente de hoy.",
   "items": [
+    {
+      "date": "2026-12-30",
+      "label": "Mié 30/12",
+      "ticker": "SHAZ",
+      "name": "SharonAI",
+      "change": 10.52,
+      "price": null,
+      "session": "pre-apertura",
+      "reason": "Sube 10,5% antes de la apertura (cierre anterior de US$30,51) después de anunciar un contrato de unos US$920 millones por 4,75 años con una empresa estadounidense de IA para alrededor de 10,6 MW de cómputo con GPU (con un adelanto de 25%), y una venta de acciones y warrants de unos US$330 millones. Después la suba se esfumó: cerró la rueda con una caída de 7,0%.",
+      "futures": "Bitget y BingX",
+      "source": {
+        "name": "Stock Titan (30/12) y comunicado de la empresa",
+        "url": "https://www.stocktitan.net/articles/stock-market-today-live-december-30-2026"
+      }
+    },
     {
       "date": "2026-12-29",
       "label": "Mar 29/12",
@@ -377,21 +392,6 @@
       "source": {
         "name": "Stock Analysis (pre-apertura del 16/12); motivo según Benzinga",
         "url": "https://www.stockanalysis.com/markets/premarket/losers/"
-      }
-    },
-    {
-      "date": "2026-12-15",
-      "label": "Mar 15/12",
-      "ticker": "SLS",
-      "name": "SELLAS Life Sciences",
-      "change": -19.6,
-      "price": "US$11,38",
-      "session": "cierre",
-      "reason": "Cerró con su cuarta baja seguida y sin un anuncio nuevo de la empresa: sigue la venta por los datos preliminares de SLS009 contra la leucemia, donde la ventaja en el total de pacientes fue mucho menor (75% de respuesta contra 63%) que en el grupo con la mutación TP53 (89% contra 40%). Además, perforó los US$13 a los que había colocado acciones en noviembre.",
-      "futures": "BingX",
-      "source": {
-        "name": "StoxLine (cierre del 15/12); motivo según Benzinga",
-        "url": "https://stoxline.com/quote.php?symbol=SLS"
       }
     },
     {
