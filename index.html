@@ -3528,7 +3528,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   function loadNews() {
     if (newsLoaded || !WIDE.matches) return;
     newsLoaded = true;
-    fetch("/api/news").then(function (r) { return r.ok ? r.json() : null; }).then(function (N) {
+    // La fecha de la revisión va en la dirección: con una revisión nueva nunca se reciben las noticias guardadas de la anterior.
+    fetch("/api/news?v=" + encodeURIComponent((state.data && state.data.updated) || ""), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (N) {
       var box = document.getElementById("news"), items = (N && N.items) || [];
       box.textContent = "";
       if (!items.length) { box.hidden = true; return; }
@@ -3645,7 +3646,15 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   setInterval(function () { if (document.visibilityState === "visible") loadLive(); }, 60000);
   setInterval(function () { if (document.visibilityState === "visible" && !document.getElementById("view-claude").hidden) { loadDemo(); loadAsk(); } }, 60000);
   setInterval(function () { if (document.visibilityState === "visible") { loadMovers(); loadExtended(); loadSignals(); } }, 120000);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { loadLive(); loadMovers(); loadExtended(); loadSignals(); } });
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") { loadLive(); loadMovers(); loadExtended(); loadSignals(); checkDay(); } });
+  // Si la página quedó abierta desde antes y ya salió otra revisión, al volver a "Hoy" se recarga sola.
+  function checkDay() {
+    var v = document.getElementById("view-hoy");
+    if (!state.data || !v || v.hidden) return;
+    fetch("/data.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (d && d.updated && d.updated !== state.data.updated && !v.hidden) location.reload();
+    }).catch(function () {});
+  }
 
   fetch("/data.json", { cache: "no-store" })
     .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })

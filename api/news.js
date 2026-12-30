@@ -39,6 +39,12 @@ function esRelleno(url) {
   try { return RELLENO.test(decodeURIComponent(new URL(url).pathname)); } catch (e) { return false; }
 }
 
+// Páginas de cotización (Rava, Yahoo, CoinGlass): sirven como fuente del dato, pero no son una noticia.
+const COTIZACION = /\/(perfil|quote|quotes|currencies|symbols|cotizacion|cotizaciones)\/[^\/]+\/?$/i;
+function esCotizacion(url) {
+  try { return COTIZACION.test(new URL(url).pathname); } catch (e) { return false; }
+}
+
 async function preview(link) {
   try {
     const r = await fetch(link.url, { headers: { "User-Agent": UA, Accept: "text/html" }, redirect: "follow", signal: AbortSignal.timeout(6000) });
@@ -76,13 +82,13 @@ module.exports = async function handler(req, res) {
     const ia = ORDER.indexOf(a.id), ib = ORDER.indexOf(b.id);
     return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
   });
-  inds.forEach(function (i) { if (i.source) add(i.source.url, i.source.name, i.label); });
+  inds.forEach(function (i) { if (i.source && !esCotizacion(i.source.url)) add(i.source.url, i.source.name, i.label); });
 
   const got = (await Promise.all(links.slice(0, 7).map(preview))).filter(Boolean);
   // Con foto primero, respetando el orden de importancia.
   const items = got.filter(function (x) { return x.image; }).concat(got.filter(function (x) { return !x.image; })).slice(0, 3);
-  res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+  res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600");
   res.status(200).json({ updated: d.updated || null, items: items });
 };
 
-module.exports._test = { meta: meta, decode: decode, esRelleno: esRelleno };
+module.exports._test = { meta: meta, decode: decode, esRelleno: esRelleno, esCotizacion: esCotizacion };
