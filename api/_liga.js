@@ -23,8 +23,9 @@ const STRATS = {
   fuertes: { name: "Las 5 más fuertes", stop: 4, trail: false, hold: 0 },
   ruptura: { name: "Ruptura de 20 ruedas", stop: 2.5, trail: true, hold: 0 },
   azar: { name: "Compra al azar", stop: 2.5, trail: false, hold: 10 },
-  // Pedido de Agus del 30/12/2026: sigue las decisiones de la Cartera de Claude con los límites de FTMO. No decide nada: copia, en
-  // un solo sentido, lo que rapid.js le pasa en o.claude. No toca la Cartera, y no gasta plan.
+  // Pedido de Agus del 30/12/2026: copia lo que abre la Cartera de Claude con el tamaño completo de esta cuenta y los límites
+  // de FTMO, y además hace las operaciones propias que Claude deja en demo/ftmo.json en sus revisiones (reglas en demo/FTMO.md).
+  // rapid.js le pasa las dos cosas (o.claude y o.orders). No toca la Cartera.
   claude: { name: "Cartera de Claude", only: "ftmo", follow: true }
 };
 const IDS = Object.keys(STRATS), EXAMS = Object.keys(B.EXAMS);
@@ -111,11 +112,12 @@ function value(st, nowMs, maps) {
     const d = p.side === "short" ? -1 : 1;
     if (p.margin <= 0 || (p.liq > 0 && (p.last - p.liq) * d <= 0)) C.closePos(st, p, 1, p.liq, nowMs, "liquidación", "");
     else if ((p.last - p.stop) * d <= 0) C.closePos(st, p, 1, p.last, nowMs, "stop", "");
+    else if (p.target > 0 && (p.last - p.target) * d >= 0) C.closePos(st, p, 1, p.last, nowMs, "objetivo", "Llegó al objetivo.");
   });
 }
 function open(st, x, pf, nowMs, cfg) {
   const E = B.EXAMS[st.exam || "propr"], eq = C.equity(st), gross = st.positions.reduce(function (a, p) { return a + p.qty * (p.last || p.entry); }, 0);
-  const risk = B.riskUsd(st), notional = Math.min(risk / x.stop, eq * E.lev * 0.98 - gross, x.max || Infinity), short = x.side === "short", margin = notional / E.lev, fee = notional * C.FEE.futuros;
+  const risk = B.riskUsd(st) * (x.part || 1), notional = Math.min(risk / x.stop, eq * E.lev * 0.98 - gross, x.max || Infinity), short = x.side === "short", margin = notional / E.lev, fee = notional * C.FEE.futuros;
   if (!(notional > eq * 0.005) || margin + fee > st.cash) return false;
   st.cash -= margin + fee;
   st.positions.push({
@@ -152,9 +154,9 @@ async function purchase(A, buy, nowMs, perp) {
     open(st, x, pf, nowMs, cfg);
   }
 }
-// ---------- La cuenta que sigue a la Cartera de Claude ----------
+// ---------- La cuenta de Claude: copia de la Cartera y operaciones propias ----------
 // cart: { equity, positions } de la Cartera, o null si no se pudo leer (ahí no se hace nada: no es lo mismo que "sin posiciones").
-//   - Copia solo lo abierto desde que arrancó la cuenta, en la misma proporción, con tope de 1% de riesgo y 35% por posición.
+//   - Copia solo lo abierto desde que arrancó la cuenta, con el tamaño completo: 1% de riesgo hasta el stop y hasta 35% por posición.
 //   - Las acciones las abre cuando FTMO lo permite: si Claude compró cerca del cierre, espera a la rueda siguiente.
 //   - Siempre lleva stop. Después sigue sus cambios de stop, sus ventas parciales y sus cierres.
 function note(A, nowMs, sym, text) { A.notes = A.notes || []; A.notes.unshift({ at: nowMs, symbol: sym, text: text }); A.notes.length = Math.min(A.notes.length, NOTES); }
@@ -164,8 +166,10 @@ async function follow(A, cart, nowMs, o) {
   cart.positions.forEach(function (P) { if (P.market === "futuros") by[P.id] = P; });
   st.positions.slice().forEach(function (p) {
     const P = by[p.cid];
-    if (!P) { B.closeOne(st, p, nowMs, "La Cartera de Claude la cerró."); return; }
-    if (P.stop !== p.cstop) { p.cstop = P.stop; if (P.stop > 0) p.stop = p.side === "short" ? Math.min(P.stop, p.stop0) : Math.max(P.stop, p.stop0); }
+    if (!p.cid) return;
+    if (!P) { exit(A, p, nowMs, "La Cartera de Claude la cerró."); return; }
+    if (P.stop !== p.cstop && !p.mine) { p.cstop = P.stop; if (P.stop > 0) p.stop = p.side === "short" ? Math.min(P.stop, p.stop0) : Math.max(P.stop, p.stop0); }
+    if (P.qty < p.cqty * 0.999 && !inHours(p, nowMs)) return; // la vende cuando abra
     if (P.qty < p.cqty * 0.999) C.closePos(st, p, 1 - P.qty / p.cqty, p.last || p.entry, nowMs, "orden", "La Cartera de Claude vendió una parte.");
     p.cqty = P.qty;
   });
@@ -178,15 +182,65 @@ async function follow(A, cart, nowMs, o) {
     if (P.asset !== "cripto" && !B.allowed(nowMs)) continue;
     if (B.touchDay(st, nowMs).braked) { drop(id, "El freno del día estaba puesto."); continue; }
     if (P.asset !== "cripto" && (await (o.near || balances.near)(today)).near[String(P.symbol).toUpperCase()]) { drop(id, "Tiene balance hoy o en la próxima rueda, y FTMO no deja abrir así."); continue; }
+    if (st.positions.some(function (p) { return p.symbol === P.symbol; })) { drop(id, "Ya había una posición abierta en ese activo."); continue; }
     const m = o.maps.bingx[P.perpKey]; if (!m || !(m.price > 0)) { if (nowMs - wait[id].at > 5 * 86400000) drop(id, "No tuve precio."); continue; }
     if ((P.stop > 0 && (m.price - P.stop) * d <= 0) || (P.target > 0 && (P.target - m.price) * d <= 0)) { drop(id, "El precio ya había pasado el stop o el objetivo."); continue; }
     const dist = Math.max(0.005, P.stop > 0 ? Math.abs(m.price - P.stop) / m.price : NO_STOP), eq = C.equity(st);
     const known = B.LIST.indexOf(P.symbol) >= 0 && E.without.indexOf(P.symbol) < 0;
-    const ok = open(st, { t: P.symbol, side: P.side, asset: P.asset, stop: dist, max: eq * Math.min(SHARE, P.qty * (P.last || P.entry) / cart.equity), why: P.why + (known ? "" : "\nOjo: no confirmé que FTMO tenga este activo.") }, { key: P.perpKey, symbol: P.perp, name: P.name, price: m.price }, nowMs, STRATS.claude);
+    const ok = open(st, { t: P.symbol, side: P.side, asset: P.asset, stop: dist, max: eq * SHARE, why: P.why + (known ? "" : "\nOjo: no confirmé que FTMO tenga este activo.") }, { key: P.perpKey, symbol: P.perp, name: P.name, price: m.price }, nowMs, STRATS.claude);
     if (!ok) { drop(id, "No quedaba lugar en la cuenta: no se apalanca."); continue; }
     const p = st.positions[st.positions.length - 1]; p.cid = id; p.cqty = P.qty; p.cstop = P.stop; p.stop0 = p.stop;
     seen[id] = 1; delete wait[id];
   }
+}
+// Cierres: las acciones, solo con Wall Street abierto. Si no, queda anotado y se cierra al abrir.
+function inHours(p, nowMs) { if (p.asset === "cripto") return true; const n = S.ny(nowMs); return S.isTradingDay(n.date) && n.mins >= 570 && n.mins < S.closeMin(n.date); }
+function exit(A, p, nowMs, why) { if (inHours(p, nowMs)) B.closeOne(A.st, p, nowMs, why); else p.exit = p.exit || why; }
+// Órdenes propias. Cada id se usa una sola vez; una apertura espera hasta la rueda siguiente y después se descarta.
+function orderError(q) {
+  if (q.action === "open") {
+    if (!/^[A-Za-z0-9.\-]{1,12}$/.test(String(q.symbol || ""))) return "Falta el activo.";
+    if (q.asset !== "accion" && q.asset !== "cripto") return "El tipo de activo no es válido.";
+    if (q.side !== "long" && q.side !== "short") return "Falta la dirección.";
+    if (!(q.stop > 0)) return "Falta el stop.";
+    if (q.riesgo != null && !(q.riesgo >= 0.25 && q.riesgo <= 1)) return "El riesgo tiene que ir de 0,25 a 1.";
+  } else if (q.action !== "close" && q.action !== "adjust") return "No entiendo la orden.";
+  return String(q.why || "").length < 20 ? "Falta el fundamento." : null;
+}
+async function own(A, orders, nowMs, o) {
+  const st = A.st, done = A.done = A.done || [], today = S.ny(nowMs).date, E = B.EXAMS[A.exam];
+  st.positions.slice().forEach(function (p) { if (p.exit && inHours(p, nowMs)) B.closeOne(st, p, nowMs, p.exit); });
+  A.hold = [];
+  for (const q of Array.isArray(orders) ? orders : []) {
+    if (!q || !q.id || done.indexOf(q.id) >= 0) continue;
+    const at = Date.parse(q.at), end = function (text) { done.push(q.id); if (text) note(A, nowMs, q.symbol || q.position || "Orden", text); };
+    if (!(at >= A.created) || at > nowMs + 10 * 60000) { if (!(at > nowMs)) done.push(q.id); continue; }
+    const bad = orderError(q); if (bad) { end("Orden rechazada: " + bad); continue; }
+    if (q.action !== "open") {
+      const p = st.positions.find(function (x) { return x.id === q.position || x.cid === q.position || x.oid === q.position; }) || st.positions.find(function (x) { return x.symbol === q.position; });
+      if (!p) { end("Orden rechazada: esa posición no está abierta."); continue; }
+      if (q.action === "close") { exit(A, p, nowMs, q.why); end(); continue; }
+      const d = p.side === "short" ? -1 : 1, px = p.last || p.entry; let e = null;
+      if (q.stop != null) { if (!(q.stop > 0) || (q.stop - p.stop) * d < 0 || (px - q.stop) * d <= 0) e = "Orden rechazada: el stop solo se puede acercar, sin pasar el precio."; else { p.stop = q.stop; p.mine = true; } }
+      if (!e && q.target != null) p.target = q.target > 0 ? q.target : null;
+      end(e); continue;
+    }
+    if (B.sessionsSince(S.ny(at).date, today) > 1) { end("La orden venció sin poder abrirse."); continue; }
+    if (q.asset !== "cripto" && !B.allowed(nowMs)) { A.hold.push(q.symbol); continue; }
+    if (B.touchDay(st, nowMs).braked) { end("El freno del día estaba puesto."); continue; }
+    if (st.positions.some(function (p) { return p.symbol === q.symbol; })) { end("Ya había una posición abierta en ese activo."); continue; }
+    if (q.asset !== "cripto" && (await (o.near || balances.near)(today)).near[String(q.symbol).toUpperCase()]) { end("Tiene balance hoy o en la próxima rueda, y FTMO no deja abrir así."); continue; }
+    let pf; try { pf = await o.perpAny(q.symbol, q.asset); } catch (e) { pf = null; }
+    if (!pf || !(pf.price > 0)) { if (nowMs - at > 60 * 60000) end("No tuve precio."); else A.hold.push(q.symbol); continue; }
+    const d = q.side === "short" ? -1 : 1, dist = (pf.price - q.stop) * d / pf.price;
+    if (!(dist >= 0.005 && dist <= 0.15)) { end("Orden rechazada: el stop queda a " + n1(dist * 100) + "% del precio, del lado equivocado o fuera de 0,5% a 15%."); continue; }
+    if (q.target > 0 && (q.target - pf.price) * d <= 0) { end("El precio ya había pasado el objetivo."); continue; }
+    const known = B.LIST.indexOf(q.symbol) >= 0 && E.without.indexOf(q.symbol) < 0;
+    const ok = open(st, { t: q.symbol, side: q.side, asset: q.asset, stop: dist, part: q.riesgo || 1, max: C.equity(st) * SHARE, why: q.why + (known ? "" : "\nOjo: no confirmé que FTMO tenga este activo.") }, pf, nowMs, STRATS.claude);
+    if (!ok) { end("No quedaba lugar en la cuenta: no se apalanca."); continue; }
+    const p = st.positions[st.positions.length - 1]; p.oid = q.id; p.target = q.target > 0 ? q.target : null; end();
+  }
+  if (done.length > 600) done.splice(0, done.length - 600);
 }
 // Si el examen terminó (aprobado o eliminado), se archiva y arranca otro con una entrada nueva.
 function roll(A, nowMs, bag) {
@@ -206,7 +260,7 @@ function renew(A, nowMs) {
   if (!A.tries.length && !A.st.seq) return fresh(nowMs, A.strat, A.exam);
   A.st = B.renew(A.st, E, nowMs); return A;
 }
-function sign(A) { const s = A.st, d = Object.keys(s.days); return [A.tries.length, s.events.length, s.positions.length, s.count || 0, s.phases.length, A.decided, d.length, A.queue ? A.queue.date : "", Object.keys(A.wait || {}).join(), (A.notes || []).length ? A.notes[0].at : "", A.st.rev].join("|"); }
+function sign(A) { const s = A.st, d = Object.keys(s.days); return [A.tries.length, s.events.length, s.positions.length, s.count || 0, s.phases.length, A.decided, d.length, A.queue ? A.queue.date : "", Object.keys(A.wait || {}).join(), (A.notes || []).length ? A.notes[0].at : "", (A.done || []).length, (A.hold || []).join(), A.st.positions.map(function (p) { return p.stop + "/" + p.target + "/" + (p.exit ? 1 : 0); }).join(), A.st.rev].join("|"); }
 // closed: lo que se cerró en este paso, para el registro completo. El estado guarda solo las últimas.
 function collect(A) {
   const st = A.st, nc = st.newClosed || []; delete st.newClosed;
@@ -219,7 +273,7 @@ async function tick(A, o, get) {
   let log = [];
   const settle = function () { const nc = collect(A); log = log.concat(nc); const had = A.st.closed.slice(0, SHOW); return roll(A, nowMs, had); };
   B.touchDay(A.st, nowMs); value(A.st, nowMs, o.maps); B.check(A.st, nowMs);
-  if (STRATS[A.strat].follow) { if (!A.st.finished && A.st.stage !== "fondeada") { await follow(A, o.claude, nowMs, o); B.check(A.st, nowMs); } settle(); }
+  if (STRATS[A.strat].follow) { if (!A.st.finished && A.st.stage !== "fondeada") { await follow(A, o.claude, nowMs, o); await own(A, o.orders, nowMs, o); B.check(A.st, nowMs); } settle(); }
   else if (A.queue) {
     const d = await B.due(A.queue, nowMs, o.near);
     if (d) { A.queue = null; if (!B.touchDay(A.st, nowMs).braked) await purchase(A, d.items, nowMs, o.perp); }
@@ -251,7 +305,7 @@ async function step(o) {
   for (let i = 0; i < list.length; i++) {
     const s = list[i][0], e = list[i][1];
     try {
-      const A = renew(store.parse(docs[i]) || fresh(o.nowMs, s, e), o.nowMs), r = await tick(A, { nowMs: o.nowMs, maps: o.maps, perp: perp, claude: o.claude }, get);
+      const A = renew(store.parse(docs[i]) || fresh(o.nowMs, s, e), o.nowMs), r = await tick(A, { nowMs: o.nowMs, maps: o.maps, perp: perp, claude: o.claude, orders: o.orders, perpAny: function (t, asset) { return C.perpFor(t, asset, o.maps); } }, get);
       r.errors.forEach(function (x) { errors.push(STRATS[s].name + " en " + B.EXAMS[e].name + ": " + x); });
       if (r.log.length) { const h = ["HSET", keyOf(s, e) + ":closed"]; r.log.forEach(function (c) { h.push(c.id, JSON.stringify(c)); }); ops.push(h); }
       if (r.changed || o.nowMs - A.savedAt >= SAVE_EVERY) { A.savedAt = o.nowMs; ops.push(["SET", keyOf(s, e), JSON.stringify(A)]); }
@@ -270,17 +324,17 @@ function view(A, nowMs) {
     passed: A.tries.filter(function (t) { return t.result === "aprobado"; }).length, lost: A.tries.filter(function (t) { return t.result === "eliminada"; }).length, tries: A.tries.slice(-40),
     trades: A.tries.reduce(function (a, t) { return a + t.trades; }, 0) + (st.count || 0), wins: A.tries.reduce(function (a, t) { return a + t.wins; }, 0) + (st.wins || 0),
     now: { from: st.created, stage: kind, equity: r2(eq), goal: B.goalOf(E, kind), floor: B.floorOf(E), size: E.size, dayPnl: day ? r2(eq - day.start - day.reset) : 0, idle: B.idle(st, nowMs) },
-    positions: st.positions.map(function (p) { const px = p.last || p.entry; return { symbol: p.symbol, side: p.side, name: p.name, entry: p.entry, price: px, stop: p.stop, notional: r2(p.qty * px), pnl: r2(p.qty * (px - p.entry) * (p.side === "short" ? -1 : 1) - p.entryFee - (p.funding || 0)), openedAt: p.openedAt, why: p.why }; }),
-    wait: Object.keys(A.wait || {}).map(function (k) { return A.wait[k].symbol; }), notes: A.notes || [],
+    positions: st.positions.map(function (p) { const px = p.last || p.entry; return { id: p.id, from: p.cid ? "cartera" : p.oid ? "propia" : undefined, target: p.target || undefined, exit: p.exit || undefined, symbol: p.symbol, side: p.side, name: p.name, entry: p.entry, price: px, stop: p.stop, notional: r2(p.qty * px), pnl: r2(p.qty * (px - p.entry) * (p.side === "short" ? -1 : 1) - p.entryFee - (p.funding || 0)), openedAt: p.openedAt, why: p.why }; }),
+    wait: Object.keys(A.wait || {}).map(function (k) { return A.wait[k].symbol; }).concat(A.hold || []), notes: A.notes || [],
     queue: A.queue ? A.queue.items.map(function (x) { return x.t; }) : [],
     closed: st.closed.concat(A.old || []).slice(0, SHOW).map(op), hist: A.hist.concat([{ t: A.savedAt || nowMs, v: r2(total(A)) }])
   };
 }
-async function getView(nowMs) {
+async function getView(nowMs, only) {
   if (!store.enabled()) return { ok: false, started: false };
-  const list = ACCOUNTS.map(function (x) { return keyOf(x[0], x[1]); });
+  const list = ACCOUNTS.filter(function (x) { return !only || x[0] === only; }).map(function (x) { return keyOf(x[0], x[1]); });
   const docs = (await store.pipeline(list.map(function (k) { return ["GET", k]; }))).map(store.parse).filter(Boolean);
   return { ok: true, started: docs.length === list.length, risk: { propr: B.EXAMS.propr.risk, ftmo: B.EXAMS.ftmo.risk }, accounts: docs.map(function (A) { return view(A, nowMs); }) };
 }
 
-module.exports = { step: step, getView: getView, _test: { STRATS: STRATS, facts: facts, signals: signals, fresh: fresh, tick: tick, decide: decide, value: value, total: total, view: view, roll: roll, renew: renew, follow: follow, ACCOUNTS: ACCOUNTS } };
+module.exports = { step: step, getView: getView, _test: { STRATS: STRATS, facts: facts, signals: signals, fresh: fresh, tick: tick, decide: decide, value: value, total: total, view: view, roll: roll, renew: renew, follow: follow, own: own, ACCOUNTS: ACCOUNTS } };

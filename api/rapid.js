@@ -364,6 +364,8 @@ async function loadOrders(site) {
   return JSON.parse(await require("fs").promises.readFile(DEMO_DIR + "/orders.json", "utf8"));
 }
 
+// Operaciones propias de Claude en su examen de FTMO (demo/ftmo.json, ver _liga.js).
+async function loadFtmo() { return JSON.parse(await require("fs").promises.readFile(DEMO_DIR + "/ftmo.json", "utf8")).orders; }
 // Órdenes de las pruebas de 1% diario y 10% mensual (demo/retos.json, ver _retos.js).
 async function loadRetos() { return JSON.parse(await require("fs").promises.readFile(DEMO_DIR + "/retos.json", "utf8")); }
 
@@ -797,7 +799,7 @@ module.exports = async function handler(req, res) {
     try {
       // La cuenta "Cartera de Claude" de la competencia mira lo que la Cartera tiene abierto. Solo lectura.
       const cart = await store.getJSON(demo.KEY).catch(function () { return null; });
-      (await liga.step({ nowMs: Date.now(), maps: await futures.futuresMaps(20000), claude: cart && cart.positions ? { equity: demo.core.equity(cart), positions: cart.positions } : null })).errors.forEach(function (e) { journalErrs.push("Competencia de fondeo: " + e); }); }
+      (await liga.step({ nowMs: Date.now(), maps: await futures.futuresMaps(20000), claude: cart && cart.positions ? { equity: demo.core.equity(cart), positions: cart.positions } : null, orders: await loadFtmo().catch(function () { return null; }) })).errors.forEach(function (e) { journalErrs.push("Competencia de fondeo: " + e); }); }
     catch (e) { journalErrs.push("Competencia de fondeo: " + String(e && e.message || e)); }
     // Copia del examen de FTMO en su cuenta de prueba (cTrader). Apagada hasta que Agus la prende; sin avisos (ver _ftmo.js).
     try { (await ftmo.step({ nowMs: Date.now() })).errors.forEach(function (e) { journalErrs.push("Copia en FTMO: " + e); }); }

@@ -72,12 +72,13 @@ test("en FTMO arriesga hasta 1% por operación y no apalanca", async function ()
 // ---------- La cuenta que sigue a la Cartera de Claude ----------
 const N = Date.parse("2027-01-05T16:00:00Z"); // 11:00 en Nueva York
 const pos = function (x) { return Object.assign({ id: "p1", market: "futuros", side: "long", symbol: "JPM", name: "JPM", asset: "accion", perp: "JPM", perpKey: "JPM", qty: 5, entry: 100, last: 100, stop: 95, target: 120, openedAt: N, why: "Qué vi: x" }, x); };
-const sigue = function (A, ms, px, list, near) { return L.tick(A, { nowMs: ms, maps: maps(px, ms), perp: perp, near: async function () { return { full: true, near: near || {} }; }, claude: list && { equity: 2000, positions: list } }, async function () { throw new Error("no decide"); }); };
-test("claude: solo en FTMO; copia en proporción, sin tocar la Cartera, y cierra cuando ella cierra", async function () {
+let ordenes = null;
+const sigue = function (A, ms, px, list, near) { return L.tick(A, { nowMs: ms, maps: maps(px, ms), perp: perp, near: async function () { return { full: true, near: near || {} }; }, claude: list && { equity: 2000, positions: list }, orders: ordenes, perpAny: perp }, async function () { throw new Error("no decide"); }); };
+test("claude: solo en FTMO; copia con el tamaño completo, sin tocar la Cartera, y cierra cuando ella cierra", async function () {
   assert.deepEqual(L.ACCOUNTS.filter(function (x) { return x[0] === "claude"; }), [["claude", "ftmo"]]);
   const A = L.fresh(N - 1000, "claude", "ftmo"), P = pos(), copy = JSON.stringify([P, pos({ id: "vieja", openedAt: N - DAY })]), list = JSON.parse(copy);
   await sigue(A, N, 100, list); assert.equal(A.st.positions.length, 1); assert.equal(JSON.stringify(list), copy);
-  const p = A.st.positions[0]; assert.ok(p.riskUsd <= 100.01); assert.ok(Math.abs(p.qty * p.entry - 2000) < 1); assert.equal(Math.round(p.stop), 95);
+  const p = A.st.positions[0]; assert.ok(p.riskUsd <= 100.01); assert.ok(Math.abs(p.qty * p.entry - 2000) < 1); assert.ok(p.riskUsd > 99); // 1% de US$10.000 con el stop a 5% assert.equal(Math.round(p.stop), 95);
   await sigue(A, N + 60000, 101, null); assert.equal(A.st.positions.length, 1); // no se pudo leer la Cartera: no hace nada
   await sigue(A, N + 120000, 101, [pos({ stop: 99, qty: 2.5 })]); assert.equal(A.st.positions[0].stop, 99); assert.ok(Math.abs(A.st.positions[0].qty - 10) < 0.1);
   await sigue(A, N + 180000, 101, []); assert.equal(A.st.positions.length, 0); assert.ok(L.total(A) > 0);
@@ -95,4 +96,27 @@ test("claude: respeta el horario y los balances de FTMO, la cripto entra en el m
   assert.deepEqual(A.st.positions.map(function (p) { return p.symbol; }), ["BTC", "JPM"]); assert.ok(/balance/.test(A.notes[0].text));
   const T = L.fresh(N - 1000, "claude", "ftmo"); await sigue(T, N, 100, ["NVDA", "JPM", "XOM", "GLD", "AAPL"].map(function (t, i) { return pos({ id: "q" + i, symbol: t, perpKey: t, qty: 40, stop: 98.5 }); }));
   assert.ok(T.st.positions.reduce(function (a, p) { return a + p.qty * p.entry; }, 0) <= 9800.01); assert.ok(T.st.cash >= 0); assert.ok(T.notes.length > 0);
+});
+// ---------- Operaciones propias de Claude en FTMO (demo/ftmo.json) ----------
+const orden = function (x) { return Object.assign({ id: "f-1", at: new Date(N).toISOString(), action: "open", symbol: "NVDA", asset: "accion", side: "long", stop: 96, target: 110, why: "Qué vi: algo concreto de hoy" }, x); };
+test("propias: abre una sola vez con su stop y objetivo, convive con las copiadas, y cierra o ajusta por orden", async function () {
+  const A = L.fresh(N - 1000, "claude", "ftmo"); ordenes = [orden()]; await sigue(A, N, 100, [pos()]); await sigue(A, N + 60000, 100, [pos()]);
+  assert.deepEqual(L.view(A, N).positions.map(function (p) { return p.from; }).sort(), ["cartera", "propia"]);
+  const p = A.st.positions.find(function (x) { return x.oid; }); assert.ok(p.riskUsd > 99 && p.riskUsd <= 100.01);
+  ordenes.push(orden({ id: "f-2", action: "adjust", position: p.id, stop: 90 })); await sigue(A, N + 120000, 100, [pos()]); assert.equal(p.stop, 96); // no se aleja
+  ordenes.push(orden({ id: "f-3", action: "adjust", position: p.id, stop: 99 })); await sigue(A, N + 180000, 101, [pos()]); assert.equal(p.stop, 99);
+  ordenes.push(orden({ id: "f-4", action: "close", position: "f-1" })); await sigue(A, N + 240000, 101, [pos()]); assert.equal(A.st.positions.length, 1);
+  await sigue(A, N + 300000, 101, null); assert.equal(A.st.positions.length, 1); // sin leer la Cartera, lo copiado sigue
+  ordenes = null;
+});
+test("propias: al objetivo cierra; de noche no abre ni cierra acciones; lo inválido y lo vencido se rechaza", async function () {
+  let A = L.fresh(N - 1000, "claude", "ftmo"); ordenes = [orden()]; await sigue(A, N, 100, []); await sigue(A, N + 60000, 110, []); assert.equal(A.st.closed[0].reason, "objetivo");
+  A = L.fresh(N - 1000, "claude", "ftmo"); ordenes = [orden({ id: "a", stop: null }), orden({ id: "b", stop: 103 }), orden({ id: "c", riesgo: 3 }), orden({ id: "d", why: "" })]; await sigue(A, N, 100, []); assert.equal(A.st.positions.length, 0); assert.equal(A.notes.length, 4);
+  const night = Date.parse("2027-01-05T23:00:00Z"); A = L.fresh(N - 1000, "claude", "ftmo"); ordenes = [orden({ at: new Date(night).toISOString() })];
+  await sigue(A, night, 100, []); assert.equal(A.st.positions.length, 0); assert.deepEqual(L.view(A, night).wait, ["NVDA"]);
+  await sigue(A, Date.parse("2027-01-06T14:31:00Z"), 100, []); assert.equal(A.st.positions.length, 1);
+  ordenes.push(orden({ id: "z", at: "2027-01-06T23:00:00Z", action: "close", position: "NVDA" })); await sigue(A, Date.parse("2027-01-06T23:01:00Z"), 100, []); assert.equal(A.st.positions.length, 1);
+  await sigue(A, Date.parse("2027-01-07T14:31:00Z"), 100, []); assert.equal(A.st.positions.length, 0);
+  A = L.fresh(N - 1000, "claude", "ftmo"); ordenes = [orden()]; await sigue(A, N + 3 * DAY, 100, []); assert.equal(A.st.positions.length, 0); assert.ok(/venció/.test(A.notes[0].text));
+  ordenes = null;
 });

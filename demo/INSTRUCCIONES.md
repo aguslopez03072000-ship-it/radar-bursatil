@@ -207,3 +207,7 @@ Son dos carteras aparte, con sus propias reglas en `demo/RETOS.md` y sus órdene
 Agus pidió sumar carteras de prueba para ver a cuál le va mejor. Las maneja el servidor con reglas fijas (`api/_carteras.js`): Tendencia, Reportes y Nasdaq quieto. No tienen órdenes en `demo/orders.json` y no se copian en BingX: la única que se copia, en la demo y en la real, es esta. No las operes ni les cambies las reglas.
 
 En el estudio de los domingos mirá `/api/demo?cartera=comparar` (todas desde el mismo día) y el detalle con `?cartera=tendencia` o `?cartera=reportes`. Si una le gana a esta, buscá por qué y anotalo, pero no saques conclusiones con menos de 60 días y unas 30 operaciones cerradas en cada una.
+
+## Tu examen de FTMO (Agus, 30/12/2026)
+
+Otra cuenta ficticia aparte, con sus reglas en `demo/FTMO.md` y sus órdenes en `demo/ftmo.json`. Copia sola lo que abrís acá y suma tus ideas propias. Se mira al final de cada revisión, después de las pruebas. Las reglas de este archivo no corren allá, y nada de lo que pase allá justifica una operación acá.
