@@ -9,7 +9,6 @@ const store = require("./_store");
 const signals = require("./_signals");
 const futures = require("./_futures");
 const journal = require("./_journal");
-const calc = require("./_calc");
 const positions = require("./_positions");
 const learn = require("./_learn");
 const demo = require("./_demo");
@@ -19,16 +18,12 @@ const real = require("./_real");
 const candado = require("./_candado");
 
 const SETTINGS = "radar:settings", LEVELS = "radar:levels";
-const DEFAULTS = { learn: true, filter: false, muteUntil: 0, capital: null, marginPct: 10, lev: 5, fee: 0.05 };
+const DEFAULTS = { learn: true, filter: false, muteUntil: 0, lev: 5 };
 const COMMANDS = [
   ["nivel", "Avisame cuando una acción pase un precio: /nivel TSLA 400"],
   ["niveles", "Ver tus niveles"],
   ["borrar", "Borrar un nivel: /borrar 2 o /borrar TSLA"],
-  ["calc", "Calcular una posición: /calc TSLA 364,18 (o /calc TSLA 364,18 corto)"],
-  ["capital", "Tu capital en BingX: /capital 1000"],
-  ["margen", "Margen por operación en % de tu capital: /margen 10"],
-  ["apalancamiento", "Apalancamiento para los cálculos: /apalancamiento 5"],
-  ["comision", "Comisión por lado en %: /comision 0,05"],
+  ["apalancamiento", "Apalancamiento con el que se miden las rupturas: /apalancamiento 5"],
   ["posiciones", "Tus posiciones abiertas en BingX"],
   ["sec", "Tu nombre y email para la SEC: /sec Agus Lopez tu@email.com"],
   ["filtro", "Recibir solo las rupturas sin historial en contra (activar o desactivar)"],
@@ -71,17 +66,6 @@ async function priceOf(ticker) {
   return bx ? { price: bx.price, currency: "USD", name: ticker } : null;
 }
 
-// Cuánto se mueve la acción en un día normal: promedio de (máximo − mínimo) / cierre de las últimas 14 ruedas.
-async function dailyMove(ticker) {
-  try {
-    const s = await signals.yahooChart(ticker, "1mo", "1d");
-    const r = [];
-    for (let i = 0; i < s.t.length; i++) if (s.h[i] > 0 && s.l[i] > 0 && s.c[i] > 0) r.push((s.h[i] - s.l[i]) / s.c[i] * 100);
-    const last = r.slice(-14);
-    return last.length >= 5 ? last.reduce(function (a, b) { return a + b; }, 0) / last.length : null;
-  } catch (e) { return null; }
-}
-
 async function botLevels() {
   const h = await store.hgetall(LEVELS);
   return Object.keys(h).sort().map(function (k) { return Object.assign({ id: k }, store.parse(h[k]) || {}); });
@@ -103,7 +87,7 @@ async function command(text, site) {
   const parts = text.trim().split(/\s+/);
   const cmd = parts[0].replace(/^\//, "").replace(/@.*$/, "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
   const args = parts.slice(1);
-  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "capital", "margen", "riesgo", "apalancamiento", "comision", "filtro", "silencio", "diario", "calc", "aprendizaje", "enlace", "demo", "rupturas", "pregunta", "preguntas", "bingxreal", "frenar", "reanudar", "freno", "cerrarreal"];
+  const needs = ["clave", "sec", "nivel", "niveles", "borrar", "apalancamiento", "filtro", "silencio", "diario", "aprendizaje", "enlace", "demo", "rupturas", "pregunta", "preguntas", "bingxreal", "frenar", "reanudar", "freno", "cerrarreal"];
   if (needs.indexOf(cmd) !== -1 && !store.enabled()) return { text: NEED_STORE };
 
   if (cmd === "start" || cmd === "ayuda" || cmd === "help") return { text: HELP };
@@ -168,45 +152,12 @@ async function command(text, site) {
     return { text: esc(positions.describe(await positions.snapshot())) };
   }
 
-  if (cmd === "comision" && /^auto/i.test(args[0] || "")) {
-    if (!positions.enabled()) return { text: "Para traer tu comisión de BingX necesito la clave de solo lectura (BINGX_API_KEY y BINGX_API_SECRET): se carga corriendo de nuevo el instalador en tu servidor." };
-    const f = await positions.takerFee();
-    if (!(f >= 0)) return { text: "BingX no me dio la comisión. Cargala a mano: /comision 0,05" };
-    await saveSettings({ fee: f * 100 });
-    return { text: "Tu comisión en BingX (taker) es " + n2(f * 100, 3) + "% por lado. La guardé para los cálculos." };
-  }
-
-  if (cmd === "riesgo") return { text: "Como operás sin stop loss, ahora el cálculo va por margen: cuánto de tu capital ponés en cada operación. Usá /margen, por ejemplo /margen 10 (10% de tu capital por operación)." };
-
-  if (cmd === "capital" || cmd === "margen" || cmd === "apalancamiento" || cmd === "comision") {
+  // Lo usan las rupturas: cuáles son "las mejores" y a qué distancia queda la liquidación en su historial.
+  if (cmd === "apalancamiento") {
     const v = num(args[0]);
-    const key = { capital: "capital", margen: "marginPct", apalancamiento: "lev", comision: "fee" }[cmd];
-    const lim = { capital: [1, 1e9], marginPct: [0.5, 100], lev: [1, 200], fee: [0, 1] }[key];
-    if (!(v >= lim[0] && v <= lim[1])) {
-      const s = await settings();
-      const now = "Valor actual: " + (s[key] == null ? "sin cargar" : n2(s[key])) + ". ";
-      const ex = { capital: "1000", marginPct: "10", lev: "5", fee: "0,05" }[key];
-      if (args[0]) return { text: now + "Tiene que estar entre " + n2(lim[0], lim[0] % 1 ? 2 : 0) + " y " + n2(lim[1], 0) + ". Ejemplo: /" + cmd + " " + ex };
-      return { text: now + "Para cambiarlo: /" + cmd + " " + ex };
-    }
-    const patch = {}; patch[key] = v;
-    await saveSettings(patch);
-    return { text: "Guardado: " + { capital: "capital US$" + n2(v), marginPct: "margen " + n2(v, v % 1 ? 1 : 0) + "% de tu capital por operación", lev: "apalancamiento x" + n2(v, 0), fee: "comisión " + n2(v) + "% por lado" }[key] + "." + (key === "lev" && v >= 20 ? " Ojo: con x" + n2(v, 0) + " un movimiento de " + n2(100 / v, 1) + "% en contra te liquida." : "") };
-  }
-
-  if (cmd === "calc") {
-    const t = (args[0] || "").toUpperCase();
-    const hasT = /^[A-Z][A-Z0-9.\-]{0,9}$/.test(t);
-    const rest = args.slice(hasT ? 1 : 0);
-    const short = rest.some(function (a) { return /^(corto|short|c)$/i.test(a); });
-    let entry = num(rest.filter(function (a) { return !/^(corto|short|largo|long|c|l)$/i.test(a); })[0]);
-    let daily = null;
-    if (hasT) daily = await dailyMove(t);
-    if (!(entry > 0) && hasT) { const p0 = await priceOf(t); entry = p0 ? p0.price : NaN; }
-    if (!(entry > 0)) return { text: "Así: /calc TSLA 364,18 (largo) o /calc TSLA 364,18 corto. Si no ponés precio, uso el actual." };
-    const s = await settings();
-    const r = calc.size({ ticker: hasT ? t : null, entry: entry, long: !short, capital: s.capital, marginPct: s.marginPct, lev: s.lev, fee: s.fee, dailyMovePct: daily });
-    return { text: esc(r.text) };
+    if (!(v >= 1 && v <= 200)) return { text: "Valor actual: x" + n2((await settings()).lev, 0) + ". " + (args[0] ? "Tiene que estar entre 1 y 200. Ejemplo" : "Para cambiarlo") + ": /apalancamiento 5" };
+    await saveSettings({ lev: v });
+    return { text: "Guardado: apalancamiento x" + n2(v, 0) + "." + (v >= 20 ? " Ojo: con x" + n2(v, 0) + " un movimiento de " + n2(100 / v, 1) + "% en contra te liquida." : "") };
   }
 
   if (cmd === "filtro") {
@@ -403,7 +354,7 @@ async function command(text, site) {
       lines.push("Aprendizaje: " + (s.learn !== false ? "activado" : "desactivado") + (ls ? " (" + (ls.orbN || 0) + " rupturas y " + (ls.setN || 0) + " setups evaluados" + (nLose ? "; " + nLose + (nLose === 1 ? " tipo que viene perdiendo" : " tipos que vienen perdiendo") : "") + ")" : " (todavía sin datos)") + ". Detalle: /aprendizaje.");
       lines.push(s.muteUntil > Date.now() ? "Avisos en silencio hasta " + fmtAR(s.muteUntil) + "." : "Avisos activos.");
       lines.push("Niveles cargados desde Telegram: " + lv.length + ".");
-      lines.push("Calculadora: capital " + (s.capital ? "US$" + n2(s.capital) : "sin cargar (/capital)") + ", margen " + n2(s.marginPct, s.marginPct % 1 ? 1 : 0) + "% por operación, x" + n2(s.lev, 0) + ", comisión " + n2(s.fee) + "%, margen aislado.");
+      lines.push("Apalancamiento para medir las rupturas: x" + n2(s.lev, 0) + " (/apalancamiento para cambiarlo).");
     }
     return { text: lines.join("\n") };
   }
@@ -414,12 +365,7 @@ async function command(text, site) {
 async function callback(data) {
   const p = String(data || "").split("|");
   if (!store.enabled()) return { text: NEED_STORE };
-  if (p[0] === "c") {
-    const s = await settings();
-    const daily = await dailyMove(p[1]);
-    const r = calc.size({ ticker: p[1], entry: +p[3], long: p[2] !== "S", capital: s.capital, marginPct: s.marginPct, lev: s.lev, fee: s.fee, dailyMovePct: daily });
-    return { text: esc(r.text), toast: r.ok ? "Calculado" : "Falta un dato" };
-  }
+  if (p[0] === "c") return { text: "La calculadora ya no está en el bot.", toast: "Ya no está" }; // botones de avisos viejos
   if (p[0] === "n") {
     const dir = p[2] === "a" ? "above" : "below", lv = +p[3];
     await addLevel(p[1], dir, lv, "objetivo de la ruptura");

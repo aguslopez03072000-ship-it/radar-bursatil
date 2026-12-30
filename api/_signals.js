@@ -961,13 +961,8 @@ async function run(opts) {
     const out1 = function (x) { return x.off || (filter && x.mark === "mala") || x.muted; };
     const send = fresh.filter(function (x) { return !out1(x); });
     const skipped = fresh.filter(out1);
-    // Botones: calcular la posición y dejar un aviso en el objetivo (llegan a /api/telegram).
-    // Botón para calcular la posición con tu margen y apalancamiento (llega a /api/telegram).
-    const buttons = send.slice(0, 4).map(function (x) {
-      return [{ text: "🧮 Calcular " + x.ticker + (x.sig.dir === "largo" ? " (largo)" : " (corto)"), callback_data: ("c|" + x.ticker + "|" + (x.sig.dir === "largo" ? "L" : "S") + "|" + String(Math.round(x.sig.price * 100) / 100)).slice(0, 64) }];
-    });
     const lev = opts.settings && opts.settings.lev;
-    if (send.length) out.messages.push(Object.assign(orbMessage(send, lev), { keys: send.map(function (x) { return x.key; }), ttl: 24 * 3600000, high: true, buttons: buttons, records: send.map(function (x) { return journalRecord(x, now.date, true); }) }));
+    if (send.length) out.messages.push(Object.assign(orbMessage(send, lev), { keys: send.map(function (x) { return x.key; }), ttl: 24 * 3600000, high: true, records: send.map(function (x) { return journalRecord(x, now.date, true); }) }));
     if (skipped.length) out.journalOnly = { keys: skipped.map(function (x) { return x.key; }), ttl: 24 * 3600000, records: skipped.map(function (x) { return journalRecord(x, now.date, false); }) };
   }
   if (out.levels) {

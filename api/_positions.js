@@ -139,10 +139,4 @@ function describe(list) {
   }).join("\n\n");
 }
 
-async function takerFee() {
-  const d = await signedGet("/openApi/swap/v2/user/commissionRate");
-  const c = (d && d.commission) || d || {};
-  return parseFloat(c.takerCommissionRate);
-}
-
-module.exports = { enabled: enabled, snapshot: snapshot, check: check, describe: describe, takerFee: takerFee, tickerOf: tickerOf, _test: { parseBig: parseBig } };
+module.exports = { enabled: enabled, snapshot: snapshot, check: check, describe: describe, tickerOf: tickerOf, _test: { parseBig: parseBig } };
