@@ -2,8 +2,8 @@
 // una, el examen de Propr y el de FTMO. Cuando una aprueba o queda eliminada, se anota y empieza otro examen, pagando otra
 // entrada (ficticia). Así se ve cuál aprueba más veces y cuánto gasta. Empieza con "_": no es ruta.
 //
-// Usa el motor de _fondeo.js (límites, etapas, freno, cuentas) y sus mismas reglas de aislamiento: no lee ni toca la Cartera de
-// Claude, BingX demo ni real, ni los dos exámenes de la pestaña; no manda nada a Telegram. Memoria propia: radar:fondeo:liga:*.
+// Usa el motor de _fondeo.js (límites, etapas, freno, cuentas) y sus mismas reglas de aislamiento: no toca la Cartera de Claude
+// (solo la cuenta "claude" mira lo que abre, para copiarlo), BingX demo ni real, ni los dos exámenes de la pestaña; no manda nada a Telegram. Memoria propia: radar:fondeo:liga:*.
 //
 // Para no sumar pedidos a BingX (lo usa la cuenta real desde el mismo servidor) valúa con el listado de precios que ya se baja
 // cada minuto. Por eso el stop se mira contra ese precio y no contra la mecha, y el financiamiento es el estimado del estudio.
@@ -14,6 +14,7 @@ const store = require("./_store");
 const demo = require("./_demo");
 const S = require("./_signals");
 const calc = require("./_calc");
+const balances = require("./_balances");
 const B = require("./_fondeo").base;
 const C = demo.core;
 
@@ -21,9 +22,14 @@ const STRATS = {
   tendencia: { name: "Tendencia", stop: 4, trail: true, hold: 0 },
   fuertes: { name: "Las 5 más fuertes", stop: 4, trail: false, hold: 0 },
   ruptura: { name: "Ruptura de 20 ruedas", stop: 2.5, trail: true, hold: 0 },
-  azar: { name: "Compra al azar", stop: 2.5, trail: false, hold: 10 }
+  azar: { name: "Compra al azar", stop: 2.5, trail: false, hold: 10 },
+  // Pedido de Agus del 30/12/2026: sigue las decisiones de la Cartera de Claude con los límites de FTMO. No decide nada: copia, en
+  // un solo sentido, lo que rapid.js le pasa en o.claude. No toca la Cartera, y no gasta plan.
+  claude: { name: "Cartera de Claude", only: "ftmo", follow: true }
 };
 const IDS = Object.keys(STRATS), EXAMS = Object.keys(B.EXAMS);
+const ACCOUNTS = []; EXAMS.forEach(function (e) { IDS.forEach(function (s) { if (!STRATS[s].only || STRATS[s].only === e) ACCOUNTS.push([s, e]); }); });
+const SHARE = 0.35, NO_STOP = 0.10, NOTES = 20;
 const KEY = "radar:fondeo:liga", FUND_DAY = 0.0002, BUY_ODDS = 0.07, SELL_ODDS = 0.25;
 const SAVE_EVERY = 5 * 60000, HIST_EVERY = 2 * 3600000, HIST_MAX = 1500, SHOW = 25;
 
@@ -102,19 +108,20 @@ function value(st, nowMs, maps) {
     p.margin -= pay; p.funding = (p.funding || 0) + pay; p.fundT = nowMs;
     if (!m || !(m.price > 0) || old) return;
     p.last = m.price; p.lastAt = at;
-    if (p.margin <= 0 || p.last <= p.liq) C.closePos(st, p, 1, p.liq, nowMs, "liquidación", "");
-    else if (p.last <= p.stop) C.closePos(st, p, 1, p.last, nowMs, "stop", "");
+    const d = p.side === "short" ? -1 : 1;
+    if (p.margin <= 0 || (p.liq > 0 && (p.last - p.liq) * d <= 0)) C.closePos(st, p, 1, p.liq, nowMs, "liquidación", "");
+    else if ((p.last - p.stop) * d <= 0) C.closePos(st, p, 1, p.last, nowMs, "stop", "");
   });
 }
 function open(st, x, pf, nowMs, cfg) {
   const E = B.EXAMS[st.exam || "propr"], eq = C.equity(st), gross = st.positions.reduce(function (a, p) { return a + p.qty * (p.last || p.entry); }, 0);
-  const risk = B.riskUsd(st), notional = Math.min(risk / x.stop, eq * E.lev * 0.98 - gross), margin = notional / E.lev, fee = notional * C.FEE.futuros;
+  const risk = B.riskUsd(st), notional = Math.min(risk / x.stop, eq * E.lev * 0.98 - gross, x.max || Infinity), short = x.side === "short", margin = notional / E.lev, fee = notional * C.FEE.futuros;
   if (!(notional > eq * 0.005) || margin + fee > st.cash) return false;
   st.cash -= margin + fee;
   st.positions.push({
-    id: "f" + (++st.seq) + "-" + x.t, market: "futuros", side: "long", symbol: x.t, name: pf.name, asset: B.CRYPTO[x.t] ? "cripto" : "accion", perp: pf.symbol, perpKey: pf.key, lev: E.lev,
-    qty: notional / pf.price, entry: pf.price, entryFee: fee, openedAt: nowMs, last: pf.price, lastAt: nowMs, stop: pf.price * (1 - x.stop), target: null, why: x.why, sources: [], dist: x.stop, best: pf.price,
-    risk: null, tipo: cfg.name, sector: B.GROUP[x.t], margin: margin, margin0: margin, funding: 0, fundT: nowMs, liq: calc.liqPrice(pf.price, E.lev, true), riskUsd: r2(notional * x.stop)
+    id: "f" + (++st.seq) + "-" + x.t, market: "futuros", side: short ? "short" : "long", symbol: x.t, name: pf.name, asset: x.asset || (B.CRYPTO[x.t] ? "cripto" : "accion"), perp: pf.symbol, perpKey: pf.key, lev: E.lev,
+    qty: notional / pf.price, entry: pf.price, entryFee: fee, openedAt: nowMs, last: pf.price, lastAt: nowMs, stop: pf.price * (1 - (short ? -1 : 1) * x.stop), target: null, why: x.why, sources: [], dist: x.stop, best: pf.price,
+    risk: null, tipo: cfg.name, sector: B.GROUP[x.t] || null, margin: margin, margin0: margin, funding: 0, fundT: nowMs, liq: calc.liqPrice(pf.price, E.lev, !short), riskUsd: r2(notional * x.stop)
   });
   const ph = st.phases[st.phases.length - 1], d = B.dayOf(E, nowMs);
   if (E.minDays) { ph.openDays = ph.openDays || []; if (ph.openDays.indexOf(d) < 0) ph.openDays.push(d); }
@@ -145,6 +152,42 @@ async function purchase(A, buy, nowMs, perp) {
     open(st, x, pf, nowMs, cfg);
   }
 }
+// ---------- La cuenta que sigue a la Cartera de Claude ----------
+// cart: { equity, positions } de la Cartera, o null si no se pudo leer (ahí no se hace nada: no es lo mismo que "sin posiciones").
+//   - Copia solo lo abierto desde que arrancó la cuenta, en la misma proporción, con tope de 1% de riesgo y 35% por posición.
+//   - Las acciones las abre cuando FTMO lo permite: si Claude compró cerca del cierre, espera a la rueda siguiente.
+//   - Siempre lleva stop. Después sigue sus cambios de stop, sus ventas parciales y sus cierres.
+function note(A, nowMs, sym, text) { A.notes = A.notes || []; A.notes.unshift({ at: nowMs, symbol: sym, text: text }); A.notes.length = Math.min(A.notes.length, NOTES); }
+async function follow(A, cart, nowMs, o) {
+  if (!cart || !(cart.equity > 0) || !Array.isArray(cart.positions)) return;
+  const st = A.st, by = {}, E = B.EXAMS[A.exam], seen = A.seen = A.seen || {}, wait = A.wait = A.wait || {};
+  cart.positions.forEach(function (P) { if (P.market === "futuros") by[P.id] = P; });
+  st.positions.slice().forEach(function (p) {
+    const P = by[p.cid];
+    if (!P) { B.closeOne(st, p, nowMs, "La Cartera de Claude la cerró."); return; }
+    if (P.stop !== p.cstop) { p.cstop = P.stop; if (P.stop > 0) p.stop = p.side === "short" ? Math.min(P.stop, p.stop0) : Math.max(P.stop, p.stop0); }
+    if (P.qty < p.cqty * 0.999) C.closePos(st, p, 1 - P.qty / p.cqty, p.last || p.entry, nowMs, "orden", "La Cartera de Claude vendió una parte.");
+    p.cqty = P.qty;
+  });
+  Object.keys(by).forEach(function (id) { if (!seen[id] && !wait[id] && by[id].openedAt >= A.created) wait[id] = { at: nowMs, symbol: by[id].symbol, side: by[id].side }; });
+  Object.keys(seen).forEach(function (id) { if (!by[id]) delete seen[id]; });
+  const today = S.ny(nowMs).date, drop = function (id, text) { note(A, nowMs, wait[id].symbol, text); delete wait[id]; seen[id] = 1; };
+  for (const id of Object.keys(wait)) {
+    const P = by[id], short = P && P.side === "short", d = short ? -1 : 1;
+    if (!P) { note(A, nowMs, wait[id].symbol, "La Cartera de Claude la cerró antes de que FTMO dejara abrirla."); delete wait[id]; continue; }
+    if (P.asset !== "cripto" && !B.allowed(nowMs)) continue;
+    if (B.touchDay(st, nowMs).braked) { drop(id, "El freno del día estaba puesto."); continue; }
+    if (P.asset !== "cripto" && (await (o.near || balances.near)(today)).near[String(P.symbol).toUpperCase()]) { drop(id, "Tiene balance hoy o en la próxima rueda, y FTMO no deja abrir así."); continue; }
+    const m = o.maps.bingx[P.perpKey]; if (!m || !(m.price > 0)) { if (nowMs - wait[id].at > 5 * 86400000) drop(id, "No tuve precio."); continue; }
+    if ((P.stop > 0 && (m.price - P.stop) * d <= 0) || (P.target > 0 && (P.target - m.price) * d <= 0)) { drop(id, "El precio ya había pasado el stop o el objetivo."); continue; }
+    const dist = Math.max(0.005, P.stop > 0 ? Math.abs(m.price - P.stop) / m.price : NO_STOP), eq = C.equity(st);
+    const known = B.LIST.indexOf(P.symbol) >= 0 && E.without.indexOf(P.symbol) < 0;
+    const ok = open(st, { t: P.symbol, side: P.side, asset: P.asset, stop: dist, max: eq * Math.min(SHARE, P.qty * (P.last || P.entry) / cart.equity), why: P.why + (known ? "" : "\nOjo: no confirmé que FTMO tenga este activo.") }, { key: P.perpKey, symbol: P.perp, name: P.name, price: m.price }, nowMs, STRATS.claude);
+    if (!ok) { drop(id, "No quedaba lugar en la cuenta: no se apalanca."); continue; }
+    const p = st.positions[st.positions.length - 1]; p.cid = id; p.cqty = P.qty; p.cstop = P.stop; p.stop0 = p.stop;
+    seen[id] = 1; delete wait[id];
+  }
+}
 // Si el examen terminó (aprobado o eliminado), se archiva y arranca otro con una entrada nueva.
 function roll(A, nowMs, bag) {
   const st = A.st, won = st.stage === "fondeada";
@@ -163,7 +206,7 @@ function renew(A, nowMs) {
   if (!A.tries.length && !A.st.seq) return fresh(nowMs, A.strat, A.exam);
   A.st = B.renew(A.st, E, nowMs); return A;
 }
-function sign(A) { const s = A.st, d = Object.keys(s.days); return [A.tries.length, s.events.length, s.positions.length, s.count || 0, s.phases.length, A.decided, d.length, A.queue ? A.queue.date : "", A.st.rev].join("|"); }
+function sign(A) { const s = A.st, d = Object.keys(s.days); return [A.tries.length, s.events.length, s.positions.length, s.count || 0, s.phases.length, A.decided, d.length, A.queue ? A.queue.date : "", Object.keys(A.wait || {}).join(), (A.notes || []).length ? A.notes[0].at : "", A.st.rev].join("|"); }
 // closed: lo que se cerró en este paso, para el registro completo. El estado guarda solo las últimas.
 function collect(A) {
   const st = A.st, nc = st.newClosed || []; delete st.newClosed;
@@ -176,11 +219,12 @@ async function tick(A, o, get) {
   let log = [];
   const settle = function () { const nc = collect(A); log = log.concat(nc); const had = A.st.closed.slice(0, SHOW); return roll(A, nowMs, had); };
   B.touchDay(A.st, nowMs); value(A.st, nowMs, o.maps); B.check(A.st, nowMs);
-  if (A.queue) {
+  if (STRATS[A.strat].follow) { if (!A.st.finished && A.st.stage !== "fondeada") { await follow(A, o.claude, nowMs, o); B.check(A.st, nowMs); } settle(); }
+  else if (A.queue) {
     const d = await B.due(A.queue, nowMs, o.near);
     if (d) { A.queue = null; if (!B.touchDay(A.st, nowMs).braked) await purchase(A, d.items, nowMs, o.perp); }
   }
-  if (!settle()) {
+  if (!STRATS[A.strat].follow && !settle()) {
     const now = S.ny(nowMs), left = S.isTradingDay(now.date) ? S.closeMin(now.date) - now.mins : -1;
     if (A.decided !== now.date && left <= B.WINDOW && left >= B.LAST) {
       const F = await get(now.date);
@@ -199,7 +243,7 @@ async function tick(A, o, get) {
 async function step(o) {
   const errors = [];
   if (!store.enabled() || !o.maps || !o.maps.bingx) return { errors: errors };
-  const list = []; IDS.forEach(function (s) { EXAMS.forEach(function (e) { list.push([s, e]); }); });
+  const list = ACCOUNTS;
   const docs = await store.pipeline(list.map(function (x) { return ["GET", keyOf(x[0], x[1])]; }));
   const perps = {}, ops = [];
   const perp = function (t) { return perps[t] = perps[t] || C.perpFor(t, B.CRYPTO[t] ? "cripto" : "accion", o.maps); };
@@ -207,7 +251,7 @@ async function step(o) {
   for (let i = 0; i < list.length; i++) {
     const s = list[i][0], e = list[i][1];
     try {
-      const A = renew(store.parse(docs[i]) || fresh(o.nowMs, s, e), o.nowMs), r = await tick(A, { nowMs: o.nowMs, maps: o.maps, perp: perp }, get);
+      const A = renew(store.parse(docs[i]) || fresh(o.nowMs, s, e), o.nowMs), r = await tick(A, { nowMs: o.nowMs, maps: o.maps, perp: perp, claude: o.claude }, get);
       r.errors.forEach(function (x) { errors.push(STRATS[s].name + " en " + B.EXAMS[e].name + ": " + x); });
       if (r.log.length) { const h = ["HSET", keyOf(s, e) + ":closed"]; r.log.forEach(function (c) { h.push(c.id, JSON.stringify(c)); }); ops.push(h); }
       if (r.changed || o.nowMs - A.savedAt >= SAVE_EVERY) { A.savedAt = o.nowMs; ops.push(["SET", keyOf(s, e), JSON.stringify(A)]); }
@@ -220,22 +264,23 @@ async function step(o) {
 // ---------- Para la página ----------
 function view(A, nowMs) {
   const st = A.st, E = B.EXAMS[A.exam], eq = C.equity(st), kind = st.stage, day = st.days[B.dayOf(E, nowMs)];
-  const op = function (c) { return { exam: c.exam, symbol: c.symbol, entry: c.entry, exit: c.exit, pnl: c.pnl, openedAt: c.openedAt, closedAt: c.closedAt, reason: c.reason, why: c.whyClose }; };
+  const op = function (c) { return { exam: c.exam, symbol: c.symbol, side: c.side, entry: c.entry, exit: c.exit, pnl: c.pnl, openedAt: c.openedAt, closedAt: c.closedAt, reason: c.reason, why: c.whyClose }; };
   return {
     strat: A.strat, name: STRATS[A.strat].name, exam: A.exam, created: A.created, updated: A.savedAt, fees: A.fees, total: r2(total(A)),
     passed: A.tries.filter(function (t) { return t.result === "aprobado"; }).length, lost: A.tries.filter(function (t) { return t.result === "eliminada"; }).length, tries: A.tries.slice(-40),
     trades: A.tries.reduce(function (a, t) { return a + t.trades; }, 0) + (st.count || 0), wins: A.tries.reduce(function (a, t) { return a + t.wins; }, 0) + (st.wins || 0),
     now: { from: st.created, stage: kind, equity: r2(eq), goal: B.goalOf(E, kind), floor: B.floorOf(E), size: E.size, dayPnl: day ? r2(eq - day.start - day.reset) : 0, idle: B.idle(st, nowMs) },
-    positions: st.positions.map(function (p) { const px = p.last || p.entry; return { symbol: p.symbol, name: p.name, entry: p.entry, price: px, stop: p.stop, notional: r2(p.qty * px), pnl: r2(p.qty * (px - p.entry) - p.entryFee - (p.funding || 0)), openedAt: p.openedAt, why: p.why }; }),
+    positions: st.positions.map(function (p) { const px = p.last || p.entry; return { symbol: p.symbol, side: p.side, name: p.name, entry: p.entry, price: px, stop: p.stop, notional: r2(p.qty * px), pnl: r2(p.qty * (px - p.entry) * (p.side === "short" ? -1 : 1) - p.entryFee - (p.funding || 0)), openedAt: p.openedAt, why: p.why }; }),
+    wait: Object.keys(A.wait || {}).map(function (k) { return A.wait[k].symbol; }), notes: A.notes || [],
     queue: A.queue ? A.queue.items.map(function (x) { return x.t; }) : [],
     closed: st.closed.concat(A.old || []).slice(0, SHOW).map(op), hist: A.hist.concat([{ t: A.savedAt || nowMs, v: r2(total(A)) }])
   };
 }
 async function getView(nowMs) {
   if (!store.enabled()) return { ok: false, started: false };
-  const list = []; EXAMS.forEach(function (e) { IDS.forEach(function (s) { list.push(keyOf(s, e)); }); });
+  const list = ACCOUNTS.map(function (x) { return keyOf(x[0], x[1]); });
   const docs = (await store.pipeline(list.map(function (k) { return ["GET", k]; }))).map(store.parse).filter(Boolean);
   return { ok: true, started: docs.length === list.length, risk: { propr: B.EXAMS.propr.risk, ftmo: B.EXAMS.ftmo.risk }, accounts: docs.map(function (A) { return view(A, nowMs); }) };
 }
 
-module.exports = { step: step, getView: getView, _test: { STRATS: STRATS, facts: facts, signals: signals, fresh: fresh, tick: tick, decide: decide, value: value, total: total, view: view, roll: roll, renew: renew } };
+module.exports = { step: step, getView: getView, _test: { STRATS: STRATS, facts: facts, signals: signals, fresh: fresh, tick: tick, decide: decide, value: value, total: total, view: view, roll: roll, renew: renew, follow: follow, ACCOUNTS: ACCOUNTS } };

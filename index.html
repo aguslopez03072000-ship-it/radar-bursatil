@@ -3069,6 +3069,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     fuertes: ["var(--accent)", "Compra las cinco que más subieron en tres meses. Cambia la lista solo al empezar cada mes.", { propr: [33, 5], ftmo: [29, 3] }],
     tendencia: ["var(--up)", "Compra lo que viene en suba larga y lo deja correr, con un stop que lo va siguiendo.", { propr: [30, 1], ftmo: [24, 0] }],
     azar: ["var(--muted)", "Compra y vende por sorteo. Es el control: si una estrategia no le gana, no sirve.", { propr: [25, 1], ftmo: [10, 0] }],
+    claude: ["#8b5cf6", "Sigue las decisiones de la Cartera de Claude, con los límites de FTMO: copia lo que abre desde el 30/12/2026, y cierra cuando ella cierra.", null],
     actual: ["var(--down)", "La de las pestañas Propr 5K y FTMO 10K: compra bajas cortas dentro de una suba, con menos riesgo que las otras.", { propr: [7, 0], ftmo: [4, 0] }] };
   function lgRows(L) {
     var D = FO.d[LG.ex], S = foPctSeries(D), wins = function (l) { return l.filter(function (c) { return c.pnl > 0; }).length; };
@@ -3094,10 +3095,12 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     put("Cerradas", a.trades ? a.trades + ", " + nf(0).format(a.wins / a.trades * 100) + "% ganadas" : "Ninguna"); put("Entradas", a.fees + " de " + D.exam.fee); if (n.idle) put("Días sin operar", n.idle.days + " de " + n.idle.max); b.appendChild(dl);
     b.appendChild(el("div", "subhead", "Abiertas (" + a.positions.length + ")"));
     if (!a.positions.length) b.appendChild(el("p", "dm-note", a.id === "fuertes" ? "Elige qué comprar solo en la primera rueda de cada mes." : "Nada abierto ahora."));
+    if (a.wait && a.wait.length) b.appendChild(el("p", "dm-note", "Espera el horario permitido por FTMO para copiar: " + a.wait.join(", ") + "."));
     if (a.queue && a.queue.length) b.appendChild(el("p", "dm-note", "Para comprar en la próxima rueda, si hay lugar: " + a.queue.join(", ") + "."));
-    a.positions.forEach(function (p) { lgLine(b, p.symbol, dmUsd(p.pnl, true), dmCls(p.pnl), "Entró a " + dmPx(p.entry) + " el " + dmDate(p.openedAt, true) + ", ahora " + dmPx(p.price) + ", stop " + dmPx(p.stop) + ". " + ((dmParts(p.why)[0] || {}).s || "")); });
+    a.positions.forEach(function (p) { lgLine(b, p.symbol + (p.side === "short" ? ", corto" : ""), dmUsd(p.pnl, true), dmCls(p.pnl), "Entró a " + dmPx(p.entry) + " el " + dmDate(p.openedAt, true) + ", ahora " + dmPx(p.price) + ", stop " + dmPx(p.stop) + ". " + ((dmParts(p.why)[0] || {}).s || "")); });
     if (a.closed.length) b.appendChild(el("div", "subhead", "Últimas cerradas"));
-    a.closed.slice(0, 8).forEach(function (c) { lgLine(b, c.symbol, dmUsd(c.pnl, true), dmCls(c.pnl), "De " + dmPx(c.entry) + " a " + dmPx(c.exit) + ", " + dmDate(c.closedAt, true) + " · " + (c.reason === "stop" ? "Tocó el stop." : a.id === "actual" ? c.whyClose || "" : c.why || "")); });
+    a.closed.slice(0, 8).forEach(function (c) { lgLine(b, c.symbol + (c.side === "short" ? ", corto" : ""), dmUsd(c.pnl, true), dmCls(c.pnl), "De " + dmPx(c.entry) + " a " + dmPx(c.exit) + ", " + dmDate(c.closedAt, true) + " · " + (c.reason === "stop" ? "Tocó el stop." : a.id === "actual" ? c.whyClose || "" : c.why || "")); });
+    if (a.notes && a.notes.length) { b.appendChild(el("div", "subhead", "Lo que no copió")); a.notes.slice(0, 8).forEach(function (x) { lgLine(b, x.symbol, dmDate(x.at), "", x.text); }); }
     if (a.tries.length) b.appendChild(el("div", "subhead", "Exámenes terminados"));
     a.tries.slice().reverse().forEach(function (x) { var ok = x.result === "aprobado"; lgLine(b, "N.º " + x.n, ok ? "Aprobado" : "Eliminado", ok ? "good" : "bad", "Del " + dmDate(x.from) + " al " + dmDate(x.to) + ": " + foDays(x.from, x.to) + " y " + x.trades + (x.trades === 1 ? " operación." : " operaciones.") + (x.why ? " " + x.why : "")); });
     d.appendChild(b); return d;
@@ -3117,7 +3120,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   function foLiga(L) {
     var w = el("div", "fo-sec"), D = FO.d[LG.ex], A = lgRows(L), top = el("div", "fo-text"), done = A.reduce(function (n, a) { return n + a.passed + a.lost; }, 0);
     top.appendChild(el("h3", null, "¿Qué estrategia aprueba más veces?"));
-    top.appendChild(el("p", null, "Cuatro formas de operar rinden el mismo examen al mismo tiempo, con dinero ficticio. Cuando una aprueba o queda eliminada, se anota y empieza otro pagando una entrada nueva, también ficticia. " + (done ? done === 1 ? "Terminó 1 examen." : "Terminaron " + done + " exámenes." : "Todavía no terminó ninguno: puede llevar meses.") + " Hasta que haya muchos terminados, el orden de abajo puede ser suerte.")); w.appendChild(top);
+    top.appendChild(el("p", null, (LG.ex === "ftmo" ? "Cuatro formas de operar y una copia de la Cartera de Claude rinden" : "Cuatro formas de operar rinden") + " el mismo examen al mismo tiempo, con dinero ficticio. Cuando una aprueba o queda eliminada, se anota y empieza otro pagando una entrada nueva, también ficticia. " + (done ? done === 1 ? "Terminó 1 examen." : "Terminaron " + done + " exámenes." : "Todavía no terminó ninguno: puede llevar meses.") + " Hasta que haya muchos terminados, el orden de abajo puede ser suerte.")); w.appendChild(top);
     var sg = el("div", "fo-seg lg-seg"); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", "Examen");
     [["propr", "Propr 5K"], ["ftmo", "FTMO 10K"]].forEach(function (x) { var b = el("button", null, x[1]); b.type = "button"; b.setAttribute("data-k", "lg-" + x[0]); b.setAttribute("aria-pressed", LG.ex === x[0] ? "true" : "false"); b.addEventListener("click", function () { LG.ex = x[0]; renderFondeo(); }); sg.appendChild(b); }); w.appendChild(sg);
     var list = el("div", "lg-list"); A.forEach(function (a) { list.appendChild(lgCard(a, D)); }); w.appendChild(list);
@@ -3125,10 +3128,11 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     w.appendChild(lgChart(A));
     var tb = el("div", "dm-panel"), t = el("table", "fo-tab"), row = function (a, h) { var r = el("tr"); a.forEach(function (v, i) { r.appendChild(el(h || !i ? "th" : "td", null, v)); }); t.appendChild(r); };
     tb.appendChild(el("div", "subhead", "Qué dio el estudio con precios de 1993 a 2022, en " + D.exam.name)); row(["", "Aprueba en un año", "Eliminada en un año"], true);
-    A.map(function (a) { return [a.name, LG_INFO[a.id][2][LG.ex]]; }).sort(function (a, b) { return b[1][0] - a[1][0]; }).forEach(function (r) { row([r[0], r[1][0] + "%", r[1][1] + "%"]); });
-    tb.appendChild(t); tb.appendChild(el("p", "dm-note", "Es el promedio de varios períodos y cambia mucho según la época. La ventaja sobre comprar al azar puede no repetirse.")); w.appendChild(tb);
+    A.filter(function (a) { return LG_INFO[a.id][2]; }).map(function (a) { return [a.name, LG_INFO[a.id][2][LG.ex]]; }).sort(function (a, b) { return b[1][0] - a[1][0]; }).forEach(function (r) { row([r[0], r[1][0] + "%", r[1][1] + "%"]); });
+    tb.appendChild(t); tb.appendChild(el("p", "dm-note", "Es el promedio de varios períodos y cambia mucho según la época. La ventaja sobre comprar al azar puede no repetirse." + (LG.ex === "ftmo" ? " La Cartera de Claude no figura porque sus decisiones no se pueden probar con años de precios." : ""))); w.appendChild(tb);
     var ru = el("div", "fo-text"); ru.appendChild(el("h3", null, "Cómo se compite"));
     ru.appendChild(el("p", null, "Las cuatro arriesgan hasta " + nf(2).format(L.risk[LG.ex] * 100).replace(/0$/, "") + "% por operación, más que la actual" + (LG.ex === "ftmo" ? ", y operan sin apalancar, porque la cuenta Swing no apalanca acciones ni cripto" : ", y pueden usar hasta el doble de la cuenta") + ". Tienen hasta cinco posiciones y deciden una vez por día hábil, desde las 17:30. " + (LG.ex === "ftmo" ? "Como FTMO no deja abrir cerca del cierre ni con un balance programado, compran en la rueda siguiente, desde las " + foBuyHour() + ". " : "") + "La actual figura para comparar, pero no vuelve a empezar: su recorrido queda como está."));
+    if (LG.ex === "ftmo") ru.appendChild(el("p", null, "La copia de la Cartera de Claude funciona distinto: abre lo mismo que ella y en la misma proporción, con hasta 1% de riesgo y 35% de la cuenta por posición. Si ella compra acciones cerca del cierre, espera a la rueda siguiente, y saltea las que tienen balance cerca. También copia activos que no confirmé que FTMO tenga, y lo avisa en cada uno."));
     ru.appendChild(el("p", null, "Los precios son los de los perpetuos de BingX, mirados una vez por minuto, con sus comisiones. El financiamiento es un estimado de 0,02% por día. No se conecta con tus cuentas ni manda avisos.")); w.appendChild(ru);
     return w;
   }

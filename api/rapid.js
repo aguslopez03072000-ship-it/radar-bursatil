@@ -794,7 +794,10 @@ module.exports = async function handler(req, res) {
     try { (await fondeo.step({ nowMs: Date.now(), maps: await futures.futuresMaps(20000) })).errors.forEach(function (e) { journalErrs.push("Prueba de fondeo: " + e); }); }
     catch (e) { journalErrs.push("Prueba de fondeo: " + String(e && e.message || e)); }
     // Competencia de estrategias de fondeo: dinero ficticio, sin avisos y sin pedidos por minuto a BingX (ver _liga.js).
-    try { (await liga.step({ nowMs: Date.now(), maps: await futures.futuresMaps(20000) })).errors.forEach(function (e) { journalErrs.push("Competencia de fondeo: " + e); }); }
+    try {
+      // La cuenta "Cartera de Claude" de la competencia mira lo que la Cartera tiene abierto. Solo lectura.
+      const cart = await store.getJSON(demo.KEY).catch(function () { return null; });
+      (await liga.step({ nowMs: Date.now(), maps: await futures.futuresMaps(20000), claude: cart && cart.positions ? { equity: demo.core.equity(cart), positions: cart.positions } : null })).errors.forEach(function (e) { journalErrs.push("Competencia de fondeo: " + e); }); }
     catch (e) { journalErrs.push("Competencia de fondeo: " + String(e && e.message || e)); }
     // Copia del examen de FTMO en su cuenta de prueba (cTrader). Apagada hasta que Agus la prende; sin avisos (ver _ftmo.js).
     try { (await ftmo.step({ nowMs: Date.now() })).errors.forEach(function (e) { journalErrs.push("Copia en FTMO: " + e); }); }
