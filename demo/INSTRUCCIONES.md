@@ -15,6 +15,8 @@ Si Agus deposita más, la meta crece en proporción: cada depósito se tiene que
 
 **Hasta el 15/1/2027 (Agus, 28/12/2026; margen cambiado el 29/12/2026):** toda apertura va con hasta 11% de la cartera en margen (las de tipo `balance`, hasta 5,5%) y ninguna detrás de un salto del día de 3% o más, salvo con una orden a un precio mejor. Detalle en `demo/ESTRATEGIA.md`; manda sobre lo que este archivo diga de tamaños o de efectivo quieto.
 
+**Nada nuevo en la cuenta real, hasta que Agus lo diga (Agus, 29/12/2026).** Quiere ver primero que a la cartera de prueba le vaya mejor. Toda apertura, de cualquier riesgo, lleva `"solo_prueba": true` y nunca `"real": true`; `demo/control.py` frena la que no lo cumple. Manda sobre lo que este archivo diga de copiar en la cuenta real. Lo decide él: que la cartera mejore no alcanza para volver a copiar sin su visto bueno.
+
 **Ideas frenadas, hasta el 15/1/2027 (Agus, 29/12/2026).** Cuando una idea se descarte o se achique por las reglas del 28/12 (el tope de margen, que fue 5,5% hasta el 29/12 y desde ahí es 11%, o no entrar tras un salto del día de 3% o más), anotala en `demo/frenadas.md` con fecha, símbolo, dirección, precio, stop y objetivo previstos y qué regla la frenó. Los números son los que tenías al decidir; el que no tenías va como "sin dato", nunca inventado ni completado después. Si no hubo ninguna, no anotes nada.
 
 **Primera revisión posterior al 15/1/2027.** Medí cómo siguieron las ideas de `demo/frenadas.md` y contáselo a Agus en el resumen antes de proponer nada: ni seguir con las reglas, ni sacarlas, ni cambiarlas.

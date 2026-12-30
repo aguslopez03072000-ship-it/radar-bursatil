@@ -24,6 +24,7 @@ MAX_BALANCE = 5.5    # % de la cartera en margen para las de tipo "balance" (apr
 PAUSA_HASTA = "2027-01-15"  # hasta ese día inclusive rigen las dos reglas de abajo (aprobadas por Agus el 28/12/2026)
 MAX_PAUSA = 11.0     # % de la cartera en margen para cualquier apertura (era 5,5; Agus lo volvió a 11 el 29/12/2026)
                      # y ninguna apertura detrás de un salto del día (YA_CORRIO): solo con orden a un precio mejor
+SOLO_PRUEBA = True   # nada nuevo se copia en la cuenta real hasta que Agus lo diga (decisión de Agus, 29/12/2026)
 TIPOS = ("balance", "noticia", "tendencia", "rebote", "cobertura")
 MAX_SECTOR = 2       # posiciones en la misma dirección y el mismo sector sin explicación extra
 SECTORES = {"NVDA": "chips e IA", "AVGO": "chips e IA", "ORCL": "chips e IA", "JBL": "chips e IA", "MU": "chips e IA",
@@ -240,6 +241,8 @@ def main():
                                       "un salto en el balance pasa por encima del stop." % (faltan, bal))
                 except ValueError:
                     errores.append('"balance" tiene que ser AAAA-MM-DD o "no tiene".')
+        if SOLO_PRUEBA and o.get("solo_prueba") is not True:
+            errores.append('falta "solo_prueba": true. Agus pidió el 29/12/2026 que no se copie nada nuevo en su cuenta real hasta que él lo diga.')
         if o.get("real") is True:
             if o.get("solo_prueba") is True:
                 errores.append('"real" y "solo_prueba" se contradicen: dejá uno solo.')
