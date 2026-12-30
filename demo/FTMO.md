@@ -28,7 +28,7 @@ Etapa 1: ganar 10% (llegar a US$11.000). Etapa 2: ganar 5% más desde US$10.000.
 
 - Lo que elimina es perder mucho junto, no ir lento. Buscá ideas de varios días, con el objetivo a por lo menos una vez y media lo que arriesgás.
 - No más de dos posiciones en el mismo sector y la misma dirección, contando las copiadas.
-- FTMO prohíbe abrir con una noticia grande programada que pueda mover el activo (decisión o minutas de la Fed, inflación, empleo). Si hay una hoy o mañana antes de la apertura, no abras. Tampoco abras para ganar con el salto de la apertura.
+- Noticias grandes programadas (decisión o minutas de la Fed, inflación, empleo): la cuenta Swing deja operar con ellas, pero FTMO prohíbe abrir para ganar con el salto que provocan. Podés abrir aunque haya una hoy o mañana solo si la idea es de varios días y vale igual sin esa noticia; decí en el `why` qué noticia hay y por qué la idea no depende de ella. Nunca abras justo antes para apostar a cómo sale, ni para ganar con el salto de la apertura. Los balances siguen igual: con uno cerca no se abre. (Aflojado por Agus el 30/12/2026, según lo que respondió el soporte de FTMO; en un examen pago se vuelve a no abrir con una noticia grande programada.)
 - No abras lo contrario de algo que la Cartera tiene abierto: FTMO puede tomar las posiciones opuestas en dos cuentas como manipulación.
 - Si está cerca del piso o ya perdió bastante en el día, no subas la apuesta. No operar también vale.
 
