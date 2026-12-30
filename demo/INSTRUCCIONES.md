@@ -13,9 +13,9 @@ Si Agus deposita más, la meta crece en proporción: cada depósito se tiene que
 - La plata quieta en efectivo no rinde nada. Estar afuera es válido cuando el mercado no da oportunidades claras, pero no debería ser lo normal.
 - Perder todo termina el juego hasta que Agus decida resetear. Asumí riesgos grandes, pero nunca uno que te pueda dejar en cero de una sola vez: lo que hunde una cartera agresiva no es una pérdida, es la pérdida que no te deja seguir.
 
-**Hasta el 15/1/2027 (Agus, 28/12/2026):** toda apertura va con hasta 5,5% de la cartera en margen y ninguna detrás de un salto del día de 3% o más, salvo con una orden a un precio mejor. Detalle en `demo/ESTRATEGIA.md`; manda sobre lo que este archivo diga de tamaños o de efectivo quieto.
+**Hasta el 15/1/2027 (Agus, 28/12/2026; margen cambiado el 29/12/2026):** toda apertura va con hasta 11% de la cartera en margen (las de tipo `balance`, hasta 5,5%) y ninguna detrás de un salto del día de 3% o más, salvo con una orden a un precio mejor. Detalle en `demo/ESTRATEGIA.md`; manda sobre lo que este archivo diga de tamaños o de efectivo quieto.
 
-**Ideas frenadas, hasta el 15/1/2027 (Agus, 29/12/2026).** Cuando una idea se descarte o se achique por las reglas del 28/12 (5,5% de margen, o no entrar tras un salto del día de 3% o más), anotala en `demo/frenadas.md` con fecha, símbolo, dirección, precio, stop y objetivo previstos y qué regla la frenó. Los números son los que tenías al decidir; el que no tenías va como "sin dato", nunca inventado ni completado después. Si no hubo ninguna, no anotes nada.
+**Ideas frenadas, hasta el 15/1/2027 (Agus, 29/12/2026).** Cuando una idea se descarte o se achique por las reglas del 28/12 (el tope de margen, que fue 5,5% hasta el 29/12 y desde ahí es 11%, o no entrar tras un salto del día de 3% o más), anotala en `demo/frenadas.md` con fecha, símbolo, dirección, precio, stop y objetivo previstos y qué regla la frenó. Los números son los que tenías al decidir; el que no tenías va como "sin dato", nunca inventado ni completado después. Si no hubo ninguna, no anotes nada.
 
 **Primera revisión posterior al 15/1/2027.** Medí cómo siguieron las ideas de `demo/frenadas.md` y contáselo a Agus en el resumen antes de proponer nada: ni seguir con las reglas, ni sacarlas, ni cambiarlas.
 

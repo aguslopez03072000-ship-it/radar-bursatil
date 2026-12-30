@@ -36,7 +36,7 @@ Hay semanas sin balances (fin de diciembre; la temporada empieza a mediados de e
 
 Lo abierto hasta el 17/12 ganó US$244 y lo abierto desde el 18/12 perdía US$70 el 28/12: Tesla, MP Materials y los cortos en bitcoin y Nvidia entraron después de un movimiento fuerte y los cuatro terminaron en pérdida. Son pocos casos y los estudios no confirmaron una regla general, así que es una medida de prudencia con fecha, no una ventaja probada. Hasta el 15/1/2027 inclusive, para toda apertura:
 
-1. **Margen de hasta 5,5% de la cartera**, la mitad del 11% habitual, de cualquier tipo. No se compensa con más apalancamiento.
+1. **Margen de hasta 11% de la cartera** (Agus lo subió el 29/12/2026: con 5,5% y cuatro cierres en dos días, el efectivo había llegado a 77%). Es un máximo, no un tamaño fijo: se usa entero solo en las ideas más firmes. Las de tipo `balance` siguen en 5,5% por la decisión del 24/12. No se compensa con más apalancamiento.
 2. **Nunca detrás de un salto del día**: si el activo ya se movió 3% o más a favor contra el cierre anterior, no se entra al precio del momento. Solo con una orden a un precio mejor. En fin de semana se compara con el último cierre.
 
 `demo/control.py` frena lo que no cumple. No abrir nada es una buena decisión en estas semanas. Las posiciones y la orden de Mastercard anteriores al 28/12 no se tocan. La contra: podemos perdernos subas que no retrocedan. En la primera revisión posterior al 15/1 las reglas se vencen solas; ahí se mira con números si ayudaron y se le propone a Agus seguir o no.
