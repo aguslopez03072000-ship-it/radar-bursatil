@@ -380,7 +380,7 @@ async function execOpen(st, o, nowMs, maps) {
   if (p.why) lines.push("Por qué lo hice: " + p.why);
   if (p.sources.length) lines.push(sourcesText(p.sources));
   lines.push("Efectivo que me queda: " + usd(st.cash) + ". La cartera vale " + usd(equity(st)) + ".");
-  const title = market === "spot" ? "Compré " + sym + " (spot)" : "Abrí un " + (side === "short" ? "corto" : "largo") + " x" + lev + " en " + sym;
+  const title = (p.tipo === "balance" ? "Balance · " : "") + (market === "spot" ? "Compré " + sym + " (spot)" : "Abrí un " + (side === "short" ? "corto" : "largo") + " x" + lev + " en " + sym);
   return { message: { kind: "demo", title: title, text: lines.join("\n\n") } };
 }
 
@@ -465,7 +465,7 @@ async function execCond(st, o, at, nowMs, maps, out) {
     catch (e) { return /no tiene perpetuo/.test(e.message) ? { reject: e.message } : Date.parse(o.expires) <= nowMs ? { expired: true } : { wait: e.message }; }
     w = st.waiting[o.id] = { id: o.id, at: nowMs, key: pf.key, why: null, symbol: String(o.symbol).toUpperCase(), name: pf.name, asset: o.asset === "cripto" ? "cripto" : "accion", side: o.side === "short" ? "short" : "long", lev: Math.round(+o.lev || 1), usd: +o.usd, entry: +o.entry, trigger: o.trigger, expires: Date.parse(o.expires), stop: +o.stop > 0 ? +o.stop : null, target: +o.target > 0 ? +o.target : null, sector: o.sector || null, tipo: o.tipo || null, risk: o.risk || null, real: o.real === true, soloPrueba: o.solo_prueba === true || (o.risk === "alto" && o.real !== true), text: clean(o.why) };
     out.changed = true;
-    out.messages.push({ kind: "demo", title: "Dejé una orden: " + condName(o) + " " + condText(o), text: "Ahora vale " + px(pf.price) + ". Si se cumple, abro con " + usd(+o.usd) + " de margen." + (w.stop ? " Stop: " + px(w.stop) + "." : " Sin stop.") + (w.target ? " Objetivo: " + px(w.target) + "." : "") + " Vence el " + new Date(w.expires).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) + "." + (o.why ? "\n\nPor qué: " + clean(o.why) : "") });
+    out.messages.push({ kind: "demo", title: (w.tipo === "balance" ? "Balance · " : "") + "Dejé una orden: " + condName(o) + " " + condText(o), text: "Ahora vale " + px(pf.price) + ". Si se cumple, abro con " + usd(+o.usd) + " de margen." + (w.stop ? " Stop: " + px(w.stop) + "." : " Sin stop.") + (w.target ? " Objetivo: " + px(w.target) + "." : "") + " Vence el " + new Date(w.expires).toLocaleString("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) + "." + (o.why ? "\n\nPor qué: " + clean(o.why) : "") });
   }
   if (nowMs >= w.expires) return { expired: true };
   const m = maps && maps.bingx && maps.bingx[w.key];

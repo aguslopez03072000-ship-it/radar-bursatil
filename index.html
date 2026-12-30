@@ -542,6 +542,9 @@ details.more-info > div { display: grid; gap: 10px; }
 .dm-list { display: grid; gap: 10px; }
 .dpos { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
 .dpos .head { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+.balance-tag { display: block; width: fit-content; font-size: 0.72rem; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.dpos .balance-tag { margin-bottom: 8px; }
+.dm-dep .balance-tag { margin-bottom: 4px; }
 .dpos .ticker { font-size: 1.08rem; font-weight: 800; display: inline-flex; align-items: center; gap: 8px; }
 .dpos .kind { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
 .chip { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
@@ -2052,9 +2055,12 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     box.appendChild(el("p", "dm-month", o.foot ? o.foot(money(monthPnl)) : "Resultado del mes: " + money(monthPnl) + " (sin contar la plata que pusiste)."));
     return box;
   }
+  // Cartelito arriba de las operaciones abiertas por el balance de la empresa (pedido de Agus, 29/12/2026).
+  function balanceTag(parent, p) { if (p && p.tipo === "balance") parent.insertBefore(el("span", "balance-tag", "Balance"), parent.firstChild); }
   function dmPosCard(p) {
     var c = el("article", "dpos");
     var head = el("div", "head"), left = el("div");
+    balanceTag(left, p);
     var tk = el("span", "ticker", p.symbol); left.appendChild(tk);
     var kind = el("div", "kind");
     if (p.market === "spot") kind.appendChild(el("span", "chip spot", "Spot"));
@@ -2507,6 +2513,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
   function rlPosCard(q) {
     var c = el("article", "dpos");
     var head = el("div", "head"), left = el("div");
+    balanceTag(left, rlPageWhy(q.pageId));
     left.appendChild(el("span", "ticker", q.name));
     var kind = el("div", "kind");
     kind.appendChild(el("span", "chip " + (q.side === "short" ? "short" : "long"), (q.side === "short" ? "Corto" : "Largo") + (q.lev ? " x" + q.lev : "")));
@@ -2812,6 +2819,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       D.pending.forEach(function (o) {
         var r = el("div");
         r.appendChild(el("span", null, (o.side === "short" ? "Corto" : "Largo") + " x" + o.lev + " en " + o.symbol + " " + (o.trigger === "baja" ? "si baja a " : "si sube a ") + dmUsd(o.entry) + (o.price ? " (ahora " + dmUsd(o.price) + ")" : "") + " · vence " + dmDate(o.expires, true) + (o.why && o.why !== "todavía no llegó al precio" ? " · " + o.why : "")));
+        balanceTag(r.firstChild, o);
         r.appendChild(el("b", null, dmUsd(o.usd)));
         lp.appendChild(r);
       });
