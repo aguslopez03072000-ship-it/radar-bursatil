@@ -1,3 +1,27 @@
 {
-  "orders": []
+  "orders": [
+    {
+      "id": "f-2026-12-30-1237-1",
+      "at": "2026-12-30T12:42:08-03:00",
+      "action": "open",
+      "symbol": "DIS",
+      "asset": "accion",
+      "side": "long",
+      "stop": 133.4,
+      "target": 143.5,
+      "riesgo": 1,
+      "balance": "2027-02-02",
+      "why": "Qué vi: Disney vale US$135,37, a 1% de su máximo del año (US$136,64), y desde el cierre del lunes está casi sin cambios mientras el S&P 500 bajó cerca de 0,6%. Proyecta que su ganancia por acción crezca más de 10% en el año y recompras por US$9.000 millones, y su cine pasó los US$6.000 millones de recaudación en 2026. En contra: el promedio de los analistas es US$139,90, debajo de mi objetivo, y la película de Avengers cayó 68% en su segundo fin de semana. Riesgo: con el stop en US$133,40, debajo de los cierres de estos días, son unos US$50 (0,5% de la cuenta) para buscar unos US$210. Hoy a las 16 salen las minutas de la Fed: la idea es de una a cuatro semanas y no depende de ellas. Qué me haría salir: que pierda US$133,40. Plan: objetivo en US$143,50 y salir antes del balance, estimado para principios de febrero. La Cartera también está comprada en Disney.",
+      "sources": [
+        {
+          "name": "24/7 Wall St., Disney y la taquilla de 2026 (29/12)",
+          "url": "https://247wallst.com/investing/2026/12/29/disney-just-crossed-6-billion-at-the-global-box-office-and-wall-street-has-another-reason-to-pay-attention/"
+        },
+        {
+          "name": "Radar, precio de DIS",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=DIS"
+        }
+      ]
+    }
+  ]
 }

@@ -1802,6 +1802,74 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=TLT"
         }
       ]
+    },
+    {
+      "id": "2026-12-30-1237-1",
+      "at": "2026-12-30T12:42:08-03:00",
+      "action": "open",
+      "entry": 271.5,
+      "trigger": "baja",
+      "expires": "2027-01-04T17:30:00-03:00",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "CRWD",
+      "asset": "accion",
+      "sector": "software e internet",
+      "tipo": "noticia",
+      "balance": "2027-03-02",
+      "solo_prueba": true,
+      "lev": 3,
+      "usd": 160,
+      "stop": 258,
+      "target": 292,
+      "horizon": "1 a 3 semanas",
+      "risk": "medio",
+      "precio_ahora": 280.32,
+      "descartadas": [
+        {
+          "symbol": "PANW",
+          "asset": "accion",
+          "side": "long",
+          "precio": 534.86,
+          "tipo": "noticia",
+          "por_que": "Misma noticia, pero ya subió cerca de 34% en 20 ruedas y está en su máximo del año, sin un nivel cercano donde esperar un retroceso."
+        },
+        {
+          "symbol": "MRNA",
+          "asset": "accion",
+          "side": "long",
+          "precio": 259.01,
+          "tipo": "noticia",
+          "por_que": "El fallo le ahorra hasta US$1.300 millones, cerca de 1,3% de su valor, y la acción ya subió más de 10% en dos ruedas; además, los demandantes pueden pedir otra revisión."
+        },
+        {
+          "symbol": "USO",
+          "asset": "accion",
+          "side": "short",
+          "precio": 130.1,
+          "tipo": "noticia",
+          "por_que": "Las reservas de petróleo subieron 8,5 millones de barriles según el dato privado, pero está a 2% del piso de mediados de diciembre y otro ataque en Ormuz o Arabia Saudita lo puede hacer saltar."
+        }
+      ],
+      "why": "Qué vi: Google contó el martes que un intruso copió código de dos de sus modelos Gemini, y hoy sube todo el sector de seguridad informática; CrowdStrike vale US$280,31 (+6,5%), arriba de su cierre más alto de diciembre (US$271,60). No es solo la noticia: en su último balance (23/11) los ingresos anuales por suscripciones crecieron 27% y subió su proyección. Bank of America y Wells Fargo la tienen entre sus preferidas del sector. Por qué así: es un sector que no tengo, pero no la persigo después del salto; espero que vuelva a US$271,50, el nivel que acaba de romper. Futuros x3 porque se mueve cerca de 3% por día; US$160 de margen (7% de la cartera, US$480 de posición), riesgo medio y sin copia en tu cuenta real. Riesgo: con el stop en US$258 pierdo unos US$24 (1,1% de la cartera), salvo un salto brusco. En contra: el 3/12 subió 13% en un día y lo devolvió entero en una semana, el robo a Google no le suma ventas todavía y está pagando la compra de Zscaler con acciones propias. Hoy a las 16 salen las minutas de la Fed y podrían bajarla por todo el mercado. Qué me haría salir: que pierda US$258, porque ahí ya borró todo el salto, o que baje por una noticia propia; si eso pasa antes de entrar, cancelo la orden. Plan: objetivo en US$292, un máximo nuevo (unos US$36 a favor). La orden vence el lunes 4/1 a las 17:30 y el próximo balance se estima para principios de marzo.",
+      "sources": [
+        {
+          "name": "PreMarket Daily, CrowdStrike tras el robo a Google (30/12)",
+          "url": "https://premarketdaily.com/2026/12/30/can-crowdstrike-keep-its-6-gain-as-googles-breach-lifts-cybersecurity-stocks/"
+        },
+        {
+          "name": "StockTitan, la rueda en vivo (30/12)",
+          "url": "https://stocktitan.net/articles/stock-market-today-live-december-30-2026"
+        },
+        {
+          "name": "Panabee, balance y proyección de CrowdStrike (23/11)",
+          "url": "https://www.panabee.com/news/crowdstrike-earnings-q3-2027"
+        },
+        {
+          "name": "Radar, precio de CRWD",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=CRWD"
+        }
+      ]
     }
   ]
 }

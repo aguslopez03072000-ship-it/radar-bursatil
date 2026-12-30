@@ -1,3 +1,29 @@
 {
-  "orders": []
+  "orders": [
+    {
+      "id": "d-2026-12-30-1237-1",
+      "at": "2026-12-30T12:42:08-03:00",
+      "reto": "diario",
+      "action": "open",
+      "symbol": "NVDA",
+      "asset": "accion",
+      "side": "short",
+      "lev": 3,
+      "usd": 800,
+      "stop": 139.05,
+      "tipo": "noticia",
+      "risk": "alto",
+      "why": "Qué vi: Nvidia vale US$137,66 (-1,7%) y cae más que el Nasdaq 100 (-0,2%), dos días antes de que rija la ley que le frena ventas a China. Rebotó hasta US$138,75 cerca de las 12 y desde ahí baja junto con el mercado. En contra: a las 16 salen las minutas de la Fed y la pueden mover para cualquier lado, y la ley ya se conocía. Riesgo: posición de US$2.400; con el stop en US$139,05, arriba de ese rebote, pierdo unos US$24 contra los US$20 que busco, así que necesito acertar algo más de la mitad de las veces. Qué me haría salir: que pase el stop. Plan: la meta queda cerca de US$136,55, a 0,9%, menos de un tercio de lo que se mueve en un día común; si a las 14:37 no avanzó, la reviso antes de las minutas.",
+      "sources": [
+        {
+          "name": "HeyGoTrade, Nvidia y la ley de chips",
+          "url": "https://www.heygotrade.com/en/news/nvidia-nvda-stock-news-december-30-2026/"
+        },
+        {
+          "name": "Radar, precio de NVDA",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=NVDA"
+        }
+      ]
+    }
+  ]
 }
