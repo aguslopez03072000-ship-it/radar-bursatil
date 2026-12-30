@@ -538,6 +538,11 @@ details.more-info > div { display: grid; gap: 10px; }
 .dm-cal .cell.today { outline: 2px solid var(--accent); outline-offset: -2px; }
 .dm-cal .cell small { font-size: 0.64rem; font-weight: 700; }
 .dm-cal .cell.up small { color: var(--up); } .dm-cal .cell.dn small { color: var(--down); }
+.rt-months { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.rt-months .cell { border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; background: var(--surface-2); }
+.rt-months .cell.up { background: color-mix(in srgb, var(--up) 22%, var(--surface)); }
+.rt-months .cell.dn { background: color-mix(in srgb, var(--down) 22%, var(--surface)); }
+.rt-months .cell span { font-weight: 800; } .rt-months .cell small { color: var(--muted); }
 .dm-month { font-size: 0.86rem; color: var(--muted); text-align: center; }
 .dm-list { display: grid; gap: 10px; }
 .dpos { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-panel); padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
@@ -1765,7 +1770,9 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     try { return new Date(ms).toLocaleString("es-AR", withTime ? { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "America/Argentina/Buenos_Aires" } : { day: "numeric", month: "short", year: "numeric", timeZone: "America/Argentina/Buenos_Aires" }); } catch (e) { return ""; }
   }
   // Carteras: la principal y las de comparación (ver api/_carteras.js). DM.main es siempre la principal (la usa la pestaña Real).
-  var DM_LIST = [["principal", "Principal"], ["tendencia", "Tendencia"], ["reportes", "Reportes"], ["control", "Nasdaq quieto"], ["comparar", "Comparar"]];
+  var DM_LIST = [["principal", "Principal"], ["tendencia", "Tendencia"], ["reportes", "Reportes"], ["control", "Nasdaq quieto"], ["diario", "1% diario"], ["mensual", "10% mensual"], ["comparar", "Comparar"]];
+  // Las que manejan una regla fija; en las demás (la principal y las dos pruebas) decide Claude.
+  function dmByRule() { return DM.sel === "tendencia" || DM.sel === "reportes" || DM.sel === "control"; }
   DM.sel = "principal"; DM.cache = {};
   try { var dmSaved = localStorage.getItem("radar-cartera"); if (DM_LIST.some(function (x) { return x[0] === dmSaved; })) DM.sel = dmSaved; } catch (e) {}
   function dmFetch(sel) { return fetch("/api/demo?" + (sel === "principal" ? "" : "cartera=" + sel + "&") + "t=" + Math.floor(Date.now() / 30000)).then(function (r) { return r.json(); }); }
@@ -1821,6 +1828,72 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     wrap.appendChild(list);
     wrap.appendChild(el("p", "dm-note", "Todas se miden desde el mismo día y sin contar la plata que ponés o sacás. Comisiones y financiamiento incluidos. En BingX, demo y real, se copia solo la Principal."));
     root.appendChild(wrap);
+  }
+  // Órdenes que esperan un precio.
+  function dmPending(list) {
+    var gp = el("div", "group");
+    gp.appendChild(el("div", "subhead", "Órdenes esperando un precio"));
+    var lp = el("div", "dm-dep");
+    list.forEach(function (o) {
+      var r = el("div");
+      r.appendChild(el("span", null, (o.side === "short" ? "Corto" : "Largo") + " x" + o.lev + " en " + o.symbol + " " + (o.trigger === "baja" ? "si baja a " : "si sube a ") + dmUsd(o.entry) + (o.price ? " (ahora " + dmUsd(o.price) + ")" : "") + (o.expires ? " · vence " + dmDate(o.expires, true) : "") + (o.why && o.why !== "todavía no llegó al precio" ? " · " + o.why : "")));
+      balanceTag(r.firstChild, o);
+      r.appendChild(el("b", null, dmUsd(o.usd)));
+      lp.appendChild(r);
+    });
+    gp.appendChild(lp); return gp;
+  }
+  // Pruebas de 1% diario y 10% mensual (ver api/_retos.js): meta en curso, cuenta de cumplidos y calendario.
+  function renderReto(root, D) {
+    var T = D.reto, day = T.unit === "día", N = T.now, wrap = el("div"); wrap.style.display = "grid"; wrap.style.gap = "18px";
+    var todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+    var mName = function (id) { var s = new Date(id + "-15T12:00:00Z").toLocaleDateString("es-AR", { month: "long", year: "numeric", timeZone: "UTC" }); return s.charAt(0).toUpperCase() + s.slice(1); };
+    var when = function (id) { return day ? dmDayLabel(id) : mName(id); };
+    wrap.appendChild(el("p", "bx-note", T.desc + " Las operaciones las decido yo. Es dinero ficticio: no se copia en BingX ni manda avisos."));
+    var top = el("div", "dm-top"), hero = el("div", "dm-hero");
+    var k = el("div", "k", "Valor de la cartera (USD)"); k.appendChild(el("span", "dm-badge", "Dinero de prueba")); hero.appendChild(k);
+    hero.appendChild(el("div", "dm-eq", dmUsd(D.equity)));
+    var foot = el("div", "dm-foot"); foot.appendChild(document.createTextNode("Arrancó con ")); foot.appendChild(el("b", null, dmUsd(D.deposits))); foot.appendChild(document.createTextNode(". Resultado desde el comienzo: "));
+    foot.appendChild(el("b", dmCls(D.totalPnl), dmUsd(D.totalPnl, true) + " (" + dmPct(D.totalPct) + ")")); foot.appendChild(document.createTextNode(", comisiones incluidas.")); hero.appendChild(foot);
+    var gl = el("div", "dm-goal"), gh = el("div", "gh"), txt = "";
+    if (N) {
+      gh.appendChild(el("b", null, "Meta " + (day ? "del " : "de ") + when(N.id).toLowerCase() + ": " + dmUsd(N.goal))); gh.appendChild(el("span", dmCls(N.made), "Lleva " + dmUsd(N.made, true))); gl.appendChild(gh);
+      var bar = el("div", "bar"), fill = el("i"); fill.style.width = Math.max(0, Math.min(100, N.made / N.goal * 100)) + "%"; bar.appendChild(fill); gl.appendChild(bar);
+      if (N.owed > 0) txt = "Son " + dmUsd(T.goal) + " de hoy y " + dmUsd(N.owed) + " para recuperar lo perdido. ";
+    }
+    txt += { "cumplida": "Llegué a la meta: no opero más " + (day ? "por hoy." : "hasta el mes que viene."), "fallada": day ? "Hoy no llegué." : "Este mes no llegué.", "en curso": D.positions.length ? "Tengo " + D.positions.length + (D.positions.length === 1 ? " operación abierta." : " operaciones abiertas.") : "Todavía no llegué y no tengo nada abierto.", "descansa": "Hoy descanso: Wall Street no abre.", "por arrancar": "Arranca " + (day ? "el " + when(T.from) : "en " + when(T.from).toLowerCase()) + ".", "sin plata": "Me quedé sin plata para operar." }[T.state] || "";
+    gl.appendChild(el("span", "gt", txt)); hero.appendChild(gl); top.appendChild(hero);
+    var stats = el("div", "dm-stats"), stat = function (lb, v, s, cls) { var d = el("div"); d.appendChild(el("span", "lb", lb)); d.appendChild(el("span", "v " + (cls || ""), v)); if (s) d.appendChild(el("span", "s", s)); stats.appendChild(d); };
+    var over = T.ok + T.failed, us = day ? "días" : "meses";
+    stat(day ? "Días cumplidos" : "Meses cumplidos", String(T.ok), over ? nf(0).format(T.ok / over * 100) + "% de " + over + " terminado" + (over === 1 ? "" : "s") : "Todavía no terminó ninguno", T.ok ? "good" : "");
+    stat(day ? "Días fallados" : "Meses fallados", String(T.failed), "No llegaron a la meta", T.failed ? "bad" : "");
+    stat("Racha", String(T.streak), us + " seguidos cumpliendo");
+    if (day) stat("Falta recuperar", dmUsd(T.owed), T.owed > 0 ? "Se suma a la meta" : "No debe nada", T.owed > 0 ? "bad" : "");
+    else stat("Caída máxima", (D.drawdown >= 0.05 ? "−" : "") + nf(1).format(D.drawdown || 0) + "%", "Desde un máximo de la cartera", D.drawdown >= 0.05 ? "bad" : "");
+    top.appendChild(stats); wrap.appendChild(top);
+
+    var panel = el("div", "dm-panel"), mark = {}; panel.appendChild(el("div", "subhead", "Calendario"));
+    var LOOK = { cumplida: { cls: "up", sign: "✓", say: "cumplido" }, fallada: { cls: "dn", sign: "✗", say: "no llegó a la meta" }, curso: { cls: "zero", sign: "", say: "en curso" } };
+    if (day) T.periods.forEach(function (p) { mark[p.id] = LOOK[p.status]; });
+    else {
+      var ms = el("div", "rt-months");
+      T.periods.slice().reverse().forEach(function (p) { var L = LOOK[p.status], c = el("div", "cell " + L.cls); c.appendChild(el("b", null, mName(p.id) + (L.sign ? " " + L.sign : ""))); c.appendChild(el("span", dmCls(p.pnl), dmUsd(p.pnl, true))); c.appendChild(el("small", null, p.status === "curso" ? "En curso, meta " + dmUsd(p.goal) : p.status === "cumplida" ? "Cumplido el " + dmDate(p.endAt, true) : "No llegó a " + dmUsd(p.goal))); ms.appendChild(c); });
+      if (T.periods.length) panel.appendChild(ms); else panel.appendChild(el("p", "dm-month", "El primer mes es " + mName(T.from).toLowerCase() + "."));
+    }
+    panel.appendChild(dmCalendar(D.days, todayIso, { mark: day ? mark : null, foot: function (m) { return "Resultado del mes: " + m + "." + (day ? " ✓ llegó a la meta, ✗ no llegó." : ""); } }));
+    wrap.appendChild(panel);
+
+    var g1 = el("div", "group"); g1.appendChild(el("div", "subhead", "Posiciones abiertas"));
+    if (!D.positions.length) g1.appendChild(el("p", "empty", "Ahora no tengo nada abierto.")); else { var l1 = el("div", "dm-list" + (D.positions.length > 1 ? " two" : "")); D.positions.forEach(function (p) { l1.appendChild(dmPosCard(p)); }); g1.appendChild(l1); }
+    wrap.appendChild(g1);
+    if (D.pending && D.pending.length) wrap.appendChild(dmPending(D.pending));
+    var g2 = el("div", "group"); g2.appendChild(el("div", "subhead", "Operaciones cerradas"));
+    if (!D.closed.length) g2.appendChild(el("p", "empty", "Todavía no cerré ninguna operación."));
+    else { var l2 = el("div", "dm-list two"), cards = D.closed.map(function (t, i) { var c = dmClosedCard(t); c.hidden = i >= 8; l2.appendChild(c); return c; }); g2.appendChild(l2);
+      if (cards.length > 8) { var more = el("button", "btn ghost", "Ver las otras " + (cards.length - 8)); more.type = "button"; more.style.justifySelf = "start"; more.addEventListener("click", function () { cards.forEach(function (x) { x.hidden = false; }); more.remove(); addLogos(l2); }); g2.appendChild(more); } }
+    if (D.rejected && D.rejected.length) { var dr = document.createElement("details"); dr.className = "info"; dr.appendChild(el("summary", null, "Órdenes que no se pudieron ejecutar (" + D.rejected.length + ")")); D.rejected.forEach(function (x) { dr.appendChild(el("p", null, dmDate(x.at, true) + " · " + (x.order && x.order.symbol || x.id) + ": " + x.error)); }); g2.appendChild(dr); }
+    g2.appendChild(el("p", "dm-note", "Precios de los perpetuos de BingX, con comisión de 0,05% por lado, financiamiento y liquidación como allá. Actualizado: " + hhmm(new Date(D.updated).toISOString()) + "."));
+    wrap.appendChild(g2); root.appendChild(wrap); addLogos(root);
   }
   function dmSvg(w, h) { var s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 " + w + " " + h); s.setAttribute("role", "img"); return s; }
   function dmNode(tag, attrs, text) { var n = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); }); if (text != null) n.textContent = text; return n; }
@@ -2048,6 +2121,8 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       var iso = ST.month + "-" + (dd < 10 ? "0" : "") + dd, rec = byDate[iso];
       var c = el("div", "cell" + (rec ? " has " + (rec.pnl > 0.005 ? "up" : rec.pnl < -0.005 ? "dn" : "zero") : "") + (iso === todayIso ? " today" : ""));
       c.appendChild(el("span", null, String(dd)));
+      var mk = o.mark && o.mark[iso];
+      if (mk) { c.className = "cell has " + mk.cls + (iso === todayIso ? " today" : ""); if (mk.sign) c.firstChild.textContent = dd + " " + mk.sign; if (mk.say) c.setAttribute("aria-label", dd + ": " + mk.say); }
       if (rec) { c.appendChild(el("small", null, Math.abs(rec.pnl) < 0.005 ? "0" : (rec.pnl > 0 ? "+" : "−") + nf(Math.abs(rec.pnl) >= 100 ? 0 : 2).format(Math.abs(rec.pnl)))); monthPnl += rec.pnl; c.title = money(rec.pnl); }
       grid.appendChild(c);
     }
@@ -2174,7 +2249,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
       if (!parts.length && adj && adj.why) { parts = dmParts(adj.why).map(function (x, i) { return i ? x : { t: "Por qué el stop estaba ahí (lo moví el " + dmDate(Date.parse(adj.at), true) + ")", s: x.s }; }); src = adj.sources; }
     } else if (t.reason === "objetivo") lead = "Se cerró sola: llegó a mi objetivo, en " + dmPx(t.exit) + ".";
     else if (t.reason === "liquidación") lead = "Me liquidaron en " + dmPx(t.exit) + ": perdí el margen de esta posición.";
-    else if (t.reason === "orden") lead = DM.sel !== "principal" ? "Se cerró por la regla de la cartera." : t.partial ? "La cerré yo, solo una parte." : "La cerré yo.";
+    else if (t.reason === "orden") lead = dmByRule() ? "Se cerró por la regla de la cartera." : t.partial ? "La cerré yo, solo una parte." : "La cerré yo.";
     dmWhyBox(c, { out: true, title: t.partial ? "Por qué salí de una parte" : "Por qué salí", when: dmDate(t.closedAt, true) + " · a " + dmPx(t.exit), lead: lead, parts: parts, sources: src, key: "out:" + tk });
   }
   function dmSources(parent, list) {
@@ -2210,7 +2285,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     if (t.market === "spot") kind.appendChild(el("span", "chip spot", "Spot"));
     else kind.appendChild(el("span", "chip " + (t.side === "short" ? "short" : "long"), "Futuros · " + (t.side === "short" ? "Corto" : "Largo") + " x" + t.lev));
     if (t.risk) kind.appendChild(el("span", "chip risk-" + t.risk, "Riesgo " + t.risk));
-    kind.appendChild(el("span", "chip", (t.reason === "orden" && DM.sel !== "principal" ? "Cerrada por la regla" : DM_REASON[t.reason] || t.reason) + (t.partial ? " (parte)" : "")));
+    kind.appendChild(el("span", "chip", (t.reason === "orden" && dmByRule() ? "Cerrada por la regla" : DM_REASON[t.reason] || t.reason) + (t.partial ? " (parte)" : "")));
     left.appendChild(kind);
     var res = el("div", "res");
     res.appendChild(el("span", "am " + dmCls(t.pnl), dmUsd(t.pnl, true)));
@@ -2683,9 +2758,10 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     root.appendChild(dmPicker());
     if (!D) { root.appendChild(el("p", "empty", "Cargando la cartera…")); return; }
     if (!D.enabled) { root.appendChild(el("p", "empty", "La cartera necesita la memoria del servidor, que ahora no responde.")); return; }
-    if (!D.started) { root.appendChild(el("p", "empty", D.error ? "No pude leer la cartera: " + D.error : "La cartera arranca sola con US$1.000 en el próximo minuto. Volvé en un rato.")); return; }
+    if (!D.started) { root.appendChild(el("p", "empty", D.error ? "No pude leer la cartera: " + D.error : "La cartera arranca sola en el próximo minuto. Volvé en un rato.")); return; }
     DM.plots = []; DM.hover = false; DM.pending = false;
     if (DM.sel === "comparar") { renderCompare(root, D); return; }
+    if (D.reto) { renderReto(root, D); return; }
     var MAIN = DM.sel === "principal";
     var wrap = el("div"); wrap.style.display = "grid"; wrap.style.gap = "18px";
     var todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -2812,19 +2888,7 @@ details.info .more-btn { display: block; margin: -2px 0 8px; }
     wrap.appendChild(g2);
 
     // Órdenes que esperan un precio
-    if (D.pending && D.pending.length) {
-      var gp = el("div", "group");
-      gp.appendChild(el("div", "subhead", "Órdenes esperando un precio"));
-      var lp = el("div", "dm-dep");
-      D.pending.forEach(function (o) {
-        var r = el("div");
-        r.appendChild(el("span", null, (o.side === "short" ? "Corto" : "Largo") + " x" + o.lev + " en " + o.symbol + " " + (o.trigger === "baja" ? "si baja a " : "si sube a ") + dmUsd(o.entry) + (o.price ? " (ahora " + dmUsd(o.price) + ")" : "") + " · vence " + dmDate(o.expires, true) + (o.why && o.why !== "todavía no llegó al precio" ? " · " + o.why : "")));
-        balanceTag(r.firstChild, o);
-        r.appendChild(el("b", null, dmUsd(o.usd)));
-        lp.appendChild(r);
-      });
-      gp.appendChild(lp); wrap.appendChild(gp);
-    }
+    if (D.pending && D.pending.length) wrap.appendChild(dmPending(D.pending));
 
     // Plata puesta y órdenes rechazadas
     var g3 = el("div", "group");

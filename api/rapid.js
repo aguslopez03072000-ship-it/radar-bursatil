@@ -30,6 +30,7 @@ const journal = require("./_journal");
 const learn = require("./_learn");
 const demo = require("./_demo");
 const carteras = require("./_carteras");
+const retos = require("./_retos");
 const fondeo = require("./_fondeo");
 const liga = require("./_liga");
 const ftmo = require("./_ftmo");
@@ -362,6 +363,9 @@ async function loadOrders(site) {
   if (!site) return null;
   return JSON.parse(await require("fs").promises.readFile(DEMO_DIR + "/orders.json", "utf8"));
 }
+
+// Órdenes de las pruebas de 1% diario y 10% mensual (demo/retos.json, ver _retos.js).
+async function loadRetos() { return JSON.parse(await require("fs").promises.readFile(DEMO_DIR + "/retos.json", "utf8")); }
 
 // Respuestas de Claude a las preguntas de Agus (demo/respuestas.json, ver _preguntas.js).
 async function loadAnswers(site) {
@@ -783,6 +787,9 @@ module.exports = async function handler(req, res) {
       // El resumen semanal sale por la misma cola que los avisos de la principal (respeta /silencio).
       for (const m of cm.messages) await store.cmd(["RPUSH", "radar:demo:outbox", JSON.stringify(m)]);
     } catch (e) { journalErrs.push("Carteras de comparación: " + String(e && e.message || e)); }
+    // Pruebas de 1% diario y 10% mensual: aisladas, sin avisos por Telegram y sin relación con BingX demo ni real (ver _retos.js).
+    try { (await retos.step({ nowMs: Date.now(), maps: await futures.futuresMaps(20000), doc: await loadRetos().catch(function () { return null; }) })).errors.forEach(function (e) { journalErrs.push("Prueba de " + e); }); }
+    catch (e) { journalErrs.push("Pruebas de 1% y 10%: " + String(e && e.message || e)); }
     // Prueba de fondeo: aislada, sin avisos por Telegram y sin relación con BingX demo ni real (ver _fondeo.js).
     try { (await fondeo.step({ nowMs: Date.now(), maps: await futures.futuresMaps(20000) })).errors.forEach(function (e) { journalErrs.push("Prueba de fondeo: " + e); }); }
     catch (e) { journalErrs.push("Prueba de fondeo: " + String(e && e.message || e)); }

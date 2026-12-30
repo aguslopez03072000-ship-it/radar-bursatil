@@ -1,6 +1,7 @@
 // Cartera de prueba de Claude, para la página (pestaña "Claude") y para las revisiones programadas de Claude.
 // GET /api/demo   → efectivo, valor, posiciones abiertas con su resultado, operaciones cerradas, días (gráfico y calendario).
 // GET /api/demo?cartera=tendencia|reportes|control → lo mismo, de una cartera de comparación; cartera=comparar → todas juntas (ver _carteras.js).
+// GET /api/demo?cartera=diario|mensual → las pruebas de 1% por día y 10% por mes, con la cuenta de cumplidos en "reto" (ver _retos.js).
 // Es dinero ficticio: las órdenes salen de demo/orders.json y las ejecuta /api/rapid (ver _demo.js).
 //
 // Preguntas a Claude (ver _preguntas.js):
@@ -16,6 +17,7 @@ const espejo = require("./_espejo");
 const real = require("./_real");
 const candado = require("./_candado");
 const carteras = require("./_carteras");
+const retos = require("./_retos");
 
 module.exports = async function handler(req, res) {
   const q = req.query || {};
@@ -78,7 +80,7 @@ module.exports = async function handler(req, res) {
   res.setHeader("Cache-Control", "s-maxage=30, stale-while-revalidate=60");
   try {
     const otra = q.cartera && q.cartera !== "principal" ? String(q.cartera) : null;
-    res.status(200).json(otra ? await carteras.getView(otra, Date.now()) : await demo.getView(Date.now()));
+    res.status(200).json(otra && Object.prototype.hasOwnProperty.call(retos.RETOS, otra) ? await retos.getView(otra, Date.now()) : otra ? await carteras.getView(otra, Date.now()) : await demo.getView(Date.now()));
   } catch (e) {
     res.status(200).json({ enabled: true, started: false, error: String(e && e.message || e) });
   }

@@ -198,6 +198,10 @@ Después de escribir las órdenes en `demo/orders.json` y **antes del commit**, 
 - Commit con un mensaje como `Cartera de Claude: <resumen>` y push a `main`. Reintentá una vez si falla por cambios remotos (`git pull --rebase`).
 - Solo tocás `demo/orders.json`, `demo/aprendizaje.md` y, hasta el 15/1/2027, `demo/frenadas.md`. Nada más del repositorio.
 
+## Las pruebas de 1% diario y 10% mensual (29/12/2026)
+
+Son dos carteras aparte, con sus propias reglas en `demo/RETOS.md` y sus órdenes en `demo/retos.json`. Se miran al final de cada revisión, cuando la principal ya está resuelta. Las reglas de este archivo no corren allá, y nada de lo que se hace allá justifica una operación acá.
+
 ## Las carteras de comparación (23/12/2026)
 
 Agus pidió sumar carteras de prueba para ver a cuál le va mejor. Las maneja el servidor con reglas fijas (`api/_carteras.js`): Tendencia, Reportes y Nasdaq quieto. No tienen órdenes en `demo/orders.json` y no se copian en BingX: la única que se copia, en la demo y en la real, es esta. No las operes ni les cambies las reglas.

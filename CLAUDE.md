@@ -35,6 +35,7 @@ Para ver la cartera en vivo: `GET /api/demo` en la dirección del bursátil. En 
 | Cómo operar la Cartera de Claude | `demo/INSTRUCCIONES.md` y `demo/ESTRATEGIA.md` |
 | Lo aprendido (memoria) | `demo/aprendizaje.md`, `demo/estudios.md` |
 | Órdenes | `demo/orders.json` (solo se agregan; las viejas no se tocan) |
+| Pruebas de 1% diario y 10% mensual | `demo/RETOS.md`, `demo/retos.json`, `api/_retos.js` |
 | Preguntas de Agus | `demo/PREGUNTAS.md`, `demo/respuestas.json` |
 | Cartera de tokens | `tokens/demo/` |
 | Horarios de las tareas programadas | `api/_tareas.js` (actualizar si cambia una tarea) |
