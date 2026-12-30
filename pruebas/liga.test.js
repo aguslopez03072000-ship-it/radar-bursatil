@@ -62,3 +62,10 @@ test("en FTMO compra en la rueda siguiente, y la que no operó arranca de nuevo 
   const O = L.fresh(T0, "tendencia", "ftmo"); delete O.st.rev; assert.equal(L.renew(O, T0 + 9).created, T0 + 9);
   const P = L.fresh(T0, "tendencia", "propr"); assert.equal(L.renew(P, T0 + 9), P);
 });
+test("en FTMO arriesga hasta 1% por operación y no apalanca", async function () {
+  const A = L.fresh(T0, "tendencia", "ftmo"), data = {}; ["NVDA", "JPM", "XOM", "GLD", "BTC", "AAPL"].forEach(function (t) { data[t] = up({ atr: 0.008 }); });
+  const go = function (ms) { return L.tick(A, { nowMs: ms, maps: maps(100, ms), perp: perp, near: async function () { return { full: true, near: {} }; } }, async function () { return data; }); };
+  await go(T0); await go(Date.parse("2027-01-05T15:30:00Z"));
+  assert.ok(A.st.positions.length >= 3); assert.ok(A.st.positions.every(function (p) { return p.lev === 1 && p.riskUsd <= 100.01; }));
+  assert.ok(A.st.positions.reduce(function (a, p) { return a + p.qty * p.entry; }, 0) <= 9800.01); assert.ok(A.st.cash >= 0);
+});

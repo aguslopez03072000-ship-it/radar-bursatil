@@ -38,9 +38,11 @@ const EXAMS = {
     risk: 0.008, brake: 0.035, lev: 1, without: ["COIN", "MU", "LLY", "CAT"] // no pude confirmar que FTMO los tenga
   }
 };
-// La competencia de estrategias (_liga.js) rinde los mismos exámenes con 1,5 veces el riesgo y hasta 2x: st.liga elige estas.
+// La competencia de estrategias (_liga.js) rinde los mismos exámenes con más riesgo que la actual: st.liga elige estas.
+// Propr: 1,5 veces y hasta 2x. FTMO: 1% y sin apalancar, porque recomienda no pasar de 1% por operación y la Swing no apalanca
+// acciones ni cripto (30/12/2026; antes 1,2% y 2x, cambiado antes de la primera compra).
 const LIGA = {};
-Object.keys(EXAMS).forEach(function (k) { const E = EXAMS[k]; LIGA[k] = Object.assign({}, E, { risk: E.risk * 1.5, room: 0.15, lev: 2 }); });
+Object.keys(EXAMS).forEach(function (k) { const E = EXAMS[k]; LIGA[k] = Object.assign({}, E, k === "ftmo" ? { risk: 0.01, room: 0.125, lev: 1 } : { risk: E.risk * 1.5, room: 0.15, lev: 2 }); });
 const KINDS = ["examen", "verificacion"];
 function ex(st) { return (st.liga ? LIGA : EXAMS)[st.exam || "propr"]; }
 function floorOf(E) { return Math.round(E.size * (1 - E.total)); }
