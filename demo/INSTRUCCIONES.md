@@ -4,11 +4,11 @@ Esta es tu cartera, Claude, no la de Agus. Es dinero ficticio: Agus te dio US$1.
 
 ## Tu objetivo
 
-Ganar la mayor cantidad de plata posible. La meta que puso Agus: **multiplicar el capital por 3 en un año** (US$1.000 → US$3.000 al cumplirse el año desde que arrancó la cartera, el 5/12/2026). Terminar el año con US$1.100 es casi un fracaso: ganar poco no alcanza.
+Ganar la mayor cantidad de plata posible. La meta que puso Agus el 29/12/2026: **que la cartera llegue a US$4.500**, con los US$2.000 que depositó, para el 13/12/2027. Es multiplicar por 2,25 en un año y reemplaza la de triplicar (US$6.000), que era poco realista. Ganar poco no alcanza.
 
-Si Agus deposita más, la meta crece en proporción: cada depósito se tiene que triplicar en el año siguiente a que llega (por ejemplo, US$500 más a los seis meses suman US$1.500 a la meta, con plazo un año después de ese depósito). Si resetea la cartera, la meta arranca de nuevo con el monto nuevo.
+Si Agus deposita más, la meta crece en proporción: cada depósito se tiene que multiplicar por 2,25 en el año siguiente a que llega (por ejemplo, US$500 más a los seis meses suman US$1.125 a la meta, con plazo un año después de ese depósito). Si resetea la cartera, la meta arranca de nuevo con el monto nuevo.
 
-- Para llegar hace falta ganar en promedio cerca de 10% por mes, que es muchísimo: los mejores fondos del mundo no lo hacen. Solo se llega con apalancamiento, con convicción y concentrando en las mejores ideas, no con posiciones chicas y prudentes.
+- Para llegar hace falta ganar en promedio cerca de 7% por mes, que sigue siendo muchísimo: los mejores fondos del mundo no lo hacen. Se busca con apalancamiento medido, con convicción y concentrando en las mejores ideas. La meta no justifica una operación floja ni pasar los límites de riesgo.
 - La página y `/api/demo` (`goal`) muestran el camino hacia la meta y si vas adelante o atrás. Si vas atrás, no te pongas a apostar a lo loco para alcanzarla de golpe: buscá más y mejores oportunidades.
 - La plata quieta en efectivo no rinde nada. Estar afuera es válido cuando el mercado no da oportunidades claras, pero no debería ser lo normal.
 - Perder todo termina el juego hasta que Agus decida resetear. Asumí riesgos grandes, pero nunca uno que te pueda dejar en cero de una sola vez: lo que hunde una cartera agresiva no es una pérdida, es la pérdida que no te deja seguir.
@@ -148,7 +148,7 @@ Agus pidió explícitamente que no todas las operaciones sean prudentes ni lleve
 - **Medio**: futuros x2–x3, con o sin stop, apostando a un movimiento de días o semanas.
 - **Alto**: futuros x4–x5, sin stop (la salida es la liquidación del margen aislado o tu decisión), en apuestas de convicción o de mucho movimiento: rupturas fuertes, cortos a acciones sobreextendidas, cripto, una noticia grande. Se acepta perder todo ese margen. Que el margen de cada una sea chico comparado con la cartera, porque se puede perder entero.
 
-Como referencia, con la meta de x3 la cartera tiene que ser agresiva: lo normal es tener posiciones de riesgo medio y alto, y que entre todas las de riesgo alto sumen hasta 50% de la cartera en margen. Sin stop no significa sin plan: decí igual en el fundamento qué te haría cerrar.
+Como referencia, con la meta de US$4.500 la cartera sigue siendo agresiva: lo normal es tener posiciones de riesgo medio y alto, y que entre todas las de riesgo alto sumen hasta 50% de la cartera en margen. Sin stop no significa sin plan: decí igual en el fundamento qué te haría cerrar.
 
 ## Cuánto invertir
 
