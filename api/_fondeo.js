@@ -301,14 +301,14 @@ async function due(queue, nowMs, near) {
   const n = S.ny(nowMs);
   if (!queue || n.date <= queue.date || !S.isTradingDay(n.date)) return null;
   if (n.mins < BUY_FROM) return null;
-  if (!buyable(nowMs)) return { late: true, items: [], out: [], full: true };
-  if (sessionsSince(queue.date, n.date) !== 1) return { late: true, items: [], out: [], full: true };
-  const b = await (near || balances.near)(n.date), out = [];
-  return { items: queue.items.filter(function (x) { if (!CRYPTO[x.t] && b.near[x.t]) { out.push(x.t); return false; } return true; }), out: out, full: b.full };
+  if (!buyable(nowMs)) return { late: true, items: [], out: [] };
+  if (sessionsSince(queue.date, n.date) !== 1) return { late: true, items: [], out: [] };
+  const b = await (near || balances.near)(n.date), out = [], missing = [];
+  return { items: queue.items.filter(function (x) { const s = CRYPTO[x.t] ? null : b.get(x.t); if (s) (s === "falta" ? missing : out).push(x.t); return !s; }), out: out, missing: missing };
 }
 async function fill(st, nowMs, perp, near) {
   const d = await due(st.queue, nowMs, near); if (!d) return false;
-  const rev = { at: nowMs, date: S.ny(nowMs).date, fill: true, late: !!d.late, planned: st.queue.items.map(function (x) { return x.t; }), opened: [], closed: [], left: [], earnings: d.out, full: d.full, braked: !!touchDay(st, nowMs).braked };
+  const rev = { at: nowMs, date: S.ny(nowMs).date, fill: true, late: !!d.late, planned: st.queue.items.map(function (x) { return x.t; }), opened: [], closed: [], left: [], earnings: d.out, missing: d.missing || [], braked: !!touchDay(st, nowMs).braked };
   st.queue = null;
   for (const x of rev.braked ? [] : d.items) {
     if (st.positions.some(function (p) { return p.symbol === x.t; })) continue;

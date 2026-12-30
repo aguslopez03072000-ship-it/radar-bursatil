@@ -1,30 +1,28 @@
-// Qué empresas presentan balance hoy (después de abrir) o en la próxima rueda. Lo usan los exámenes simulados de FTMO: sus reglas
-// prohíben abrir una operación con un balance programado. Calendario público de Nasdaq; si no responde, las fechas confirmadas de
-// watchlist.json, y se avisa en la bitácora que se miró solo eso. Empieza con "_": no es ruta.
+// Balances cerca, para los exámenes de FTMO: sus reglas prohíben abrir una acción con un balance programado. Las fechas salen de
+// demo/balances.json, que mantienen las tareas programadas (Nasdaq no permite que un programa consulte su calendario).
+// Una acción sin fecha futura en la lista no se compra: es mejor perder una entrada que romper la regla. Empieza con "_": no es ruta.
 const fs = require("fs"), path = require("path");
 const S = require("./_signals");
-const cache = {};
+const FUNDS = { SPY: 1, QQQ: 1, GLD: 1, SLV: 1 }; // no presentan balance
 
-function nextSession(date) { for (let t = Date.parse(date + "T12:00:00Z") + 86400000, i = 0; i < 12; t += 86400000, i++) { const d = new Date(t).toISOString().slice(0, 10); if (S.isTradingDay(d)) return d; } return null; }
-async function nasdaq(date) {
-  const r = await fetch("https://api.nasdaq.com/api/calendar/earnings?date=" + date, { headers: { "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36", Accept: "application/json, text/plain, */*" }, signal: AbortSignal.timeout(8000) });
-  if (!r.ok) throw new Error("HTTP " + r.status);
-  const j = await r.json(); if (!j || !j.data) throw new Error("sin calendario");
-  return (j.data.rows || []).map(function (x) { return { t: String(x.symbol || "").toUpperCase(), pre: x.time === "time-pre-market" }; });
+function nextSession(date) { for (let t = Date.parse(date + "T12:00:00Z") + 86400000, i = 0; i < 12; t += 86400000, i++) { const d = new Date(t).toISOString().slice(0, 10); if (S.isTradingDay(d)) return d; } return date; }
+function read() { try { return JSON.parse(fs.readFileSync(path.join(__dirname, "..", "demo", "balances.json"), "utf8")).items || {}; } catch (e) { return {}; } }
+// "cerca": hoy o hasta la próxima rueda. "falta": no hay fecha futura. null: se puede.
+function status(x, today) {
+  if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(x.desde || "") || !/^\d{4}-\d{2}-\d{2}$/.test(x.hasta || "")) return "falta";
+  if (x.confirmado && x.antes_de_abrir && x.desde === today) return null; // salió esta mañana, antes de que se pudiera comprar
+  if (x.hasta < today) return "falta";
+  return x.desde <= nextSession(today) ? "cerca" : null;
 }
-function local(date) {
-  try { return (JSON.parse(fs.readFileSync(path.join(__dirname, "..", "watchlist.json"), "utf8")).items || []).filter(function (w) { return w.next && w.next.date === date; }).map(function (w) { return { t: String(w.ticker).toUpperCase(), pre: w.next.time === "antes de la apertura" }; }); }
-  catch (e) { return []; }
+async function near(today, items) {
+  const L = items || read();
+  return { get: function (symbol) { const t = String(symbol).toUpperCase(); return FUNDS[t] ? null : status(L[t], today); } };
 }
-// { full: si respondió el calendario, near: { TICKER: true } }
-async function near(today) {
-  if (cache.date === today && cache.v) return cache.v;
-  const next = nextSession(today), near = {}, put = function (l, skipPre) { l.forEach(function (x) { if (!(skipPre && x.pre)) near[x.t] = true; }); };
-  put(local(today), true); put(local(next), false);
-  let full = true;
-  try { const r = await Promise.all([nasdaq(today), nasdaq(next)]); put(r[0], true); put(r[1], false); } catch (e) { full = false; }
-  const v = { full: full, near: near };
-  if (full) { cache.date = today; cache.v = v; }
-  return v;
+// Para lo que decide Claude: vale la fecha que puso en la orden ("AAAA-MM-DD" o "no tiene"). Si no la puso, la lista.
+function check(b, symbol, dato, today) {
+  if (/^no tiene/i.test(String(dato || ""))) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(dato || "")) && dato > today) return dato <= nextSession(today) ? "cerca" : null;
+  return b.get(symbol);
 }
-module.exports = { near: near };
+const TEXT = { cerca: "Tiene balance hoy o en la próxima rueda, y FTMO no deja abrir así.", falta: "No tengo la fecha de su próximo balance, así que no la abrí." };
+module.exports = { near: near, check: check, status: status, TEXT: TEXT };

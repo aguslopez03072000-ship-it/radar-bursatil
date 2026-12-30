@@ -1,0 +1,111 @@
+{
+  "updated": "2026-12-30",
+  "nota": "Próximo balance de cada acción que operan los exámenes de FTMO. Si no está confirmado va una ventana (desde, hasta) y no se compra en toda la ventana. Una acción sin fecha futura no se compra hasta que se actualice.",
+  "items": {
+    "JPM": {
+      "desde": "2027-01-14",
+      "hasta": "2027-01-14",
+      "antes_de_abrir": true,
+      "confirmado": true,
+      "fuente": "https://www.stocktitan.net/news/JPM/jp-morgan-chase-to-host-fourth-quarter-and-full-year-2026-earnings-e15pffp7qw7h.html"
+    },
+    "TSLA": {
+      "desde": "2027-01-20",
+      "hasta": "2027-01-29",
+      "antes_de_abrir": false,
+      "confirmado": false,
+      "fuente": "https://www.wallstreethorizon.com/tesla-earnings-calendar"
+    },
+    "AAPL": {
+      "desde": "2027-01-26",
+      "hasta": "2027-01-29",
+      "antes_de_abrir": false,
+      "confirmado": false,
+      "fuente": "watchlist.json"
+    },
+    "MSFT": {
+      "desde": "2027-01-26",
+      "hasta": "2027-01-29",
+      "antes_de_abrir": false,
+      "confirmado": false,
+      "fuente": "watchlist.json"
+    },
+    "META": {
+      "desde": "2027-01-26",
+      "hasta": "2027-02-03",
+      "antes_de_abrir": false,
+      "confirmado": false,
+      "fuente": "watchlist.json"
+    },
+    "CAT": {
+      "desde": "2027-01-26",
+      "hasta": "2027-02-02",
+      "antes_de_abrir": true,
+      "confirmado": false,
+      "fuente": "https://public.com/stocks/cat/earnings"
+    },
+    "XOM": {
+      "desde": "2027-01-28",
+      "hasta": "2027-02-02",
+      "antes_de_abrir": true,
+      "confirmado": false,
+      "fuente": "https://quartr.com/companies/exxon-mobil-corporation_6184"
+    },
+    "GOOGL": {
+      "desde": "2027-02-01",
+      "hasta": "2027-02-05",
+      "antes_de_abrir": false,
+      "confirmado": false,
+      "fuente": "watchlist.json"
+    },
+    "AMZN": {
+      "desde": "2027-02-02",
+      "hasta": "2027-02-05",
+      "antes_de_abrir": false,
+      "confirmado": false,
+      "fuente": "https://www.wallstreethorizon.com/amazon-earnings-calendar"
+    },
+    "AMD": {
+      "desde": "2027-02-01",
+      "hasta": "2027-02-10",
+      "antes_de_abrir": false,
+      "confirmado": false,
+      "fuente": "watchlist.json"
+    },
+    "PLTR": {
+      "desde": "2027-02-01",
+      "hasta": "2027-02-17",
+      "antes_de_abrir": false,
+      "confirmado": false,
+      "fuente": "https://www.zacks.com/stock/research/PLTR/earnings-calendar"
+    },
+    "LLY": {
+      "desde": "2027-02-03",
+      "hasta": "2027-02-10",
+      "antes_de_abrir": true,
+      "confirmado": false,
+      "fuente": "https://www.zacks.com/stock/research/LLY/earnings-calendar"
+    },
+    "WMT": {
+      "desde": "2027-02-18",
+      "hasta": "2027-02-18",
+      "antes_de_abrir": true,
+      "confirmado": false,
+      "fuente": "https://www.zacks.com/stock/research/WMT/earnings-calendar"
+    },
+    "NVDA": {
+      "desde": "2027-02-23",
+      "hasta": "2027-02-26",
+      "antes_de_abrir": false,
+      "confirmado": false,
+      "fuente": "watchlist.json"
+    },
+    "AVGO": {
+      "desde": "2027-03-03",
+      "hasta": "2027-03-12",
+      "antes_de_abrir": false,
+      "confirmado": false,
+      "fuente": "https://www.tipranks.com/stocks/avgo/earnings"
+    }
+  }
+}

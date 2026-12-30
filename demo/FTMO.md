@@ -36,13 +36,14 @@ Etapa 1: ganar 10% (llegar a US$11.000). Etapa 2: ganar 5% más desde US$10.000.
 
 ```json
 {"id": "f-2027-01-04-1237-1", "at": "2027-01-04T12:41:00-03:00", "action": "open",
- "symbol": "NVDA", "asset": "accion", "side": "long", "stop": 171.5, "target": 196, "riesgo": 1,
+ "symbol": "NVDA", "asset": "accion", "side": "long", "stop": 171.5, "target": 196, "riesgo": 1, "balance": "2027-02-24",
  "why": "Qué vi: ... En contra: ... Riesgo: ... Qué me haría salir: ... Plan: ...",
  "sources": [{"name": "...", "url": "https://..."}]}
 ```
 
 - `id` único, con `f-` adelante. `at`: la hora actual. `asset`: `"accion"` o `"cripto"`. `side`: `"long"` o `"short"`.
 - `stop`: obligatorio, entre 0,5% y 15% del precio. `target`: opcional. `riesgo`: en % de la cuenta, de 0,25 a 1; si no va, 1 (el tamaño completo).
+- `balance`: en acciones, la fecha del próximo balance (`"AAAA-MM-DD"`, buscada como para la Cartera) o `"no tiene"` si es un fondo. Si no va, se usa `demo/balances.json`, y si tampoco está ahí, no se abre.
 - `why`: obligatorio, corto y concreto, en español. No inventes precios ni noticias.
 - Cerrar: `{"id", "at", "action": "close", "position": "<id de la posición>", "why"}`. Ajustar: `"action": "adjust"` con `stop` o `target`. El stop solo se puede acercar. Desde que ajustás el stop de una copiada, deja de seguir los cambios de stop de la Cartera.
 

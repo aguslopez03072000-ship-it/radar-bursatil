@@ -181,7 +181,8 @@ async function follow(A, cart, nowMs, o) {
     if (!P) { note(A, nowMs, wait[id].symbol, "La Cartera de Claude la cerró antes de que FTMO dejara abrirla."); delete wait[id]; continue; }
     if (P.asset !== "cripto" && !B.allowed(nowMs)) continue;
     if (B.touchDay(st, nowMs).braked) { drop(id, "El freno del día estaba puesto."); continue; }
-    if (P.asset !== "cripto" && (await (o.near || balances.near)(today)).near[String(P.symbol).toUpperCase()]) { drop(id, "Tiene balance hoy o en la próxima rueda, y FTMO no deja abrir así."); continue; }
+    const bal = P.asset === "cripto" ? null : balances.check(await (o.near || balances.near)(today), P.symbol, P.balance, today);
+    if (bal) { drop(id, balances.TEXT[bal]); continue; }
     if (st.positions.some(function (p) { return p.symbol === P.symbol; })) { drop(id, "Ya había una posición abierta en ese activo."); continue; }
     const m = o.maps.bingx[P.perpKey]; if (!m || !(m.price > 0)) { if (nowMs - wait[id].at > 5 * 86400000) drop(id, "No tuve precio."); continue; }
     if ((P.stop > 0 && (m.price - P.stop) * d <= 0) || (P.target > 0 && (P.target - m.price) * d <= 0)) { drop(id, "El precio ya había pasado el stop o el objetivo."); continue; }
@@ -229,7 +230,8 @@ async function own(A, orders, nowMs, o) {
     if (q.asset !== "cripto" && !B.allowed(nowMs)) { A.hold.push(q.symbol); continue; }
     if (B.touchDay(st, nowMs).braked) { end("El freno del día estaba puesto."); continue; }
     if (st.positions.some(function (p) { return p.symbol === q.symbol; })) { end("Ya había una posición abierta en ese activo."); continue; }
-    if (q.asset !== "cripto" && (await (o.near || balances.near)(today)).near[String(q.symbol).toUpperCase()]) { end("Tiene balance hoy o en la próxima rueda, y FTMO no deja abrir así."); continue; }
+    const bal = q.asset === "cripto" ? null : balances.check(await (o.near || balances.near)(today), q.symbol, q.balance, today);
+    if (bal) { end(balances.TEXT[bal]); continue; }
     let pf; try { pf = await o.perpAny(q.symbol, q.asset); } catch (e) { pf = null; }
     if (!pf || !(pf.price > 0)) { if (nowMs - at > 60 * 60000) end("No tuve precio."); else A.hold.push(q.symbol); continue; }
     const d = q.side === "short" ? -1 : 1, dist = (pf.price - q.stop) * d / pf.price;
