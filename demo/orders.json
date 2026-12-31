@@ -2005,6 +2005,28 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=FCX"
         }
       ]
+    },
+    {
+      "id": "2026-12-31-1437-1",
+      "at": "2026-12-31T14:42:00-03:00",
+      "action": "close",
+      "position": "2026-12-28-1306-2",
+      "pct": 100,
+      "why": "Qué cambió: Mastercard vale US$664,23 (-1,8%), más abajo que el S&P 500 (-1,4%), y en las últimas dos horas no rebotó: está pegada a su mínimo del día (US$663,60). Perdió los US$674 donde la compré, y la tasa a 10 años subió a la zona de 5,18%, la más alta desde mediados de octubre. No encontré una mala noticia de la empresa: las notas de hoy culpan a las tasas. Por qué cierro ahora: el stop de US$662 está a cerca de medio día común de movimiento y Wall Street no abre hasta el lunes 4/1, con Trump evaluando ataques a Irán; un salto puede pasar por encima del stop. Las ventas de las fiestas ya están en el precio y hoy no la compraría, así que no la mantengo. Pierdo cerca de US$5, casi lo mismo que en el stop. En contra: si el lunes hay alivio puede rebotar sin mí. Qué aprendo: una orden que espera una baja se cumple justo cuando algo empuja todo para abajo; al dejarla tengo que decir también qué clima de mercado la anula.",
+      "sources": [
+        {
+          "name": "Kalkine, Mastercard y las tasas (31/12)",
+          "url": "https://kalkine.com/news/financial/mastercard-nysema-stock-slips-premarket-as-futures-fall-and-rate-hike-worries-weigh-on-year-end-trading"
+        },
+        {
+          "name": "Eurasia Business News, la rueda del 31/12",
+          "url": "https://eurasiabusinessnews.com/2026/12/31/stock-market-today-dow-sp-500-and-nasdaq-fall-on-new-years-eve-as-iran-strike-fears-lift-oil/"
+        },
+        {
+          "name": "Radar, precio de MA",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=MA"
+        }
+      ]
     }
   ]
 }

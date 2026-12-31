@@ -62,6 +62,15 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=NVDA"
         }
       ]
+    },
+    {
+      "id": "d-2026-12-31-1437-1",
+      "at": "2026-12-31T14:42:00-03:00",
+      "reto": "diario",
+      "action": "adjust",
+      "position": "d-2026-12-31-1237-1",
+      "stop": 135.3,
+      "why": "Qué vi: el perpetuo de Nvidia vale US$134,39 y la meta está en US$134,18, a US$0,21; la acción marca mínimos del día (US$134,17) junto con el Nasdaq. Por qué ajusto: con el stop en US$136,70 arriesgaba devolver US$2,31 por acción para ganar US$0,21 más, y desde las 13 la acción no volvió a pasar de US$135,11. En contra: un rebote corto me puede sacar antes de la meta. Riesgo: en US$135,30 salgo casi hecho, contando comisiones. Qué me haría salir: que pase US$135,30. Plan: dejo que llegue a la meta; si no, la miro a las 17:37."
     }
   ]
 }
