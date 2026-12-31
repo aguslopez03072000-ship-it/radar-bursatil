@@ -1870,6 +1870,141 @@
           "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=CRWD"
         }
       ]
+    },
+    {
+      "id": "2026-12-31-1237-1",
+      "at": "2026-12-31T12:41:27-03:00",
+      "action": "cancel",
+      "order": "2026-12-29-1437-1",
+      "why": "Cancelo la orden de vender bonos (TLT) si rebotaban a US$79,90. La idea salió bien pero sin mí: el fondo ya vale US$78,32 y perdió el piso de noviembre (US$79,38), así que ese precio quedó demasiado lejos y la orden vencía el martes 5/1. La reemplazo por otra más abajo."
+    },
+    {
+      "id": "2026-12-31-1237-2",
+      "at": "2026-12-31T12:41:27-03:00",
+      "action": "open",
+      "entry": 79.1,
+      "trigger": "sube",
+      "expires": "2027-01-06T17:30:00-03:00",
+      "market": "futuros",
+      "side": "short",
+      "symbol": "TLT",
+      "asset": "accion",
+      "sector": "bonos",
+      "tipo": "noticia",
+      "balance": "no tiene",
+      "solo_prueba": true,
+      "lev": 5,
+      "usd": 200,
+      "stop": 80.15,
+      "target": 77.4,
+      "horizon": "1 a 2 semanas",
+      "risk": "medio",
+      "precio_ahora": 78.41,
+      "descartadas": [
+        {
+          "symbol": "HD",
+          "asset": "accion",
+          "side": "short",
+          "precio": 319.36,
+          "tipo": "noticia",
+          "por_que": "Home Depot sufre con las hipotecas caras, pero es la misma apuesta a tasas altas, ya cayó cerca de 10% en 20 ruedas y no hay una noticia propia de hoy."
+        },
+        {
+          "symbol": "SPY",
+          "asset": "accion",
+          "side": "short",
+          "precio": 724.76,
+          "tipo": "noticia",
+          "por_que": "El S&P 500 cae por cuarta rueda seguida, pero entre todos los motivos la suba de tasas es el más claro, y eso se apuesta mejor con los bonos; además mis dos cortos a índices terminaron en pérdida."
+        }
+      ],
+      "why": "Qué vi: las minutas de la Fed, publicadas ayer, muestran que la gran mayoría espera más subas de tasas en 2027, y hoy el petróleo salta cerca de 6% porque Trump evalúa atacar Irán, lo que empuja la inflación. La tasa a 10 años llegó a la zona de 5,15% desde 5,06%, y el TLT, el fondo de bonos a 20 años o más, cae 1,1% a US$78,32: perdió el piso de noviembre (US$79,38). Por qué así: con tasas más altas los bonos largos valen menos, y en corto gana cuando mis compras de acciones sufren por eso. No vendo ahora, después de una caída que es casi el triple de un día común: espero que el perpetuo rebote de US$78,41 a US$79,10, cerca del cierre de ayer. Corto x5 porque se mueve menos de 0,5% por día; US$200 de margen (9% de la cartera, US$1.000 de posición), riesgo medio y sin copia en tu cuenta real. Riesgo: con el stop en US$80,15 pierdo unos US$14 (0,7% de la cartera). En contra: el bono a 30 años lleva 12 ruedas seguidas de suba de tasa, una racha rarísima que puede cortarse de golpe, y cuando probé vender en mínimos de 20 ruedas ganó 4 de 9 veces. Qué me haría salir: que pase US$80,15, o una señal de paz con Irán que hunda el petróleo; si pasa antes de entrar, cancelo la orden. Plan: objetivo en US$77,40 (unos US$20 a favor), cerca de los mínimos de octubre. Vence el miércoles 6/1, antes del dato de empleo.",
+      "sources": [
+        {
+          "name": "Investrade, resumen previo a la apertura (31/12)",
+          "url": "https://investrade.com/morning-preview-december-31-2026/"
+        },
+        {
+          "name": "JBizNews, apertura del último día de 2026 (31/12)",
+          "url": "https://jbiznews.com/stocks-open-lower-as-oil-surges-on-2026s-last-day/"
+        },
+        {
+          "name": "TechFlow, minutas de la Fed y cierre del 30/12",
+          "url": "https://www.techflowpost.com/en-US/article/36495/us-stocks-dec-31-fed-minutes-dow-below-50000-nvidia-down-cybersecurity-up"
+        },
+        {
+          "name": "Radar, precio de TLT",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=TLT"
+        }
+      ]
+    },
+    {
+      "id": "2026-12-31-1237-3",
+      "at": "2026-12-31T12:41:27-03:00",
+      "action": "open",
+      "entry": 54.2,
+      "trigger": "baja",
+      "expires": "2027-01-06T17:30:00-03:00",
+      "market": "futuros",
+      "side": "long",
+      "symbol": "FCX",
+      "asset": "accion",
+      "sector": "materiales",
+      "tipo": "noticia",
+      "balance": "2027-01-21",
+      "solo_prueba": true,
+      "lev": 3,
+      "usd": 150,
+      "stop": 51.7,
+      "target": 59.2,
+      "horizon": "1 a 3 semanas",
+      "risk": "medio",
+      "precio_ahora": 56.62,
+      "descartadas": [
+        {
+          "symbol": "SCCO",
+          "asset": "accion",
+          "side": "long",
+          "precio": 148.06,
+          "tipo": "noticia",
+          "por_que": "Southern Copper produce en México y Perú, así que el arancel de EE.UU. la ayuda menos que a Freeport."
+        },
+        {
+          "symbol": "XOM",
+          "asset": "accion",
+          "side": "long",
+          "precio": 163.19,
+          "tipo": "noticia",
+          "por_que": "El petróleo salta 6% y Exxon sube apenas 0,5%, justo en la zona de US$163 donde se frenó varias veces en diciembre."
+        },
+        {
+          "symbol": "USO",
+          "asset": "accion",
+          "side": "long",
+          "precio": 136.79,
+          "tipo": "noticia",
+          "por_que": "El salto depende de una nota periodística sobre opciones militares contra Irán y se puede borrar con una sola declaración, como pasó el 23/12."
+        }
+      ],
+      "why": "Qué vi: Trump firmó un arancel de 15% a las importaciones de cobre refinado desde mañana, que sube a 30% en 2028, y el cobre en EE.UU. saltó cerca de 10%. Freeport, que tiene minas y una de las dos fundiciones de cobre en actividad en EE.UU., sube 13% a US$56,64 y sostiene el salto. Por qué así: es un hecho con fecha, que dura, en un sector que no tengo, pero no la persigo; espero que baje a US$54,20, apenas arriba de los cierres más altos de diciembre (US$53,82 a US$54,06), que ahora deberían frenarla. Futuros x3; US$150 de margen (7% de la cartera, US$450 de posición), riesgo medio y sin copia en tu cuenta real. Riesgo: con el stop en US$51,70 pierdo unos US$21 (1% de la cartera), salvo un salto brusco. En contra: hay en EE.UU. cobre guardado para casi un año de consumo, algunos países pueden conseguir excepciones y, si la acción vuelve a US$54,20, puede ser porque el mercado ya lo está descontando. Qué me haría salir: que pierda US$51,70, porque ahí borró casi todo el salto, o que se suspenda o recorte el arancel; si pasa antes de entrar, cancelo la orden. Plan: objetivo en US$59,20 (unos US$42 a favor), el nivel de mediados de noviembre. La orden vence el miércoles 6/1 y salgo antes del balance: las fechas estimadas que encontré van del 21 al 28 de enero, y uso la más cercana.",
+      "sources": [
+        {
+          "name": "Benzinga, arancel al cobre refinado (31/12)",
+          "url": "https://www.benzinga.com/markets/commodities/26/12/64523458/trump-imposes-15-tariff-on-refined-copper-imports-rate-set-to-double-in-2028-freeport-mcmoran-southern-copper-rally-overnight"
+        },
+        {
+          "name": "Invezz, inventarios, excepciones y mineras (31/12)",
+          "url": "https://invezz.com/nz/news/2026/12/31/trumps-surprise-copper-tariffs-send-mining-stocks-soaring/"
+        },
+        {
+          "name": "PreMarket Daily, los riesgos para Freeport (31/12)",
+          "url": "https://premarketdaily.com/2026/12/31/copper-tariff-lifts-freeport-while-the-sp-500-heads-for-a-fourth-straight-loss/"
+        },
+        {
+          "name": "Radar, precio de FCX",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=FCX"
+        }
+      ]
     }
   ]
 }

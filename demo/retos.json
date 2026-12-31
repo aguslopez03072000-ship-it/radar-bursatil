@@ -33,6 +33,35 @@
       "position": "d-2026-12-30-1237-1",
       "stop": 138.45,
       "why": "Qué vi: el perpetuo de Nvidia vale US$137,35, apenas a favor (unos US$2), y la acción marcó un mínimo de US$136,70 mientras el índice de chips cae cerca de 1%. Desde las 12:45 la acción no volvió a pasar de US$138, así que un rebote arriba de US$138,45 ya anularía la idea. Por qué ajusto: a la meta le faltan US$1,08 y al stop de US$139,05 había US$1,70, demasiado para lo que queda por ganar, y a las 16 salen las minutas de la Fed. En contra: un stop más cerca puede saltar con el vaivén de las minutas. Riesgo: si lo toca pierdo unos US$19 con comisiones, en vez de unos US$29. Qué me haría salir: que pase US$138,45. Plan: dejo la meta donde está y a las 17:37 decido si la cierro."
+    },
+    {
+      "id": "d-2026-12-31-1237-1",
+      "at": "2026-12-31T12:41:27-03:00",
+      "reto": "diario",
+      "action": "open",
+      "symbol": "NVDA",
+      "asset": "accion",
+      "side": "short",
+      "lev": 3,
+      "usd": 800,
+      "stop": 136.7,
+      "tipo": "noticia",
+      "risk": "alto",
+      "why": "Qué vi: la acción de Nvidia vale US$135,02 (-1,2%), en el mínimo del día, un día antes de que rija la ley que prohíbe venderle a China sus chips más potentes. El Nasdaq 100 cae 1,2% y también está en su mínimo, con la tasa a 10 años cerca de 5,15% y el petróleo 6% arriba. En contra: viene de caer casi 4% en cinco ruedas y puede rebotar, la ley ya se conocía y es la misma idea que ayer. Riesgo: posición de US$2.400; el perpetuo vale US$135,30 y con el stop en US$136,70 pierdo unos US$27 con comisiones contra los US$20 que busco, así que necesito acertar casi seis de cada diez veces. Qué me haría salir: que pase el stop, arriba del último rebote. Plan: la meta queda cerca de US$134,05, a 0,9%, menos de un tercio de lo que se mueve en un día común; a las 14:37 la reviso.",
+      "sources": [
+        {
+          "name": "24/7 Wall St., Nvidia y la ley del 1 de enero (29/12)",
+          "url": "https://247wallst.com/investing/2026/12/29/nvidia-already-took-a-4-5-billion-hit-from-china-restrictions-anyone-investing-in-the-stock-needs-to-watch-jan-1/"
+        },
+        {
+          "name": "JBizNews, apertura del último día de 2026 (31/12)",
+          "url": "https://jbiznews.com/stocks-open-lower-as-oil-surges-on-2026s-last-day/"
+        },
+        {
+          "name": "Radar, precio de NVDA",
+          "url": "https://bursatil.157-151-157-152.sslip.io/api/ticker?s=NVDA"
+        }
+      ]
     }
   ]
 }
