@@ -1,8 +1,8 @@
 {
-  "updated": "2026-12-30T18:35:00-03:00",
+  "updated": "2026-12-31T18:35:00-03:00",
   "threshold": 15,
   "thresholdExtended": 10,
-  "note": "Miércoles 30/12: ningún movimiento de 15% o más en la rueda de una acción con perpetuo en BingX. Fermi (FRMI) cayó 16,4% al cierre (US$1,74) tras firmar un subalquiler con una nube grande que podría caerse si no acuerdan más términos antes del 31/3/2027, pero no tiene perpetuo en BingX. Fuera de horario, SHAZ (SharonAI, con perpetuo en BingX) subió 10,5% antes de la apertura por un contrato de GPU de unos US$920 millones y una venta de acciones, y cerró -7,0%. Las acciones de tu lista no pasaron de -7,2% (HUT) en la rueda y no hubo movimientos de 10% o más después del cierre. No encontré suspensiones por noticia pendiente de hoy.",
+  "note": "Jueves 31/12, último día del año: rueda a la baja (S&P 500 -0,9%, Nasdaq -1,0%) por el petróleo (+5,6%, por reportes de posibles nuevos ataques de EE. UU. a Irán), las expectativas de suba de tasas y dudas sobre la IA. Ninguna acción con perpetuo en BingX llegó a 15% en la rueda. Taseko Mines (TGB, +24,2%) e Ivanhoe Electric (IE, +16,7%) subieron por el arancel de 15% al cobre refinado que rige desde el 1/1, pero no tienen perpetuo en BingX. Freeport (FCX, +12,5%, solo Bitget) y Hudbay (HBM, +13,1%) quedaron por debajo del umbral, y JetBlue cayó 13,1%. De tu lista, lo más fuerte fue MU (-2,6%), HUT (-2,7%) y MSTR (+2,7%). No hubo movimientos de 10% o más antes de la apertura ni después del cierre, ni suspensiones por noticia pendiente.",
   "items": [
     {
       "date": "2026-12-30",
