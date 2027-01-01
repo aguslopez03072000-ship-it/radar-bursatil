@@ -1,21 +1,21 @@
 {
-  "updated": "2026-12-31T08:41:00-03:00",
-  "session": "Jueves 31 de diciembre de 2026, antes de la apertura · BYMA no opera hoy; Merval, riesgo país, dólares, Wall Street y acciones son cierres del miércoles 30/12 salvo aclaración; petróleo, futuros y bitcoin son de esta mañana",
+  "updated": "2027-01-01T08:40:00-03:00",
+  "session": "Viernes 1 de enero de 2027, feriado en Argentina y EE.UU. · Wall Street y petróleo son cierres del jueves 31/12; Merval, riesgo país y dólares son del miércoles 30/12; bitcoin es de esta mañana",
   "mood": "negativo",
-  "headline": "El petróleo salta por posibles ataques a Irán y las minutas de la Reserva Federal anticipan más subas de tasas",
-  "summary": "El año termina con el ánimo flojo: el miércoles el S&P 500 bajó 0,84% y el Nasdaq 0,83%, su tercera caída seguida, después de que las minutas de la Reserva Federal mostraran que casi todos sus miembros ven apropiadas más subas de tasas. Esta mañana el petróleo sube cerca de 6% por versiones de que Trump evalúa nuevos ataques contra Irán, con incidentes de buques en el estrecho de Ormuz, y los futuros de Wall Street caen alrededor de 0,5%. La decisión sobre Irán todavía no está tomada y hay poco volumen, así que el salto puede revertirse rápido. En la Argentina la última rueda dejó al Merval casi estable (+0,2%) y al riesgo país en 801 puntos; en 2026 el índice perdió 24% medido en dólares. Hoy BYMA no opera, de modo que cualquier compra local o de CEDEARs queda para el lunes 4/1. El 1° de enero además entra en vigencia la ley que restringe la venta de chips a China, y Pekín promete responder. Conviene no correr detrás del petróleo, comprar en partes y sostener una base defensiva como el fondo de salud XLV o Berkshire.",
+  "headline": "Wall Street cerró 2026 con cuatro bajas seguidas y el petróleo saltó; hoy no hay mercados",
+  "summary": "Hoy es feriado y no se opera ni en Buenos Aires ni en Nueva York, así que es un día para planear y no para comprar. El jueves el S&P 500 bajó 0,90% y el Nasdaq 0,96%, la cuarta caída seguida, aunque en 2026 terminaron con subas de 6,1% y alrededor de 5%. El Brent saltó 7,1% hasta US$90,33 por versiones de posibles ataques a Irán, y la tasa a 10 años de EE.UU. trepó cerca de 5,2%, un nivel que encarece el crédito y le pesa a las acciones de crecimiento. Después Trump dijo que no hay nada inminente, por lo que parte de la suba del crudo puede devolverse. En la Argentina la última rueda fue la del miércoles, con el riesgo país en 801 puntos y el Merval con una caída de 24% en dólares en el año. Desde hoy rige la ley que restringe la venta de chips avanzados a China y falta ver cómo responde Pekín. La semana que viene trae datos de actividad y, el viernes 8, el empleo de EE.UU.: conviene comprar en partes, sostener una base defensiva y no correr detrás del petróleo.",
   "indicators": [
     {
       "id": "merval",
       "label": "MSCI Merval",
-      "value": "93.414",
+      "value": "≈ 92.700",
       "unit": "puntos",
-      "change": 0.2,
+      "change": -0.4,
       "invert": false,
-      "note": "S&P Merval en pesos, cierre del 30/12; en 2026 cayó 12,3% en pesos y 24,1% en dólares. Algunos medios dan cifras de media rueda en baja",
+      "note": "S&P Merval en pesos, cierre del 30/12 según Río Negro (92.661); La Nación informa 93.934 con +1% para el MSCI Merval, así que las mediciones no coinciden. En 2026 cayó 24,1% en dólares",
       "source": {
-        "name": "Infobae – cierre 30/12",
-        "url": "https://www.infobae.com/economia/2026/12/30/el-riesgo-pais-subio-250-puntos-en-2026-y-los-activos-argentinos-cerraron-el-ano-con-caidas/"
+        "name": "Río Negro – última rueda del año",
+        "url": "https://www.rionegro.com.ar/economia/riesgo-pais-y-dolar-hoy-el-indice-baja-a-801-puntos-en-la-ultima-rueda-del-ano-4854043/"
       }
     },
     {
@@ -25,88 +25,88 @@
       "unit": "puntos",
       "change": -0.25,
       "invert": true,
-      "note": "Cierre del 30/12; otras mediciones de la tarde lo daban en 803",
+      "note": "Cierre del 30/12, última rueda local del año",
       "source": {
-        "name": "Ámbito – última rueda del año",
-        "url": "https://www.ambito.com/finanzas/los-bonos-operan-estables-y-el-riesgo-pais-supera-los-800-puntos-la-ultima-rueda-del-ano-n6360918"
+        "name": "Río Negro – última rueda del año",
+        "url": "https://www.rionegro.com.ar/economia/riesgo-pais-y-dolar-hoy-el-indice-baja-a-801-puntos-en-la-ultima-rueda-del-ano-4854043/"
       }
     },
     {
       "id": "ccl",
       "label": "Dólar CCL",
-      "value": "≈ $1.757",
+      "value": "≈ $1.765",
       "unit": "pesos",
-      "change": 0.89,
+      "change": 1.5,
       "invert": true,
-      "note": "CCL del cierre del 30/12; MEP cerca de $1.664 y oficial Banco Nación $1.655 para la venta. La variación se calcula contra los $1.741,60 del 29/12, de otra fuente",
+      "note": "CCL del cierre del 30/12 según La Nación (otras fuentes: cerca de $1.757); MEP $1.662 y oficial Banco Nación $1.655 para la venta",
       "source": {
-        "name": "Infobae – cierre 30/12",
-        "url": "https://www.infobae.com/economia/2026/12/30/el-riesgo-pais-subio-250-puntos-en-2026-y-los-activos-argentinos-cerraron-el-ano-con-caidas/"
+        "name": "La Nación – cierre 30/12",
+        "url": "https://www.lanacion.com.ar/economia/el-riesgo-pais-bajo-casi-19-en-diciembre-y-las-acciones-argentinas-escalaron-hasta-14-en-wall-street-nid30122026/"
       }
     },
     {
       "id": "spx",
       "label": "S&P 500",
-      "value": "7.331,44",
+      "value": "7.265,61",
       "unit": "puntos",
-      "change": -0.84,
+      "change": -0.9,
       "invert": false,
-      "note": "Cierre del 30/12; futuros entre 0,4% y 0,5% abajo esta mañana",
+      "note": "Cierre del 31/12; en 2026 subió 6,1%",
       "source": {
-        "name": "EurAsia Business News – cierre 30/12",
-        "url": "https://eurasiabusinessnews.com/2026/12/31/stock-market-today-december-30-2026-wall-street-falls-for-a-third-day-after-hawkish-fed-minutes/"
+        "name": "ndaq.com – cierre 31/12",
+        "url": "https://ndaq.com/market-close-thursday-december-31-2026/"
       }
     },
     {
       "id": "nasdaq",
       "label": "Nasdaq Composite",
-      "value": "24.729,82",
+      "value": "24.493,17",
       "unit": "puntos",
-      "change": -0.83,
+      "change": -0.96,
       "invert": false,
-      "note": "Cierre del 30/12; futuros del Nasdaq 100 cerca de −0,5% esta mañana",
+      "note": "Nasdaq Composite, cierre del 31/12",
       "source": {
-        "name": "EurAsia Business News – cierre 30/12",
-        "url": "https://eurasiabusinessnews.com/2026/12/31/stock-market-today-december-30-2026-wall-street-falls-for-a-third-day-after-hawkish-fed-minutes/"
+        "name": "ndaq.com – cierre 31/12",
+        "url": "https://ndaq.com/market-close-thursday-december-31-2026/"
       }
     },
     {
       "id": "vix",
       "label": "VIX (miedo)",
-      "value": "16,82",
+      "value": "17,69",
       "unit": "puntos",
-      "change": 8.17,
+      "change": 5.17,
       "invert": true,
-      "note": "Cierre del 30/12",
+      "note": "Cierre del 31/12",
       "source": {
-        "name": "Ad-hoc-news – VIX 30/12",
-        "url": "https://www.ad-hoc-news.de/boerse/news/marktberichte/vix-closes-wednesday-8-17-prozent-higher-at-16-82-as-stocks-weaken/70712943"
+        "name": "Ad-hoc-news – VIX 31/12",
+        "url": "https://www.ad-hoc-news.de/boerse/news/marktberichte/vix-closes-thursday-5-17-prozent-higher-at-17-69-amid-risk-aversion/70715227"
       }
     },
     {
       "id": "wti",
       "label": "Petróleo WTI",
-      "value": "US$80,88",
+      "value": "US$80,87",
       "unit": "por barril",
       "change": 5.9,
       "invert": false,
-      "note": "Esta mañana, muy volátil; Brent cerca de US$89",
+      "note": "Cierre del 31/12; Brent US$90,33 (+7,1%)",
       "source": {
-        "name": "CNBC – petróleo 31/12",
-        "url": "https://www.cnbc.com/2026/12/31/oil-price-trump-iran-war-2026.html"
+        "name": "Rio Times – petróleo 31/12",
+        "url": "https://www.riotimesonline.com/oil-markets-latam-thursday-december-31-2026/"
       }
     },
     {
       "id": "btc",
       "label": "Bitcoin",
-      "value": "≈ US$51.000",
+      "value": "≈ US$49.500",
       "unit": "dólares",
-      "change": 4.78,
+      "change": -3.08,
       "invert": false,
       "note": "Esta mañana; variación de 24 horas",
       "source": {
-        "name": "CoinGlass – bitcoin",
-        "url": "https://www.coinglass.com/currencies/BTC"
+        "name": "OKX – bitcoin",
+        "url": "https://www.okx.com/en-us/price/bitcoin-btc"
       }
     }
   ],
@@ -119,19 +119,19 @@
       "status": "candidata",
       "risk": "bajo",
       "horizon": "Largo plazo (3 años o más)",
-      "price": "≈ US$590,88 (cierre 29/12; no encontramos el cierre del 30/12)",
-      "discount": "≈ 1% debajo de su máximo de 52 semanas (US$596,92)",
-      "thesis": "Sigue siendo la base defensiva: seguros, ferrocarriles y energía, sin dependencia de los chips, y el 29/12 subió en un día en que el Nasdaq cayó. Analistas consultados por Ámbito la incluyeron entre los CEDEARs defensivos para 2027. No está barata por caída: se busca estabilidad, no una gran suba. Antes de comprar, confirmá la cotización en tu bróker.",
+      "price": "≈ US$586 a 588 (31/12; las fuentes no coinciden en el cierre exacto)",
+      "discount": "≈ 2% debajo de su máximo de 52 semanas (US$596,92)",
+      "thesis": "Sigue siendo la base defensiva: seguros, ferrocarriles y energía, sin dependencia de los chips. Analistas consultados por Ámbito la incluyeron entre los CEDEARs defensivos para 2027 y figura entre los más nombrados por casas argentinas según Rankia. No está barata por caída: se busca estabilidad, no una gran suba. Antes de comprar, confirmá la cotización en tu bróker.",
       "risks": "Cerca de su máximo, con poco margen; GuruFocus estima un valor intrínseco de US$547,68, algo por debajo del precio; puede quedar atrás si la tecnología vuelve a subir.",
-      "watch": "Si sigue resistiendo mejor que el Nasdaq.",
+      "watch": "Si en la primera rueda de 2027 resiste mejor que el Nasdaq.",
       "sources": [
         {
-          "name": "MarketScreener – Berkshire",
-          "url": "https://www.marketscreener.com/quote/stock/BERKSHIRE-HATHAWAY-INC-11916/"
+          "name": "Massive – cotización BRK.B",
+          "url": "https://massive.com/quote/brk.b"
         },
         {
-          "name": "GuruFocus – valuación",
-          "url": "https://www.gurufocus.com/news/9274832/is-berkshire-hathaway-brkb-overvalued-after-03-rally"
+          "name": "Rankia – CEDEARs 2027",
+          "url": "https://www.rankia.com.ar/blog/cedear/7604409-mejores-cedears-recomendados-invertir-2027"
         },
         {
           "name": "Ámbito – cartera para 2027",
@@ -148,23 +148,19 @@
       "status": "candidata",
       "risk": "bajo",
       "horizon": "Largo plazo",
-      "price": "≈ US$180,70 (cierre 30/12, −0,56%)",
-      "discount": "≈ 6% debajo de su máximo de 52 semanas (US$192,32)",
-      "thesis": "Volvió a aguantar mejor que el mercado: bajó 0,56% contra 0,84% del S&P 500, y salud fue el sector más resistente del miércoles. La demanda de salud depende poco del ciclo, del petróleo o de los chips. Criteria lo tiene con 10% en su cartera de CEDEARs para enero. Antes de comprar, mirá que el CEDEAR tenga volumen en tu bróker.",
+      "price": "≈ US$179,66 (cierre 31/12, −0,58%)",
+      "discount": "≈ 7% debajo de su máximo de 52 semanas (US$192,32)",
+      "thesis": "Volvió a bajar menos que el mercado: 0,58% contra 0,90% del S&P 500. La demanda de salud depende poco del ciclo, del petróleo o de los chips, y sirve para compensar posiciones más volátiles. Criteria lo tenía con 10% en su cartera de CEDEARs para enero, según leímos el 31/12. Antes de comprar, mirá que el CEDEAR tenga volumen en tu bróker.",
       "risks": "Regulación de precios de medicamentos; puede rendir poco si el mercado vuelve a buscar riesgo.",
       "watch": "Si se sostiene arriba de US$176.",
       "sources": [
         {
-          "name": "State Street – XLV",
-          "url": "https://www.ssga.com/us/en/intermediary/etfs/state-street-health-care-select-sector-spdr-etf-xlv"
+          "name": "Yahoo Finance – XLV",
+          "url": "https://finance.yahoo.com/quote/XLV/"
         },
         {
           "name": "Criteria – cartera de CEDEARs",
           "url": "https://criteria.com.ar/invertir-en-cedears/"
-        },
-        {
-          "name": "EurAsia Business News – cierre 30/12",
-          "url": "https://eurasiabusinessnews.com/2026/12/31/stock-market-today-december-30-2026-wall-street-falls-for-a-third-day-after-hawkish-fed-minutes/"
         }
       ]
     },
@@ -176,19 +172,19 @@
       "status": "candidata",
       "risk": "medio",
       "horizon": "Mediano a largo plazo",
-      "price": "≈ US$282,05 (cierre 30/12, −1,23%)",
+      "price": "≈ US$281,25 (cierre 31/12, −0,3%; otra fuente da US$280,87)",
       "discount": "≈ 31% debajo de su máximo de 52 semanas (US$408,61)",
-      "thesis": "El buscador genera la caja para pagar la nube y la inteligencia artificial, y está lejos de su máximo. El promedio de 61 analistas en StockAnalysis es US$393,44, unos 39% arriba; Yorkville puso US$400 y Rosenblatt recortó el 30/12 de US$410 a US$380, manteniendo la compra. Criteria la tiene como la mayor posición de su cartera de enero (17%). Quedó muy cerca del nivel que veníamos mirando: comprar solo en partes.",
-      "risks": "Dudas sobre el gasto en inteligencia artificial; causas antimonopolio; competencia en búsquedas.",
-      "watch": "Que no pierda los US$280.",
+      "thesis": "El buscador genera la caja para pagar la nube y la inteligencia artificial, y está cerca de 31% abajo de su máximo. El promedio de 61 analistas en StockAnalysis, leído el 31/12, era US$393,44, unos 40% arriba; Yorkville puso US$400 y Rosenblatt recortó a US$380 manteniendo la compra. La tasa de EE.UU. en alza es un viento en contra, así que comprar solo en partes. Los precios objetivo se leyeron en días anteriores y no todos se revisaron hoy.",
+      "risks": "Tasas altas; dudas sobre el gasto en inteligencia artificial; causas antimonopolio; competencia en búsquedas.",
+      "watch": "Que no pierda los US$280: quedó apenas arriba.",
       "sources": [
         {
-          "name": "StockAnalysis – GOOGL",
-          "url": "https://stockanalysis.com/stocks/googl/forecast/"
+          "name": "Finviz – GOOGL",
+          "url": "https://finviz.com/stock?t=GOOGL"
         },
         {
-          "name": "Criteria – cartera de CEDEARs",
-          "url": "https://criteria.com.ar/invertir-en-cedears/"
+          "name": "StockAnalysis – objetivos",
+          "url": "https://stockanalysis.com/stocks/googl/forecast/"
         },
         {
           "name": "Price-target – Rosenblatt",
@@ -204,15 +200,15 @@
       "status": "candidata",
       "risk": "medio",
       "horizon": "Mediano a largo plazo",
-      "price": "≈ US$462,17 (cierre 30/12, +0,07%)",
-      "discount": "≈ 17% debajo de su máximo de 52 semanas (US$559,15)",
-      "thesis": "Fue de lo más firme del miércoles: cerró casi sin cambios mientras el Nasdaq caía 0,83%. Software y nube están menos expuestos a los controles de exportación que los fabricantes de chips. El promedio de MarketBeat ronda US$609, unos 32% arriba, y Citi mantiene la compra aunque recortó su objetivo de US$680 a US$650. El ruido sobre OpenAI, su socio, es un motivo para entrar de a poco.",
-      "risks": "Exposición a OpenAI; gasto en inteligencia artificial que tarde en rendir; subas de tasas.",
+      "price": "≈ US$457,31 (cierre 31/12, −1,05%)",
+      "discount": "≈ 18% debajo de su máximo de 52 semanas (US$559,15)",
+      "thesis": "Software y nube están menos expuestos a los controles de exportación que los fabricantes de chips. El jueves cayó en línea con el mercado. El promedio de MarketBeat rondaba US$609, unos 33% arriba, y Citi mantiene la compra aunque recortó su objetivo de US$680 a US$650. El ruido sobre OpenAI, su socio, es un motivo para entrar de a poco. Los precios objetivo se leyeron en días anteriores y no todos se revisaron hoy.",
+      "risks": "Exposición a OpenAI; gasto en inteligencia artificial que tarde en rendir; tasas altas.",
       "watch": "Si se mantiene arriba de US$440.",
       "sources": [
         {
-          "name": "Gotrade – Microsoft 30/12",
-          "url": "https://www.heygotrade.com/en/news/microsoft-msft-stock-news-december-31-2026/"
+          "name": "Yahoo Finance – MSFT",
+          "url": "https://finance.yahoo.com/quote/MSFT/"
         },
         {
           "name": "MarketBeat – Microsoft",
@@ -232,23 +228,23 @@
       "status": "observacion",
       "risk": "medio",
       "horizon": "Largo plazo",
-      "price": "≈ US$1.465,02 (cierre 30/12, −1,92%)",
+      "price": "≈ US$1.478,85 (cierre 31/12, +0,94%)",
       "discount": "≈ 37% debajo de su máximo de 52 semanas (US$2.342)",
-      "thesis": "Pasa a observación: cayó más que el mercado y quedó apenas arriba de los US$1.450 que veníamos mirando. En 2026 baja cerca de 27% y hubo recortes de objetivos, como UBS a US$1.600 y JP Morgan a US$1.850, ambos en neutral. Sigue muy lejos de su máximo, pero la duda sobre el costo del crédito pesa; mejor esperar a que se afirme.",
+      "thesis": "Subió el jueves a contramano del mercado y sostuvo los US$1.450 que veníamos mirando, pero sigue en observación: en 2026 cayó cerca de 27% y hubo recortes de objetivos, como UBS a US$1.600 y JP Morgan a US$1.850, ambos en neutral. La duda sobre el costo del crédito pesa; una sola rueda buena no alcanza. Los precios objetivo se leyeron en días anteriores y no todos se revisaron hoy.",
       "risks": "Costo del crédito y morosidad; márgenes presionados; impuestos en Brasil; caída general de tecnología.",
       "watch": "Si sostiene los US$1.450; balance el 25 de febrero.",
       "sources": [
         {
-          "name": "Zacks – MELI 30/12",
-          "url": "https://www.zacks.com/stock/news/3053098/here's-why-mercadolibre-(meli)-fell-more-than-broader-market"
+          "name": "Yahoo Finance – MELI",
+          "url": "https://finance.yahoo.com/quote/MELI/"
+        },
+        {
+          "name": "Morningstar – MELI",
+          "url": "https://www.morningstar.com/stocks/xnas/meli/quote"
         },
         {
           "name": "StockAnalysis – MELI",
           "url": "https://stockanalysis.com/stocks/meli/"
-        },
-        {
-          "name": "Fidelity – MELI",
-          "url": "https://digital.fidelity.com/prgw/digital/research/quote/dashboard/summary?symbol=MELI"
         }
       ]
     },
@@ -260,23 +256,23 @@
       "status": "candidata",
       "risk": "alto",
       "horizon": "Mediano a largo plazo",
-      "price": "≈ US$38,03 (ADR, cierre 30/12, −0,2%)",
-      "discount": "≈ 34% debajo del máximo de 52 semanas que informó Investing.com en septiembre (US$57,57)",
-      "thesis": "Casi no se movió el miércoles y terminó 2026 con una suba de alrededor de 5%, de las pocas acciones argentinas en positivo. JP Morgan recomienda sobreponderarla con objetivo de US$60,50, unos 59% arriba, apoyado en Vaca Muerta y el gas licuado; Goldman es más cauto, con neutral y US$48,70. El salto del petróleo de hoy la puede favorecer, pero no conviene perseguirlo: comprar en partes.",
+      "price": "≈ US$38,41 (ADR, cierre 31/12, +1,0%; una sola fuente)",
+      "discount": "≈ 33% debajo del máximo de 52 semanas que informó Investing.com en septiembre (US$57,57)",
+      "thesis": "Subió apenas 1% con el Brent arriba 7%, y es de los nombres que más se repiten en los informes de fin de año de PPI, Balanz, IOL, IEB y otras casas, junto con Pampa y Vista. JP Morgan recomienda sobreponderarla con objetivo de US$60,50, unos 58% arriba, apoyado en Vaca Muerta y el gas licuado; Goldman es más cauto, con neutral y US$48,70. Comprar en partes y sin perseguir el petróleo. Los precios objetivo se leyeron en días anteriores y no todos se revisaron hoy.",
       "risks": "Que el petróleo devuelva la suba si no hay ataques a Irán; riesgo argentino y electoral de cara a 2027; necesidad de mucha inversión; control estatal.",
       "watch": "Brent arriba de US$85 y que no pierda US$35.",
       "sources": [
         {
-          "name": "Infobae – cierre 30/12",
-          "url": "https://www.infobae.com/economia/2026/12/30/el-riesgo-pais-subio-250-puntos-en-2026-y-los-activos-argentinos-cerraron-el-ano-con-caidas/"
+          "name": "Yahoo Finance – YPF",
+          "url": "https://finance.yahoo.com/quote/YPF/"
+        },
+        {
+          "name": "Bloomberg Línea – recomendaciones 2027",
+          "url": "https://www.bloomberglinea.com/latinoamerica/argentina/las-acciones-argentinas-y-los-bonos-que-recomiendan-los-brokers-para-el-2027-de-elecciones/"
         },
         {
           "name": "El Cronista – objetivos sobre YPF",
           "url": "https://www.cronista.com/finanzas-mercados/ypf-despues-del-megaproyecto-cuatro-gigantes-de-wall-street-ven-subas-de-hasta-92/"
-        },
-        {
-          "name": "StockAnalysis – YPF",
-          "url": "https://stockanalysis.com/stocks/ypf/"
         }
       ]
     },
@@ -288,23 +284,23 @@
       "status": "candidata",
       "risk": "alto",
       "horizon": "Mediano a largo plazo",
-      "price": "≈ US$51,64 (NYSE, cierre 30/12, −1,7%)",
+      "price": "≈ US$51,64 (NYSE, cierre 30/12; no encontramos un cierre confiable del 31/12)",
       "discount": "≈ 37% debajo de su máximo de 52 semanas (US$81,44)",
-      "thesis": "Bajó el miércoles junto con el crudo, y hoy el petróleo rebota fuerte. Es una productora de Vaca Muerta en crecimiento, todavía golpeada en el año. JP Morgan tiene objetivo de US$87, UBS de US$100 y Morgan Stanley de US$104; Goldman es más cauto, con US$69,70. Es de riesgo alto: parte chica y en tramos, y si ya sumás YPF, contá las dos como una sola apuesta al petróleo.",
+      "thesis": "Es una productora de Vaca Muerta en crecimiento: en el tercer trimestre de 2026 subió 33% su producción interanual, hasta un récord de 169.000 barriles equivalentes por día. JP Morgan tiene objetivo de US$87, UBS de US$100 y Morgan Stanley de US$104; Goldman es más cauto, con US$69,70. IOL la prefiere junto con YPF y Pampa. Riesgo alto: parte chica, y si ya sumás YPF, contalas como una sola apuesta al petróleo. Los precios objetivo se leyeron en días anteriores y no todos se revisaron hoy.",
       "risks": "Caída del petróleo si se calma Medio Oriente; ejecución del plan de inversión; riesgo argentino y electoral de cara a 2027.",
       "watch": "Brent arriba de US$85 y que no pierda US$50.",
       "sources": [
         {
-          "name": "Morningstar – VIST",
-          "url": "https://www.morningstar.com/stocks/xnys/vist/quote"
+          "name": "StockAnalysis – VIST",
+          "url": "https://stockanalysis.com/stocks/vist/"
         },
         {
-          "name": "iProfesional – JP Morgan y acciones argentinas",
+          "name": "iProfesional – JP Morgan",
           "url": "https://www.iprofesional.com/finanzas/472070-5-acciones-argentinas-que-pueden-dar-el-salto-segun-el-gigante-jp-morgan"
         },
         {
-          "name": "iProfesional – recorte de Goldman",
-          "url": "https://www.iprofesional.com/finanzas/469296-recorte-goldman-sachs-puso-alerta-inversores-afecta-estrategias-noviembre-2026"
+          "name": "Bloomberg Línea – recomendaciones 2027",
+          "url": "https://www.bloomberglinea.com/latinoamerica/argentina/las-acciones-argentinas-y-los-bonos-que-recomiendan-los-brokers-para-el-2027-de-elecciones/"
         }
       ]
     },
@@ -316,19 +312,19 @@
       "status": "observacion",
       "risk": "alto",
       "horizon": "Largo plazo",
-      "price": "≈ US$136,67 (cierre 30/12, −2,46%)",
-      "discount": "≈ 44% debajo de su máximo de 52 semanas (US$243,37)",
-      "thesis": "Volvió a caer en la víspera de la ley de chips, que rige desde el 1° de enero y restringe sus procesadores más avanzados para China. Pekín promete contramedidas, sobre todo con tierras raras, aunque se espera que empiece con pasos moderados. Según Rankia es la acción más nombrada por casas argentinas para 2027 (9 de 13) y el consenso de MarketBeat ronda US$247, pero por ahora, mirar.",
+      "price": "≈ US$134,85 (cierre 31/12, −1,33%)",
+      "discount": "≈ 45% debajo de su máximo de 52 semanas (US$243,37)",
+      "thesis": "Cerró 2026 con una caída cercana a 27% y desde hoy rige la ley que exige licencia para vender chips avanzados a China y bloquea los Blackwell. Se suma una investigación en Singapur por posible desvío de chips. Rankia la ubica como la más nombrada por casas argentinas para 2027 (9 de 13), pero conviene esperar la respuesta de China antes de comprar.",
       "risks": "Controles de exportación; represalias de China; clientes más abiertos a chips rivales como los de AMD y Google; volatilidad muy alta.",
-      "watch": "El 1° de enero y la respuesta concreta de China.",
+      "watch": "La respuesta concreta de China, en especial sobre tierras raras.",
       "sources": [
         {
-          "name": "Gotrade – Nvidia 30/12",
-          "url": "https://www.heygotrade.com/en/news/nvidia-nvda-stock-news-december-31-2026/"
+          "name": "Yahoo Finance – Nvidia 31/12",
+          "url": "https://finance.yahoo.com/markets/stocks/articles/stock-market-today-dec-31-223921054.html"
         },
         {
-          "name": "Yahoo Finance – represalia de China",
-          "url": "https://finance.yahoo.com/technology/ai/articles/china-set-start-measured-retaliation-120000855.html"
+          "name": "CNBC – posible represalia de China",
+          "url": "https://www.cnbc.com/2026/12/22/chip-export-controls-china.html"
         },
         {
           "name": "Rankia – CEDEARs 2027",
@@ -339,19 +335,24 @@
   ],
   "agenda": [
     {
-      "date": "Jue 31/12",
-      "event": "BYMA sin negociación; pedidos de subsidio por desempleo en EE.UU. y posibles novedades sobre Irán",
-      "why": "Última rueda del año en Wall Street, con poco volumen y el petróleo muy movido."
-    },
-    {
       "date": "Vie 1/1",
-      "event": "Feriado de Año Nuevo; entra en vigencia la ley de chips",
+      "event": "Feriado de Año Nuevo; entra en vigencia la ley de chips y un arancel de 15% al cobre refinado en EE.UU.",
       "why": "Mercados cerrados; atención a la respuesta de China."
     },
     {
       "date": "Lun 4/1",
-      "event": "Primera rueda de 2027 en BYMA",
-      "why": "Ahí se refleja en pesos lo que pase entre hoy y el fin de semana."
+      "event": "Primera rueda de 2027",
+      "why": "BYMA va a reflejar en pesos lo que pasó afuera el 31/12 y el fin de semana, incluido el petróleo."
+    },
+    {
+      "date": "Mar 5/1",
+      "event": "Índice industrial ISM y vacantes laborales en EE.UU.",
+      "why": "Primeros datos del año sobre actividad."
+    },
+    {
+      "date": "Jue 7/1",
+      "event": "ISM de servicios; balance de Constellation Brands",
+      "why": "Termómetro del consumo."
     },
     {
       "date": "Vie 8/1",
@@ -366,7 +367,7 @@
     {
       "date": "Mié 27/1",
       "event": "Decisión de tasas de la Reserva Federal",
-      "why": "El mercado espera otra suba."
+      "why": "El mercado da casi por hecha otra suba."
     }
   ],
   "history": [
@@ -1984,6 +1985,54 @@
           "ticker": "NVDA",
           "status": "observacion",
           "price": "≈ US$136,67 (cierre 30/12, −2,46%)"
+        }
+      ]
+    },
+    {
+      "date": "2027-01-01",
+      "label": "Vie 1/1",
+      "mood": "negativo",
+      "headline": "Wall Street cerró 2026 con cuatro bajas seguidas y el petróleo saltó; hoy no hay mercados",
+      "picks": [
+        {
+          "ticker": "BRKB",
+          "status": "candidata",
+          "price": "≈ US$586 a 588 (31/12; las fuentes no coinciden en el cierre exacto)"
+        },
+        {
+          "ticker": "XLV",
+          "status": "candidata",
+          "price": "≈ US$179,66 (cierre 31/12, −0,58%)"
+        },
+        {
+          "ticker": "GOOGL",
+          "status": "candidata",
+          "price": "≈ US$281,25 (cierre 31/12, −0,3%; otra fuente da US$280,87)"
+        },
+        {
+          "ticker": "MSFT",
+          "status": "candidata",
+          "price": "≈ US$457,31 (cierre 31/12, −1,05%)"
+        },
+        {
+          "ticker": "MELI",
+          "status": "observacion",
+          "price": "≈ US$1.478,85 (cierre 31/12, +0,94%)"
+        },
+        {
+          "ticker": "YPF",
+          "status": "candidata",
+          "price": "≈ US$38,41 (ADR, cierre 31/12, +1,0%; una sola fuente)"
+        },
+        {
+          "ticker": "VIST",
+          "status": "candidata",
+          "price": "≈ US$51,64 (NYSE, cierre 30/12; no encontramos un cierre confiable del 31/12)"
+        },
+        {
+          "ticker": "NVDA",
+          "status": "observacion",
+          "price": "≈ US$134,85 (cierre 31/12, −1,33%)"
         }
       ]
     }
